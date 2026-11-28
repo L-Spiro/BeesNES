@@ -59,7 +59,6 @@ namespace lsn {
 				// Name												PAL		Chroma											Kernel	Luma															Kernel	Comb
 				// == NTSC.
 				{ LSN_LSTR( LSN_STR_VO_DP_LSPIRO_NTSC_VERY_SHARP ),	false,	LSN_FF_GAUSSIANX,	{ 0.0f, 0.0f },				53,		LSN_FF_LANCZOSX,					{ 3.4f, 0.0f },				59,		CLSpiroNtscFilterBase::LSN_CF_NONE },
-				{ LSN_LSTR( LSN_STR_VO_DP_LSPIRO_NTSC_VERY_SHARP ),	false,	LSN_FF_GAUSSIANX,	{ 0.0f, 0.0f },				53,		LSN_FF_LANCZOSX,					{ 3.4f, 0.0f },				59,		CLSpiroNtscFilterBase::LSN_CF_NONE },
 				{ LSN_LSTR( LSN_STR_VO_DP_LSPIRO_NTSC ),			false,	LSN_FF_GAUSSIANX,	{ 0.0f, 0.0f },				51,		LSN_FF_LANCZOSX,					{ 99.0f / 40.0f, 0.0f },	48,		CLSpiroNtscFilterBase::LSN_CF_NONE },
 				{ LSN_LSTR( LSN_STR_VO_DP_LSPIRO_NTSC_2 ),			false,	LSN_FF_GAUSSIANX,	{ 0.0f, 0.0f },				55,		LSN_FF_LANCZOSX,					{ 50.0f / 19.0f, 0.0f },	48,		CLSpiroNtscFilterBase::LSN_CF_NONE },
 				{ LSN_LSTR( LSN_STR_VO_DP_LSPIRO_NTSC_3 ),			false,	LSN_FF_GAUSSIANX,	{ 0.0f, 0.0f },				53,		LSN_FF_LANCZOSX,					{ 2.0, 0.0f },				49,		CLSpiroNtscFilterBase::LSN_CF_3_LINE },
