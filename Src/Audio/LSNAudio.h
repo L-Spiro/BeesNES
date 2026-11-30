@@ -281,13 +281,11 @@ namespace lsn {
 
 	protected :
         // == Types.
-#ifdef LSN_WINDOWS
+#ifdef LSN_OPENAL
         typedef CAudioOpenAl                                CAudioDevice;
-#elif defined( LSN_APPLE ) && !defined( LSN_NULL_AUDIO )
-        typedef CAudioCoreAudio                             CAudioDevice;
 #else
         typedef CAudioNull                                  CAudioDevice;
-#endif  // #ifdef LSN_WINDOWS
+#endif  // #ifdef LSN_OPENAL
         
 		// == Members.
 		/** The audio interface object. */

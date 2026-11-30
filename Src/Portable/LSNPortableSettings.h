@@ -1,0 +1,82 @@
+/**
+ * Copyright L. Spiro 2026
+ *
+ * Written by: Shawn (L. Spiro) Wilcoxen
+ *
+ * Description: Settings for the macOS and Linux front ends, stored as JSON (via LSON).
+ */
+
+
+#pragma once
+
+#include "../LSNLSpiroNes.h"
+#include "../Audio/LSNAudioOptions.h"
+
+#include <filesystem>
+#include <string>
+#include <vector>
+
+namespace lsn {
+
+	/**
+	 * Class CPortableSettings
+	 * \brief Settings for the macOS and Linux front ends.
+	 *
+	 * Description: Settings for the macOS and Linux front ends, stored as JSON (via LSON).
+	 */
+	class CPortableSettings {
+	public :
+		// == Members.
+		/** The window scale (the client area is DisplayHeight() * scale tall).  Snapped to 1/LSN_PORTABLE_SCALE_STEPS. */
+		double											dScale = 3.0;
+		/** The folder last used to open a ROM. */
+		std::u16string									u16DefaultRomPath;
+		/** Recent files, most recent first.  ZIP entries use the "archive.zip{file.nes}" form, as on Windows. */
+		std::vector<std::u16string>						vRecentFiles;
+		/** The global audio options. */
+		LSN_AUDIO_OPTIONS								aoAudio;
+
+
+		// == Functions.
+		/**
+		 * Loads settings from a JSON file.  Missing values keep their defaults.
+		 *
+		 * \param _pPath The file to load.
+		 * \return Returns true if the file was loaded and parsed.
+		 */
+		bool											Load( const std::filesystem::path &_pPath );
+
+		/**
+		 * Saves settings to a JSON file.
+		 *
+		 * \param _pPath The file to write.
+		 * \return Returns true if the file was written.
+		 */
+		bool											Save( const std::filesystem::path &_pPath ) const;
+
+		/**
+		 * Adds a file to the top of the recent-files list, removing any duplicate.
+		 *
+		 * \param _u16Path The path to add.
+		 */
+		void											AddRecent( const std::u16string &_u16Path );
+
+		/**
+		 * Snaps a scale to the step size used by the window (1/8, as on Windows).
+		 *
+		 * \param _dScale The scale to snap.
+		 * \return Returns the snapped scale (never below one step).
+		 */
+		static double									SnapScale( double _dScale );
+
+
+		// == Members.
+		/** Scale steps per 1.0 (LSN_SCALE_RESOLUTION on Windows). */
+		static constexpr double							LSN_PORTABLE_SCALE_STEPS = 8.0;
+		/** The maximum number of recent files (as on Windows). */
+		static constexpr size_t							LSN_PORTABLE_RECENT_LIMIT = 13 * 4;
+		/** The settings-file version. */
+		static constexpr uint32_t						LSN_PORTABLE_SETTINGS_VERSION = 1;
+	};
+
+}	// namespace lsn

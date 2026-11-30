@@ -11,12 +11,12 @@
 
 #include "../LSNLSpiroNes.h"
 #include "LSNAudioOptions.h"
-#ifdef LSN_WINDOWS
+#ifdef LSN_OPENAL
 #include "OpenAL/LSNOpenAlBuffer.h"
 #include "OpenAL/LSNOpenAlContext.h"
 #include "OpenAL/LSNOpenAlDevice.h"
 #include "OpenAL/LSNOpenAlSource.h"
-#endif	// #ifdef LSN_WINDOWS
+#endif	// #ifdef LSN_OPENAL
 
 #include <vector>
 

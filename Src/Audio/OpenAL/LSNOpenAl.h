@@ -11,13 +11,14 @@
 
 #include "../../LSNLSpiroNes.h"
 
-#ifdef LSN_WINDOWS
+#ifdef LSN_OPENAL
 #include "LSNOpenAlContext.h"
 #include "LSNOpenAlDevice.h"
 #include "LSNOpenAlGetError.h"
 #include "LSNOpenAlInclude.h"
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -507,4 +508,4 @@ namespace lsn {
 
 }	// namespace lsn
 
-#endif	// #ifdef LSN_WINDOWS
+#endif	// #ifdef LSN_OPENAL

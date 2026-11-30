@@ -2,6 +2,8 @@
 
 #include "LSONJsonContainer.h"
 #include "LSONJsonSyntaxNodes.h"
+#include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 

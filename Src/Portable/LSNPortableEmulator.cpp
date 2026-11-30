@@ -8,8 +8,11 @@
  */
 
 #include "LSNPortableEmulator.h"
+#include "../Audio/LSNAudio.h"
 #include "../Database/LSNDatabase.h"
 #include "../Display/LSNDisplayClient.h"
+#include "../File/LSNZipFile.h"
+#include "../Utilities/LSNUtilities.h"
 #include "LSNPortableSystems.h"
 #include "../Utilities/LSNScopedNoSubnormals.h"
 
@@ -34,6 +37,7 @@ namespace lsn {
 	CPortableEmulator::CPortableEmulator() :
 		m_ui64Frame( 0 ),
 		m_abStop( false ),
+		m_abInBackground( false ),
 		m_ui32Width( 256 ),
 		m_ui32Height( 240 ),
 		m_dRatio( 4.0 / 3.0 ) {
@@ -53,18 +57,44 @@ namespace lsn {
 
 	// == Functions.
 	/**
-	 * Loads a ROM file (.nes) and prepares the matching system.  Stops any running ROM first.
+	 * Loads a ROM file (.nes, or a .nes inside a .zip) and prepares the matching system.  Stops any running ROM first.
 	 *
-	 * \param _pRomPath The ROM file to load.
+	 * \param _pRomPath The ROM or ZIP file to load.
+	 * \param _u16ZipEntry For a ZIP file, the entry to load (see GatherZipRoms()).  If empty, the ZIP must hold exactly 1 ROM.
 	 * \param _pResFolder The folder containing the Palettes/ folder.  The built-in palette is used if it cannot be found.
 	 * \param _pSaveFolder The folder in which to store battery saves.
 	 * \param _sError Receives a description of any error.
 	 * \return Returns true if the ROM was loaded.
 	 */
-	bool CPortableEmulator::LoadRomFile( const std::filesystem::path &_pRomPath, const std::filesystem::path &_pResFolder, const std::filesystem::path &_pSaveFolder, std::string &_sError ) {
+	bool CPortableEmulator::LoadRomFile( const std::filesystem::path &_pRomPath, const std::u16string &_u16ZipEntry, const std::filesystem::path &_pResFolder, const std::filesystem::path &_pSaveFolder, std::string &_sError ) {
 		Stop();
 		std::vector<uint8_t> vFile;
-		{
+		std::u16string u16Path = _pRomPath.generic_u16string();
+		if ( IsZip( _pRomPath ) ) {
+			// As on Windows: the ROM is extracted to memory and its path is "archive.zip{file.nes}".
+			std::u16string u16Entry = _u16ZipEntry;
+			if ( u16Entry.empty() ) {
+				std::vector<std::u16string> vRoms;
+				if ( !GatherZipRoms( _pRomPath, vRoms ) ) {
+					_sError = "Unable to open the ZIP file.";
+					return false;
+				}
+				if ( vRoms.size() != 1 ) {
+					_sError = vRoms.empty() ? "The ZIP file contains no .NES ROMs." : "The ZIP file contains more than 1 ROM; select one.";
+					return false;
+				}
+				u16Entry = vRoms[0];
+			}
+			CZipFile zfFile;
+			if ( !zfFile.Open( _pRomPath ) || !zfFile.ExtractToMemory( u16Entry, vFile ) ) {
+				_sError = "Unable to extract the ROM from the ZIP file.";
+				return false;
+			}
+			u16Path += u"{";
+			u16Path += u16Entry;
+			u16Path += u"}";
+		}
+		else {
 			std::ifstream ifFile( _pRomPath, std::ios::binary );
 			if ( !ifFile ) {
 				_sError = "Unable to open the ROM file.";
@@ -73,7 +103,6 @@ namespace lsn {
 			vFile.assign( std::istreambuf_iterator<char>( ifFile ), std::istreambuf_iterator<char>() );
 		}
 
-		const std::u16string u16Path = _pRomPath.generic_u16string();
 		LSN_ROM rRom;
 		if ( !CSystemBase::LoadRom( vFile, rRom, u16Path ) ) {
 			_sError = "Not a valid .NES ROM.";
@@ -92,6 +121,7 @@ namespace lsn {
 			rRom.u16SaveFilePrefix = pSave.generic_u16string();
 		}
 		m_u16RomName = rRom.riInfo.s16RomName;
+		m_u16RomPath = u16Path;
 
 		if ( m_psbSystem ) {
 			if ( m_psbSystem->GetDisplayClient() ) {
@@ -127,8 +157,95 @@ namespace lsn {
 			m_psbSystem.reset();
 			return false;
 		}
+		// As CBeesNes::ApplyAudioOptions().
+		CAudio::SetOutputSettings( m_aoAudio );
+		m_psbSystem->SetAudioOptions( m_aoAudio );
+		m_psbSystem->SetInBackground( m_abInBackground );
 		m_psbSystem->ResetState( false );
 		return true;
+	}
+
+	/**
+	 * Determines whether a file is a ZIP file (by extension).
+	 *
+	 * \param _pPath The file path.
+	 * \return Returns true if the file has a .zip extension.
+	 */
+	bool CPortableEmulator::IsZip( const std::filesystem::path &_pPath ) {
+		return CUtilities::StringCmpUtf16_IgnoreCase( _pPath.extension().u16string(), u".zip" );
+	}
+
+	/**
+	 * Gets the ROMs (.nes files) inside a ZIP file.
+	 *
+	 * \param _pZip The ZIP file.
+	 * \param _vRoms Receives the entry names.
+	 * \return Returns true if the ZIP file was read.
+	 */
+	bool CPortableEmulator::GatherZipRoms( const std::filesystem::path &_pZip, std::vector<std::u16string> &_vRoms ) {
+		_vRoms.clear();
+		CZipFile zfFile;
+		if ( !zfFile.Open( _pZip ) ) { return false; }
+		std::vector<std::u16string> vFiles;
+		if ( !zfFile.GatherArchiveFiles( vFiles ) ) { return false; }
+		for ( const auto & aThis : vFiles ) {
+			if ( CUtilities::StringCmpUtf16_IgnoreCase( CUtilities::GetFileExtension( aThis ), u"nes" ) ) {
+				_vRoms.push_back( aThis );
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Splits a recent-files path ("archive.zip{file.nes}" or a plain path) into the file path and ZIP entry.
+	 *
+	 * \param _u16Path The path to split.
+	 * \param _pFile Receives the file path.
+	 * \param _u16Entry Receives the ZIP entry, or an empty string.
+	 */
+	void CPortableEmulator::SplitRomPath( const std::u16string &_u16Path, std::filesystem::path &_pFile, std::u16string &_u16Entry ) {
+		_u16Entry.clear();
+		if ( _u16Path.size() && _u16Path.back() == u'}' ) {
+			// The entry starts after the "{" that follows ".zip".
+			size_t sOpen = _u16Path.size();
+			while ( sOpen-- ) {
+				if ( _u16Path[sOpen] == u'{' && IsZip( std::filesystem::path( _u16Path.substr( 0, sOpen ) ) ) ) {
+					_pFile = std::filesystem::path( _u16Path.substr( 0, sOpen ) );
+					_u16Entry = _u16Path.substr( sOpen + 1, _u16Path.size() - sOpen - 2 );
+					return;
+				}
+			}
+		}
+		_pFile = std::filesystem::path( _u16Path );
+	}
+
+	/**
+	 * Sets the audio options.  They are applied immediately if no ROM is running, otherwise on the next load.
+	 *
+	 * \param _aoOptions The audio options.
+	 */
+	void CPortableEmulator::SetAudioOptions( const LSN_AUDIO_OPTIONS &_aoOptions ) {
+		m_aoAudio = _aoOptions;
+		if ( !m_tThread.joinable() ) {
+			CAudio::SetOutputSettings( m_aoAudio );
+			if ( m_psbSystem ) { m_psbSystem->SetAudioOptions( m_aoAudio ); }
+		}
+	}
+
+	/**
+	 * Starts the audio device (call once at start-up).
+	 *
+	 * \return Returns true if audio was started.
+	 */
+	bool CPortableEmulator::InitializeAudio() {
+		return CAudio::InitializeAudio();
+	}
+
+	/**
+	 * Stops the audio device (call once before exiting).
+	 */
+	void CPortableEmulator::ShutdownAudio() {
+		CAudio::ShutdownAudio( true );
 	}
 
 	/**
@@ -205,8 +322,13 @@ namespace lsn {
 	void CPortableEmulator::EmuThread() {
 		lsn::CScopedNoSubnormals snsNoSubnormals;
 		constexpr auto LSN_SLICE = std::chrono::microseconds( 1000 );
+		bool bInBg = m_abInBackground;
 		while ( !m_abStop ) {
 			const auto aStart = std::chrono::steady_clock::now();
+			if LSN_UNLIKELY( bInBg != m_abInBackground ) {
+				bInBg = m_abInBackground;
+				m_psbSystem->SetInBackground( bInBg );
+			}
 			m_psbSystem->Tick();
 			if LSN_LIKELY( std::chrono::steady_clock::now() - aStart < LSN_SLICE ) {
 				std::this_thread::sleep_for( LSN_SLICE );

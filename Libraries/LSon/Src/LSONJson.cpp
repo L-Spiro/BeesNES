@@ -1,4 +1,6 @@
 #include "LSONJson.h"
+
+#include <cstring>
 #include "LSONJsonContainer.h"
 #include "LSONJsonLexer.h"
 #include "Gen/LSONJsonParser.h"	// Must come after container/lexer.

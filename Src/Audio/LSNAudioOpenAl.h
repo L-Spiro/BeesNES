@@ -11,7 +11,7 @@
 
 #include "../LSNLSpiroNes.h"
 
-#ifdef LSN_WINDOWS
+#ifdef LSN_OPENAL
 
 #include "LSNAudioBase.h"
 #include "OpenAL/LSNOpenAl.h"
@@ -292,4 +292,4 @@ namespace lsn {
 
 }	// namespace lsn
 
-#endif  // #ifdef LSN_WINDOWS
+#endif  // #ifdef LSN_OPENAL

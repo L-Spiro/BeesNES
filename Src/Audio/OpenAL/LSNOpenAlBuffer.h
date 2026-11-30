@@ -11,7 +11,7 @@
 
 #include "../../LSNLSpiroNes.h"
 
-#ifdef LSN_WINDOWS
+#ifdef LSN_OPENAL
 
 #include "LSNOpenAlDevice.h"
 #include "LSNOpenAlInclude.h"
@@ -78,4 +78,4 @@ namespace lsn {
 
 }	// namespace lsn
 
-#endif	// #ifdef LSN_WINDOWS
+#endif	// #ifdef LSN_OPENAL

@@ -11,7 +11,7 @@
 
 #include "../LSNLSpiroNes.h"
 
-#if defined( LSN_APPLE ) && !defined( LSN_NULL_AUDIO )
+#if defined( LSN_APPLE ) && defined( LSN_CORE_AUDIO )	// Not up to date; OpenAL is used instead.
 
 #include "LSNAudioBase.h"
 
@@ -129,4 +129,4 @@ namespace lsn {
 
 }   // namespace lsn
 
-#endif  // #if defined( LSN_APPLE ) && !defined( LSN_NULL_AUDIO )
+#endif  // #if defined( LSN_APPLE ) && defined( LSN_CORE_AUDIO )	// Not up to date; OpenAL is used instead.

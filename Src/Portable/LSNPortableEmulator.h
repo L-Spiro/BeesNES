@@ -11,6 +11,7 @@
 #pragma once
 
 #include "../LSNLSpiroNes.h"
+#include "../Audio/LSNAudioOptions.h"
 #include "../Display/LSNDisplayHost.h"
 #include "../Input/LSNInputPoller.h"
 #include "../System/LSNSystemBase.h"
@@ -40,15 +41,75 @@ namespace lsn {
 
 		// == Functions.
 		/**
-		 * Loads a ROM file (.nes) and prepares the matching system.  Stops any running ROM first.
+		 * Loads a ROM file (.nes, or a .nes inside a .zip) and prepares the matching system.  Stops any running ROM first.
 		 *
-		 * \param _pRomPath The ROM file to load.
+		 * \param _pRomPath The ROM or ZIP file to load.
+		 * \param _u16ZipEntry For a ZIP file, the entry to load (see GatherZipRoms()).  If empty, the ZIP must hold exactly 1 ROM.
 		 * \param _pResFolder The folder containing the Palettes/ folder.  The built-in palette is used if it cannot be found.
 		 * \param _pSaveFolder The folder in which to store battery saves.
 		 * \param _sError Receives a description of any error.
 		 * \return Returns true if the ROM was loaded.
 		 */
-		bool											LoadRomFile( const std::filesystem::path &_pRomPath, const std::filesystem::path &_pResFolder, const std::filesystem::path &_pSaveFolder, std::string &_sError );
+		bool											LoadRomFile( const std::filesystem::path &_pRomPath, const std::u16string &_u16ZipEntry, const std::filesystem::path &_pResFolder, const std::filesystem::path &_pSaveFolder, std::string &_sError );
+
+		/**
+		 * Gets the path of the loaded ROM as stored in the recent-files list ("archive.zip{file.nes}" for ZIP entries, as on Windows).
+		 *
+		 * \return Returns the path of the loaded ROM.
+		 */
+		inline const std::u16string &					RomPath() const { return m_u16RomPath; }
+
+		/**
+		 * Determines whether a file is a ZIP file (by extension).
+		 *
+		 * \param _pPath The file path.
+		 * \return Returns true if the file has a .zip extension.
+		 */
+		static bool										IsZip( const std::filesystem::path &_pPath );
+
+		/**
+		 * Gets the ROMs (.nes files) inside a ZIP file.
+		 *
+		 * \param _pZip The ZIP file.
+		 * \param _vRoms Receives the entry names.
+		 * \return Returns true if the ZIP file was read.
+		 */
+		static bool										GatherZipRoms( const std::filesystem::path &_pZip, std::vector<std::u16string> &_vRoms );
+
+		/**
+		 * Splits a recent-files path ("archive.zip{file.nes}" or a plain path) into the file path and ZIP entry.
+		 *
+		 * \param _u16Path The path to split.
+		 * \param _pFile Receives the file path.
+		 * \param _u16Entry Receives the ZIP entry, or an empty string.
+		 */
+		static void										SplitRomPath( const std::u16string &_u16Path, std::filesystem::path &_pFile, std::u16string &_u16Entry );
+
+		/**
+		 * Sets the audio options.  They are applied immediately if no ROM is running, otherwise on the next load.
+		 *
+		 * \param _aoOptions The audio options.
+		 */
+		void											SetAudioOptions( const LSN_AUDIO_OPTIONS &_aoOptions );
+
+		/**
+		 * Sets whether the application is in the background (the background volume is then used).  Thread-safe.
+		 *
+		 * \param _bInBg True if the application is in the background.
+		 */
+		void											SetInBackground( bool _bInBg ) { m_abInBackground = _bInBg; }
+
+		/**
+		 * Starts the audio device (call once at start-up).
+		 *
+		 * \return Returns true if audio was started.
+		 */
+		static bool										InitializeAudio();
+
+		/**
+		 * Stops the audio device (call once before exiting).
+		 */
+		static void										ShutdownAudio();
 
 		/**
 		 * Loads the ROM database (Database/nes20db.zip), converting it once to a fast .lsdb file in a writable folder.
@@ -140,6 +201,12 @@ namespace lsn {
 		double											m_dRatio;
 		/** The loaded ROM's file name. */
 		std::u16string									m_u16RomName;
+		/** The loaded ROM's path ("archive.zip{file.nes}" for ZIP entries). */
+		std::u16string									m_u16RomPath;
+		/** The audio options. */
+		LSN_AUDIO_OPTIONS								m_aoAudio;
+		/** Set when the application is in the background. */
+		std::atomic<bool>								m_abInBackground;
 
 
 		// == Functions.

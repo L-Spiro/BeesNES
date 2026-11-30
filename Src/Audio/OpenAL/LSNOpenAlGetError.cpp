@@ -9,7 +9,7 @@
 #include "LSNOpenAlGetError.h"
 #include "../../Localization/LSNLocalization.h"
 
-#ifdef LSN_WINDOWS
+#ifdef LSN_OPENAL
 
 namespace lsn {
 
@@ -51,4 +51,4 @@ namespace lsn {
 
 }	// namespace lsn
 
-#endif	// #ifdef LSN_WINDOWS
+#endif	// #ifdef LSN_OPENAL

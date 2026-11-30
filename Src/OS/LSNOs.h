@@ -19,6 +19,11 @@
 #endif  // #if defined( _WIN32 ) || defined( _WIN64 )
 #include "LSNPosix.h"
 
+// OpenAL audio on all platforms, unless LSN_NULL_AUDIO.
+#if !defined( LSN_NULL_AUDIO ) && !defined( LSN_OPENAL )
+#define LSN_OPENAL
+#endif	// #if !defined( LSN_NULL_AUDIO ) && !defined( LSN_OPENAL )
+
 #include <cstddef>
 #include <cstdint>
 

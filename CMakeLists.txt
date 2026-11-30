@@ -1,4 +1,6 @@
-# BeesNES for Linux and macOS (software rendering; no audio or input yet).  Windows builds still use BeesNES.sln.
+# BeesNES for Linux and macOS (software rendering and OpenAL audio; no input yet).  Windows builds still use the .sln.
+#
+# Linux needs the X11 and OpenAL development packages (e.g. libx11-dev and libopenal-dev).
 #
 #	cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 #	cmake --build build -j
@@ -34,6 +36,10 @@ set( LSN_CORE_SOURCES
 	Libraries/LSXML/Src/Gen/LSXmlParser.cpp
 	Libraries/LSXML/Src/LSXml.cpp
 	Libraries/LSXML/Src/LSXmlContainer.cpp
+	Libraries/LSon/Src/Gen/LSONJsonLexBase.cpp
+	Libraries/LSon/Src/Gen/LSONJsonParser.cpp
+	Libraries/LSon/Src/LSONJson.cpp
+	Libraries/LSon/Src/LSONJsonContainer.cpp
 	Src/Apu/LSNApuUnit.cpp
 	Src/Apu/LSNDmc.cpp
 	Src/Apu/LSNNoise.cpp
@@ -42,9 +48,16 @@ set( LSN_CORE_SOURCES
 	Src/Apu/LSNTriangle.cpp
 	Src/Audio/LSNAudio.cpp
 	Src/Audio/LSNAudioBase.cpp
+	Src/Audio/LSNAudioOpenAl.cpp
 	Src/Audio/LSNAudioOptions.cpp
 	Src/Audio/LSNBiQuadFilterChain.cpp
 	Src/Audio/LSNButterworthFilterImpl.cpp
+	Src/Audio/OpenAL/LSNOpenAl.cpp
+	Src/Audio/OpenAL/LSNOpenAlBuffer.cpp
+	Src/Audio/OpenAL/LSNOpenAlContext.cpp
+	Src/Audio/OpenAL/LSNOpenAlDevice.cpp
+	Src/Audio/OpenAL/LSNOpenAlGetError.cpp
+	Src/Audio/OpenAL/LSNOpenAlSource.cpp
 	Src/Bus/LSNBus.cpp
 	Src/Cpu/LSNCpu6502.cpp
 	Src/Crc/LSNCrc.cpp
@@ -63,6 +76,7 @@ set( LSN_CORE_SOURCES
 	Src/Portable/LSNPortablePalMSystem.cpp
 	Src/Portable/LSNPortablePalNSystem.cpp
 	Src/Portable/LSNPortablePalSystem.cpp
+	Src/Portable/LSNPortableSettings.cpp
 	Src/Roms/LSNRom.cpp
 	Src/Roms/LSNRomInfo.cpp
 	Src/System/LSNSystem.cpp
@@ -79,8 +93,19 @@ target_include_directories( BeesNESCore PUBLIC
 	Libraries/LSon/Src
 	Libraries/LSXML/Src
 )
-# LSN_NULL_AUDIO: no audio back end yet.
-target_compile_definitions( BeesNESCore PUBLIC LSN_NULL_AUDIO )
+option( BEESNES_NULL_AUDIO "Build without audio (no OpenAL needed)." OFF )
+if ( BEESNES_NULL_AUDIO )
+	target_compile_definitions( BeesNESCore PUBLIC LSN_NULL_AUDIO )
+elseif ( APPLE )
+	# OpenAL.framework (deprecated by Apple but still shipped).
+	target_compile_definitions( BeesNESCore PUBLIC AL_SILENCE_DEPRECATION )
+	target_link_libraries( BeesNESCore PUBLIC "-framework OpenAL" )
+else ()
+	find_package( OpenAL REQUIRED )
+	# The sources include "al.h", so the AL folder itself is the include path.
+	target_include_directories( BeesNESCore PUBLIC ${OPENAL_INCLUDE_DIR} )
+	target_link_libraries( BeesNESCore PUBLIC ${OPENAL_LIBRARY} )
+endif ()
 if ( CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU" )
 	target_compile_options( BeesNESCore PUBLIC $<$<COMPILE_LANGUAGE:CXX,OBJCXX>:-Wno-deprecated-declarations> )
 endif ()

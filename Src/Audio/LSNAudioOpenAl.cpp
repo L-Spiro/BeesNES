@@ -10,7 +10,7 @@
 
 #include "LSNAudioOpenAl.h"
 
-#ifdef LSN_WINDOWS
+#ifdef LSN_OPENAL
 
 #include "../Utilities/LSNUtilities.h"
 #include "LSNAudioOptions.h"
@@ -276,7 +276,7 @@ namespace lsn {
 			size_t I = 0;
 
 			if ( m_bDither ) {
-				for ( ; int32_t( I ) <= _sTotal; ++I ) {
+				for ( ; I < stMax; ++I ) {
 					(*pi16Dst++) = COpenAl::SampleToI16_Dither( (*_pfSamples++), m_fDitherError );
 				}
 			}
@@ -431,4 +431,4 @@ namespace lsn {
 
 }	// namespace lsn
 
-#endif  // #ifdef LSN_WINDOWS
+#endif  // #ifdef LSN_OPENAL

@@ -9,7 +9,7 @@
 #include "LSNOpenAlBuffer.h"
 #include "LSNOpenAl.h"
 
-#ifdef LSN_WINDOWS
+#ifdef LSN_OPENAL
 
 namespace lsn {
 
@@ -84,4 +84,4 @@ namespace lsn {
 
 }	// namespace lsn
 
-#endif	// #ifdef LSN_WINDOWS
+#endif	// #ifdef LSN_OPENAL

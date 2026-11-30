@@ -10,7 +10,7 @@
 
 #include "../../LSNLSpiroNes.h"
 
-#ifdef LSN_WINDOWS
+#ifdef LSN_OPENAL
 
 #include "LSNOpenAlInclude.h"
 #include <iomanip>
@@ -105,4 +105,4 @@ namespace lsn {
 
 }	// namespace lsn
 
-#endif	// #ifdef LSN_WINDOWS
+#endif	// #ifdef LSN_OPENAL
