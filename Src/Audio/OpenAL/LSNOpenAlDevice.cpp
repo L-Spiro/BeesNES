@@ -78,29 +78,32 @@ namespace lsn {
 	 **/
 	bool COpenAlDevice::GetAudioDevices( std::vector<std::string> &_vRet, COpenAlDevice &_oadDevice ) {
 		_vRet.clear();
+		static_cast<void>(_oadDevice);
 
-		const ALCchar * pcDevices;
-		if ( !COpenAl::alcCall( ::alcGetString, pcDevices, _oadDevice.Device(), nullptr, ALC_DEFAULT_DEVICE_SPECIFIER ) ) {
-			return false;
-		}
+		const ALCchar * pcDevices = ::alcGetString( nullptr, ALC_DEFAULT_DEVICE_SPECIFIER );
+		static_cast<void>(::alcGetError( nullptr ));
+		if ( !pcDevices ) { return false; }
 		try {
 			_vRet.push_back( pcDevices );
 		}
 		catch ( ... ) { return false; }
 
-		if ( !COpenAl::alcCall( ::alcGetString, pcDevices, _oadDevice.Device(), nullptr, ALC_DEVICE_SPECIFIER ) ) {
-			return false;
+		if ( !::alcIsExtensionPresent( nullptr, "ALC_ENUMERATION_EXT" ) ) {
+			static_cast<void>(::alcGetError( nullptr ));
+			return true;
 		}
+		pcDevices = ::alcGetString( nullptr, ALC_DEVICE_SPECIFIER );
+		static_cast<void>(::alcGetError( nullptr ));
+		if ( !pcDevices ) { return true; }
 		try {
 			const char * pcPtr = pcDevices;
-			do {
+			while ( (*pcPtr) != '\0' ) {			// The list ends with an empty string.
 				std::string sTmp = std::string( pcPtr );
 				if ( sTmp != _vRet[0] ) {
 					_vRet.push_back( sTmp );
 				}
 				pcPtr += sTmp.size() + 1;
 			}
-			while ( (*pcPtr) != '\0' );			// The list ends with an empty string.
 		}
 		catch ( ... ) { return false; }
 

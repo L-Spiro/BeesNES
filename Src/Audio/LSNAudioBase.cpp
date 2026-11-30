@@ -73,6 +73,9 @@ namespace lsn {
 				bRet = Play();
 			}
 		}
+		else {
+			m_sCurBufferSize = 0;
+		}
 		
 		UndirtyState();
 		return bRet;

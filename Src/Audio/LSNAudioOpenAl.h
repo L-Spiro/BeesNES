@@ -147,6 +147,8 @@ namespace lsn {
 		std::condition_variable								m_cvDeviceCheckCv;
 		/** Atomic flag set to true by the background thread when the device is disconnected or the set of devices changes (a device is connected or disconnected, or the default device changes).  Consumed and reset by the audio thread, which then switches to the default device. */
 		std::atomic<bool>									m_bDeviceLost = false;
+		/** Set once the device, context, and source exist.  OpenAL is not called on the emulation thread until then. */
+		std::atomic<bool>									m_bReady = false;
 		/** The devices (default first) as of the last time a device was opened.  Guarded by m_mxDeviceCheckMutex. */
 		std::vector<std::string>							m_vKnownDevices;
 		/** The name of the device in use.  Guarded by m_mxDeviceCheckMutex. */
@@ -181,6 +183,7 @@ namespace lsn {
 		 * \return Returns true if the unqueing succeeded.
 		 **/
 		virtual bool										UnqueueBuffer( uint64_t _ui64Idx ) {
+			if LSN_UNLIKELY( !m_bReady ) { return false; }
 			return m_oasSource.UnqueueBuffer( m_oabBuffers[_ui64Idx%LSN_AUDIO_BUFFERS].Id() );
 		}
 
@@ -200,14 +203,14 @@ namespace lsn {
 		 *
 		 * \return Returns true if the audio source is streaming through the queued buffers at the moment.
 		 **/
-		virtual bool										IsPlaying() const { return m_oasSource.GetState() == AL_PLAYING; }
+		virtual bool										IsPlaying() const { return m_bReady && m_oasSource.GetState() == AL_PLAYING; }
 
 		/**
 		 * Begins playing the queued buffers.
 		 * 
 		 * \return Returns false if there is an error playing the buffers.
 		 **/
-		virtual bool										Play() { return m_oasSource.Play(); }
+		virtual bool										Play() { return m_bReady && m_oasSource.Play(); }
 
 		/**
 		 * Buffers samples from floating-point to the AL_FORMAT_MONO8 format.
@@ -241,7 +244,7 @@ namespace lsn {
 		 *
 		 * \return Returns the total number of buffers processed.
 		 **/
-		virtual uint32_t									BuffersProcessed() const { return m_oasSource.BuffersProcessed(); }
+		virtual uint32_t									BuffersProcessed() const { return m_bReady ? m_oasSource.BuffersProcessed() : 0; }
 
 		/**
 		 * The main loop of the background device checking thread.

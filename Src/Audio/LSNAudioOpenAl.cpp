@@ -27,6 +27,7 @@ namespace lsn {
 	 **/
 	bool CAudioOpenAl::InitializeAudio( uint32_t _ui32Device ) {
 		ShutdownAudio();
+		m_bReady = false;
 		// Watch for devices being disconnected/connected, even if no device can be opened right now.
 		StartDeviceCheckThread();
 		if ( !Parent::InitializeAudio( _ui32Device ) ) { return false; }
@@ -43,7 +44,10 @@ namespace lsn {
 		m_vKnownDevices = vDevices;
 		if ( !vDevices.size() ) { return false; }
 		_ui32Device = std::min<uint32_t>( _ui32Device, uint32_t( vDevices.size() - 1 ) );
-		if ( !m_oadDevice.CreateDevice( vDevices[_ui32Device].c_str() ) ) { return false; }
+		if ( !m_oadDevice.CreateDevice( vDevices[_ui32Device].c_str() ) ) {
+			// Some implementations do not accept their own default-device name; open the system default instead.
+			if ( _ui32Device != 0 || !m_oadDevice.CreateDevice( nullptr ) ) { return false; }
+		}
 		m_sCurDeviceName = vDevices[_ui32Device];
 		if ( !m_oacContext.CreateContext( m_oadDevice, nullptr ) ) { return false; }
 		if ( !m_oacContext.MakeCurrent() ) { return false; }
@@ -56,6 +60,7 @@ namespace lsn {
 		if ( !m_oasSource.SetLooping( AL_FALSE ) ) { return false; }
 		m_ui32CurDevice = _ui32Device;
 		m_fDitherError = 0.0f;
+		m_bReady = true;
 		return true;
 	}
 
@@ -72,7 +77,9 @@ namespace lsn {
 		}
 		// The device-polling thread must not use the device while it is being destroyed.
 		std::lock_guard<std::mutex> lgLock( m_mxDeviceCheckMutex );
-		if ( m_oasSource.GetState() == AL_PLAYING || m_oasSource.GetState() == AL_PAUSED ) {
+		const bool bWasReady = m_bReady;
+		m_bReady = false;
+		if ( bWasReady && (m_oasSource.GetState() == AL_PLAYING || m_oasSource.GetState() == AL_PAUSED) ) {
 			m_oasSource.Stop();
 		}
 		m_oasSource.Reset();
@@ -211,6 +218,7 @@ namespace lsn {
 	 * \return Returns true if buffering and queuing succeed.
 	 **/
 	bool CAudioOpenAl::QueueBuffer( uint64_t _ui64Idx, const void * _pvData, size_t _sSizeInBytes, uint32_t _ui32Freq ) {
+		if LSN_UNLIKELY( !m_bReady ) { return false; }
 		size_t sIdx = size_t( _ui64Idx % LSN_AUDIO_BUFFERS );
 		if ( m_oabBuffers[sIdx].BufferData( m_eFormat, _pvData, static_cast<ALsizei>(_sSizeInBytes), static_cast<ALsizei>(_ui32Freq) ) ) {
 			return m_oasSource.QueueBuffer( m_oabBuffers[sIdx].Id() );
