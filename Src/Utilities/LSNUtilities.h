@@ -30,6 +30,9 @@
 #include <random>
 #include <string>
 #include <vector>
+#if !defined( _WIN32 )
+#include <unistd.h>
+#endif	// #if !defined( _WIN32 )
 
 
 #ifndef LSN_PI

@@ -9,8 +9,13 @@
 
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
+#ifdef _WIN32
 #include <malloc.h>
+#else
+#include "../OS/LSNPosix.h"
+#endif	// #ifdef _WIN32
 
 
 namespace lsn {
