@@ -86,7 +86,6 @@
 		7E853066BCCBB4FB31F8172A /* BeesNES.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BeesNES.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1EA3CCE4B439B8651924269 /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = System/Library/Frameworks/Cocoa.framework; sourceTree = SDKROOT; };
 		A045D24C7935E7B5080D739E /* CoreFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreFoundation.framework; path = System/Library/Frameworks/CoreFoundation.framework; sourceTree = SDKROOT; };
-		C78D3FDA815C4E39372812A5 /* BeesNES_macOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = BeesNES_macOS.entitlements; sourceTree = "<group>"; };
 		CA99491C5F4AE2A8366254DF /* CMakeLists.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = CMakeLists.txt; sourceTree = "<group>"; };
 		DB44321A8D3D6D956735F895 /* nes20db.zip */ = {isa = PBXFileReference; lastKnownFileType = archive.zip; path = nes20db.zip; sourceTree = "<group>"; };
 		98E0F3E61816AE093A22976D /* EEExpEval.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EEExpEval.cpp; sourceTree = "<group>"; };
@@ -376,7 +375,6 @@
 		3E7FC767603F3C493AB1FAE6 = {
 			isa = PBXGroup;
 			children = (
-				3E835CC765529A132501FE96 /* BeesNES macOS */,
 				2EFBDE1AAB8C3EB237C8B014 /* Database */,
 				8724C44535927EF55EDADE60 /* Libraries */,
 				73EEFAB9DFAE25A491578752 /* Palettes */,
@@ -402,14 +400,6 @@
 				A045D24C7935E7B5080D739E /* CoreFoundation.framework */,
 			);
 			name = Frameworks;
-			sourceTree = "<group>";
-		};
-		3E835CC765529A132501FE96 /* BeesNES macOS */ = {
-			isa = PBXGroup;
-			children = (
-				C78D3FDA815C4E39372812A5 /* BeesNES_macOS.entitlements */,
-			);
-			path = "BeesNES macOS";
 			sourceTree = "<group>";
 		};
 		2EFBDE1AAB8C3EB237C8B014 /* Database */ = {
@@ -1143,12 +1133,12 @@
 		B3811A886A1A3BD3CDC7C611 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = "BeesNES macOS/BeesNES_macOS.entitlements";
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
+				ENABLE_APP_SANDBOX = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = BeesNES;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
@@ -1167,12 +1157,12 @@
 		43AA2F518228258B2930DF6F /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = "BeesNES macOS/BeesNES_macOS.entitlements";
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
+				ENABLE_APP_SANDBOX = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = BeesNES;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
