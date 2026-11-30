@@ -8,6 +8,13 @@
 
 #include "LSNFileMap.h"
 
+#ifndef LSN_WINDOWS
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif	// #ifndef LSN_WINDOWS
+
 
 namespace lsn {
 
@@ -15,8 +22,8 @@ namespace lsn {
 		m_hFile( FileMap_Null ),
 		m_hMap( FileMap_Null ),
 		m_pbMapBuffer( nullptr ),
-		m_bIsEmpty( TRUE ),
-		m_bWritable( TRUE ),
+		m_bIsEmpty( true ),
+		m_bWritable( true ),
 		m_ui64Size( 0 ),
 		m_ui64MapStart( std::numeric_limits<uint64_t>::max() ),
 		m_ui32MapSize( 0 ) {
@@ -231,7 +238,7 @@ namespace lsn {
 	 *
 	 * \return Returns the size of the file.
 	 **/
-	uint64_t FileMap::Size() const {
+	uint64_t CFileMap::Size() const {
 		if ( !m_ui64Size ) {
 			struct stat sStat;
 			if ( ::fstat( m_hFile, &sStat ) == 0 ) { m_ui64Size = static_cast<uint64_t>(sStat.st_size); }
@@ -248,7 +255,7 @@ namespace lsn {
 		if ( m_hFile == FileMap_Null ) { return false; }
 		// Can't open 0-sized files.
 		m_bIsEmpty = Size() == 0;
-		if ( m_bIsEmpty ) { return LSN_E_FILE_TOO_SMALL; }
+		if ( m_bIsEmpty ) { return true; }
 		m_hMap = ::dup( m_hFile );
 		if ( m_hMap == FileMap_Null ) {
 			Close();

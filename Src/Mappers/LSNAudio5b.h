@@ -170,7 +170,7 @@ namespace lsn {
 				auto fThis = dAbs * (fReNorm);
 				float fXsqr = fThis * fThis;
 				float fX1 = -0.1712609231472015380859375f * fXsqr * fThis - 0.0505211390554904937744140625f * fXsqr + 0.9762413501739501953125f * fThis;
-				float fX2 = (1.0f - std::expf( -1.399f * fThis ));
+				float fX2 = (1.0f - std::exp( -1.399f * fThis ));
 				float fF = std::clamp( (fThis - 0.5f) / (1.28f - 0.5f), 0.0f, 1.0f );
 				float fThisScale = (fX1 * (1.0f - fF) + fX2 * fF);
 				fThisScale = fThisScale / fThis;
@@ -328,7 +328,7 @@ namespace lsn {
 		 **/
 		static float									Ideal4Bit( size_t _sIdx ) {
 			if ( _sIdx == 0 ) { return 0.0f; }
-			return std::powf( 10.0f, (std::log10f( std::sqrtf( 0.5f ) ) * 20.0f * float( 15 - _sIdx )) / 20.0f );
+			return std::pow( 10.0f, (std::log10( std::sqrt( 0.5f ) ) * 20.0f * float( 15 - _sIdx )) / 20.0f );
 		}
 
 		/**

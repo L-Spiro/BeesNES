@@ -1,5 +1,15 @@
 ﻿// TMP.
+#ifdef _WIN32
 #include <Windows.h>
+#else
+#include <cstdio>
+/**
+ * Writes a string to stderr (the debug output of other platforms).
+ *
+ * \param _pcStr The string to write.
+ */
+static inline void OutputDebugStringA( const char * _pcStr ) { ::fputs( _pcStr, stderr ); }
+#endif	// #ifdef _WIN32
 
 #include "LSXmlContainer.h"
 #include "LSXmlLexer.h"

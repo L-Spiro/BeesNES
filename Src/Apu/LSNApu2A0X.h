@@ -598,7 +598,7 @@ namespace lsn {
 			m_ChannelOutputting[LSN_C_PULSE_1] = false;
 			m_ChannelOutputting[LSN_C_NOISE] = false;
 
-			m_dDmc.Write4010<_tType>( m_ui8Registers[0x10], nullptr );
+			m_dDmc.template Write4010<_tType>( m_ui8Registers[0x10], nullptr );
 			m_dDmc.Write4011( m_ui8Registers[0x11] );
 			m_dDmc.Write4012( m_ui8Registers[0x12] );
 			m_dDmc.Write4013( m_ui8Registers[0x13] );
@@ -625,7 +625,7 @@ namespace lsn {
 			m_dDmc.ResetToKnown();
 			m_dvRegisters3_4017.SetValue( 0x00 );
 
-			m_dDmc.Write4010<_tType>( m_ui8Registers[0x10], m_pcbCpu );
+			m_dDmc.template Write4010<_tType>( m_ui8Registers[0x10], m_pcbCpu );
 			m_dDmc.Write4011( m_ui8Registers[0x11] );
 			m_dDmc.Write4012( m_ui8Registers[0x12] );
 			m_dDmc.Write4013( m_ui8Registers[0x13] );
@@ -1735,7 +1735,7 @@ namespace lsn {
 			CThisApu * paApu = reinterpret_cast<CThisApu *>(_pvParm0);
 			paApu->m_ui32RegWrites |= (1U << 0x10);
 			paApu->m_ui8Registers[0x10] = _ui8Val;
-			paApu->m_dDmc.Write4010<_tType>( _ui8Val, paApu->m_pcbCpu );
+			paApu->m_dDmc.template Write4010<_tType>( _ui8Val, paApu->m_pcbCpu );
 			paApu->m_bRegModified = true;
 		}
 

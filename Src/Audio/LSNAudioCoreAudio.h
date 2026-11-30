@@ -11,7 +11,7 @@
 
 #include "../LSNLSpiroNes.h"
 
-#ifdef LSN_APPLE
+#if defined( LSN_APPLE ) && !defined( LSN_NULL_AUDIO )
 
 #include "LSNAudioBase.h"
 
@@ -129,4 +129,4 @@ namespace lsn {
 
 }   // namespace lsn
 
-#endif  // #ifdef LSN_APPLE
+#endif  // #if defined( LSN_APPLE ) && !defined( LSN_NULL_AUDIO )

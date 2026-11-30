@@ -26,6 +26,22 @@
 #include <intrin.h>
 #endif	// #ifdef LSN_WINDOWS
 
+// The cycle tables are ~90,000 straight-line stores; optimizing them takes clang/GCC minutes and over 6 gigabytes.
+#if defined( __clang__ )
+#define LSN_PPU_TABLE_FUNC								__attribute__( (noinline, optnone) )
+#elif defined( __GNUC__ )
+#define LSN_PPU_TABLE_FUNC								__attribute__( (noinline, optimize( "O0" )) )
+#elif defined( _MSC_VER )
+#define LSN_PPU_TABLE_FUNC								__declspec( noinline )
+#else
+#define LSN_PPU_TABLE_FUNC
+#endif
+
+#if defined( __SSE__ ) || defined( __x86_64__ ) || defined( _M_X64 ) || defined( _M_IX86 )
+#define LSN_PPU_SSE
+#include <xmmintrin.h>
+#endif	// #if defined( __SSE__ ) || defined( __x86_64__ ) || defined( _M_X64 ) || defined( _M_IX86 )
+
 #define LSN_CTRL_NAMETABLE_X( OBJ )						(OBJ.s.ui8Nametable & 0x01)
 #define LSN_CTRL_NAMETABLE_Y( OBJ )						((OBJ.s.ui8Nametable >> 1) & 0x01)
 
@@ -107,18 +123,15 @@ namespace lsn {
 				m_vOamDecay[I] = 1.0f;
 			}
 			m_fOamDecayFactor = OamDecayFactor();
+#ifdef LSN_PPU_SSE
 			m_m128OamDecayFactor = _mm_load1_ps( &m_fOamDecayFactor );
+#endif	// #ifdef LSN_PPU_SSE
 #endif	// #ifdef LSN_INT_OAM_DECAY
 
 #ifdef LSN_GEN_PPU
 			GenerateCycleFuncs();
 #else
-#include "LSNCreateCycleTableNtsc.inl"
-#include "LSNCreateCycleTableNtscJ.inl"
-#include "LSNCreateCycleTablePal.inl"
-#include "LSNCreateCycleTableDendy.inl"
-#include "LSNCreateCycleTablePalM.inl"
-#include "LSNCreateCycleTablePalN.inl"
+			CreateCycleTable();
 #endif	// #ifdef LSN_GEN_PPU
 		}
 		~CPpu2C0X() {
@@ -607,7 +620,7 @@ namespace lsn {
 		 * \return Returns true if background or sprite rendering is enabled for secondary OAM.
 		 */
 		inline bool										Oam2Rendering() const {
-			const LSN_PPUMASK & pmMask = m_dvPpuMaskDelay.ValueWithDelay<3>();
+			const LSN_PPUMASK & pmMask = m_dvPpuMaskDelay.template ValueWithDelay<3>();
 			return (pmMask.s.ui8ShowBackground | pmMask.s.ui8ShowSprites) != 0;
 		}
 
@@ -1471,7 +1484,9 @@ namespace lsn {
 		uint64_t										m_ui64OamDecayTime;								/**< The number of PPU cycles it takes for OAM to decay. */
 #else
 		std::vector<float>								m_vOamDecay;									/**< Decaying OAM values. */
+#ifdef LSN_PPU_SSE
 		__m128											m_m128OamDecayFactor;							/**< The OAM decay factor in an MMX rgister. */
+#endif	// #ifdef LSN_PPU_SSE
 #endif	// #ifdef LSN_INT_OAM_DECAY
 		LSN_PALETTE										m_pPalette;										/**< The 9-bit palette. */
 		uint64_t										m_ui64Frame;									/**< The frame counter. */
@@ -1819,6 +1834,20 @@ namespace lsn {
 			}
 		}
 
+#ifndef LSN_GEN_PPU
+		/**
+		 * Fills m_cCycle with the generated cycle functions.  Called once, from the constructor.
+		 */
+		LSN_PPU_TABLE_FUNC void							CreateCycleTable() {
+#include "LSNCreateCycleTableNtsc.inl"
+#include "LSNCreateCycleTableNtscJ.inl"
+#include "LSNCreateCycleTablePal.inl"
+#include "LSNCreateCycleTableDendy.inl"
+#include "LSNCreateCycleTablePalM.inl"
+#include "LSNCreateCycleTablePalN.inl"
+		}
+#endif	// #ifndef LSN_GEN_PPU
+
 #ifndef LSN_INT_OAM_DECAY
 		/**
 		 * Decays OAM.
@@ -1828,6 +1857,12 @@ namespace lsn {
 			__m128 mScale = _mm_load1_ps( &fScale );*/
 			float * pfThis = m_vOamDecay.data();
 			float * pfEnd = pfThis + m_vOamDecay.size();
+#ifndef LSN_PPU_SSE
+			const float fFactor = m_fOamDecayFactor;
+			for ( ; pfThis < pfEnd; ++pfThis ) {
+				(*pfThis) *= fFactor;
+			}
+#else
 			for ( ; pfThis < pfEnd; pfThis += 4 ) {
 				__m128 mMultMe = _mm_load_ps( pfThis );
 				mMultMe = _mm_mul_ps( mMultMe, m_m128OamDecayFactor );
@@ -1845,6 +1880,7 @@ namespace lsn {
 				mMultMe = _mm_mul_ps( mMultMe, m_m128OamDecayFactor );
 				_mm_store_ps( pfThis, mMultMe );
 			}
+#endif	// #ifndef LSN_PPU_SSE
 		}
 
 		/**
@@ -2188,7 +2224,7 @@ namespace lsn {
 				else {
 					uint8_t ui8BackgroundPixel = 0;
 					uint8_t ui8BackgroundPalette = 0;
-					if ( m_bShowBg && (m_dvPpuMaskDelay.ValueWithDelay<2>().s.ui8LeftBackground || ui16X >= 8) ) {
+					if ( m_bShowBg && (m_dvPpuMaskDelay.template ValueWithDelay<2>().s.ui8LeftBackground || ui16X >= 8) ) {
 						const uint16_t ui16Bit = 0x8000 >> m_ui8FineScrollX;
 						ui8BackgroundPixel = (((m_ui16ShiftPatternHi & ui16Bit) > 0) << 1) |
 							((m_ui16ShiftPatternLo & ui16Bit) > 0);
@@ -2200,7 +2236,7 @@ namespace lsn {
 					uint8_t ui8ForegroundPalette = 0;
 					uint8_t ui8ForegroundPriority = 0;
 					bool bIsRenderingSprite0 = false;
-					if ( m_bShowSprites && (m_dvPpuMaskDelay.ValueWithDelay<2>().s.ui8LeftSprites || ui16X >= 8) &&
+					if ( m_bShowSprites && (m_dvPpuMaskDelay.template ValueWithDelay<2>().s.ui8LeftSprites || ui16X >= 8) &&
 						((m_asActiveSprites.ui64ShiftLo | m_asActiveSprites.ui64ShiftHi) & 0x8080808080808080ULL) ) {
 						const bool bAll = _bFirstDot && m_bSkipDot;
 						for ( uint8_t I = 0; I < 8; ++I ) {
@@ -2260,7 +2296,7 @@ namespace lsn {
 							// This is handled elsewhere.  I think.  TODO: Check it.
 
 							// At x=0 to x=7 if the left-side clipping window is enabled (if bit 2 or bit 1 of PPUMASK is 0).
-							if ( ((ui16X >= 8) || (m_dvPpuMaskDelay.ValueWithDelay<2>().s.ui8LeftBackground | m_dvPpuMaskDelay.ValueWithDelay<2>().s.ui8LeftSprites)) &&
+							if ( ((ui16X >= 8) || (m_dvPpuMaskDelay.template ValueWithDelay<2>().s.ui8LeftBackground | m_dvPpuMaskDelay.template ValueWithDelay<2>().s.ui8LeftSprites)) &&
 								// At x=255, for an obscure reason related to the pixel pipeline.
 								ui16X != 255 ) {
 								m_psStatusPending.s.ui8Sprite0Hit = 1;

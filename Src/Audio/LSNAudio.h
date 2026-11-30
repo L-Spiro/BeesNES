@@ -14,6 +14,7 @@
 #include "../Event/LSNEvent.h"
 #include "LSNAudioBase.h"
 #include "LSNAudioCoreAudio.h"
+#include "LSNAudioNull.h"
 #include "LSNAudioOpenAl.h"
 #include "LSNAudioOptions.h"
 #include "LSNSampleBox.h"
@@ -282,8 +283,10 @@ namespace lsn {
         // == Types.
 #ifdef LSN_WINDOWS
         typedef CAudioOpenAl                                CAudioDevice;
-#elif defined( LSN_APPLE )
+#elif defined( LSN_APPLE ) && !defined( LSN_NULL_AUDIO )
         typedef CAudioCoreAudio                             CAudioDevice;
+#else
+        typedef CAudioNull                                  CAudioDevice;
 #endif  // #ifdef LSN_WINDOWS
         
 		// == Members.

@@ -11,50 +11,54 @@
 #include <iostream>
 #include <vector>
 #include <bitset>
+#include <cstring>
 #include <array>
 #include <string>
-#if defined( _MSC_VER )
+#if defined( _MSC_VER ) && (defined( _M_IX86 ) || defined( _M_X64 ))
 #include <intrin.h>
+#define LSN_CPUID_X86
 #elif defined( __i386__ ) || defined( __x86_64__ )
 #include <cpuid.h>
-#else
-//#include <x86intrin.h>
-#endif  // #if defined( __i386__ ) || defined( __x86_64__ )
-
-
-#if defined( __i386__ ) || defined( __x86_64__ ) || defined( _MSC_VER )
-#ifdef __GNUC__
-
-void __cpuid( int * _piCpuInfo, int _iInfo ) {
-	__asm__ __volatile__(
-		"xchg %%ebx, %%edi;"
-		"cpuid;"
-		"xchg %%ebx, %%edi;"
-		:"=a" (_piCpuInfo[0]), "=D" (_piCpuInfo[1]), "=c" (_piCpuInfo[2]), "=d" (_piCpuInfo[3])
-		:"0" (_iInfo)
-	);
-}
-
-unsigned long long _xgetbv( unsigned int _uiIndex ) {
-	unsigned int eax, edx;
-	__asm__ __volatile__(
-		"xgetbv;"
-		: "=a" (eax), "=d"(edx)
-		: "c" (_uiIndex)
-	);
-	return ((unsigned long long)edx << 32) | eax;
-}
-
-void __cpuidex( int * _piCpuInfo, int _iInfo, int _iSubFunc ) {
-    // _iInfo is the leaf, and _iSubFunc is the sub-leaf.
-    __cpuid_count( _iInfo, _iSubFunc, _piCpuInfo[0], _piCpuInfo[1], _piCpuInfo[2], _piCpuInfo[3] );
-}
-
-#endif	// #ifdef __GNUC__
-#endif	// #if defined( __i386__ ) || defined( __x86_64__ )
+#define LSN_CPUID_X86
+#endif	// #if defined( _MSC_VER ) && (defined( _M_IX86 ) || defined( _M_X64 ))
 
 
 namespace lsn {
+
+#ifdef LSN_CPUID_X86
+	/**
+	 * Runs CPUID with a leaf and sub-leaf 0.
+	 *
+	 * \param _piCpuInfo Receives EAX, EBX, ECX, and EDX.
+	 * \param _iInfo The leaf.
+	 */
+	inline void							CpuId( int * _piCpuInfo, int _iInfo ) {
+#if defined( _MSC_VER )
+		__cpuid( _piCpuInfo, _iInfo );
+#else
+		unsigned int uiA, uiB, uiC, uiD;
+		__cpuid( unsigned( _iInfo ), uiA, uiB, uiC, uiD );
+		_piCpuInfo[0] = int( uiA ); _piCpuInfo[1] = int( uiB ); _piCpuInfo[2] = int( uiC ); _piCpuInfo[3] = int( uiD );
+#endif	// #if defined( _MSC_VER )
+	}
+
+	/**
+	 * Runs CPUID with a leaf and a sub-leaf.
+	 *
+	 * \param _piCpuInfo Receives EAX, EBX, ECX, and EDX.
+	 * \param _iInfo The leaf.
+	 * \param _iSubFunc The sub-leaf.
+	 */
+	inline void							CpuIdEx( int * _piCpuInfo, int _iInfo, int _iSubFunc ) {
+#if defined( _MSC_VER )
+		__cpuidex( _piCpuInfo, _iInfo, _iSubFunc );
+#else
+		unsigned int uiA, uiB, uiC, uiD;
+		__cpuid_count( unsigned( _iInfo ), unsigned( _iSubFunc ), uiA, uiB, uiC, uiD );
+		_piCpuInfo[0] = int( uiA ); _piCpuInfo[1] = int( uiB ); _piCpuInfo[2] = int( uiC ); _piCpuInfo[3] = int( uiD );
+#endif	// #if defined( _MSC_VER )
+	}
+#endif	// #ifdef LSN_CPUID_X86
 
 	/**
 	 * Class CFeatureSet
@@ -151,16 +155,17 @@ namespace lsn {
                 m_bEdx81{ 0 },
                 m_vData{},
                 m_vExtData{} {
+#ifdef LSN_CPUID_X86
                 //int cpuInfo[4] = {-1};
                 std::array<int, 4> aCpuI;
 
                 // Calling __cpuid with 0x0 as the function_id argument
                 //	gets the number of the highest valid function ID.
-                __cpuid( aCpuI.data(), 0 );
+                CpuId( aCpuI.data(), 0 );
                 m_iNumIds = aCpuI[0];
 
                 for ( int I = 0; I <= m_iNumIds; ++I ) {
-                    __cpuidex( aCpuI.data(), I, 0 );
+                    CpuIdEx( aCpuI.data(), I, 0 );
                     m_vData.push_back( aCpuI );
                 }
 
@@ -192,14 +197,14 @@ namespace lsn {
 
                 // Calling __cpuid with 0x80000000 as the function_id argument
                 //	gets the number of the highest valid extended ID.
-                __cpuid( aCpuI.data(), 0x80000000 );
+                CpuId( aCpuI.data(), 0x80000000 );
                 m_iNumExIds = aCpuI[0];
 
                 char cBrand[0x40];
                 ::memset( cBrand, 0, sizeof( cBrand ) );
 
                 for ( int I = 0x80000000; I <= m_iNumExIds; ++I ) {
-                    __cpuidex( aCpuI.data(), I, 0 );
+                    CpuIdEx( aCpuI.data(), I, 0 );
                     m_vExtData.push_back( aCpuI );
                 }
 
@@ -216,6 +221,7 @@ namespace lsn {
                     ::memcpy( cBrand + 32, m_vExtData[4].data(), sizeof( aCpuI ) );
                     m_sBrand = cBrand;
                 }
+#endif	// #ifdef LSN_CPUID_X86
             };
 
 

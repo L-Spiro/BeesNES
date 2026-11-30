@@ -12,9 +12,11 @@
 #include "../LSNLSpiroNes.h"
 #include "../OS/LSNOs.h"
 
-#ifdef __GNUC__
+#ifdef __APPLE__
 #include <mach/mach_time.h>
-#endif	// #ifdef __GNUC__
+#else
+#include <time.h>
+#endif	// #ifdef __APPLE__
 
 namespace lsn {
 
@@ -62,9 +64,9 @@ namespace lsn {
 		uint64_t								m_ui64Resolution = 0;							/**< The resolution of the clock. */
 		uint64_t								m_ui64StartTime = 0;							/**< The starting clock time. */
 		
-#ifdef __GNUC__
+#ifdef __APPLE__
 		static ::mach_timebase_info_data_t		m_mtidInfoData;									/**< Time resoution. */
-#endif	// #ifdef __GNUC__
+#endif	// #ifdef __APPLE__
 	};
 
 

@@ -707,7 +707,7 @@ namespace lsn {
 				std::sprintf( szBuffer, "****** CRC: 0x%.8X\r\n", m_rRom.riInfo.ui32Crc );
 				lsn::DebugA( szBuffer );
 				std::string sText;
-				lsn::DebugW( reinterpret_cast<const wchar_t *>(CUtilities::NoExtension( m_rRom.riInfo.s16RomName ).c_str()) );
+				lsn::DebugU16( CUtilities::NoExtension( m_rRom.riInfo.s16RomName ).c_str() );
 				lsn::DebugA( "\r\n" );
 				sText = "****** Mapper: " + std::to_string( m_rRom.riInfo.ui16Mapper ) + ".\r\n";
 				lsn::DebugA( sText.c_str() );

@@ -458,10 +458,10 @@ namespace lsn {
 		//	offset:  Y' = Y * Contrast + Brightness.
 		const float fContrast = m_fContrastSetting;
 		const float fBrightness = m_fBrightnessSetting;
-		const int16_t i16HalfLeft = int16_t( std::floorf( m_ui32FilterKernelSize / 2.0f ) );
-		const int16_t i16HalfRight = int16_t( std::ceilf( m_ui32FilterKernelSize / 2.0f ) );
-		const int16_t i16HalfLeftY = int16_t( std::floorf( m_ui32FilterKernelSizeY / 2.0f ) );
-		const int16_t i16HalfRightY = int16_t( std::ceilf( m_ui32FilterKernelSizeY / 2.0f ) );
+		const int16_t i16HalfLeft = int16_t( std::floor( m_ui32FilterKernelSize / 2.0f ) );
+		const int16_t i16HalfRight = int16_t( std::ceil( m_ui32FilterKernelSize / 2.0f ) );
+		const int16_t i16HalfLeftY = int16_t( std::floor( m_ui32FilterKernelSizeY / 2.0f ) );
+		const int16_t i16HalfRightY = int16_t( std::ceil( m_ui32FilterKernelSizeY / 2.0f ) );
 		const int32_t i32CenterDen = 2 * int32_t( m_ui16WidthScale );
 		const bool bOddKernel = (m_ui32FilterKernelSize & 1) != 0;
 		const bool bOddKernelY = (m_ui32FilterKernelSizeY & 1) != 0;

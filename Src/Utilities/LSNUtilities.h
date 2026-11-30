@@ -24,6 +24,7 @@
 #include <fenv.h>
 #include <filesystem>
 #include <format>
+#include <fstream>
 //#include <intrin.h>
 #include <numbers>
 #include <random>
@@ -2242,7 +2243,7 @@ namespace lsn {
 		 * \return Returns the filtered value.
 		 */
 		static inline float									LanczosXFilterFunc( float _fT, float _fWidth, float _fParm0, float /*_fParm1*/ ) {
-			_fT = std::fabsf( _fT );
+			_fT = std::fabs( _fT );
 			const float fW = (_fParm0 > 0.0f) ? _fParm0 : 1.0f;
 			_fT = _fT / _fWidth * fW;
 			if ( _fT <= fW ) {
@@ -2263,7 +2264,7 @@ namespace lsn {
 		 * \return Returns the filtered value.
 		 */
 		static inline float									KaiserFilterFunc( float _fT, float _fWidth, float _fParm0, float /*_fParm1*/ ) {
-			_fT = std::fabsf( _fT );
+			_fT = std::fabs( _fT );
 			if ( _fT <= _fWidth ) {
 				return static_cast<float>(Clean( KaiserHelper( std::fabs( double( _fParm0 ) ), double( _fWidth ), _fT ) ));
 			}
@@ -2281,7 +2282,7 @@ namespace lsn {
 		 * \return Returns the filtered value.
 		 */
 		static inline float									BlackmanFilterFunc( float _fT, float _fWidth, float _fParm0, float _fParm1 ) {
-			_fT = std::fabsf( _fT );
+			_fT = std::fabs( _fT );
 			if ( _fT <= _fWidth ) {
 				// The cut-off as a fraction of the sample rate (0.5 = Nyquist).
 				const double dCutOff = (_fParm0 > 0.0f && _fParm1 > 0.0f) ? std::min( double( _fParm0 ) / double( _fParm1 ), 0.5 ) : 0.5;
@@ -2300,7 +2301,7 @@ namespace lsn {
 		 * \return Returns the filtered value.
 		 */
 		static inline float									GaussianXFilterFunc( float _fT, float _fWidth, float /*_fParm0*/, float /*_fParm1*/ ) {
-			_fT = std::fabsf( _fT );
+			_fT = std::fabs( _fT );
 			if ( _fT <= std::ceil( _fWidth ) ) {
 
 				double dSigma = (_fWidth - 1.0 ) / 6.0;
@@ -2349,7 +2350,7 @@ namespace lsn {
 		 * \return Returns the filtered value.
 		 */
 		static inline float									BoxFilterFunc( float _fT, float _fWidth, float /*_fParm0*/, float /*_fParm1*/ ) {
-			_fT = std::fabsf( _fT );
+			_fT = std::fabs( _fT );
 			return (_fT <= std::ceil( _fWidth )) ? 1.0f : 0.0f;
 		}
 
@@ -2363,7 +2364,7 @@ namespace lsn {
 		 * \return Returns the filtered value.
 		 **/
 		static inline float									CrtHumpFunc( float _fT, float _fWidth, float _fParm0, float _fParm1 ) {
-			_fT = std::fabsf( _fT );
+			_fT = std::fabs( _fT );
 			const double dNotchW = double( _fParm0 ) / 2.0;
 			if ( _fT <= dNotchW ) { return 1.0f; }
 			double dTmp = _fT - dNotchW;

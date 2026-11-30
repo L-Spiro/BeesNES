@@ -115,11 +115,12 @@ namespace lsn {
 		// Visual Studio reports these as deprecated since C++17.
 		if ( _pbErrored != nullptr ) { (*_pbErrored) = false; }
 		try {
-			return std::wstring_convert<std::codecvt_utf8<wchar_t>>{}.to_bytes( reinterpret_cast<const wchar_t *>(_pcString) );
+			std::string sUtf8 = std::wstring_convert<std::codecvt_utf8_utf16<char16_t>, char16_t>{}.to_bytes( _pcString );
+			return std::u8string( sUtf8.begin(), sUtf8.end() );
 		}
 		catch ( ... ) { 
 			if ( _pbErrored != nullptr ) { (*_pbErrored) = true; }
-			return std::string();
+			return std::u8string();
 		}
 #endif	// #ifdef LSN_WINDOWS
 	}
@@ -295,7 +296,7 @@ namespace lsn {
 		return CSTR_EQUAL == ::CompareStringEx( LOCALE_NAME_INVARIANT, NORM_IGNORECASE,
 			reinterpret_cast<LPCWCH>(_u16Str0.c_str()), -1, reinterpret_cast<LPCWCH>(_u16Str1.c_str()), -1,
 			NULL, NULL, NULL );
-#else
+#elif defined( __APPLE__ )
 		CFStringRef cfStr1 = ::CFStringCreateWithBytes(
 			nullptr,
 			reinterpret_cast<const UInt8 *>(_u16Str0.c_str()),
@@ -320,6 +321,12 @@ namespace lsn {
 		CFRelease( cfStr2 );
 
 		return bResult;
+#else
+		if ( _u16Str0.size() != _u16Str1.size() ) { return false; }
+		for ( size_t I = 0; I < _u16Str0.size(); ++I ) {
+			if ( _u16Str0[I] != _u16Str1[I] && std::towlower( wint_t( _u16Str0[I] ) ) != std::towlower( wint_t( _u16Str1[I] ) ) ) { return false; }
+		}
+		return true;
 #endif	// #ifdef LSN_WINDOWS
 	}
 

@@ -50,7 +50,9 @@
 
 #include <cassert>
 #include <cstdint>
+#include <cstdio>
 #include <memory>
+#include <string>
 
 
 namespace lsn {
@@ -356,7 +358,7 @@ namespace lsn {
 		return (_ui8Val & _ui8Bit) ? true : false;
 	}
 
-#ifdef __APPLE__
+#if !defined( _WIN32 )
 	/**
 	 * \brief Writes a C-string to stderr (no newline).
 	 *
@@ -384,7 +386,39 @@ namespace lsn {
 		::fwrite( _sStr.data(), 1, _sStr.size(), stderr );
 		::fputc( '\n', stderr );
 	}
-#elif defined( _WIN32 )
+
+	/**
+	 * \brief Writes a UTF-16 C-string to stderr (no newline) as UTF-8.
+	 *
+	 * \param _pu16Str The null-terminated string to output.
+	 */
+	static inline void						DebugU16( const char16_t * _pu16Str ) {
+		std::string sUtf8;
+		while ( _pu16Str && (*_pu16Str) ) {
+			uint32_t ui32Code = (*_pu16Str++);
+			if ( ui32Code >= 0xD800 && ui32Code <= 0xDBFF && (*_pu16Str) >= 0xDC00 && (*_pu16Str) <= 0xDFFF ) {
+				ui32Code = 0x10000 + ((ui32Code - 0xD800) << 10) + (uint32_t( (*_pu16Str++) ) - 0xDC00);
+			}
+			if ( ui32Code < 0x80 ) { sUtf8.push_back( char( ui32Code ) ); }
+			else if ( ui32Code < 0x800 ) {
+				sUtf8.push_back( char( 0xC0 | (ui32Code >> 6) ) );
+				sUtf8.push_back( char( 0x80 | (ui32Code & 0x3F) ) );
+			}
+			else if ( ui32Code < 0x10000 ) {
+				sUtf8.push_back( char( 0xE0 | (ui32Code >> 12) ) );
+				sUtf8.push_back( char( 0x80 | ((ui32Code >> 6) & 0x3F) ) );
+				sUtf8.push_back( char( 0x80 | (ui32Code & 0x3F) ) );
+			}
+			else {
+				sUtf8.push_back( char( 0xF0 | (ui32Code >> 18) ) );
+				sUtf8.push_back( char( 0x80 | ((ui32Code >> 12) & 0x3F) ) );
+				sUtf8.push_back( char( 0x80 | ((ui32Code >> 6) & 0x3F) ) );
+				sUtf8.push_back( char( 0x80 | (ui32Code & 0x3F) ) );
+			}
+		}
+		::fputs( sUtf8.c_str(), stderr );
+	}
+#else
 	/**
 	 * \brief Writes a C-string to the debugger (no newline).
 	 *
@@ -411,6 +445,15 @@ namespace lsn {
 	static inline void						DebugLine( const std::string &_sStr ) {
 		::OutputDebugStringA( (_sStr + "\r\n").c_str() );
 	}
-#endif	// #ifdef __APPLE__
+
+	/**
+	 * \brief Writes a UTF-16 C-string to the debugger (no newline).
+	 *
+	 * \param _pu16Str The null-terminated string to output.
+	 */
+	static inline void						DebugU16( const char16_t * _pu16Str ) {
+		::OutputDebugStringW( reinterpret_cast<const wchar_t *>(_pu16Str) );
+	}
+#endif	// #if !defined( _WIN32 )
 
 }	// namespace lsn

@@ -14,8 +14,13 @@
 #include "LSNApple.h"
 
 #include <pthread.h>
-#else
+#elif defined( __linux__ )
+#include "LSNLinux.h"
 #endif  // #if defined( _WIN32 ) || defined( _WIN64 )
+#include "LSNPosix.h"
+
+#include <cstddef>
+#include <cstdint>
 
 #ifndef LSN_FASTCALL
 #define LSN_FASTCALL
@@ -62,7 +67,7 @@ inline void SetThreadHighPriority() {
     spSchParms.sched_priority = ::sched_get_priority_max( SCHED_FIFO );
     ::pthread_setschedparam( ::pthread_self(), SCHED_FIFO, &spSchParms );
 }
-void SetThreadNormalPriority() {
+inline void SetThreadNormalPriority() {
     sched_param spSchParms;
     spSchParms.sched_priority = 0;  // Normal priority
     ::pthread_setschedparam( ::pthread_self(), SCHED_OTHER, &spSchParms );
@@ -74,7 +79,7 @@ inline void SetThreadAffinity( size_t sCoreId ) {
 	// Set thread affinity to the specified core on Windows
 	DWORD_PTR dwptrMask = DWORD_PTR( 1 ) << sCoreId;
 	::SetThreadAffinityMask( ::GetCurrentThread(), dwptrMask );
-#elif defined( LSN_APPLE ) || defined( __linux__ )
+#elif defined( __linux__ )
 	// Set thread affinity on Linux
 	cpu_set_t cpuset;
 	CPU_ZERO( &cpuset );

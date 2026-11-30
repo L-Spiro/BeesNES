@@ -14,6 +14,9 @@
 #if defined( _MSC_VER )
     #include <float.h>
 #endif
+#if defined( _MSC_VER ) && defined( _M_ARM64 )
+    #include <intrin.h>
+#endif
 
 #if defined( __SSE__ ) || defined( __x86_64__ ) || defined( _M_X64 ) || (defined( _M_IX86_FP ) && _M_IX86_FP >= 1)
     #include <immintrin.h>
@@ -21,6 +24,38 @@
 #endif
 
 namespace lsn {
+
+#if defined( __aarch64__ ) || defined( _M_ARM64 )
+    /**
+     * Reads the AArch64 FPCR register.
+     *
+     * \return Returns FPCR.
+     */
+    static inline std::uint64_t	ReadFpcr() {
+#if defined( _MSC_VER ) && !defined( __clang__ )
+        return std::uint64_t( _ReadStatusReg( ARM64_SYSREG( 3, 3, 4, 4, 0 ) ) );
+#elif defined( __clang__ )
+        return __builtin_arm_rsr64( "fpcr" );
+#else
+        return std::uint64_t( __builtin_aarch64_get_fpcr() );
+#endif
+    }
+
+    /**
+     * Writes the AArch64 FPCR register.
+     *
+     * \param _ullFpcr The new FPCR value.
+     */
+    static inline void			WriteFpcr( std::uint64_t _ullFpcr ) {
+#if defined( _MSC_VER ) && !defined( __clang__ )
+        _WriteStatusReg( ARM64_SYSREG( 3, 3, 4, 4, 0 ), __int64( _ullFpcr ) );
+#elif defined( __clang__ )
+        __builtin_arm_wsr64( "fpcr", _ullFpcr );
+#else
+        __builtin_aarch64_set_fpcr( static_cast<unsigned int>(_ullFpcr) );
+#endif
+    }
+#endif	// #if defined( __aarch64__ ) || defined( _M_ARM64 )
 
     /**
      * Returns true if this build target supports explicit subnormal control.
@@ -40,9 +75,9 @@ namespace lsn {
      */
     static inline void			EnableNoSubnormals() {
 #if defined( __aarch64__ ) || defined( _M_ARM64 )
-        std::uint64_t ullFpcr = __builtin_aarch64_get_fpcr();
+        std::uint64_t ullFpcr = ReadFpcr();
         ullFpcr |= (1ULL << 24) | (1ULL << 19);
-        __builtin_aarch64_set_fpcr( ullFpcr );
+        WriteFpcr( ullFpcr );
 #elif defined( __arm__ ) || defined( _M_ARM )
         std::uint32_t uiFpscr = __builtin_arm_get_fpscr();
         uiFpscr |= (1U << 24);
@@ -62,9 +97,9 @@ namespace lsn {
      */
     static inline void			DisableNoSubnormals() {
 #if defined( __aarch64__ ) || defined( _M_ARM64 )
-        std::uint64_t ullFpcr = __builtin_aarch64_get_fpcr();
+        std::uint64_t ullFpcr = ReadFpcr();
         ullFpcr &= ~((1ULL << 24) | (1ULL << 19));
-        __builtin_aarch64_set_fpcr( ullFpcr );
+        WriteFpcr( ullFpcr );
 #elif defined( __arm__ ) || defined( _M_ARM )
         std::uint32_t uiFpscr = __builtin_arm_get_fpscr();
         uiFpscr &= ~(1U << 24);
@@ -101,7 +136,7 @@ namespace lsn {
          */
         CScopedNoSubnormals() {
 #if defined( __aarch64__ ) || defined( _M_ARM64 )
-            m_ullSaved = __builtin_aarch64_get_fpcr();
+            m_ullSaved = ReadFpcr();
             EnableNoSubnormals();
 #elif defined( __arm__ ) || defined( _M_ARM )
             m_uiSaved = __builtin_arm_get_fpscr();
@@ -119,7 +154,7 @@ namespace lsn {
          */
         ~CScopedNoSubnormals() {
 #if defined( __aarch64__ ) || defined( _M_ARM64 )
-            __builtin_aarch64_set_fpcr( m_ullSaved );
+            WriteFpcr( m_ullSaved );
 #elif defined( __arm__ ) || defined( _M_ARM )
             __builtin_arm_set_fpscr( m_uiSaved );
 #elif defined( __SSE__ ) || defined( __x86_64__ ) || defined( _M_X64 ) || (defined( _M_IX86_FP ) && _M_IX86_FP >= 1)

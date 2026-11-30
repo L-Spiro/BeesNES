@@ -13,6 +13,7 @@
 #include "../Utilities/LSNUtilities.h"
 #include "LSNStreamBase.h"
 
+#include <limits>
 #include <vector>
 
 
@@ -447,7 +448,7 @@ namespace lsn {
 		 **/
 		virtual uint64_t							MovePointerToOrExtendFileSize( uint64_t _ui64Pos ) override {
 			if ( _ui64Pos > m_vStream.size() ) {
-				if ( _ui64Pos > MAXSIZE_T ) { return m_stPos; }
+				if ( _ui64Pos > std::numeric_limits<size_t>::max() ) { return m_stPos; }
 				if ( !SetSize( size_t( _ui64Pos ) ) ) { return m_stPos; }
 				return m_stPos;
 			}
