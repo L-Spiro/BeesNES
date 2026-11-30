@@ -3,7 +3,7 @@
 #	cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 #	cmake --build build -j
 #
-# macOS: the same commands make build/BeesNES.app (add -G Xcode for an Xcode project).
+# macOS: open BeesNES.xcodeproj in Xcode instead (it builds the same sources).  These commands also work and make build/BeesNES.app.
 cmake_minimum_required( VERSION 3.20 )
 
 if ( APPLE )
