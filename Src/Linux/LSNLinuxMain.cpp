@@ -534,7 +534,8 @@ int main( int _iArgC, char ** _ppcArgV ) {
 			const auto aNow = std::chrono::steady_clock::now();
 			const double dSecs = std::chrono::duration<double>( aNow - aFpsTime ).count();
 			if ( dSecs >= 1.0 ) {
-				std::fprintf( stderr, "FPS: %.2f\n", double( ui64Frame - ui64FpsFrame ) / dSecs );
+				std::fprintf( stderr, "FPS: %.2f, %llu long gaps, longest gap %.1f ms\n", double( ui64Frame - ui64FpsFrame ) / dSecs,
+					static_cast<unsigned long long>(ppeEmu->LongGaps()), ppeEmu->MaxGapMicros() / 1000.0 );
 				aFpsTime = aNow;
 				ui64FpsFrame = ui64Frame;
 			}

@@ -17,6 +17,9 @@
 #include "../Utilities/LSNScopedNoSubnormals.h"
 
 #include <chrono>
+#ifdef __APPLE__
+#include <pthread/qos.h>
+#endif	// #ifdef __APPLE__
 #include <fstream>
 #include <iterator>
 
@@ -38,6 +41,8 @@ namespace lsn {
 		m_ui64Frame( 0 ),
 		m_abStop( false ),
 		m_abInBackground( false ),
+		m_aui64LongGaps( 0 ),
+		m_aui64MaxGapUs( 0 ),
 		m_ui32Width( 256 ),
 		m_ui32Height( 240 ),
 		m_dRatio( 4.0 / 3.0 ) {
@@ -274,6 +279,8 @@ namespace lsn {
 	void CPortableEmulator::Start() {
 		if ( !m_psbSystem || m_tThread.joinable() ) { return; }
 		m_abStop = false;
+		m_aui64LongGaps = 0;
+		m_aui64MaxGapUs = 0;
 		m_psbSystem->ResetState( false );		// Resets the real-time base so the time spent loading is not "caught up."
 		m_tThread = std::thread( &CPortableEmulator::EmuThread, this );
 	}
@@ -320,11 +327,23 @@ namespace lsn {
 	 * The emulation thread.
 	 */
 	void CPortableEmulator::EmuThread() {
+#ifdef __APPLE__
+		::pthread_set_qos_class_self_np( QOS_CLASS_USER_INTERACTIVE, 0 );
+#endif	// #ifdef __APPLE__
 		lsn::CScopedNoSubnormals snsNoSubnormals;
 		constexpr auto LSN_SLICE = std::chrono::microseconds( 1000 );
+		constexpr auto LSN_LONG_GAP = std::chrono::milliseconds( 250 );		// CSystem::Tick() skips time beyond this.
 		bool bInBg = m_abInBackground;
+		auto aLast = std::chrono::steady_clock::now();
 		while ( !m_abStop ) {
 			const auto aStart = std::chrono::steady_clock::now();
+			{
+				const auto aGap = aStart - aLast;
+				const uint64_t ui64GapUs = uint64_t( std::chrono::duration_cast<std::chrono::microseconds>( aGap ).count() );
+				if LSN_UNLIKELY( ui64GapUs > m_aui64MaxGapUs.load( std::memory_order_relaxed ) ) { m_aui64MaxGapUs = ui64GapUs; }
+				if LSN_UNLIKELY( aGap >= LSN_LONG_GAP ) { ++m_aui64LongGaps; }
+				aLast = aStart;
+			}
 			if LSN_UNLIKELY( bInBg != m_abInBackground ) {
 				bInBg = m_abInBackground;
 				m_psbSystem->SetInBackground( bInBg );

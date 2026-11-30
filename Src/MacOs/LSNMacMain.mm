@@ -137,7 +137,15 @@
 	uint32_t											m_ui32SrcHeight;
 	/** The display aspect ratio. */
 	double												m_dRatio;
+	/** Set if audio started. */
+	BOOL												m_bAudioStarted;
+	/** When the status line was last printed. */
+	CFAbsoluteTime										m_atLastStatus;
+	/** The frame number at the last status line. */
+	uint64_t											m_ui64StatusFrame;
 }
+/** Keeps App Nap and timer coalescing off while the application runs. */
+@property ( strong ) id<NSObject>						activity;
 /** The window. */
 @property ( strong ) NSWindow *							window;
 /** The view that shows the frames. */
@@ -222,10 +230,12 @@ namespace {
  * \param _nNotification The notification.
  */
 - ( void )												applicationDidFinishLaunching:( NSNotification * )_nNotification {
+	// Emulation needs 1-millisecond timer accuracy; without this, macOS can throttle the emulation thread.
+	self.activity = [[NSProcessInfo processInfo] beginActivityWithOptions:(NSActivityUserInitiated | NSActivityLatencyCritical)
+		reason:@"Emulating"];
 	m_psSettings.Load( [self settingsFile] );
-	if ( !lsn::CPortableEmulator::InitializeAudio() ) {
-		::fprintf( stderr, "Unable to start audio; continuing without it.\n" );
-	}
+	m_bAudioStarted = lsn::CPortableEmulator::InitializeAudio();
+	::fprintf( stderr, "BeesNES: audio %s.\n", m_bAudioStarted ? "started" : "failed to start" );
 	m_ppeEmu = std::make_unique<lsn::CPortableEmulator>();
 	m_ppeEmu->SetAudioOptions( m_psSettings.aoAudio );
 	m_ui64Frame = ~0ULL;
@@ -439,6 +449,8 @@ namespace {
 		[self.window setContentSize:[self contentSizeForScale:m_psSettings.dScale]];
 	}
 	m_ui64Frame = ~0ULL;
+	m_ui64StatusFrame = 0;
+	m_atLastStatus = ::CFAbsoluteTimeGetCurrent();
 	m_ppeEmu->SetInBackground( !self.window.keyWindow );
 	m_ppeEmu->Start();
 	return YES;
@@ -494,6 +506,17 @@ namespace {
 	if ( m_ppeEmu->CopyFrame( m_vFrame, m_ui64Frame ) && m_vFrame.size() ) {
 		[self.view showPixels:m_vFrame.data() width:m_ppeEmu->Width() height:m_ppeEmu->Height()];
 	}
+#ifdef DEBUG
+	const CFAbsoluteTime atNow = ::CFAbsoluteTimeGetCurrent();
+	if ( atNow - m_atLastStatus >= 1.0 && m_ui64Frame != ~0ULL ) {
+		::fprintf( stderr, "BeesNES: %.1f FPS, %llu long gaps, longest gap %.1f ms, audio %s.\n",
+			double( m_ui64Frame - m_ui64StatusFrame ) / (atNow - m_atLastStatus),
+			static_cast<unsigned long long>(m_ppeEmu->LongGaps()), m_ppeEmu->MaxGapMicros() / 1000.0,
+			m_bAudioStarted ? "on" : "off" );
+		m_atLastStatus = atNow;
+		m_ui64StatusFrame = m_ui64Frame;
+	}
+#endif	// #ifdef DEBUG
 }
 
 /**
@@ -517,6 +540,10 @@ namespace {
 	}
 	lsn::CPortableEmulator::ShutdownAudio();
 	m_psSettings.Save( [self settingsFile] );
+	if ( self.activity ) {
+		[[NSProcessInfo processInfo] endActivity:self.activity];
+		self.activity = nil;
+	}
 }
 
 @end

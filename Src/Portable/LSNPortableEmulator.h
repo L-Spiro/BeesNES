@@ -100,6 +100,21 @@ namespace lsn {
 		void											SetInBackground( bool _bInBg ) { m_abInBackground = _bInBg; }
 
 		/**
+		 * Gets the number of times the gap between Tick() calls was long enough for the system to skip the time (0.25 seconds).
+		 *	Diagnostic: a rising count means the emulation thread is being starved.
+		 *
+		 * \return Returns the number of long gaps since Start().
+		 */
+		inline uint64_t									LongGaps() const { return m_aui64LongGaps; }
+
+		/**
+		 * Gets the longest gap between Tick() calls since Start(), in microseconds.  Diagnostic.
+		 *
+		 * \return Returns the longest gap in microseconds.
+		 */
+		inline uint64_t									MaxGapMicros() const { return m_aui64MaxGapUs; }
+
+		/**
 		 * Starts the audio device (call once at start-up).
 		 *
 		 * \return Returns true if audio was started.
@@ -207,6 +222,10 @@ namespace lsn {
 		LSN_AUDIO_OPTIONS								m_aoAudio;
 		/** Set when the application is in the background. */
 		std::atomic<bool>								m_abInBackground;
+		/** The number of gaps between Tick() calls of at least 0.25 seconds (diagnostic). */
+		std::atomic<uint64_t>							m_aui64LongGaps;
+		/** The longest gap between Tick() calls, in microseconds (diagnostic). */
+		std::atomic<uint64_t>							m_aui64MaxGapUs;
 
 
 		// == Functions.
