@@ -3,8 +3,8 @@
  *
  * Written by: Shawn (L. Spiro) Wilcoxen
  *
- * Description: A minimal, platform-neutral emulator host (no audio, input, or GPU).  Loads a ROM, runs it on its own thread, and
- *	converts each finished frame to 32-bit BGRA pixels that a platform front end can blit.
+ * Description: A platform-neutral emulator host (no input or GPU).  Loads a ROM, runs it on its own thread, and renders each finished
+ *	frame through the software filters (as CBeesNes does) to 32-bit BGRA pixels that a platform front end can blit.
  */
 
 #include "LSNPortableEmulator.h"
@@ -16,7 +16,9 @@
 #include "LSNPortableSystems.h"
 #include "../Utilities/LSNScopedNoSubnormals.h"
 
+#include <algorithm>
 #include <chrono>
+#include <cstring>
 #ifdef __APPLE__
 #include <pthread/qos.h>
 #endif	// #ifdef __APPLE__
@@ -25,7 +27,7 @@
 
 namespace lsn {
 
-	/** The built-in palette (2C02G_wiki.pal, no emphasis), used when no palette file can be found. */
+	/** The built-in palette (2C02G_wiki.pal, no emphasis), used when no palette file can be loaded. */
 	static const uint32_t g_ui32BuiltInPalette[64] = {
 		0x626262, 0x001FB2, 0x2404C8, 0x5200B2, 0x730076, 0x800024, 0x730B00, 0x522800,
 		0x244400, 0x005700, 0x005C00, 0x005324, 0x003C76, 0x000000, 0x000000, 0x000000,
@@ -46,9 +48,33 @@ namespace lsn {
 		m_ui32Width( 256 ),
 		m_ui32Height( 240 ),
 		m_dRatio( 4.0 / 3.0 ) {
-		for ( size_t I = 0; I < std::size( m_ui32Palette ); ++I ) {
-			m_ui32Palette[I] = 0xFF000000 | g_ui32BuiltInPalette[I&0x3F];
-		}
+		// The software rows of CBeesNes' filter table.
+		CFilterBase * pfbTmp[LSN_SOFTWARE_FILTERS][LSN_PM_CONSOLE_TOTAL] = {
+			//LSN_PM_NTSC_M					LSN_PM_NTSC_J					LSN_PM_PAL						LSN_PM_DENDY					LSN_PM_PALM						LSN_PM_PALN
+			{ &m_r24fRgb24Filter,			&m_r24fRgb24Filter,				&m_r24fRgb24Filter,				&m_r24fRgb24Filter,				&m_r24fRgb24Filter,				&m_r24fRgb24Filter },				// LSN_F_INDEXED
+			{ &m_nbfBlarggNtscFilter,		&m_nbfBlarggNtscFilter,			&m_nbfBlarggNtscFilter,			&m_nbfBlarggNtscFilter,			&m_nbfBlarggNtscFilter,			&m_nbfBlarggNtscFilter },			// LSN_F_NTSC_BLARGG
+			{ &m_nbfLSpiroNtscFilter,		&m_nbfLSpiroNtscFilter,			&m_nbfLSpiroNtscFilter,			&m_nbfLSpiroNtscFilter,			&m_nbfLSpiroNtscFilter,			&m_nbfLSpiroNtscFilter },			// LSN_F_NTSC_LSPIRO
+			{ &m_nbfLSpiroPalFilter,		&m_nbfLSpiroPalFilter,			&m_nbfLSpiroPalFilter,			&m_nbfLSpiroPalFilter,			&m_nbfLSpiroPalFilter,			&m_nbfLSpiroPalFilter },			// LSN_F_PAL_LSPIRO
+			{ &m_nbfLSpiroDendyFilter,		&m_nbfLSpiroDendyFilter,		&m_nbfLSpiroDendyFilter,		&m_nbfLSpiroDendyFilter,		&m_nbfLSpiroDendyFilter,		&m_nbfLSpiroDendyFilter },			// LSN_F_DENDY_LSPIRO
+			{ &m_nbfLSpiroPalMFilter,		&m_nbfLSpiroPalMFilter,			&m_nbfLSpiroPalMFilter,			&m_nbfLSpiroPalMFilter,			&m_nbfLSpiroPalMFilter,			&m_nbfLSpiroPalMFilter },			// LSN_F_PALM_LSPIRO
+			{ &m_nbfLSpiroPalNFilter,		&m_nbfLSpiroPalNFilter,			&m_nbfLSpiroPalNFilter,			&m_nbfLSpiroPalNFilter,			&m_nbfLSpiroPalNFilter,			&m_nbfLSpiroPalNFilter },			// LSN_F_PALN_LSPIRO
+			{ &m_ncfEmmirNtscFullFilter,	&m_ncfEmmirNtscFullFilter,		&m_ncfEmmirNtscFullFilter,		&m_ncfEmmirNtscFullFilter,		&m_ncfEmmirNtscFullFilter,		&m_ncfEmmirNtscFullFilter },		// LSN_F_NTSC_CRT_FULL
+			{ &m_ncfEmmirPalFullFilter,		&m_ncfEmmirPalFullFilter,		&m_ncfEmmirPalFullFilter,		&m_ncfEmmirPalFullFilter,		&m_ncfEmmirPalFullFilter,		&m_ncfEmmirPalFullFilter },			// LSN_F_PAL_CRT_FULL
+			{ &m_ncfEmmirNtscFullFilter,	&m_ncfEmmirNtscFullFilter,		&m_ncfEmmirPalFullFilter,		&m_ncfEmmirDendyFullFilter,		&m_ncfEmmirPalFullFilter,		&m_ncfEmmirPalFullFilter },			// LSN_F_AUTO_CRT_FULL
+			{ &m_nbfLSpiroNtscFilter,		&m_nbfLSpiroNtscFilter,			&m_nbfLSpiroPalFilter,			&m_nbfLSpiroDendyFilter,		&m_nbfLSpiroPalMFilter,			&m_nbfLSpiroPalNFilter },			// LSN_F_AUTO_LSPIRO
+			{ &m_ncfEmmirDendyFullFilter,	&m_ncfEmmirDendyFullFilter,		&m_ncfEmmirDendyFullFilter,		&m_ncfEmmirDendyFullFilter,		&m_ncfEmmirDendyFullFilter,		&m_ncfEmmirDendyFullFilter },		// LSN_F_DENDY_CRT_FULL
+		};
+		static_assert( sizeof( m_pfbFilterTable ) == sizeof( pfbTmp ) );
+		std::memcpy( m_pfbFilterTable, pfbTmp, sizeof( pfbTmp ) );
+
+		// FPS settings (these come from the hardware, not the user).
+		m_nbfLSpiroNtscFilter.SetFps( 60.098813897440515529533511098629f );
+		m_nbfLSpiroPalFilter.SetFps( 50.006978908188585607940446650124f );
+		m_nbfLSpiroDendyFilter.SetFps( 50.006978908188585607940446650124f );
+		m_nbfLSpiroPalMFilter.SetFps( 60.032435273083568398202053145976f );
+		m_nbfLSpiroPalNFilter.SetFps( 50.502710495150011279043537108053f );
+		if ( !IsSoftwareFilter( m_oOptions.fFilter ) ) { m_oOptions.fFilter = CFilterBase::LSN_F_AUTO_LSPIRO; }
+		ApplyFilterOptions( LSN_PM_NTSC_M );
 	}
 	CPortableEmulator::~CPortableEmulator() {
 		Stop();
@@ -147,14 +173,34 @@ namespace lsn {
 		m_ui32Width = pdcClient->DisplayWidth();
 		m_ui32Height = pdcClient->DisplayHeight();
 		m_dRatio = pdcClient->DisplayRatio();
-		m_vRender.assign( size_t( m_ui32Width ) * m_ui32Height, 0x0F );
 		{
-			std::lock_guard<std::mutex> lgLock( m_mFront );
-			m_vFront.assign( m_vRender.size(), m_ui32Palette[0x0F] );
+			// As CBeesNes::UpdateCurrentSystem().
+			std::lock_guard<std::mutex> lgLock( m_mRender );
+			ApplyFilterOptions( pmRegion );
+			if ( m_ui32FiltersW != m_ui32Width || m_ui32FiltersH != m_ui32Height ) {
+				constexpr size_t stBuffers = 3;
+				for ( auto * pfbThis : { static_cast<CFilterBase *>(&m_r24fRgb24Filter), static_cast<CFilterBase *>(&m_nbfLSpiroNtscFilter),
+					static_cast<CFilterBase *>(&m_nbfLSpiroPalFilter), static_cast<CFilterBase *>(&m_nbfLSpiroDendyFilter),
+					static_cast<CFilterBase *>(&m_nbfLSpiroPalMFilter), static_cast<CFilterBase *>(&m_nbfLSpiroPalNFilter),
+					static_cast<CFilterBase *>(&m_nbfBlarggNtscFilter), static_cast<CFilterBase *>(&m_ncfEmmirNtscFullFilter),
+					static_cast<CFilterBase *>(&m_ncfEmmirPalFullFilter), static_cast<CFilterBase *>(&m_ncfEmmirDendyFullFilter) } ) {
+					pfbThis->Init( stBuffers, uint16_t( m_ui32Width ), uint16_t( m_ui32Height ) );
+				}
+				m_ui32FiltersW = m_ui32Width;
+				m_ui32FiltersH = m_ui32Height;
+			}
+			m_pfbCurFilter = m_pfbFilterTable[m_oOptions.fFilter][pmRegion];
+			m_pfbCurFilter->Activate();
+			m_pfbNextFilter = m_pfbPrevFilter = m_pfbCurFilter;
+			m_pui8LastTarget = nullptr;
+			m_pui8Filtered = nullptr;
+			m_bDirty = false;
 			m_ui64Frame = 0;
+			m_pfbCurFilter->Swap();
+			pdcClient->SetDisplayHost( this );
+			pdcClient->SetRenderTarget( m_pfbCurFilter->CurTarget(), m_pfbCurFilter->OutputStride(), m_pfbCurFilter->InputFormat(), m_pfbCurFilter->FlipInput() );
+			UpdateNoise();
 		}
-		pdcClient->SetDisplayHost( this );
-		pdcClient->SetRenderTarget( reinterpret_cast<uint8_t *>(m_vRender.data()), size_t( m_ui32Width ) * sizeof( uint16_t ), CDisplayClient::LSN_POF_9BIT_PALETTE, false );
 		m_psbSystem->SetInputPoller( &m_ipPoller );
 
 		if ( !m_psbSystem->LoadRom( rRom ) ) {
@@ -294,33 +340,114 @@ namespace lsn {
 	}
 
 	/**
-	 * Copies the most recent frame if it is newer than the given frame number.
+	 * Filters the most recent frame (if it is newer than the given frame number or the size changed) and scales it to the given size
+	 *	(as CBeesNes::Render()).  Call on the UI thread.
 	 *
-	 * \param _vDst Receives Width() * Height() BGRA pixels (0xAARRGGBB in native endianness).
-	 * \param _ui64Frame On input, the last frame the caller received.  On output, the frame number copied.
-	 * \return Returns true if a newer frame was copied.
+	 * \param _ui32FinalW The width at which the frame will be shown, in pixels.
+	 * \param _ui32FinalH The height at which the frame will be shown, in pixels.
+	 * \param _vDst Receives _ui32W * _ui32H BGRA pixels (0xAARRGGBB in native endianness), top row first.
+	 * \param _ui32W Receives the width of the result.
+	 * \param _ui32H Receives the height of the result.
+	 * \param _ui64Frame On input, the last frame the caller received.  On output, the frame number rendered.
+	 * \return Returns true if _vDst was updated.
 	 */
-	bool CPortableEmulator::CopyFrame( std::vector<uint32_t> &_vDst, uint64_t &_ui64Frame ) {
-		std::lock_guard<std::mutex> lgLock( m_mFront );
-		if ( m_ui64Frame == _ui64Frame && _vDst.size() == m_vFront.size() ) { return false; }
-		_vDst = m_vFront;
+	bool CPortableEmulator::Render( uint32_t _ui32FinalW, uint32_t _ui32FinalH, std::vector<uint32_t> &_vDst, uint32_t &_ui32W, uint32_t &_ui32H, uint64_t &_ui64Frame ) {
+		std::lock_guard<std::mutex> lgLock( m_mRender );
+		if LSN_UNLIKELY( !m_pfbPrevFilter || !m_pui8LastTarget || !_ui32FinalW || !_ui32FinalH ) { return false; }
+		if ( m_bDirty ) {
+			// Filter the new frame (once; some filters blend with the previous frame).
+			m_bDirty = false;
+			m_ui32FilteredW = m_ui32TargetW;
+			m_ui32FilteredH = m_ui32TargetH;
+			m_ui32FilteredStride = m_ui32TargetStride;
+			m_ui16FilteredBits = m_ui16TargetBits;
+			m_pui8Filtered = m_pfbPrevFilter->ApplyFilter( m_pui8LastTarget, m_ui32FilteredW, m_ui32FilteredH, m_ui16FilteredBits, m_ui32FilteredStride,
+				m_ui64TargetPpuFrame, m_ui64TargetStartCycle );
+		}
+		else if ( m_ui64Frame == _ui64Frame && _ui32W == _ui32FinalW && _ui32H == _ui32FinalH && _vDst.size() == size_t( _ui32W ) * _ui32H ) {
+			return false;
+		}
+		if LSN_UNLIKELY( !m_pui8Filtered ) { return false; }
+
+		uint32_t ui32W = m_ui32FilteredW, ui32H = m_ui32FilteredH, ui32Stride = m_ui32FilteredStride;
+		uint16_t ui16Bits = m_ui16FilteredBits;
+		bool bMirrored = m_bMirrored;
+		const uint8_t * pui8Src = m_pui8Filtered;
+		if LSN_LIKELY( ui16Bits == 32 ) {
+			// The bi-linear post-process (as on Windows) scales to the final size.
+			pui8Src = m_blppBiLinearPost.ApplyFilter( m_pui8Filtered, _ui32FinalW, _ui32FinalH, bMirrored, ui32W, ui32H, ui16Bits, ui32Stride,
+				m_ui64TargetPpuFrame, m_ui64TargetStartCycle );
+			ui32W = _ui32FinalW;
+			ui32H = _ui32FinalH;
+			ui32Stride = CFilterBase::RowStride( ui32W, 32 );
+		}
+
+		try {
+			_vDst.resize( size_t( ui32W ) * ui32H );
+		}
+		catch ( ... ) { return false; }
+		for ( uint32_t Y = 0; Y < ui32H; ++Y ) {
+			const uint8_t * pui8Row = pui8Src + size_t( bMirrored ? (ui32H - 1 - Y) : Y ) * ui32Stride;
+			uint32_t * pui32Dst = _vDst.data() + size_t( Y ) * ui32W;
+			if LSN_LIKELY( ui16Bits == 32 ) {
+				std::memcpy( pui32Dst, pui8Row, size_t( ui32W ) * sizeof( uint32_t ) );
+			}
+			else {
+				// 24-bit BGR.
+				for ( uint32_t X = 0; X < ui32W; ++X ) {
+					const uint8_t * pui8Pix = pui8Row + X * 3;
+					pui32Dst[X] = 0xFF000000 | (uint32_t( pui8Pix[2] ) << 16) | (uint32_t( pui8Pix[1] ) << 8) | uint32_t( pui8Pix[0] );
+				}
+			}
+		}
+		_ui32W = ui32W;
+		_ui32H = ui32H;
 		_ui64Frame = m_ui64Frame;
 		return true;
 	}
 
 	/**
-	 * Informs the host that a frame has been rendered.  Converts it to BGRA.  Called on the emulation thread.
+	 * Sets the video filter (one of the software filters, LSN_F_INDEXED through LSN_F_DENDY_CRT_FULL).  It takes effect at the next
+	 *	frame.  Thread-safe.
+	 *
+	 * \param _fFilter The filter to use.
+	 */
+	void CPortableEmulator::SetFilter( CFilterBase::LSN_FILTERS _fFilter ) {
+		if ( !IsSoftwareFilter( _fFilter ) ) { return; }
+		std::lock_guard<std::mutex> lgLock( m_mRender );
+		m_oOptions.fFilter = _fFilter;
+		CFilterBase * pfbNew = m_pfbFilterTable[_fFilter][Region()];
+		if ( m_pfbNextFilter != pfbNew ) {
+			// As CBeesNes::SetCurFilter() (only the CRT filters do anything in Activate()/DeActivate()).
+			if ( pfbNew != m_pfbCurFilter ) { pfbNew->Activate(); }
+			m_pfbNextFilter = pfbNew;
+		}
+		UpdateNoise();
+	}
+
+	/**
+	 * Informs the host that a frame has been rendered.  Swaps the render targets and switches to the next filter (as
+	 *	CBeesNes::Swap()).  Called on the emulation thread.
 	 */
 	void CPortableEmulator::Swap() {
-		std::lock_guard<std::mutex> lgLock( m_mFront );
-		if LSN_UNLIKELY( m_vFront.size() != m_vRender.size() ) { return; }
-		const uint16_t * pui16Src = m_vRender.data();
-		uint32_t * pui32Dst = m_vFront.data();
-		const size_t sTotal = m_vRender.size();
-		for ( size_t I = 0; I < sTotal; ++I ) {
-			pui32Dst[I] = m_ui32Palette[pui16Src[I]&0x1FF];
-		}
+		std::lock_guard<std::mutex> lgLock( m_mRender );
+		CDisplayClient * pdcClient = m_psbSystem ? m_psbSystem->GetDisplayClient() : nullptr;
+		if LSN_UNLIKELY( !m_pfbCurFilter || !pdcClient ) { return; }
+		m_pfbPrevFilter = m_pfbCurFilter;
+		m_pui8LastTarget = m_pfbCurFilter->OutputBuffer();
+		m_ui16TargetBits = uint16_t( m_pfbCurFilter->OutputBits() );
+		m_ui32TargetW = m_pfbCurFilter->OutputWidth();
+		m_ui32TargetH = m_pfbCurFilter->OutputHeight();
+		m_ui32TargetStride = uint32_t( m_pfbCurFilter->OutputStride() );
+		m_ui64TargetPpuFrame = pdcClient->FrameCount();
+		m_ui64TargetStartCycle = pdcClient->GetRenderStartCycle();
+		m_bMirrored = m_pfbCurFilter->FlipInput();
+		m_bDirty = true;
 		++m_ui64Frame;
+
+		m_pfbCurFilter = m_pfbNextFilter;
+		m_pfbCurFilter->Swap();
+		pdcClient->SetRenderTarget( m_pfbCurFilter->CurTarget(), m_pfbCurFilter->OutputStride(), m_pfbCurFilter->InputFormat(), m_pfbCurFilter->FlipInput() );
 	}
 
 	/**
@@ -356,24 +483,185 @@ namespace lsn {
 	}
 
 	/**
-	 * Loads the palette for a region, falling back to the built-in palette.
+	 * Loads the palette for a region (2C02G_wiki.fpal or 2C07_wiki.fpal, as on Windows) and bakes it into the system's palette (as
+	 *	CBeesNes::ApplyPaletteOptions()), falling back to the built-in palette.
 	 *
 	 * \param _pmRegion The region.
 	 * \param _pResFolder The folder containing the Palettes/ folder.
 	 */
-	void CPortableEmulator::LoadPalette( LSN_PPU_METRICS /*_pmRegion*/, const std::filesystem::path &_pResFolder ) {
-		for ( size_t I = 0; I < std::size( m_ui32Palette ); ++I ) {
-			m_ui32Palette[I] = 0xFF000000 | g_ui32BuiltInPalette[I&0x3F];
+	void CPortableEmulator::LoadPalette( LSN_PPU_METRICS _pmRegion, const std::filesystem::path &_pResFolder ) {
+		LSN_PALETTE * ppPal = m_psbSystem ? m_psbSystem->Palette() : nullptr;
+		if ( !ppPal ) { return; }
+		const bool bNtsc = _pmRegion == LSN_PM_NTSC_M || _pmRegion == LSN_PM_NTSC_J;
+		if ( m_npPalette.LoadFromFile( _pResFolder / "Palettes" / (bNtsc ? "2C02G_wiki.fpal" : "2C07_wiki.fpal") ) ) {
+			// As CBeesNes::BakePalette():  the CRT gamma curve, the CRT color space, and the monitor gamma curve are baked in.
+			const LSN_PALETTE_OPTIONS & poOptions = m_oOptions.poGlobalPalettes[_pmRegion];
+			const LSN_GPU_FILTER_OPTIONS & gfoPalette = m_oOptions.vfoGlobalFilters.froRegions[_pmRegion].gfoPalette;
+			const CColorSpace::LSN_DISPLAY_SETTINGS & dsDisplay = m_oOptions.hdoHostDisplay.dsDisplay;
+			const CNesPalette::PaletteF64 & pSrc = m_npPalette.Palette();
+			if ( pSrc.size() ) {
+				const CColorSpace::LSN_COLOR_MATRIX cmMatrix = CColorSpace::ConversionMatrix( gfoPalette.cspColorSpace, dsDisplay.cspColorSpace, dsDisplay.waWhiteAdaptation );
+				float fLuma[3];
+				CColorSpace::LuminanceCoefficients( dsDisplay.cspColorSpace, fLuma );
+				const CNesPalette::LSN_GAMMA gMonitor = CColorSpace::IsMonitorGamma( dsDisplay.gGamma ) ? dsDisplay.gGamma : CNesPalette::LSN_G_sRGB;
+				m_npPalette.SetCrt1Parms( gfoPalette.fCrt1White, gfoPalette.fCrt1Brightness );
+				for ( size_t I = 0; I < 512; ++I ) {
+					CNesPalette::Float64_3 fColor = m_npPalette.UpdateEntry( pSrc[I%pSrc.size()], poOptions.gCrtGamma[_pmRegion], CNesPalette::LSN_G_NONE );
+					CColorSpace::ConvertLinear( cmMatrix, fLuma, dsDisplay.gmGamutMapping, fColor.x );
+					for ( auto & dThis : fColor.x ) { dThis = std::clamp( dThis, 0.0, 1.0 ); }
+					fColor = m_npPalette.UpdateEntry( fColor, CNesPalette::LSN_G_NONE, gMonitor );
+					// Stored B, G, R (the PPU writes them in this order for 32-bit output).
+					ppPal->uVals[I].sRgb.ui8R = uint8_t( std::round( std::clamp( fColor.x[2], 0.0, 1.0 ) * 255.0 ) );
+					ppPal->uVals[I].sRgb.ui8G = uint8_t( std::round( std::clamp( fColor.x[1], 0.0, 1.0 ) * 255.0 ) );
+					ppPal->uVals[I].sRgb.ui8B = uint8_t( std::round( std::clamp( fColor.x[0], 0.0, 1.0 ) * 255.0 ) );
+				}
+				return;
+			}
 		}
-		// 8-bit RGB, 64 or 512 entries.  The same palette is used for all regions for now.
-		std::ifstream ifFile( _pResFolder / "Palettes" / "2C02G_wiki.pal", std::ios::binary );
-		if ( !ifFile ) { return; }
-		std::vector<uint8_t> vPal( (std::istreambuf_iterator<char>( ifFile )), std::istreambuf_iterator<char>() );
-		if ( vPal.size() != 64 * 3 && vPal.size() != 512 * 3 ) { return; }
-		for ( size_t I = 0; I < std::size( m_ui32Palette ); ++I ) {
-			const uint8_t * pui8Src = &vPal[(I*3)%vPal.size()];
-			m_ui32Palette[I] = 0xFF000000 | (uint32_t( pui8Src[0] ) << 16) | (uint32_t( pui8Src[1] ) << 8) | uint32_t( pui8Src[2] );
+		for ( size_t I = 0; I < 512; ++I ) {
+			const uint32_t ui32Color = g_ui32BuiltInPalette[I&0x3F];
+			ppPal->uVals[I].sRgb.ui8R = uint8_t( ui32Color );
+			ppPal->uVals[I].sRgb.ui8G = uint8_t( ui32Color >> 8 );
+			ppPal->uVals[I].sRgb.ui8B = uint8_t( ui32Color >> 16 );
 		}
+	}
+
+	/**
+	 * Applies the filter options to every filter (as CBeesNes::ApplyFilterOptions()).
+	 *
+	 * \param _pmActive The active region.
+	 */
+	void CPortableEmulator::ApplyFilterOptions( LSN_PPU_METRICS _pmActive ) {
+		if ( size_t( _pmActive ) >= LSN_PM_CONSOLE_TOTAL ) { _pmActive = LSN_PM_NTSC_M; }
+		const LSN_PPU_METRICS pmNtsc = (_pmActive == LSN_PM_NTSC_J) ? LSN_PM_NTSC_J : LSN_PM_NTSC_M;
+		const LSN_FILTER_REGION_OPTIONS * pfroRegions = m_oOptions.vfoGlobalFilters.froRegions;
+		const LSN_FILTER_REGION_OPTIONS & froNtsc = pfroRegions[pmNtsc];
+		const LSN_FILTER_REGION_OPTIONS & froPal = pfroRegions[LSN_PM_PAL];
+		const LSN_FILTER_REGION_OPTIONS & froDendy = pfroRegions[LSN_PM_DENDY];
+		const LSN_FILTER_REGION_OPTIONS & froPalM = pfroRegions[LSN_PM_PALM];
+		const LSN_FILTER_REGION_OPTIONS & froPalN = pfroRegions[LSN_PM_PALN];
+
+		m_nbfBlarggNtscFilter.SetSetup( froNtsc.boBlarggNtsc.ToSetup() );
+		m_ncfEmmirNtscFullFilter.SetSettings( froNtsc.lsLmpNtscCpu );
+		m_ncfEmmirPalFullFilter.SetSettings( froPal.lsLmpPalCpu );
+		m_ncfEmmirDendyFullFilter.SetSettings( froDendy.lsLmpPalCpu );
+		ApplyLSpiroOptions( m_nbfLSpiroNtscFilter, froNtsc.lsoLSpiroCpu );
+		ApplyLSpiroOptions( m_nbfLSpiroPalFilter, froPal.lsoLSpiroCpu );
+		ApplyLSpiroOptions( m_nbfLSpiroDendyFilter, froDendy.lsoLSpiroCpu );
+		ApplyLSpiroOptions( m_nbfLSpiroPalMFilter, froPalM.lsoLSpiroCpu );
+		ApplyLSpiroOptions( m_nbfLSpiroPalNFilter, froPalN.lsoLSpiroCpu );
+		m_nbfLSpiroNtscFilter.SetSoftwarePhosphorDecay( froNtsc.gfoLSpiro.bPhosphorDecay );
+		m_nbfLSpiroPalFilter.SetSoftwarePhosphorDecay( froPal.gfoLSpiro.bPhosphorDecay );
+		m_nbfLSpiroDendyFilter.SetSoftwarePhosphorDecay( froDendy.gfoLSpiro.bPhosphorDecay );
+		m_nbfLSpiroPalMFilter.SetSoftwarePhosphorDecay( froPalM.gfoLSpiro.bPhosphorDecay );
+		m_nbfLSpiroPalNFilter.SetSoftwarePhosphorDecay( froPalN.gfoLSpiro.bPhosphorDecay );
+	}
+
+	/**
+	 * Applies L. Spiro settings to an L. Spiro NTSC filter (as CBeesNes::ApplyLSpiroOptions()).
+	 *
+	 * \param _lsnfbFilter The filter to which to apply the settings.
+	 * \param _lsoOptions The settings to apply.
+	 */
+	void CPortableEmulator::ApplyLSpiroOptions( CLSpiroNtscFilterBase &_lsnfbFilter, const LSN_LSPIRO_OPTIONS &_lsoOptions ) {
+		_lsnfbFilter.SetWidthScale( _lsoOptions.ui16WidthScale );
+		_lsnfbFilter.SetKernelSizeY( _lsoOptions.ui32KernelSizeY );
+		_lsnfbFilter.SetKernelSizeChroma( _lsoOptions.ui32KernelSizeChroma );
+		_lsnfbFilter.SetCombFilter( _lsoOptions.cfNtscCombFilter );
+		_lsnfbFilter.SetBleed( _lsoOptions.fBleed );
+		_lsnfbFilter.SetFilterFuncY( _lsoOptions.ffFilterY, _lsoOptions.fFilterYParms[0], _lsoOptions.fFilterYParms[1] );
+		_lsnfbFilter.SetFilterFuncChroma( _lsoOptions.ffFilterChroma, _lsoOptions.fFilterChromaParms[0], _lsoOptions.fFilterChromaParms[1] );
+		_lsnfbFilter.SetGamma( _lsoOptions.fGamma );
+		_lsnfbFilter.SetHue( _lsoOptions.fHue );
+		_lsnfbFilter.SetBrightness( _lsoOptions.fBrightness );
+		_lsnfbFilter.SetSaturation( _lsoOptions.fSaturation );
+		{
+			float fDemod[6];
+			CColorSpace::DemodulatorMatrix( _lsoOptions.dmDemodulator, fDemod );
+			_lsnfbFilter.SetDemodulatorMatrix( fDemod );
+		}
+		_lsnfbFilter.SetContrast( _lsoOptions.fContrast );
+		_lsnfbFilter.SetBlackLevel( _lsoOptions.fBlackLevel );
+		_lsnfbFilter.SetWhiteLevel( _lsoOptions.fWhiteLevel );
+		_lsnfbFilter.SetPhosphorDecayPeriod( _lsoOptions.fPhosphorDecayPeriod );
+		_lsnfbFilter.SetPhosphorDecayLevel( _lsoOptions.fPhosphorDecayLevel );
+	}
+
+	/**
+	 * Applies L. Spiro settings to an L. Spiro PAL filter (as CBeesNes::ApplyLSpiroOptions()).
+	 *
+	 * \param _lspfbFilter The filter to which to apply the settings.
+	 * \param _lsoOptions The settings to apply.
+	 */
+	void CPortableEmulator::ApplyLSpiroOptions( CLSpiroPalFilterBase &_lspfbFilter, const LSN_LSPIRO_OPTIONS &_lsoOptions ) {
+		_lspfbFilter.SetPixelToSignal( _lsoOptions.ui16PixelToSignal );
+		_lspfbFilter.SetWidthScale( _lsoOptions.ui16WidthScale );
+		_lspfbFilter.SetKernelSizeY( _lsoOptions.ui32KernelSizeY );
+		_lspfbFilter.SetKernelSizeChroma( _lsoOptions.ui32KernelSizeChroma );
+		_lspfbFilter.SetCombFilter( _lsoOptions.cfCombFilter );
+		_lspfbFilter.SetCombWeight( _lsoOptions.fCombWeight );
+		_lspfbFilter.SetBleed( _lsoOptions.fBleed );
+		_lspfbFilter.SetFilterFuncY( _lsoOptions.ffFilterY, _lsoOptions.fFilterYParms[0], _lsoOptions.fFilterYParms[1] );
+		_lspfbFilter.SetFilterFuncChroma( _lsoOptions.ffFilterChroma, _lsoOptions.fFilterChromaParms[0], _lsoOptions.fFilterChromaParms[1] );
+		_lspfbFilter.SetGamma( _lsoOptions.fGamma );
+		_lspfbFilter.SetHue( _lsoOptions.fHue );
+		_lspfbFilter.SetBrightness( _lsoOptions.fBrightness );
+		_lspfbFilter.SetSaturation( _lsoOptions.fSaturation );
+		{
+			float fDemod[6];
+			CColorSpace::DemodulatorMatrix( _lsoOptions.dmDemodulator, fDemod );
+			_lspfbFilter.SetDemodulatorMatrix( fDemod );
+		}
+		_lspfbFilter.SetContrast( _lsoOptions.fContrast );
+		_lspfbFilter.SetBlackLevel( _lsoOptions.fBlackLevel );
+		_lspfbFilter.SetWhiteLevel( _lsoOptions.fWhiteLevel );
+		_lspfbFilter.SetPhosphorDecayPeriod( _lsoOptions.fPhosphorDecayPeriod );
+		_lspfbFilter.SetPhosphorDecayLevel( _lsoOptions.fPhosphorDecayLevel );
+	}
+
+	/**
+	 * Fills the signal-noise buffers according to the selected filter (as CBeesNes::UpdateNoise()).  Call with m_mRender locked.
+	 */
+	void CPortableEmulator::UpdateNoise() {
+		const LSN_PPU_METRICS pmRegion = Region();
+		const LSN_PPU_METRICS pmNtsc = (pmRegion == LSN_PM_NTSC_J) ? LSN_PM_NTSC_J : LSN_PM_NTSC_M;
+		const CFilterBase * pfbFilter = m_pfbFilterTable[m_oOptions.fFilter][pmRegion];
+		LSN_PPU_METRICS pmOptions;
+		if ( pfbFilter == &m_nbfLSpiroNtscFilter ) { pmOptions = pmNtsc; }
+		else if ( pfbFilter == &m_nbfLSpiroPalFilter ) { pmOptions = LSN_PM_PAL; }
+		else if ( pfbFilter == &m_nbfLSpiroDendyFilter ) { pmOptions = LSN_PM_DENDY; }
+		else if ( pfbFilter == &m_nbfLSpiroPalMFilter ) { pmOptions = LSN_PM_PALM; }
+		else if ( pfbFilter == &m_nbfLSpiroPalNFilter ) { pmOptions = LSN_PM_PALN; }
+		else { return; }
+		const LSN_LSPIRO_OPTIONS & lsoOptions = m_oOptions.vfoGlobalFilters.froRegions[pmOptions].lsoLSpiroCpu;
+		switch ( lsoOptions.ntNoiseType ) {
+			case LSN_NT_CUSTOM : {
+				if ( lsoOptions.fNoiseAmount > 0.0f ) { CUtilities::GenGaussianNoise( lsoOptions.fNoiseAmount ); }
+				else { CUtilities::ClearNoise(); }
+				break;
+			}
+			case LSN_NT_PHYSICAL : {
+				// No CPU-temperature reader here; room temperature.
+				CUtilities::GenThermalNoise();
+				break;
+			}
+			default : {
+				CUtilities::ClearNoise();
+			}
+		}
+	}
+
+	/**
+	 * Gets the region of the loaded system.
+	 *
+	 * \return Returns the region of the loaded system, or LSN_PM_NTSC_M.
+	 */
+	LSN_PPU_METRICS CPortableEmulator::Region() const {
+		if ( m_psbSystem && m_psbSystem->GetDisplayClient() ) {
+			const LSN_PPU_METRICS pmRegion = m_psbSystem->GetDisplayClient()->PpuRegion();
+			if ( size_t( pmRegion ) < LSN_PM_CONSOLE_TOTAL ) { return pmRegion; }
+		}
+		return LSN_PM_NTSC_M;
 	}
 
 	/**

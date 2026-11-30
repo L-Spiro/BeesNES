@@ -27,6 +27,11 @@
 #include <cstddef>
 #include <cstdint>
 
+// x86 intrinsics (LSNWindows.h includes them on Windows).
+#if !defined( _WIN32 ) && ( defined( __i386__ ) || defined( __x86_64__ ) )
+#include <immintrin.h>
+#endif	// #if !defined( _WIN32 ) && ( defined( __i386__ ) || defined( __x86_64__ ) )
+
 #ifndef LSN_FASTCALL
 #define LSN_FASTCALL
 #endif	// LSN_FASTCALL

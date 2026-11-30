@@ -33,6 +33,9 @@
 #if !defined( _WIN32 )
 #include <unistd.h>
 #endif	// #if !defined( _WIN32 )
+#if ( defined( __aarch64__ ) || defined( __arm64__ ) ) && !defined( _MSC_VER )
+#include <arm_neon.h>
+#endif	// #if ( defined( __aarch64__ ) || defined( __arm64__ ) ) && !defined( _MSC_VER )
 
 
 #ifndef LSN_PI
@@ -1002,6 +1005,32 @@ namespace lsn {
 		}
 #endif	// #ifdef __SSE4_1__
 
+#if ( defined( __aarch64__ ) || defined( __arm64__ ) ) && !defined( _MSC_VER )
+		/**
+		 * NEON integer-based linear interpolation between 2 sets of 4 ARGB values (the NEON version of LinearSample_SSE4()).
+		 * 
+		 * \param _pui32A The left 4 colors.
+		 * \param _pui32B The right 4 colors.
+		 * \param _pui32Result The destination where the interpolated 4 colors go.
+		 * \param _ui32FactorX The interpolation factor (A -> B).  0-256, such that 0 = _ui32A and 256 = _ui32B.
+		 **/
+		static LSN_FORCEINLINE void							LinearSample_NEON( const uint32_t * _pui32A, const uint32_t * _pui32B, uint32_t * _pui32Result,  uint32_t _ui32FactorX ) {
+			uint32x4_t mA				= vld1q_u32( _pui32A );
+			uint32x4_t mB				= vld1q_u32( _pui32B );
+			const uint32x4_t mMaskRB	= vdupq_n_u32( 0x00FF00FF );
+			const uint32x4_t mFactor	= vdupq_n_u32( _ui32FactorX );
+			const uint32x4_t mInvFactor	= vdupq_n_u32( 256 - _ui32FactorX );
+
+			// Red/blue and alpha/green (shifted down), each scaled and summed.
+			uint32x4_t mRbSum			= vmlaq_u32( vmulq_u32( vandq_u32( mA, mMaskRB ), mInvFactor ), vandq_u32( mB, mMaskRB ), mFactor );
+			uint32x4_t mAgSum			= vmlaq_u32( vmulq_u32( vandq_u32( vshrq_n_u32( mA, 8 ), mMaskRB ), mInvFactor ), vandq_u32( vshrq_n_u32( mB, 8 ), mMaskRB ), mFactor );
+
+			uint32x4_t mRbResult		= vandq_u32( vshrq_n_u32( mRbSum, 8 ), mMaskRB );
+			uint32x4_t mAgResult		= vshlq_n_u32( vandq_u32( vshrq_n_u32( mAgSum, 8 ), mMaskRB ), 8 );
+			vst1q_u32( _pui32Result, vorrq_u32( mRbResult, mAgResult ) );
+		}
+#endif	// #if ( defined( __aarch64__ ) || defined( __arm64__ ) ) && !defined( _MSC_VER )
+
 #ifdef __AVX2__
 		/**
 		 * 256-bit integer-based linear interpolation between 2 sets of 8 ARGB values (0xAARRGGBBAARRGGBB, though color order doesn't actually matter).
@@ -1328,6 +1357,15 @@ namespace lsn {
 					}
 				}
 #endif	// #ifdef __SSE4_1__
+#if ( defined( __aarch64__ ) || defined( __arm64__ ) ) && !defined( _MSC_VER )
+				while ( _ui32Width >= 4 ) {
+					LinearSample_NEON( _pui32SrcRow0, _pui32SrcRow1, _pui32DstRow, _ui32Factor );
+					_ui32Width -= 4;
+					_pui32SrcRow0 += 4;
+					_pui32SrcRow1 += 4;
+					_pui32DstRow += 4;
+				}
+#endif	// #if ( defined( __aarch64__ ) || defined( __arm64__ ) ) && !defined( _MSC_VER )
 			NoSimd :
 				while ( _ui32Width >= 2 ) {
 					(*reinterpret_cast<uint64_t *>(_pui32DstRow)) = LinearSample_Int64( (*reinterpret_cast<const uint64_t *>(_pui32SrcRow0)), (*reinterpret_cast<const uint64_t *>(_pui32SrcRow1)), _ui32Factor );
@@ -2026,6 +2064,17 @@ namespace lsn {
 			}
 		}
 #endif	// #ifdef __SSE4_1__
+#if ( defined( __aarch64__ ) || defined( __arm64__ ) ) && !defined( _MSC_VER )
+		/**
+		 * Horizontally adds all the floats in a given NEON register.
+		 * 
+		 * \param _mReg The register containing all of the values to sum.
+		 * \return Returns the sum of all the floats in the given register.
+		 **/
+		static inline float									HorizontalSum( const float32x4_t &_mReg ) {
+			return vaddvq_f32( _mReg );
+		}
+#endif	// #if ( defined( __aarch64__ ) || defined( __arm64__ ) ) && !defined( _MSC_VER )
 
 		/**
 		 * Sums a pair of arrays of floats to a given destination.
@@ -2476,6 +2525,19 @@ namespace lsn {
 			return false;
 #endif	// #if defined( __i386__ ) || defined( __x86_64__ ) || defined( _MSC_VER )
 		}
+
+		/**
+		 * Is SSE 4 (or its NEON mapping in LSNSse4Neon.h) supported?  NEON is always present on arm64.
+		 *
+		 * \return Returns true if the LSN_SSE4_1_OR_NEON paths can run.
+		 **/
+		static inline bool									IsSse4OrNeonSupported() {
+#if ( defined( __aarch64__ ) || defined( __arm64__ ) ) && !defined( _MSC_VER )
+			return true;
+#else
+			return IsSse4Supported();
+#endif	// #if ( defined( __aarch64__ ) || defined( __arm64__ ) ) && !defined( _MSC_VER )
+		}
 		
 		/**
 		 * Converts a sample from a floating-point format to a uint8_t.  8-bit PCM data is expressed as an unsigned value over the range 0 to 255, 128 being an
@@ -2599,7 +2661,7 @@ namespace lsn {
 
 			// Finally, pack the 16-bit integers into 8-bit integers.
 			auto vPacked8	= _mm_packus_epi16( vPacked16, vPacked16 );
-			_mm_storeu_epi8( _pui8Dst, vPacked8 );
+			_mm_storel_epi64( reinterpret_cast<__m128i *>(_pui8Dst), vPacked8 );
 		}
 
 		/**
@@ -2624,7 +2686,7 @@ namespace lsn {
 			auto vHi		= _mm256_extracti128_si256( vInt32Vals, 1 );			// Upper 4 integers.
 			auto vPacked16	= _mm_packs_epi32( vLo, vHi );
     
-			_mm_storeu_epi16( _pi16Dst, vPacked16 );
+			_mm_storeu_si128( reinterpret_cast<__m128i *>(_pi16Dst), vPacked16 );
 		}
 
 		/**

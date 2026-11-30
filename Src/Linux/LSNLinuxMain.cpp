@@ -3,30 +3,35 @@
  *
  * Written by: Shawn (L. Spiro) Wilcoxen
  *
- * Description: The Linux (X11) front end.  Software rendering, OpenAL audio, no input yet.
+ * Description: The Linux (X11) front end.  Software rendering through the software filters, OpenAL audio, no input yet.
  *
- * Usage: BeesNES [rom.nes|rom.zip]  (without an argument, a zenity file dialog is shown if zenity is installed).
+ * Usage: BeesNES [rom.nes|rom.zip]  (File > Open ROM uses zenity if it is installed).  F11 or Alt+Enter toggles full screen.
  */
 
 #ifdef __linux__
 
+// The BeesNES headers come before Xlib (its DisplayWidth()/DisplayHeight() macros clash with CDisplayClient).
 #include "../Portable/LSNPortableEmulator.h"
 #include "../Portable/LSNPortableSettings.h"
+#include "../Portable/LSNPortableStrings.h"
 #include "../Utilities/LSNUtilities.h"
+#include "LSNLinuxGui.h"
 
+#include <X11/Xatom.h>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #include <X11/keysym.h>
 
 #include <algorithm>
 #include <chrono>
+#include <clocale>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <langinfo.h>
 #include <string>
-#include <thread>
 #include <unistd.h>
 #include <vector>
 
@@ -34,10 +39,10 @@ namespace lsn {
 
 	/**
 	 * Class CLinuxWindow
-	 * \brief An X11 window that shows the emulator's frames.
+	 * \brief The main X11 window:  a menu bar and the emulator's frames.
 	 *
-	 * Description: An X11 window that shows the emulator's frames, scaled (nearest neighbor).  The window resizes in steps of
-	 *	1/8 scale, as on Windows.
+	 * Description: The main X11 window:  a menu bar and the emulator's frames, letterboxed.  The window resizes in steps of 1/8 scale, as
+	 *	on Windows, and can be made full screen (the menu bar and the mouse cursor are then hidden).
 	 */
 	class CLinuxWindow {
 	public :
@@ -45,6 +50,9 @@ namespace lsn {
 		~CLinuxWindow() {
 			DestroyImage();
 			if ( m_pdDisplay ) {
+				m_mbBar.Destroy();
+				m_fFont.Destroy();
+				if ( m_cBlank ) { ::XFreeCursor( m_pdDisplay, m_cBlank ); }
 				if ( m_wWindow ) { ::XDestroyWindow( m_pdDisplay, m_wWindow ); }
 				::XCloseDisplay( m_pdDisplay );
 			}
@@ -58,10 +66,9 @@ namespace lsn {
 		 * \param _ui32SrcHeight The height of the emulator's frame (DisplayHeight()).
 		 * \param _dRatio The display aspect ratio.
 		 * \param _dScale The initial scale.
-		 * \param _sTitle The window title (UTF-8).
 		 * \return Returns true if the window was created.
 		 */
-		bool											Create( uint32_t _ui32SrcHeight, double _dRatio, double _dScale, const std::string &_sTitle ) {
+		bool											Create( uint32_t _ui32SrcHeight, double _dRatio, double _dScale ) {
 			m_pdDisplay = ::XOpenDisplay( nullptr );
 			if ( !m_pdDisplay ) { return false; }
 			int iScreen = DefaultScreen( m_pdDisplay );
@@ -71,20 +78,36 @@ namespace lsn {
 				std::fprintf( stderr, "BeesNES needs a 24- or 32-bit TrueColor display.\n" );
 				return false;
 			}
+			m_fFont.Create( m_pdDisplay );
 			m_ui32SrcHeight = std::max( _ui32SrcHeight, 1U );
 			m_dRatio = _dRatio > 0.0 ? _dRatio : (4.0 / 3.0);
 			m_dScale = CPortableSettings::SnapScale( _dScale );
-			m_ui32ClientW = FinalWidth( m_dScale );
-			m_ui32ClientH = FinalHeight( m_dScale );
 
-			m_wWindow = ::XCreateSimpleWindow( m_pdDisplay, RootWindow( m_pdDisplay, iScreen ), 0, 0, m_ui32ClientW, m_ui32ClientH, 0,
+			m_wWindow = ::XCreateSimpleWindow( m_pdDisplay, RootWindow( m_pdDisplay, iScreen ), 0, 0, FinalWidth( m_dScale ), FinalHeight( m_dScale ), 0,
 				BlackPixel( m_pdDisplay, iScreen ), BlackPixel( m_pdDisplay, iScreen ) );
-			::XSelectInput( m_pdDisplay, m_wWindow, ExposureMask | StructureNotifyMask | KeyPressMask | FocusChangeMask );
+			::XSelectInput( m_pdDisplay, m_wWindow, ExposureMask | StructureNotifyMask | KeyPressMask | ButtonPressMask | FocusChangeMask );
 			m_aDeleteWindow = ::XInternAtom( m_pdDisplay, "WM_DELETE_WINDOW", False );
 			::XSetWMProtocols( m_pdDisplay, m_wWindow, &m_aDeleteWindow, 1 );
-			SetTitle( _sTitle );
-			SetSizeHints();
+			SetTitle( "BeesNES" );
 			m_gcGc = DefaultGC( m_pdDisplay, iScreen );
+			m_mbBar.Create( m_pdDisplay, m_wWindow, &m_fFont, { CPortableStrings::m_pcFile, CPortableStrings::m_pcOptions, CPortableStrings::m_pcHelp } );
+			// The window holds the bar above the frame.
+			m_ui32ClientW = FinalWidth( m_dScale );
+			m_ui32ClientH = FinalHeight( m_dScale ) + BarHeight();
+			::XResizeWindow( m_pdDisplay, m_wWindow, m_ui32ClientW, m_ui32ClientH );
+			m_mbBar.SetWidth( int( m_ui32ClientW ) );
+			SetSizeHints();
+
+			// An invisible cursor for full screen.
+			Pixmap pBlank = ::XCreatePixmap( m_pdDisplay, m_wWindow, 1, 1, 1 );
+			GC gcBlank = ::XCreateGC( m_pdDisplay, pBlank, 0, nullptr );
+			::XSetForeground( m_pdDisplay, gcBlank, 0 );
+			::XFillRectangle( m_pdDisplay, pBlank, gcBlank, 0, 0, 1, 1 );
+			::XFreeGC( m_pdDisplay, gcBlank );
+			XColor cBlack = {};
+			m_cBlank = ::XCreatePixmapCursor( m_pdDisplay, pBlank, pBlank, &cBlack, &cBlack, 0, 0 );
+			::XFreePixmap( m_pdDisplay, pBlank );
+
 			::XMapWindow( m_pdDisplay, m_wWindow );
 			return true;
 		}
@@ -99,91 +122,165 @@ namespace lsn {
 		}
 
 		/**
-		 * Handles pending window events.
+		 * Sets the size of the emulator's frame (after a ROM loads).
 		 *
-		 * \return Returns false when the window should close.
+		 * \param _ui32SrcHeight The height of the emulator's frame (DisplayHeight()).
+		 * \param _dRatio The display aspect ratio.
 		 */
-		bool											PumpEvents() {
-			while ( ::XPending( m_pdDisplay ) ) {
-				XEvent eEvent;
-				::XNextEvent( m_pdDisplay, &eEvent );
-				switch ( eEvent.type ) {
-					case Expose : {
-						m_bDirty = true;
-						break;
-					}
-					case ConfigureNotify : {
-						uint32_t ui32W = uint32_t( std::max( eEvent.xconfigure.width, 1 ) );
-						uint32_t ui32H = uint32_t( std::max( eEvent.xconfigure.height, 1 ) );
-						if ( ui32W != m_ui32ClientW || ui32H != m_ui32ClientH ) {
-							Snap( ui32W, ui32H );
-						}
-						break;
-					}
-					case FocusIn : {
-						m_bFocused = true;
-						break;
-					}
-					case FocusOut : {
-						m_bFocused = false;
-						break;
-					}
-					case KeyPress : {
-						if ( ::XLookupKeysym( &eEvent.xkey, 0 ) == XK_Escape ) { return false; }
-						break;
-					}
-					case ClientMessage : {
-						if ( Atom( eEvent.xclient.data.l[0] ) == m_aDeleteWindow ) { return false; }
-						break;
-					}
-					default : {}
-				}
+		void											SetSource( uint32_t _ui32SrcHeight, double _dRatio ) {
+			m_ui32SrcHeight = std::max( _ui32SrcHeight, 1U );
+			m_dRatio = _dRatio > 0.0 ? _dRatio : (4.0 / 3.0);
+			if ( !m_bFullScreen ) {
+				SetSizeHints();
+				SetScale( m_dScale );
 			}
-			return true;
 		}
 
 		/**
-		 * Draws a frame, scaled to fit the window at the window's aspect ratio.
+		 * Sets the scale and resizes the window (the Video Size menu).  In full screen, the scale is used when full screen ends.
 		 *
-		 * \param _pui32Src The BGRA source pixels.
-		 * \param _ui32SrcW The source width.
-		 * \param _ui32SrcH The source height.
+		 * \param _dScale The new scale.
+		 */
+		void											SetScale( double _dScale ) {
+			m_dScale = CPortableSettings::SnapScale( _dScale );
+			if ( m_bFullScreen ) { return; }
+			const uint32_t ui32W = FinalWidth( m_dScale ), ui32H = FinalHeight( m_dScale ) + BarHeight();
+			if ( ui32W != m_ui32ClientW || ui32H != m_ui32ClientH ) {
+				::XResizeWindow( m_pdDisplay, m_wWindow, ui32W, ui32H );
+			}
+		}
+
+		/**
+		 * Enters or leaves full screen (the menu bar and the mouse cursor are hidden in full screen).
+		 *
+		 * \param _bFullScreen If true, the window becomes full screen.
+		 */
+		void											SetFullScreen( bool _bFullScreen ) {
+			if ( _bFullScreen == m_bFullScreen ) { return; }
+			m_bFullScreen = _bFullScreen;
+			m_mbBar.Show( !_bFullScreen );
+			if ( _bFullScreen ) {
+				::XDefineCursor( m_pdDisplay, m_wWindow, m_cBlank );
+				SetSizeHints();
+			}
+			else { ::XUndefineCursor( m_pdDisplay, m_wWindow ); }
+
+			if ( HaveWindowManager() ) {
+				XEvent eEvent = {};
+				eEvent.xclient.type = ClientMessage;
+				eEvent.xclient.window = m_wWindow;
+				eEvent.xclient.message_type = ::XInternAtom( m_pdDisplay, "_NET_WM_STATE", False );
+				eEvent.xclient.format = 32;
+				eEvent.xclient.data.l[0] = _bFullScreen ? 1 : 0;		// _NET_WM_STATE_ADD/_REMOVE.
+				eEvent.xclient.data.l[1] = long( ::XInternAtom( m_pdDisplay, "_NET_WM_STATE_FULLSCREEN", False ) );
+				eEvent.xclient.data.l[3] = 1;
+				::XSendEvent( m_pdDisplay, DefaultRootWindow( m_pdDisplay ), False, SubstructureRedirectMask | SubstructureNotifyMask, &eEvent );
+			}
+			else if ( _bFullScreen ) {
+				const int iScreen = DefaultScreen( m_pdDisplay );
+				::XMoveResizeWindow( m_pdDisplay, m_wWindow, 0, 0, unsigned( DisplayWidth( m_pdDisplay, iScreen ) ), unsigned( DisplayHeight( m_pdDisplay, iScreen ) ) );
+			}
+			if ( !_bFullScreen ) {
+				SetSizeHints();
+				const uint32_t ui32W = FinalWidth( m_dScale ), ui32H = FinalHeight( m_dScale ) + BarHeight();
+				::XResizeWindow( m_pdDisplay, m_wWindow, ui32W, ui32H );
+			}
+			m_bDirty = true;
+			::XFlush( m_pdDisplay );
+		}
+
+		/**
+		 * Handles a window event (resizing, focus, and exposure).
+		 *
+		 * \param _eEvent The event.
+		 */
+		void											HandleEvent( const XEvent &_eEvent ) {
+			if ( _eEvent.xany.window == m_mbBar.Wnd() ) {
+				if ( _eEvent.type == Expose && _eEvent.xexpose.count == 0 ) { m_mbBar.Draw(); }
+				return;
+			}
+			if ( _eEvent.xany.window != m_wWindow ) { return; }
+			switch ( _eEvent.type ) {
+				case Expose : {
+					m_bDirty = true;
+					break;
+				}
+				case ConfigureNotify : {
+					uint32_t ui32W = uint32_t( std::max( _eEvent.xconfigure.width, 1 ) );
+					uint32_t ui32H = uint32_t( std::max( _eEvent.xconfigure.height, 1 ) );
+					if ( ui32W != m_ui32ClientW || ui32H != m_ui32ClientH ) {
+						if ( m_bFullScreen ) {
+							m_ui32ClientW = ui32W;
+							m_ui32ClientH = ui32H;
+							m_bDirty = true;
+						}
+						else { Snap( ui32W, ui32H ); }
+						m_mbBar.SetWidth( int( m_ui32ClientW ) );
+					}
+					break;
+				}
+				case FocusIn : {
+					m_bFocused = true;
+					break;
+				}
+				case FocusOut : {
+					m_bFocused = false;
+					break;
+				}
+				default : {}
+			}
+		}
+
+		/**
+		 * Gets the area in which the frame is drawn (letterboxed below the menu bar).
+		 *
+		 * \param _ui32X Receives the left.
+		 * \param _ui32Y Receives the top.
+		 * \param _ui32W Receives the width.
+		 * \param _ui32H Receives the height.
+		 */
+		void											FrameRect( uint32_t &_ui32X, uint32_t &_ui32Y, uint32_t &_ui32W, uint32_t &_ui32H ) const {
+			const uint32_t ui32Bar = BarHeight();
+			const uint32_t ui32AreaH = m_ui32ClientH > ui32Bar ? (m_ui32ClientH - ui32Bar) : 1;
+			_ui32W = m_ui32ClientW;
+			_ui32H = uint32_t( std::round( m_ui32ClientW / m_dRatio ) );
+			if ( _ui32H > ui32AreaH ) {
+				_ui32H = ui32AreaH;
+				_ui32W = std::min( m_ui32ClientW, uint32_t( std::round( ui32AreaH * m_dRatio ) ) );
+			}
+			_ui32W = std::max( _ui32W, 1U );
+			_ui32H = std::max( _ui32H, 1U );
+			_ui32X = (m_ui32ClientW - _ui32W) / 2;
+			_ui32Y = ui32Bar + (ui32AreaH - _ui32H) / 2;
+		}
+
+		/**
+		 * Draws a frame (already scaled to FrameRect()) or black if there is none.
+		 *
+		 * \param _pui32Src The BGRA pixels or nullptr.
+		 * \param _ui32SrcW The width of the pixels.
+		 * \param _ui32SrcH The height of the pixels.
 		 */
 		void											Draw( const uint32_t * _pui32Src, uint32_t _ui32SrcW, uint32_t _ui32SrcH ) {
-			if ( !_ui32SrcW || !_ui32SrcH || !_pui32Src ) { return; }
-			if ( !m_piImage || uint32_t( m_piImage->width ) != m_ui32ClientW || uint32_t( m_piImage->height ) != m_ui32ClientH ) {
-				if ( !CreateImage() ) { return; }
+			const uint32_t ui32Bar = BarHeight();
+			const uint32_t ui32AreaW = m_ui32ClientW, ui32AreaH = m_ui32ClientH > ui32Bar ? (m_ui32ClientH - ui32Bar) : 1;
+			if ( !m_piImage || uint32_t( m_piImage->width ) != ui32AreaW || uint32_t( m_piImage->height ) != ui32AreaH ) {
+				if ( !CreateImage( ui32AreaW, ui32AreaH ) ) { return; }
 			}
-			// Letterbox (only needed while the window manager has not yet applied the snapped size).
-			uint32_t ui32DstW = m_ui32ClientW, ui32DstH = uint32_t( std::round( m_ui32ClientW / m_dRatio ) );
-			if ( ui32DstH > m_ui32ClientH ) {
-				ui32DstH = m_ui32ClientH;
-				ui32DstW = std::min( m_ui32ClientW, uint32_t( std::round( m_ui32ClientH * m_dRatio ) ) );
-			}
-			ui32DstW = std::max( ui32DstW, 1U );
-			ui32DstH = std::max( ui32DstH, 1U );
-			const uint32_t ui32X0 = (m_ui32ClientW - ui32DstW) / 2, ui32Y0 = (m_ui32ClientH - ui32DstH) / 2;
-
-			if ( m_vXMap.size() != ui32DstW || m_ui32MapSrcW != _ui32SrcW ) {
-				m_vXMap.resize( ui32DstW );
-				for ( uint32_t X = 0; X < ui32DstW; ++X ) { m_vXMap[X] = uint32_t( uint64_t( X ) * _ui32SrcW / ui32DstW ); }
-				m_ui32MapSrcW = _ui32SrcW;
-			}
-
+			uint32_t ui32X, ui32Y, ui32W, ui32H;
+			FrameRect( ui32X, ui32Y, ui32W, ui32H );
+			ui32Y -= ui32Bar;
 			const size_t sStride = size_t( m_piImage->bytes_per_line ) / sizeof( uint32_t );
 			uint32_t * pui32Dst = reinterpret_cast<uint32_t *>(m_piImage->data);
-			if ( ui32DstW != m_ui32ClientW || ui32DstH != m_ui32ClientH ) {
-				std::memset( pui32Dst, 0, size_t( m_piImage->bytes_per_line ) * m_ui32ClientH );
+			if ( !_pui32Src || _ui32SrcW != ui32W || _ui32SrcH != ui32H || ui32W != ui32AreaW || ui32H != ui32AreaH ) {
+				std::memset( pui32Dst, 0, size_t( m_piImage->bytes_per_line ) * ui32AreaH );
 			}
-			const uint32_t * pui32XMap = m_vXMap.data();
-			for ( uint32_t Y = 0; Y < ui32DstH; ++Y ) {
-				const uint32_t * pui32SrcRow = _pui32Src + size_t( uint64_t( Y ) * _ui32SrcH / ui32DstH ) * _ui32SrcW;
-				uint32_t * pui32DstRow = pui32Dst + (ui32Y0 + Y) * sStride + ui32X0;
-				for ( uint32_t X = 0; X < ui32DstW; ++X ) {
-					pui32DstRow[X] = pui32SrcRow[pui32XMap[X]];
+			if ( _pui32Src && _ui32SrcW == ui32W && _ui32SrcH == ui32H ) {
+				for ( uint32_t Y = 0; Y < ui32H; ++Y ) {
+					std::memcpy( pui32Dst + (ui32Y + Y) * sStride + ui32X, _pui32Src + size_t( Y ) * _ui32SrcW, size_t( _ui32SrcW ) * sizeof( uint32_t ) );
 				}
 			}
-			::XPutImage( m_pdDisplay, m_wWindow, m_gcGc, m_piImage, 0, 0, 0, 0, m_ui32ClientW, m_ui32ClientH );
+			::XPutImage( m_pdDisplay, m_wWindow, m_gcGc, m_piImage, 0, 0, 0, int( ui32Bar ), ui32AreaW, ui32AreaH );
 			::XFlush( m_pdDisplay );
 			m_bDirty = false;
 		}
@@ -203,6 +300,13 @@ namespace lsn {
 		inline bool										Focused() const { return m_bFocused; }
 
 		/**
+		 * Determines whether the window is full screen.
+		 *
+		 * \return Returns true if the window is full screen.
+		 */
+		inline bool										FullScreen() const { return m_bFullScreen; }
+
+		/**
 		 * Gets the current (snapped) scale.
 		 *
 		 * \return Returns the current scale.
@@ -210,20 +314,55 @@ namespace lsn {
 		inline double									Scale() const { return m_dScale; }
 
 		/**
-		 * Gets the client width for a scale (as CMainWindow::FinalWidth() on Windows).
+		 * Gets the display.
+		 *
+		 * \return Returns the display.
+		 */
+		inline Display *								Disp() const { return m_pdDisplay; }
+
+		/**
+		 * Gets the window.
+		 *
+		 * \return Returns the window.
+		 */
+		inline Window									Wnd() const { return m_wWindow; }
+
+		/**
+		 * Gets the font.
+		 *
+		 * \return Returns the font.
+		 */
+		inline const CLinuxFont &						Font() const { return m_fFont; }
+
+		/**
+		 * Gets the menu bar.
+		 *
+		 * \return Returns the menu bar.
+		 */
+		inline CLinuxMenuBar &							Bar() { return m_mbBar; }
+
+		/**
+		 * Gets the window-close message atom.
+		 *
+		 * \return Returns the WM_DELETE_WINDOW atom.
+		 */
+		inline Atom										DeleteAtom() const { return m_aDeleteWindow; }
+
+		/**
+		 * Gets the frame width for a scale (as CMainWindow::FinalWidth() on Windows).
 		 *
 		 * \param _dScale The scale.
-		 * \return Returns the client width.
+		 * \return Returns the frame width.
 		 */
 		uint32_t										FinalWidth( double _dScale ) const {
 			return std::max( uint32_t( std::round( m_ui32SrcHeight * _dScale * m_dRatio ) ), 1U );
 		}
 
 		/**
-		 * Gets the client height for a scale (as CMainWindow::FinalHeight() on Windows).
+		 * Gets the frame height for a scale (as CMainWindow::FinalHeight() on Windows).
 		 *
 		 * \param _dScale The scale.
-		 * \return Returns the client height.
+		 * \return Returns the frame height.
 		 */
 		uint32_t										FinalHeight( double _dScale ) const {
 			return std::max( uint32_t( std::round( m_ui32SrcHeight * _dScale ) ), 1U );
@@ -242,13 +381,19 @@ namespace lsn {
 		GC												m_gcGc = nullptr;
 		/** The window-close message atom. */
 		Atom											m_aDeleteWindow = 0;
-		/** The window-sized back buffer. */
+		/** The frame-area back buffer. */
 		XImage *										m_piImage = nullptr;
+		/** The invisible cursor (full screen). */
+		Cursor											m_cBlank = 0;
+		/** The UI font. */
+		CLinuxFont										m_fFont;
+		/** The menu bar. */
+		CLinuxMenuBar									m_mbBar;
 		/** The display depth. */
 		int												m_iDepth = 24;
 		/** The client width. */
 		uint32_t										m_ui32ClientW = 0;
-		/** The client height. */
+		/** The client height (including the menu bar). */
 		uint32_t										m_ui32ClientH = 0;
 		/** The emulator's frame height. */
 		uint32_t										m_ui32SrcHeight = 240;
@@ -256,33 +401,63 @@ namespace lsn {
 		double											m_dRatio = 4.0 / 3.0;
 		/** The current scale. */
 		double											m_dScale = 3.0;
-		/** Destination X to source X. */
-		std::vector<uint32_t>							m_vXMap;
-		/** The source width m_vXMap was made for. */
-		uint32_t										m_ui32MapSrcW = 0;
 		/** Set when the window must be redrawn. */
 		bool											m_bDirty = true;
 		/** Set while the window has the focus. */
 		bool											m_bFocused = true;
+		/** Set while the window is full screen. */
+		bool											m_bFullScreen = false;
 
 
 		// == Functions.
 		/**
-		 * Tells the window manager to resize in steps of 1/8 scale at a fixed aspect ratio.
+		 * Gets the height of the menu bar (0 in full screen).
+		 *
+		 * \return Returns the height of the menu bar.
+		 */
+		uint32_t										BarHeight() const { return m_bFullScreen ? 0 : uint32_t( m_mbBar.Height() ); }
+
+		/**
+		 * Determines whether an EWMH window manager is running.
+		 *
+		 * \return Returns true if a window manager supports _NET_WM_STATE.
+		 */
+		bool											HaveWindowManager() const {
+			Atom aCheck = ::XInternAtom( m_pdDisplay, "_NET_SUPPORTING_WM_CHECK", True );
+			if ( aCheck == None ) { return false; }
+			Atom aType;
+			int iFormat;
+			unsigned long ulItems, ulAfter;
+			unsigned char * pucData = nullptr;
+			bool bRet = false;
+			if ( ::XGetWindowProperty( m_pdDisplay, DefaultRootWindow( m_pdDisplay ), aCheck, 0, 1, False, XA_WINDOW, &aType, &iFormat, &ulItems, &ulAfter, &pucData ) == Success ) {
+				bRet = pucData && ulItems;
+			}
+			if ( pucData ) { ::XFree( pucData ); }
+			return bRet;
+		}
+
+		/**
+		 * Tells the window manager to resize in steps of 1/8 scale at a fixed aspect ratio (the menu bar is the base size).  In full screen,
+		 *	only a minimum size is set.
 		 */
 		void											SetSizeHints() {
 			XSizeHints * pshHints = ::XAllocSizeHints();
 			if ( !pshHints ) { return; }
-			pshHints->flags = PMinSize | PResizeInc | PAspect | PBaseSize;
+			const int iBar = int( BarHeight() );
+			pshHints->flags = PMinSize;
 			pshHints->min_width = int( FinalWidth( 1.0 / CPortableSettings::LSN_PORTABLE_SCALE_STEPS ) );
-			pshHints->min_height = int( FinalHeight( 1.0 / CPortableSettings::LSN_PORTABLE_SCALE_STEPS ) );
-			pshHints->base_width = 0;
-			pshHints->base_height = 0;
-			// Window managers want whole-pixel increments; the height step is exact and Snap() corrects the width.
-			pshHints->width_inc = std::max( int( std::round( FinalWidth( 1.0 ) / CPortableSettings::LSN_PORTABLE_SCALE_STEPS ) ), 1 );
-			pshHints->height_inc = std::max( int( std::round( FinalHeight( 1.0 ) / CPortableSettings::LSN_PORTABLE_SCALE_STEPS ) ), 1 );
-			pshHints->min_aspect.x = pshHints->max_aspect.x = int( FinalWidth( 1.0 ) );
-			pshHints->min_aspect.y = pshHints->max_aspect.y = int( FinalHeight( 1.0 ) );
+			pshHints->min_height = int( FinalHeight( 1.0 / CPortableSettings::LSN_PORTABLE_SCALE_STEPS ) ) + iBar;
+			if ( !m_bFullScreen ) {
+				pshHints->flags |= PResizeInc | PAspect | PBaseSize;
+				pshHints->base_width = 0;
+				pshHints->base_height = iBar;
+				// Window managers want whole-pixel increments; the height step is exact and Snap() corrects the width.
+				pshHints->width_inc = std::max( int( std::round( FinalWidth( 1.0 ) / CPortableSettings::LSN_PORTABLE_SCALE_STEPS ) ), 1 );
+				pshHints->height_inc = std::max( int( std::round( FinalHeight( 1.0 ) / CPortableSettings::LSN_PORTABLE_SCALE_STEPS ) ), 1 );
+				pshHints->min_aspect.x = pshHints->max_aspect.x = int( FinalWidth( 1.0 ) );
+				pshHints->min_aspect.y = pshHints->max_aspect.y = int( FinalHeight( 1.0 ) );
+			}
 			::XSetWMNormalHints( m_pdDisplay, m_wWindow, pshHints );
 			::XFree( pshHints );
 		}
@@ -291,35 +466,40 @@ namespace lsn {
 		 * Snaps a new client size to the nearest scale step (as CMainWindow::Sizing() on Windows) and resizes the window if needed.
 		 *
 		 * \param _ui32W The new client width.
-		 * \param _ui32H The new client height.
+		 * \param _ui32H The new client height (including the menu bar).
 		 */
 		void											Snap( uint32_t _ui32W, uint32_t _ui32H ) {
+			const uint32_t ui32Bar = BarHeight();
+			const double dFrameH = double( _ui32H > ui32Bar ? (_ui32H - ui32Bar) : 1 );
+			const double dOldFrameH = double( m_ui32ClientH > ui32Bar ? (m_ui32ClientH - ui32Bar) : 1 );
 			// Use whichever dimension changed more (dragging a horizontal edge sets the height, a vertical edge the width).
-			const double dScaleH = double( _ui32H ) / FinalHeight( 1.0 );
+			const double dScaleH = dFrameH / FinalHeight( 1.0 );
 			const double dScaleW = double( _ui32W ) / FinalWidth( 1.0 );
-			const double dChangeH = std::fabs( double( _ui32H ) - double( m_ui32ClientH ) ) / FinalHeight( 1.0 );
+			const double dChangeH = std::fabs( dFrameH - dOldFrameH ) / FinalHeight( 1.0 );
 			const double dChangeW = std::fabs( double( _ui32W ) - double( m_ui32ClientW ) ) / FinalWidth( 1.0 );
 			m_dScale = CPortableSettings::SnapScale( dChangeH >= dChangeW ? dScaleH : dScaleW );
 
 			m_ui32ClientW = _ui32W;
 			m_ui32ClientH = _ui32H;
 			m_bDirty = true;
-			const uint32_t ui32W = FinalWidth( m_dScale ), ui32H = FinalHeight( m_dScale );
+			const uint32_t ui32W = FinalWidth( m_dScale ), ui32H = FinalHeight( m_dScale ) + ui32Bar;
 			if ( ui32W != _ui32W || ui32H != _ui32H ) {
 				::XResizeWindow( m_pdDisplay, m_wWindow, ui32W, ui32H );
 			}
 		}
 
 		/**
-		 * Creates the client-sized XImage.
+		 * Creates the frame-area XImage.
 		 *
+		 * \param _ui32W The width.
+		 * \param _ui32H The height.
 		 * \return Returns true if the image was created.
 		 */
-		bool											CreateImage() {
+		bool											CreateImage( uint32_t _ui32W, uint32_t _ui32H ) {
 			DestroyImage();
-			char * pcData = static_cast<char *>(std::calloc( size_t( m_ui32ClientW ) * m_ui32ClientH, sizeof( uint32_t ) ));
+			char * pcData = static_cast<char *>(std::calloc( size_t( _ui32W ) * _ui32H, sizeof( uint32_t ) ));
 			if ( !pcData ) { return false; }
-			m_piImage = ::XCreateImage( m_pdDisplay, m_pvVisual, unsigned( m_iDepth ), ZPixmap, 0, pcData, m_ui32ClientW, m_ui32ClientH, 32, 0 );
+			m_piImage = ::XCreateImage( m_pdDisplay, m_pvVisual, unsigned( m_iDepth ), ZPixmap, 0, pcData, _ui32W, _ui32H, 32, 0 );
 			if ( !m_piImage ) {
 				std::free( pcData );
 				return false;
@@ -414,12 +594,37 @@ namespace lsn {
 	}
 
 	/**
+	 * Converts UTF-16 to a UTF-8 std::string.
+	 *
+	 * \param _u16Text The text.
+	 * \return Returns the UTF-8 text.
+	 */
+	static std::string									ToUtf8( const std::u16string &_u16Text ) {
+		std::u8string u8Tmp = CUtilities::Utf16ToUtf8( _u16Text.c_str() );
+		return std::string( u8Tmp.begin(), u8Tmp.end() );
+	}
+
+	/**
+	 * Converts a UTF-8 path to a std::filesystem::path.
+	 *
+	 * \param _sPath The UTF-8 path.
+	 * \return Returns the path.
+	 */
+	static std::filesystem::path						PathFromUtf8( const std::string &_sPath ) {
+		return std::filesystem::path( std::u8string( _sPath.begin(), _sPath.end() ) );
+	}
+
+	/**
 	 * Asks for a ROM with zenity, if it is installed.
 	 *
 	 * \param _pStartFolder The folder in which to start.
 	 * \return Returns the selected path or an empty string.
 	 */
 	static std::string									AskForRom( const std::filesystem::path &_pStartFolder ) {
+		if ( ::system( "command -v zenity >/dev/null 2>&1" ) != 0 ) {
+			std::fprintf( stderr, "Install zenity to open ROMs from the menu, or pass a ROM on the command line.\n" );
+			return std::string();
+		}
 		std::string sCmd = "zenity --file-selection --title=\"Open ROM\" --file-filter=\"NES ROMs | *.nes *.NES *.zip *.ZIP\"";
 		if ( !_pStartFolder.empty() ) {
 			sCmd += " --filename=" + ShellQuote( (_pStartFolder / "").string() );
@@ -437,8 +642,7 @@ namespace lsn {
 		if ( _vRoms.size() == 1 ) { return _vRoms[0]; }
 		std::string sCmd = "zenity --list --title=\"Select ROM\" --text=\"The ZIP file contains more than 1 ROM.\" --column=ROM --hide-header";
 		for ( const auto & aThis : _vRoms ) {
-			std::u8string u8Name = CUtilities::Utf16ToUtf8( aThis.c_str() );
-			sCmd += " " + ShellQuote( std::string( u8Name.begin(), u8Name.end() ) );
+			sCmd += " " + ShellQuote( ToUtf8( aThis ) );
 		}
 		std::string sRet = RunForLine( sCmd + " 2>/dev/null" );
 		if ( sRet.empty() ) {
@@ -451,6 +655,408 @@ namespace lsn {
 		return std::filesystem::path( std::u8string( sRet.begin(), sRet.end() ) ).u16string();
 	}
 
+
+	/**
+	 * Class CLinuxApp
+	 * \brief The Linux application:  the emulator, the settings, the main window, and the menus.
+	 *
+	 * Description: The Linux application:  the emulator, the settings, the main window, and the menus.
+	 */
+	class CLinuxApp {
+	public :
+		// == Enumerations.
+		/** Menu command IDs. */
+		enum LSN_COMMANDS : uint32_t {
+			LSN_C_OPEN										= 1,								/**< File > Open ROM. */
+			LSN_C_CLEAR_RECENT,																	/**< File > Open Recent > Clear Menu. */
+			LSN_C_QUIT,																			/**< File > Quit. */
+			LSN_C_FULL_SCREEN,																	/**< Options > Full Screen. */
+			LSN_C_ABOUT,																		/**< Help > About. */
+			LSN_C_SIZE_BASE									= 100,								/**< Options > Video Size (+ the index into m_siSizes). */
+			LSN_C_FILTER_BASE								= 200,								/**< Options > Video Filter (+ the filter). */
+			LSN_C_RECENT_BASE								= 300,								/**< File > Open Recent (+ the index into the recent files). */
+		};
+
+
+		// == Functions.
+		/**
+		 * Runs the application.
+		 *
+		 * \param _iArgC The number of arguments.
+		 * \param _ppcArgV The arguments.
+		 * \return Returns the exit code.
+		 */
+		int												Run( int _iArgC, char ** _ppcArgV ) {
+			m_pRes = ResFolder();
+			m_pData = XdgFolder( "XDG_DATA_HOME", ".local/share" );
+			m_pSettingsFile = XdgFolder( "XDG_CONFIG_HOME", ".config" ) / "BeesNES.json";
+			m_psSettings.Load( m_pSettingsFile );
+
+			CPortableEmulator::LoadDatabase( m_pRes, m_pData );
+			if ( !CPortableEmulator::InitializeAudio() ) {
+				std::fprintf( stderr, "Unable to start audio; continuing without it.\n" );
+			}
+			m_ppeEmu = std::make_unique<CPortableEmulator>();
+			m_ppeEmu->SetAudioOptions( m_psSettings.aoAudio );
+			m_ppeEmu->SetFilter( m_psSettings.fFilter );
+
+			if ( !m_lwWindow.Create( m_ppeEmu->Height(), m_ppeEmu->Ratio(), m_psSettings.dScale ) ) {
+				std::fprintf( stderr, "Unable to open an X11 window (is DISPLAY set?).\n" );
+				m_ppeEmu.reset();
+				CPortableEmulator::ShutdownAudio();
+				return 1;
+			}
+
+			if ( _iArgC > 1 ) {
+				LoadRom( PathFromUtf8( _ppcArgV[1] ), std::u16string() );
+			}
+			else {
+				// Show the window before asking.
+				::XSync( m_lwWindow.Disp(), False );
+				OpenRom();
+			}
+
+			// BEESNES_FPS=1 prints the emulated frame rate once per second.
+			m_bShowFps = std::getenv( "BEESNES_FPS" ) != nullptr;
+			m_aFpsTime = std::chrono::steady_clock::now();
+			bool bFocused = true;
+			while ( !m_bQuit ) {
+				while ( !m_bQuit && ::XPending( m_lwWindow.Disp() ) ) {
+					XEvent eEvent;
+					::XNextEvent( m_lwWindow.Disp(), &eEvent );
+					HandleEvent( eEvent );
+				}
+				if ( bFocused != m_lwWindow.Focused() ) {
+					bFocused = m_lwWindow.Focused();
+					m_ppeEmu->SetInBackground( !bFocused );
+				}
+				Idle();
+				CLinuxGui::WaitForEvents( m_lwWindow.Disp(), 2 );
+			}
+			m_ppeEmu->Stop();
+			m_ppeEmu.reset();
+			CPortableEmulator::ShutdownAudio();
+
+			m_psSettings.dScale = m_lwWindow.Scale();
+			m_psSettings.Save( m_pSettingsFile );
+			return 0;
+		}
+
+
+	protected :
+		// == Members.
+		/** The main window. */
+		CLinuxWindow									m_lwWindow;
+		/** The emulator. */
+		std::unique_ptr<CPortableEmulator>				m_ppeEmu;
+		/** The settings. */
+		CPortableSettings								m_psSettings;
+		/** The resource folder. */
+		std::filesystem::path							m_pRes;
+		/** The writable data folder. */
+		std::filesystem::path							m_pData;
+		/** The settings file. */
+		std::filesystem::path							m_pSettingsFile;
+		/** The last frame. */
+		std::vector<uint32_t>							m_vFrame;
+		/** The width of the last frame. */
+		uint32_t										m_ui32FrameW = 0;
+		/** The height of the last frame. */
+		uint32_t										m_ui32FrameH = 0;
+		/** The number of the last frame. */
+		uint64_t										m_ui64Frame = ~0ULL;
+		/** Set when the application should quit. */
+		bool											m_bQuit = false;
+		/** Set if a ROM is running. */
+		bool											m_bRunning = false;
+		/** Print the frame rate. */
+		bool											m_bShowFps = false;
+		/** When the frame rate was last printed. */
+		std::chrono::steady_clock::time_point			m_aFpsTime;
+		/** The frame number when the frame rate was last printed. */
+		uint64_t										m_ui64FpsFrame = 0;
+
+
+		// == Functions.
+		/**
+		 * Draws a new frame if there is one (or redraws the window if needed).
+		 */
+		void											Idle() {
+			uint32_t ui32X, ui32Y, ui32W, ui32H;
+			m_lwWindow.FrameRect( ui32X, ui32Y, ui32W, ui32H );
+			const bool bNew = m_bRunning && m_ppeEmu->Render( ui32W, ui32H, m_vFrame, m_ui32FrameW, m_ui32FrameH, m_ui64Frame );
+			if ( m_bShowFps && bNew ) {
+				const auto aNow = std::chrono::steady_clock::now();
+				const double dSecs = std::chrono::duration<double>( aNow - m_aFpsTime ).count();
+				if ( dSecs >= 1.0 ) {
+					std::fprintf( stderr, "FPS: %.2f, %llu long gaps, longest gap %.1f ms\n", double( m_ui64Frame - m_ui64FpsFrame ) / dSecs,
+						static_cast<unsigned long long>(m_ppeEmu->LongGaps()), m_ppeEmu->MaxGapMicros() / 1000.0 );
+					m_aFpsTime = aNow;
+					m_ui64FpsFrame = m_ui64Frame;
+				}
+			}
+			if ( bNew || m_lwWindow.Dirty() ) {
+				m_lwWindow.Draw( m_vFrame.size() ? m_vFrame.data() : nullptr, m_ui32FrameW, m_ui32FrameH );
+			}
+		}
+
+		/**
+		 * Handles an event for the main window (or its menu bar).
+		 *
+		 * \param _eEvent The event.
+		 */
+		void											HandleEvent( XEvent &_eEvent ) {
+			m_lwWindow.HandleEvent( _eEvent );
+			if ( _eEvent.xany.window == m_lwWindow.Bar().Wnd() ) {
+				if ( _eEvent.type == ButtonPress && _eEvent.xbutton.button == Button1 ) {
+					const int iTitle = m_lwWindow.Bar().TitleAt( _eEvent.xbutton.x );
+					if ( iTitle >= 0 ) { RunBar( iTitle ); }
+				}
+				return;
+			}
+			if ( _eEvent.xany.window != m_lwWindow.Wnd() ) { return; }
+			switch ( _eEvent.type ) {
+				case ButtonPress : {
+					if ( _eEvent.xbutton.button == Button3 ) {
+						// The context menu (the whole menu bar, useful in full screen).
+						std::vector<LSN_MENU_ITEM> vItems;
+						for ( int I = 0; I < 3; ++I ) {
+							LSN_MENU_ITEM miTitle;
+							miTitle.sText = I == 0 ? CPortableStrings::m_pcFile : (I == 1 ? CPortableStrings::m_pcOptions : CPortableStrings::m_pcHelp);
+							miTitle.vSub = MenuItems( I );
+							vItems.push_back( miTitle );
+						}
+						int iSwitch;
+						const uint32_t ui32Cmd = CLinuxMenus::Track( m_lwWindow.Disp(), m_lwWindow.Font(), vItems, _eEvent.xbutton.x_root, _eEvent.xbutton.y_root,
+							[this]() { Idle(); }, [this]( XEvent &_eOther ) { OtherEvent( _eOther ); }, nullptr, iSwitch );
+						Command( ui32Cmd );
+					}
+					break;
+				}
+				case KeyPress : {
+					const KeySym ksKey = ::XLookupKeysym( &_eEvent.xkey, 0 );
+					const bool bAlt = (_eEvent.xkey.state & Mod1Mask) != 0;
+					const bool bCtrl = (_eEvent.xkey.state & ControlMask) != 0;
+					if ( ksKey == XK_F11 || (bAlt && (ksKey == XK_Return || ksKey == XK_KP_Enter)) ) { Command( LSN_C_FULL_SCREEN ); }
+					else if ( ksKey == XK_Escape && m_lwWindow.FullScreen() ) { m_lwWindow.SetFullScreen( false ); }
+					else if ( bCtrl && ksKey == XK_o ) { Command( LSN_C_OPEN ); }
+					else if ( bCtrl && ksKey == XK_q ) { Command( LSN_C_QUIT ); }
+					break;
+				}
+				case ClientMessage : {
+					if ( Atom( _eEvent.xclient.data.l[0] ) == m_lwWindow.DeleteAtom() ) { m_bQuit = true; }
+					break;
+				}
+				default : {}
+			}
+		}
+
+		/**
+		 * Handles events for the main window while a menu or dialog is open (only drawing and resizing).
+		 *
+		 * \param _eEvent The event.
+		 */
+		void											OtherEvent( XEvent &_eEvent ) {
+			m_lwWindow.HandleEvent( _eEvent );
+			if ( _eEvent.type == ClientMessage && _eEvent.xany.window == m_lwWindow.Wnd() && Atom( _eEvent.xclient.data.l[0] ) == m_lwWindow.DeleteAtom() ) {
+				m_bQuit = true;
+			}
+		}
+
+		/**
+		 * Runs the menu bar from a title.
+		 *
+		 * \param _iTitle The title.
+		 */
+		void											RunBar( int _iTitle ) {
+			const uint32_t ui32Cmd = m_lwWindow.Bar().Run( _iTitle, [this]( int _iMenu ) { return MenuItems( _iMenu ); },
+				[this]() { Idle(); }, [this]( XEvent &_eOther ) { OtherEvent( _eOther ); } );
+			Command( ui32Cmd );
+		}
+
+		/**
+		 * Builds the items of a menu (File, Options, or Help), as on Windows.
+		 *
+		 * \param _iMenu The menu index.
+		 * \return Returns the items.
+		 */
+		std::vector<LSN_MENU_ITEM>						MenuItems( int _iMenu ) const {
+			std::vector<LSN_MENU_ITEM> vRet;
+			/**
+			 * Makes an item.
+			 *
+			 * \param _sText The text.
+			 * \param _ui32Id The command ID.
+			 * \param _bChecked The check state.
+			 * \return Returns the item.
+			 */
+			auto aItem = []( const std::string &_sText, uint32_t _ui32Id, bool _bChecked = false ) {
+				LSN_MENU_ITEM miRet;
+				miRet.sText = _sText;
+				miRet.ui32Id = _ui32Id;
+				miRet.bChecked = _bChecked;
+				return miRet;
+			};
+			LSN_MENU_ITEM miSep;
+			miSep.bSeparator = true;
+			switch ( _iMenu ) {
+				case 0 : {
+					vRet.push_back( aItem( CPortableStrings::m_pcOpenRom, LSN_C_OPEN ) );
+					LSN_MENU_ITEM miRecent = aItem( CPortableStrings::m_pcOpenRecent, 0 );
+					for ( size_t I = 0; I < m_psSettings.vRecentFiles.size(); ++I ) {
+						std::filesystem::path pFile;
+						std::u16string u16Entry;
+						CPortableEmulator::SplitRomPath( m_psSettings.vRecentFiles[I], pFile, u16Entry );
+						std::u16string u16Title = pFile.filename().u16string();
+						if ( u16Entry.size() ) { u16Title += u" → " + std::filesystem::path( u16Entry ).filename().u16string(); }
+						miRecent.vSub.push_back( aItem( ToUtf8( u16Title ), uint32_t( LSN_C_RECENT_BASE + I ) ) );
+					}
+					if ( miRecent.vSub.size() ) { miRecent.vSub.push_back( miSep ); }
+					LSN_MENU_ITEM miClear = aItem( CPortableStrings::m_pcClearRecent, LSN_C_CLEAR_RECENT );
+					miClear.bEnabled = m_psSettings.vRecentFiles.size() != 0;
+					miRecent.vSub.push_back( miClear );
+					vRet.push_back( miRecent );
+					vRet.push_back( miSep );
+					vRet.push_back( aItem( CPortableStrings::m_pcQuit, LSN_C_QUIT ) );
+					break;
+				}
+				case 1 : {
+					LSN_MENU_ITEM miSize = aItem( CPortableStrings::m_pcVideoSize, 0 );
+					for ( size_t I = 0; I < std::size( CPortableStrings::m_siSizes ); ++I ) {
+						miSize.vSub.push_back( aItem( CPortableStrings::m_siSizes[I].pcText, uint32_t( LSN_C_SIZE_BASE + I ),
+							!m_lwWindow.FullScreen() && m_lwWindow.Scale() == CPortableStrings::m_siSizes[I].dScale ) );
+					}
+					vRet.push_back( miSize );
+					vRet.push_back( aItem( CPortableStrings::m_pcFullScreen, LSN_C_FULL_SCREEN, m_lwWindow.FullScreen() ) );
+					LSN_MENU_ITEM miFilter = aItem( CPortableStrings::m_pcVideoFilter, 0 );
+					for ( const auto & fiThis : CPortableStrings::m_fiFilters ) {
+						if ( fiThis.bSeparatorBefore ) { miFilter.vSub.push_back( miSep ); }
+						miFilter.vSub.push_back( aItem( fiThis.pcText, uint32_t( LSN_C_FILTER_BASE ) + uint32_t( fiThis.fFilter ), m_ppeEmu->Filter() == fiThis.fFilter ) );
+					}
+					vRet.push_back( miFilter );
+					break;
+				}
+				case 2 : {
+					vRet.push_back( aItem( CPortableStrings::m_pcAboutMenu, LSN_C_ABOUT ) );
+					break;
+				}
+				default : {}
+			}
+			return vRet;
+		}
+
+		/**
+		 * Performs a menu command.
+		 *
+		 * \param _ui32Cmd The command ID (0 does nothing).
+		 */
+		void											Command( uint32_t _ui32Cmd ) {
+			if ( !_ui32Cmd ) { return; }
+			if ( _ui32Cmd >= LSN_C_RECENT_BASE ) {
+				const size_t sIdx = _ui32Cmd - LSN_C_RECENT_BASE;
+				if ( sIdx < m_psSettings.vRecentFiles.size() ) {
+					std::filesystem::path pFile;
+					std::u16string u16Entry;
+					CPortableEmulator::SplitRomPath( m_psSettings.vRecentFiles[sIdx], pFile, u16Entry );
+					LoadRom( pFile, u16Entry );
+				}
+				return;
+			}
+			if ( _ui32Cmd >= LSN_C_FILTER_BASE ) {
+				const CFilterBase::LSN_FILTERS fFilter = CFilterBase::LSN_FILTERS( _ui32Cmd - LSN_C_FILTER_BASE );
+				if ( CPortableEmulator::IsSoftwareFilter( fFilter ) ) {
+					m_ppeEmu->SetFilter( fFilter );
+					m_psSettings.fFilter = fFilter;
+					m_psSettings.Save( m_pSettingsFile );
+				}
+				return;
+			}
+			if ( _ui32Cmd >= LSN_C_SIZE_BASE ) {
+				const size_t sIdx = _ui32Cmd - LSN_C_SIZE_BASE;
+				if ( sIdx < std::size( CPortableStrings::m_siSizes ) ) {
+					m_lwWindow.SetScale( CPortableStrings::m_siSizes[sIdx].dScale );
+					m_psSettings.dScale = m_lwWindow.Scale();
+					m_psSettings.Save( m_pSettingsFile );
+				}
+				return;
+			}
+			switch ( _ui32Cmd ) {
+				case LSN_C_OPEN : {
+					OpenRom();
+					break;
+				}
+				case LSN_C_CLEAR_RECENT : {
+					m_psSettings.vRecentFiles.clear();
+					m_psSettings.Save( m_pSettingsFile );
+					break;
+				}
+				case LSN_C_QUIT : {
+					m_bQuit = true;
+					break;
+				}
+				case LSN_C_FULL_SCREEN : {
+					m_lwWindow.SetFullScreen( !m_lwWindow.FullScreen() );
+					break;
+				}
+				case LSN_C_ABOUT : {
+					CLinuxAboutWindow::Show( m_lwWindow.Disp(), m_lwWindow.Wnd(), m_lwWindow.Font(), [this]() { Idle(); },
+						[this]( XEvent &_eOther ) { OtherEvent( _eOther ); } );
+					break;
+				}
+				default : {}
+			}
+		}
+
+		/**
+		 * Asks for a ROM and loads it.
+		 */
+		void											OpenRom() {
+			std::string sRom = AskForRom( std::filesystem::path( m_psSettings.u16DefaultRomPath ) );
+			if ( sRom.size() ) { LoadRom( PathFromUtf8( sRom ), std::u16string() ); }
+		}
+
+		/**
+		 * Loads and starts a ROM (or a ROM inside a ZIP file).
+		 *
+		 * \param _pRom The ROM or ZIP file.
+		 * \param _u16Entry The ZIP entry, or empty to ask when the ZIP holds more than 1 ROM.
+		 * \return Returns true if the ROM was loaded.
+		 */
+		bool											LoadRom( const std::filesystem::path &_pRom, std::u16string _u16Entry ) {
+			if ( CPortableEmulator::IsZip( _pRom ) && _u16Entry.empty() ) {
+				std::vector<std::u16string> vRoms;
+				if ( !CPortableEmulator::GatherZipRoms( _pRom, vRoms ) || vRoms.empty() ) {
+					std::fprintf( stderr, "\"%s\" contains no .NES ROMs.\n", _pRom.string().c_str() );
+					return false;
+				}
+				_u16Entry = AskForZipEntry( vRoms );
+				if ( _u16Entry.empty() ) { return false; }
+			}
+			std::string sError;
+			if ( !m_ppeEmu->LoadRomFile( _pRom, _u16Entry, m_pRes, m_pData / "Saves", sError ) ) {
+				std::fprintf( stderr, "Failed to load \"%s\": %s\n", _pRom.string().c_str(), sError.c_str() );
+				m_bRunning = false;
+				return false;
+			}
+			m_psSettings.AddRecent( m_ppeEmu->RomPath() );
+			{
+				std::error_code ecError;
+				std::filesystem::path pAbs = std::filesystem::absolute( _pRom, ecError );
+				m_psSettings.u16DefaultRomPath = (ecError ? _pRom : pAbs).parent_path().u16string();
+			}
+			m_psSettings.Save( m_pSettingsFile );
+
+			m_lwWindow.SetTitle( "BeesNES: " + ToUtf8( CUtilities::NoExtension( m_ppeEmu->RomName() ) ) );
+			m_lwWindow.SetSource( m_ppeEmu->Height(), m_ppeEmu->Ratio() );
+			m_ui64Frame = ~0ULL;
+			m_vFrame.clear();
+			m_ppeEmu->SetInBackground( !m_lwWindow.Focused() );
+			m_ppeEmu->Start();
+			m_bRunning = true;
+			return true;
+		}
+	};
+
 }	// namespace lsn
 
 /**
@@ -461,97 +1067,12 @@ namespace lsn {
  * \return Returns 0 on success.
  */
 int main( int _iArgC, char ** _ppcArgV ) {
-	const std::filesystem::path pRes = lsn::ResFolder();
-	const std::filesystem::path pData = lsn::XdgFolder( "XDG_DATA_HOME", ".local/share" );
-	const std::filesystem::path pSettingsFile = lsn::XdgFolder( "XDG_CONFIG_HOME", ".config" ) / "BeesNES.json";
-
-	lsn::CPortableSettings psSettings;
-	psSettings.Load( pSettingsFile );
-
-	std::string sRom = _iArgC > 1 ? std::string( _ppcArgV[1] ) : lsn::AskForRom( std::filesystem::path( psSettings.u16DefaultRomPath ) );
-	if ( sRom.empty() ) {
-		std::fprintf( stderr, "Usage: %s <rom.nes|rom.zip>\n", _iArgC ? _ppcArgV[0] : "BeesNES" );
-		return 1;
-	}
-	const std::filesystem::path pRom = std::filesystem::u8path( sRom );
-	std::u16string u16Entry;
-	if ( lsn::CPortableEmulator::IsZip( pRom ) ) {
-		std::vector<std::u16string> vRoms;
-		if ( !lsn::CPortableEmulator::GatherZipRoms( pRom, vRoms ) || vRoms.empty() ) {
-			std::fprintf( stderr, "\"%s\" contains no .NES ROMs.\n", sRom.c_str() );
-			return 1;
-		}
-		u16Entry = lsn::AskForZipEntry( vRoms );
-		if ( u16Entry.empty() ) { return 0; }
-	}
-
-	lsn::CPortableEmulator::LoadDatabase( pRes, pData );
-	if ( !lsn::CPortableEmulator::InitializeAudio() ) {
-		std::fprintf( stderr, "Unable to start audio; continuing without it.\n" );
-	}
-	std::unique_ptr<lsn::CPortableEmulator> ppeEmu = std::make_unique<lsn::CPortableEmulator>();
-	ppeEmu->SetAudioOptions( psSettings.aoAudio );
-	std::string sError;
-	if ( !ppeEmu->LoadRomFile( pRom, u16Entry, pRes, pData / "Saves", sError ) ) {
-		std::fprintf( stderr, "Failed to load \"%s\": %s\n", sRom.c_str(), sError.c_str() );
-		ppeEmu.reset();
-		lsn::CPortableEmulator::ShutdownAudio();
-		return 1;
-	}
-	psSettings.AddRecent( ppeEmu->RomPath() );
-	{
-		std::error_code ecError;
-		std::filesystem::path pAbs = std::filesystem::absolute( pRom, ecError );
-		psSettings.u16DefaultRomPath = (ecError ? pRom : pAbs).parent_path().u16string();
-	}
-	psSettings.Save( pSettingsFile );
-
-	lsn::CLinuxWindow lwWindow;
-	std::u8string u8Name = lsn::CUtilities::Utf16ToUtf8( lsn::CUtilities::NoExtension( ppeEmu->RomName() ).c_str() );
-	std::string sTitle = "BeesNES: " + std::string( u8Name.begin(), u8Name.end() );
-	if ( !lwWindow.Create( ppeEmu->Height(), ppeEmu->Ratio(), psSettings.dScale, sTitle ) ) {
-		std::fprintf( stderr, "Unable to open an X11 window (is DISPLAY set?).\n" );
-		ppeEmu.reset();
-		lsn::CPortableEmulator::ShutdownAudio();
-		return 1;
-	}
-
-	ppeEmu->Start();
-	std::vector<uint32_t> vFrame;
-	uint64_t ui64Frame = ~0ULL;
-	// BEESNES_FPS=1 prints the emulated frame rate once per second.
-	const bool bShowFps = std::getenv( "BEESNES_FPS" ) != nullptr;
-	auto aFpsTime = std::chrono::steady_clock::now();
-	uint64_t ui64FpsFrame = 0;
-	bool bFocused = true;
-	while ( lwWindow.PumpEvents() ) {
-		if ( bFocused != lwWindow.Focused() ) {
-			bFocused = lwWindow.Focused();
-			ppeEmu->SetInBackground( !bFocused );
-		}
-		const bool bNew = ppeEmu->CopyFrame( vFrame, ui64Frame );
-		if ( bShowFps && bNew ) {
-			const auto aNow = std::chrono::steady_clock::now();
-			const double dSecs = std::chrono::duration<double>( aNow - aFpsTime ).count();
-			if ( dSecs >= 1.0 ) {
-				std::fprintf( stderr, "FPS: %.2f, %llu long gaps, longest gap %.1f ms\n", double( ui64Frame - ui64FpsFrame ) / dSecs,
-					static_cast<unsigned long long>(ppeEmu->LongGaps()), ppeEmu->MaxGapMicros() / 1000.0 );
-				aFpsTime = aNow;
-				ui64FpsFrame = ui64Frame;
-			}
-		}
-		if ( bNew || lwWindow.Dirty() ) {
-			lwWindow.Draw( vFrame.data(), ppeEmu->Width(), ppeEmu->Height() );
-		}
-		std::this_thread::sleep_for( std::chrono::milliseconds( 2 ) );
-	}
-	ppeEmu->Stop();
-	ppeEmu.reset();
-	lsn::CPortableEmulator::ShutdownAudio();
-
-	psSettings.dScale = lwWindow.Scale();
-	psSettings.Save( pSettingsFile );
-	return 0;
+	// UTF-8 text in the menus needs a UTF-8 character locale (only LC_CTYPE; numbers stay in the "C" format).
+	const char * pcLocale = std::setlocale( LC_CTYPE, "" );
+	if ( !pcLocale || std::strcmp( ::nl_langinfo( CODESET ), "UTF-8" ) != 0 || !::XSupportsLocale() ) { std::setlocale( LC_CTYPE, "C.UTF-8" ); }
+	::XSetLocaleModifiers( "" );
+	std::unique_ptr<lsn::CLinuxApp> plaApp = std::make_unique<lsn::CLinuxApp>();
+	return plaApp->Run( _iArgC, _ppcArgV );
 }
 
 #endif	// #ifdef __linux__

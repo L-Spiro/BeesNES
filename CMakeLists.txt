@@ -1,4 +1,4 @@
-# BeesNES for Linux and macOS (software rendering and OpenAL audio; no input yet).  Windows builds still use the .sln.
+# BeesNES for Linux and macOS (software rendering and filters, OpenAL audio; no input yet).  Windows builds still use the .sln.
 #
 # Linux needs the X11 and OpenAL development packages (e.g. libx11-dev and libopenal-dev).
 #
@@ -59,14 +59,32 @@ set( LSN_CORE_SOURCES
 	Src/Audio/OpenAL/LSNOpenAlGetError.cpp
 	Src/Audio/OpenAL/LSNOpenAlSource.cpp
 	Src/Bus/LSNBus.cpp
+	Src/ColorSpace/LSNColorSpace.cpp
 	Src/Cpu/LSNCpu6502.cpp
 	Src/Crc/LSNCrc.cpp
 	Src/Database/LSNDatabase.cpp
 	Src/Display/LSNDisplayClient.cpp
 	Src/Display/LSNDisplayHost.cpp
+	Src/Event/LSNEvent.cpp
 	Src/File/LSNFileBase.cpp
 	Src/File/LSNStdFile.cpp
 	Src/File/LSNZipFile.cpp
+	Src/Filters/LSNBiLinearPostProcess.cpp
+	Src/Filters/LSNFilterBase.cpp
+	Src/Filters/LSNLSpiroNtscFilterBase.cpp
+	Src/Filters/LSNLSpiroPalFilterBase.cpp
+	Src/Filters/LSNNesPalette.cpp
+	Src/Filters/LSNNtscBlarggFilter.cpp
+	Src/Filters/LSNNtscCrtFullFilter.cpp
+	Src/Filters/LSNNtscLSpiroFilter.cpp
+	Src/Filters/LSNPalCrtFullFilter.cpp
+	Src/Filters/LSNPalLSpiroFilter.cpp
+	Src/Filters/LSNRgb24Filter.cpp
+	Src/Filters/NTSC-CRT-Full/crt_core.cpp
+	Src/Filters/NTSC-CRT-Full/crt_nes.cpp
+	Src/Filters/PAL-CRT-Full/pal_core.cpp
+	Src/Filters/PAL-CRT-Full/pal_nes.cpp
+	Src/Filters/nes_ntsc/nes_ntsc.c
 	Src/MiniZ/miniz.c
 	Src/OS/LSNFeatureSet.cpp
 	Src/Portable/LSNPortableDendySystem.cpp
@@ -83,6 +101,7 @@ set( LSN_CORE_SOURCES
 	Src/System/LSNSystemBase.cpp
 	Src/Time/LSNClock.cpp
 	Src/Utilities/LSNUtilities.cpp
+	Src/Video/LSNVideoFormat.cpp
 	Src/Wav/LSNWavFile.cpp
 )
 
@@ -93,6 +112,27 @@ target_include_directories( BeesNESCore PUBLIC
 	Libraries/LSon/Src
 	Libraries/LSXML/Src
 )
+# x86 SIMD level.  The filters have SSE 4.1, AVX, AVX2, and AVX-512 paths (as on Windows); GCC and Clang only compile the paths the
+#	target allows, and the whole program may then use those instructions, so the level is the minimum CPU.  arm64 always uses NEON.
+#	macOS 13 (the minimum) only runs on Intel Macs with AVX2.
+set( BEESNES_X86_SIMD "AVX2" CACHE STRING "x86 SIMD level: SSE4, AVX2, or AVX512." )
+set_property( CACHE BEESNES_X86_SIMD PROPERTY STRINGS SSE4 AVX2 AVX512 )
+if ( BEESNES_X86_SIMD STREQUAL "SSE4" )
+	set( LSN_X86_FLAGS -msse4.2 -mpopcnt )
+elseif ( BEESNES_X86_SIMD STREQUAL "AVX512" )
+	set( LSN_X86_FLAGS -mavx2 -mfma -mbmi -mbmi2 -mf16c -mavx512f -mavx512bw -mavx512dq -mavx512vl -mavx512cd )
+else ()
+	set( LSN_X86_FLAGS -mavx2 -mfma -mbmi -mbmi2 -mf16c )
+endif ()
+if ( APPLE )
+	# Only the x86_64 slice (universal builds included).
+	foreach( LSN_FLAG ${LSN_X86_FLAGS} )
+		target_compile_options( BeesNESCore PUBLIC "SHELL:-Xarch_x86_64 ${LSN_FLAG}" )
+	endforeach ()
+elseif ( CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|i[3-6]86)$" )
+	target_compile_options( BeesNESCore PUBLIC ${LSN_X86_FLAGS} )
+endif ()
+
 option( BEESNES_NULL_AUDIO "Build without audio (no OpenAL needed)." OFF )
 if ( BEESNES_NULL_AUDIO )
 	target_compile_definitions( BeesNESCore PUBLIC LSN_NULL_AUDIO )
@@ -113,8 +153,8 @@ find_package( Threads REQUIRED )
 target_link_libraries( BeesNESCore PUBLIC Threads::Threads )
 
 if ( APPLE )
-	add_executable( BeesNES MACOSX_BUNDLE Src/MacOs/LSNMacMain.mm )
-	set_source_files_properties( Src/MacOs/LSNMacMain.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc" )
+	add_executable( BeesNES MACOSX_BUNDLE Src/MacOs/LSNMacMain.mm Src/MacOs/LSNMacAboutWindow.mm )
+	set_source_files_properties( Src/MacOs/LSNMacMain.mm Src/MacOs/LSNMacAboutWindow.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc" )
 	set_target_properties( BeesNES PROPERTIES
 		MACOSX_BUNDLE_GUI_IDENTIFIER "com.lspiro.beesnes"
 		MACOSX_BUNDLE_BUNDLE_NAME "BeesNES"
@@ -124,19 +164,19 @@ if ( APPLE )
 	# Palettes and the ROM database go into the bundle's Resources folder.
 	add_custom_command( TARGET BeesNES POST_BUILD
 		COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_CONTENT_DIR:BeesNES>/Resources/Palettes"
-		COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/Palettes/2C02G_wiki.pal" "$<TARGET_BUNDLE_CONTENT_DIR:BeesNES>/Resources/Palettes/"
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/Palettes/2C02G_wiki.fpal" "${CMAKE_SOURCE_DIR}/Palettes/2C07_wiki.fpal" "$<TARGET_BUNDLE_CONTENT_DIR:BeesNES>/Resources/Palettes/"
 		COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_CONTENT_DIR:BeesNES>/Resources/Database"
 		COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/Database/nes20db.zip" "$<TARGET_BUNDLE_CONTENT_DIR:BeesNES>/Resources/Database/"
 	)
 else ()
 	find_package( X11 REQUIRED )
-	add_executable( BeesNES Src/Linux/LSNLinuxMain.cpp )
+	add_executable( BeesNES Src/Linux/LSNLinuxMain.cpp Src/Linux/LSNLinuxGui.cpp )
 	target_compile_definitions( BeesNES PRIVATE LSN_SOURCE_DIR="${CMAKE_SOURCE_DIR}" )
 	target_link_libraries( BeesNES PRIVATE BeesNESCore X11::X11 )
 	# Palettes and the ROM database go next to the executable.
 	add_custom_command( TARGET BeesNES POST_BUILD
 		COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:BeesNES>/Palettes"
-		COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/Palettes/2C02G_wiki.pal" "$<TARGET_FILE_DIR:BeesNES>/Palettes/"
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/Palettes/2C02G_wiki.fpal" "${CMAKE_SOURCE_DIR}/Palettes/2C07_wiki.fpal" "$<TARGET_FILE_DIR:BeesNES>/Palettes/"
 		COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:BeesNES>/Database"
 		COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/Database/nes20db.zip" "$<TARGET_FILE_DIR:BeesNES>/Database/"
 	)

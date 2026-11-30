@@ -16,8 +16,6 @@
 
 #if defined( LSN_WINDOWS )
 #include <Helpers/LSWHelpers.h>
-#elif defined( LSN_APPLE )
-#include <Carbon/Carbon.h>
 #endif	// #if defined( LSN_WINDOWS )
 
 namespace lsn {
@@ -47,7 +45,7 @@ namespace lsn {
 #if defined( LSN_WINDOWS )
 				lsw::LSW_KEY								kKey;							/**< If LSN_DEVICE_TYPE is LSN_DT_KEYBOARD. */
 #elif defined( LSN_APPLE )
-				CGKeyCode									kcKey;							/**< The keyboard keycode. */
+				uint16_t									kcKey;							/**< The keyboard keycode (a CGKeyCode). */
 #endif	// #if defined( LSN_WINDOWS )
 			}												kb;
 			struct {

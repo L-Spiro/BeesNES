@@ -3,7 +3,7 @@
  *
  * Written by: Shawn (L. Spiro) Wilcoxen
  *
- * Description: The macOS (Cocoa) front end.  Software rendering, OpenAL audio, no input yet.
+ * Description: The macOS (Cocoa) front end.  Software rendering through the software filters, OpenAL audio, no input yet.
  *
  * Usage: open BeesNES.app (File > Open... or a ROM or ZIP passed as the first argument).
  */
@@ -14,7 +14,9 @@
 
 #include "../Portable/LSNPortableEmulator.h"
 #include "../Portable/LSNPortableSettings.h"
+#include "../Portable/LSNPortableStrings.h"
 #include "../Utilities/LSNUtilities.h"
+#include "LSNMacAboutWindow.h"
 
 #include <algorithm>
 #include <cmath>
@@ -25,16 +27,21 @@
 
 /**
  * Class LSNFrameView
- * \brief Draws the emulator's frames, scaled (nearest neighbor) and letterboxed.
+ * \brief Draws the emulator's frames (already scaled to the view), letterboxed.
  *
- * Description: Draws the emulator's frames, scaled (nearest neighbor) and letterboxed.
+ * Description: Draws the emulator's frames (already scaled to the view by the filters' bi-linear post-process), letterboxed.  The mouse
+ *	cursor is hidden over the view in full screen.
  */
 @interface LSNFrameView : NSView {
 	/** The current frame image. */
 	CGImageRef											m_iImage;
+	/** The invisible cursor (full screen). */
+	NSCursor *											m_pcBlank;
 }
 /** The display aspect ratio. */
 @property ( nonatomic ) double							ratio;
+/** If YES, the mouse cursor is hidden over the view. */
+@property ( nonatomic ) BOOL							hideCursor;
 /**
  * Replaces the frame being displayed.
  *
@@ -43,6 +50,12 @@
  * \param _ui32Height The height of the frame.
  */
 - ( void )												showPixels:( const uint32_t * )_pui32Pixels width:( uint32_t )_ui32Width height:( uint32_t )_ui32Height;
+/**
+ * Gets the letterboxed area in which the frame is drawn.
+ *
+ * \return Returns the area in view coordinates.
+ */
+- ( NSRect )											frameRect;
 @end
 
 @implementation LSNFrameView
@@ -60,6 +73,46 @@
  * \return Returns YES.
  */
 - ( BOOL )												isOpaque { return YES; }
+
+/**
+ * Shows or hides the mouse cursor over the view.
+ *
+ * \param _bHide If YES, the cursor is hidden.
+ */
+- ( void )												setHideCursor:( BOOL )_bHide {
+	_hideCursor = _bHide;
+	if ( _bHide && !m_pcBlank ) {
+		NSImage * piImage = [[NSImage alloc] initWithSize:NSMakeSize( 1.0, 1.0 )];
+		m_pcBlank = [[NSCursor alloc] initWithImage:piImage hotSpot:NSZeroPoint];
+	}
+	[self.window invalidateCursorRectsForView:self];
+	if ( _bHide ) { [m_pcBlank set]; }
+	else { [[NSCursor arrowCursor] set]; }
+}
+
+/**
+ * Sets the cursor rectangle (the invisible cursor over the whole view in full screen).
+ */
+- ( void )												resetCursorRects {
+	if ( self.hideCursor && m_pcBlank ) { [self addCursorRect:self.bounds cursor:m_pcBlank]; }
+}
+
+/**
+ * Gets the letterboxed area in which the frame is drawn.
+ *
+ * \return Returns the area in view coordinates.
+ */
+- ( NSRect )											frameRect {
+	NSRect rBounds = [self bounds];
+	const double dRatio = self.ratio > 0.0 ? self.ratio : (4.0 / 3.0);
+	CGFloat fW = rBounds.size.width, fH = CGFloat( rBounds.size.width / dRatio );
+	if ( fH > rBounds.size.height ) {
+		fH = rBounds.size.height;
+		fW = CGFloat( rBounds.size.height * dRatio );
+	}
+	NSRect rDst = NSMakeRect( (rBounds.size.width - fW) * 0.5, (rBounds.size.height - fH) * 0.5, fW, fH );
+	return [self backingAlignedRect:rDst options:NSAlignAllEdgesNearest];
+}
 
 /**
  * Replaces the frame being displayed.
@@ -94,21 +147,11 @@
  */
 - ( void )												drawRect:( NSRect )_rDirty {
 	CGContextRef cContext = [[NSGraphicsContext currentContext] CGContext];
-	NSRect rBounds = [self bounds];
 	::CGContextSetRGBFillColor( cContext, 0.0, 0.0, 0.0, 1.0 );
-	::CGContextFillRect( cContext, NSRectToCGRect( rBounds ) );
+	::CGContextFillRect( cContext, NSRectToCGRect( [self bounds] ) );
 	if ( !m_iImage ) { return; }
-
-	// Letterbox.
-	const double dRatio = self.ratio > 0.0 ? self.ratio : (4.0 / 3.0);
-	CGFloat fW = rBounds.size.width, fH = CGFloat( rBounds.size.width / dRatio );
-	if ( fH > rBounds.size.height ) {
-		fH = rBounds.size.height;
-		fW = CGFloat( rBounds.size.height * dRatio );
-	}
-	CGRect rDst = ::CGRectMake( (rBounds.size.width - fW) * 0.5, (rBounds.size.height - fH) * 0.5, fW, fH );
 	::CGContextSetInterpolationQuality( cContext, kCGInterpolationNone );
-	::CGContextDrawImage( cContext, rDst, m_iImage );
+	::CGContextDrawImage( cContext, NSRectToCGRect( [self frameRect] ), m_iImage );
 }
 
 @end
@@ -116,18 +159,23 @@
 
 /**
  * Class LSNAppDelegate
- * \brief Owns the emulator, the window, the settings, and the frame timer.
+ * \brief Owns the emulator, the window, the settings, the menus, and the frame timer.
  *
- * Description: Owns the emulator, the window, the settings, and the frame timer.  The window resizes in steps of 1/8 scale, as on Windows.
+ * Description: Owns the emulator, the window, the settings, the menus, and the frame timer.  The window resizes in steps of 1/8 scale, as
+ *	on Windows.
  */
-@interface LSNAppDelegate : NSObject <NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate> {
+@interface LSNAppDelegate : NSObject <NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate, NSMenuItemValidation> {
 	/** The emulator. */
 	std::unique_ptr<lsn::CPortableEmulator>				m_ppeEmu;
 	/** The settings. */
 	lsn::CPortableSettings								m_psSettings;
-	/** The last frame copied from the emulator. */
+	/** The last frame rendered by the emulator. */
 	std::vector<uint32_t>								m_vFrame;
-	/** The number of the last frame copied from the emulator. */
+	/** The width of the last frame. */
+	uint32_t											m_ui32FrameW;
+	/** The height of the last frame. */
+	uint32_t											m_ui32FrameH;
+	/** The number of the last frame rendered by the emulator. */
 	uint64_t											m_ui64Frame;
 	/** A ROM Finder asked to open before launching finished. */
 	NSString *											m_psPending;
@@ -139,6 +187,8 @@
 	double												m_dRatio;
 	/** Set if audio started. */
 	BOOL												m_bAudioStarted;
+	/** Set from when the window starts entering full screen until it has left it. */
+	BOOL												m_bFullScreen;
 	/** When the status line was last printed. */
 	CFAbsoluteTime										m_atLastStatus;
 	/** The frame number at the last status line. */
@@ -174,6 +224,16 @@ namespace {
 	 */
 	NSString *											ToNs( const std::u16string &_u16Text ) {
 		return [NSString stringWithCharacters:reinterpret_cast<const unichar *>(_u16Text.c_str()) length:_u16Text.size()];
+	}
+
+	/**
+	 * Converts UTF-8 to an NSString.
+	 *
+	 * \param _pcText The text.
+	 * \return Returns the NSString.
+	 */
+	NSString *											ToNs( const char * _pcText ) {
+		return [NSString stringWithUTF8String:_pcText];
 	}
 
 	/**
@@ -225,6 +285,78 @@ namespace {
 }
 
 /**
+ * Adds a menu item that this object handles.
+ *
+ * \param _pmMenu The menu.
+ * \param _pcTitle The UTF-8 title.
+ * \param _sAction The action.
+ * \param _iTag The tag.
+ * \return Returns the item.
+ */
+- ( NSMenuItem * )										addItem:( NSMenu * )_pmMenu title:( const char * )_pcTitle action:( SEL )_sAction tag:( NSInteger )_iTag {
+	NSMenuItem * pmiItem = [_pmMenu addItemWithTitle:ToNs( _pcTitle ) action:_sAction keyEquivalent:@""];
+	pmiItem.target = self;
+	pmiItem.tag = _iTag;
+	return pmiItem;
+}
+
+/**
+ * Creates the menus:  the application menu, File, Options (Video Size, Full Screen, Video Filter), and Help, as on Windows.
+ */
+- ( void )												createMenus {
+	NSMenu * pmBar = [[NSMenu alloc] init];
+
+	NSMenuItem * pmiApp = [[NSMenuItem alloc] init];
+	[pmBar addItem:pmiApp];
+	NSMenu * pmApp = [[NSMenu alloc] init];
+	[self addItem:pmApp title:lsn::CPortableStrings::m_pcAboutBeesNes action:@selector( showAbout: ) tag:0];
+	[pmApp addItem:[NSMenuItem separatorItem]];
+	[pmApp addItemWithTitle:ToNs( lsn::CPortableStrings::m_pcQuit ) action:@selector( terminate: ) keyEquivalent:@"q"];
+	[pmiApp setSubmenu:pmApp];
+
+	NSMenuItem * pmiFile = [[NSMenuItem alloc] init];
+	[pmBar addItem:pmiFile];
+	NSMenu * pmFile = [[NSMenu alloc] initWithTitle:ToNs( lsn::CPortableStrings::m_pcFile )];
+	NSMenuItem * pmiOpen = [self addItem:pmFile title:lsn::CPortableStrings::m_pcOpenRom action:@selector( openDocument: ) tag:0];
+	pmiOpen.keyEquivalent = @"o";
+	NSMenuItem * pmiRecent = [pmFile addItemWithTitle:ToNs( lsn::CPortableStrings::m_pcOpenRecent ) action:nil keyEquivalent:@""];
+	self.recentMenu = [[NSMenu alloc] initWithTitle:ToNs( lsn::CPortableStrings::m_pcOpenRecent )];
+	self.recentMenu.delegate = self;
+	[pmiRecent setSubmenu:self.recentMenu];
+	[pmiFile setSubmenu:pmFile];
+
+	NSMenuItem * pmiOptions = [[NSMenuItem alloc] init];
+	[pmBar addItem:pmiOptions];
+	NSMenu * pmOptions = [[NSMenu alloc] initWithTitle:ToNs( lsn::CPortableStrings::m_pcOptions )];
+	NSMenuItem * pmiSize = [pmOptions addItemWithTitle:ToNs( lsn::CPortableStrings::m_pcVideoSize ) action:nil keyEquivalent:@""];
+	NSMenu * pmSize = [[NSMenu alloc] initWithTitle:ToNs( lsn::CPortableStrings::m_pcVideoSize )];
+	for ( size_t I = 0; I < std::size( lsn::CPortableStrings::m_siSizes ); ++I ) {
+		[self addItem:pmSize title:lsn::CPortableStrings::m_siSizes[I].pcText action:@selector( setVideoSize: ) tag:NSInteger( I )];
+	}
+	[pmiSize setSubmenu:pmSize];
+	NSMenuItem * pmiFull = [self addItem:pmOptions title:lsn::CPortableStrings::m_pcFullScreen action:@selector( toggleFull: ) tag:0];
+	pmiFull.keyEquivalent = @"f";
+	pmiFull.keyEquivalentModifierMask = NSEventModifierFlagControl | NSEventModifierFlagCommand;
+	NSMenuItem * pmiFilter = [pmOptions addItemWithTitle:ToNs( lsn::CPortableStrings::m_pcVideoFilter ) action:nil keyEquivalent:@""];
+	NSMenu * pmFilter = [[NSMenu alloc] initWithTitle:ToNs( lsn::CPortableStrings::m_pcVideoFilter )];
+	for ( const auto & fiThis : lsn::CPortableStrings::m_fiFilters ) {
+		if ( fiThis.bSeparatorBefore ) { [pmFilter addItem:[NSMenuItem separatorItem]]; }
+		[self addItem:pmFilter title:fiThis.pcText action:@selector( setVideoFilter: ) tag:NSInteger( fiThis.fFilter )];
+	}
+	[pmiFilter setSubmenu:pmFilter];
+	[pmiOptions setSubmenu:pmOptions];
+
+	NSMenuItem * pmiHelp = [[NSMenuItem alloc] init];
+	[pmBar addItem:pmiHelp];
+	NSMenu * pmHelp = [[NSMenu alloc] initWithTitle:ToNs( lsn::CPortableStrings::m_pcHelp )];
+	[self addItem:pmHelp title:lsn::CPortableStrings::m_pcAboutMenu action:@selector( showAbout: ) tag:0];
+	[pmiHelp setSubmenu:pmHelp];
+
+	[NSApp setMainMenu:pmBar];
+	[NSApp setHelpMenu:pmHelp];
+}
+
+/**
  * Creates the menu and window, starts audio, then opens a ROM from the command line or asks for one.
  *
  * \param _nNotification The notification.
@@ -238,27 +370,12 @@ namespace {
 	::fprintf( stderr, "BeesNES: audio %s.\n", m_bAudioStarted ? "started" : "failed to start" );
 	m_ppeEmu = std::make_unique<lsn::CPortableEmulator>();
 	m_ppeEmu->SetAudioOptions( m_psSettings.aoAudio );
+	m_ppeEmu->SetFilter( m_psSettings.fFilter );
 	m_ui64Frame = ~0ULL;
 	m_ui32SrcHeight = 240;
 	m_dRatio = 256.0 * 8.0 / 7.0 / 240.0;
 
-	// Menu: BeesNES > Quit, File > Open/Open Recent.
-	NSMenu * pmBar = [[NSMenu alloc] init];
-	NSMenuItem * pmiApp = [[NSMenuItem alloc] init];
-	[pmBar addItem:pmiApp];
-	NSMenu * pmApp = [[NSMenu alloc] init];
-	[pmApp addItemWithTitle:@"Quit BeesNES" action:@selector( terminate: ) keyEquivalent:@"q"];
-	[pmiApp setSubmenu:pmApp];
-	NSMenuItem * pmiFile = [[NSMenuItem alloc] init];
-	[pmBar addItem:pmiFile];
-	NSMenu * pmFile = [[NSMenu alloc] initWithTitle:@"File"];
-	[pmFile addItemWithTitle:@"Open…" action:@selector( openDocument: ) keyEquivalent:@"o"];
-	NSMenuItem * pmiRecent = [pmFile addItemWithTitle:@"Open Recent" action:nil keyEquivalent:@""];
-	self.recentMenu = [[NSMenu alloc] initWithTitle:@"Open Recent"];
-	self.recentMenu.delegate = self;
-	[pmiRecent setSubmenu:self.recentMenu];
-	[pmiFile setSubmenu:pmFile];
-	[NSApp setMainMenu:pmBar];
+	[self createMenus];
 
 	NSSize sContent = [self contentSizeForScale:m_psSettings.dScale];
 	NSRect rFrame = NSMakeRect( 0, 0, sContent.width, sContent.height );
@@ -267,6 +384,7 @@ namespace {
 		backing:NSBackingStoreBuffered defer:NO];
 	self.window.title = @"BeesNES";
 	self.window.delegate = self;
+	self.window.collectionBehavior = NSWindowCollectionBehaviorFullScreenPrimary;
 	self.window.contentMinSize = [self contentSizeForScale:1.0 / lsn::CPortableSettings::LSN_PORTABLE_SCALE_STEPS];
 	self.view = [[LSNFrameView alloc] initWithFrame:rFrame];
 	self.view.ratio = m_dRatio;
@@ -368,9 +486,77 @@ namespace {
 		pmiItem.toolTip = ToNs( aThis );
 	}
 	if ( m_psSettings.vRecentFiles.size() ) { [_pmMenu addItem:[NSMenuItem separatorItem]]; }
-	NSMenuItem * pmiClear = [_pmMenu addItemWithTitle:@"Clear Menu" action:@selector( clearRecent: ) keyEquivalent:@""];
+	NSMenuItem * pmiClear = [_pmMenu addItemWithTitle:ToNs( lsn::CPortableStrings::m_pcClearRecent ) action:@selector( clearRecent: ) keyEquivalent:@""];
 	pmiClear.target = self;
 	pmiClear.enabled = m_psSettings.vRecentFiles.size() != 0;
+}
+
+/**
+ * Sets the check marks of the Video Size, Full Screen, and Video Filter items.
+ *
+ * \param _pmiItem The menu item.
+ * \return Returns YES if the item is enabled.
+ */
+- ( BOOL )												validateMenuItem:( NSMenuItem * )_pmiItem {
+	if ( _pmiItem.action == @selector( setVideoSize: ) ) {
+		const size_t sIdx = size_t( _pmiItem.tag );
+		_pmiItem.state = (!m_bFullScreen && sIdx < std::size( lsn::CPortableStrings::m_siSizes ) &&
+			m_psSettings.dScale == lsn::CPortableStrings::m_siSizes[sIdx].dScale) ? NSControlStateValueOn : NSControlStateValueOff;
+	}
+	else if ( _pmiItem.action == @selector( setVideoFilter: ) ) {
+		_pmiItem.state = (m_ppeEmu && NSInteger( m_ppeEmu->Filter() ) == _pmiItem.tag) ? NSControlStateValueOn : NSControlStateValueOff;
+	}
+	else if ( _pmiItem.action == @selector( toggleFull: ) ) {
+		_pmiItem.state = m_bFullScreen ? NSControlStateValueOn : NSControlStateValueOff;
+	}
+	else if ( _pmiItem.action == @selector( clearRecent: ) ) {
+		return m_psSettings.vRecentFiles.size() != 0;
+	}
+	return YES;
+}
+
+/**
+ * Sets the scale from the Video Size menu (as LSN_SET_SCALE() on Windows).  In full screen, it applies when full screen ends.
+ *
+ * \param _pmiItem The menu item (its tag indexes CPortableStrings::m_siSizes).
+ */
+- ( void )												setVideoSize:( NSMenuItem * )_pmiItem {
+	const size_t sIdx = size_t( _pmiItem.tag );
+	if ( sIdx >= std::size( lsn::CPortableStrings::m_siSizes ) ) { return; }
+	m_psSettings.dScale = lsn::CPortableSettings::SnapScale( lsn::CPortableStrings::m_siSizes[sIdx].dScale );
+	m_psSettings.Save( [self settingsFile] );
+	if ( !m_bFullScreen && self.window ) { [self.window setContentSize:[self contentSizeForScale:m_psSettings.dScale]]; }
+}
+
+/**
+ * Sets the filter from the Video Filter menu.
+ *
+ * \param _pmiItem The menu item (its tag is the filter).
+ */
+- ( void )												setVideoFilter:( NSMenuItem * )_pmiItem {
+	const lsn::CFilterBase::LSN_FILTERS fFilter = lsn::CFilterBase::LSN_FILTERS( _pmiItem.tag );
+	if ( !m_ppeEmu || !lsn::CPortableEmulator::IsSoftwareFilter( fFilter ) ) { return; }
+	m_ppeEmu->SetFilter( fFilter );
+	m_psSettings.fFilter = fFilter;
+	m_psSettings.Save( [self settingsFile] );
+}
+
+/**
+ * Enters or leaves full screen.
+ *
+ * \param _pSender The sender.
+ */
+- ( void )												toggleFull:( id )_pSender {
+	[self.window toggleFullScreen:_pSender];
+}
+
+/**
+ * Shows the About dialog (modal).
+ *
+ * \param _pSender The sender.
+ */
+- ( void )												showAbout:( id )_pSender {
+	[LSNMacAboutWindow runModalForParent:self.window];
 }
 
 /**
@@ -446,7 +632,7 @@ namespace {
 		self.window.title = [NSString stringWithFormat:@"BeesNES: %@", psName ? psName : @""];
 		self.view.ratio = m_dRatio;
 		self.window.contentMinSize = [self contentSizeForScale:1.0 / lsn::CPortableSettings::LSN_PORTABLE_SCALE_STEPS];
-		[self.window setContentSize:[self contentSizeForScale:m_psSettings.dScale]];
+		if ( !m_bFullScreen ) { [self.window setContentSize:[self contentSizeForScale:m_psSettings.dScale]]; }
 	}
 	m_ui64Frame = ~0ULL;
 	m_ui64StatusFrame = 0;
@@ -464,6 +650,7 @@ namespace {
  * \return Returns the frame size to use.
  */
 - ( NSSize )											windowWillResize:( NSWindow * )_pwWindow toSize:( NSSize )_sFrameSize {
+	if ( m_bFullScreen ) { return _sFrameSize; }
 	NSRect rCurContent = [_pwWindow contentRectForFrameRect:_pwWindow.frame];
 	NSRect rNewContent = [_pwWindow contentRectForFrameRect:NSMakeRect( 0, 0, _sFrameSize.width, _sFrameSize.height )];
 	const NSSize sUnit = [self contentSizeForScale:1.0];
@@ -476,6 +663,37 @@ namespace {
 	m_psSettings.dScale = dScale;
 	NSSize sContent = [self contentSizeForScale:dScale];
 	return [_pwWindow frameRectForContentRect:NSMakeRect( 0, 0, sContent.width, sContent.height )].size;
+}
+
+/**
+ * Hides the mouse cursor when full screen starts.
+ *
+ * \param _nNotification The notification.
+ */
+- ( void )												windowWillEnterFullScreen:( NSNotification * )_nNotification {
+	m_bFullScreen = YES;
+	self.view.hideCursor = YES;
+}
+
+/**
+ * Shows the mouse cursor and restores the stepped size when full screen ends.
+ *
+ * \param _nNotification The notification.
+ */
+- ( void )												windowDidExitFullScreen:( NSNotification * )_nNotification {
+	m_bFullScreen = NO;
+	self.view.hideCursor = NO;
+	[self.window setContentSize:[self contentSizeForScale:m_psSettings.dScale]];
+}
+
+/**
+ * Keeps the cursor hidden if entering full screen fails.
+ *
+ * \param _pwWindow The window.
+ */
+- ( void )												windowDidFailToEnterFullScreen:( NSWindow * )_pwWindow {
+	m_bFullScreen = NO;
+	self.view.hideCursor = NO;
 }
 
 /**
@@ -497,14 +715,17 @@ namespace {
 }
 
 /**
- * Copies a new frame from the emulator, if there is one.
+ * Renders a new frame through the selected filter, if there is one, at the size it will be shown.
  *
  * \param _tTimer The timer.
  */
 - ( void )												pollFrame:( NSTimer * )_tTimer {
 	if ( !m_ppeEmu || !self.view ) { return; }
-	if ( m_ppeEmu->CopyFrame( m_vFrame, m_ui64Frame ) && m_vFrame.size() ) {
-		[self.view showPixels:m_vFrame.data() width:m_ppeEmu->Width() height:m_ppeEmu->Height()];
+	const NSRect rPixels = [self.view convertRectToBacking:[self.view frameRect]];
+	const uint32_t ui32W = uint32_t( std::max( std::lround( rPixels.size.width ), 1L ) );
+	const uint32_t ui32H = uint32_t( std::max( std::lround( rPixels.size.height ), 1L ) );
+	if ( m_ppeEmu->Render( ui32W, ui32H, m_vFrame, m_ui32FrameW, m_ui32FrameH, m_ui64Frame ) && m_vFrame.size() ) {
+		[self.view showPixels:m_vFrame.data() width:m_ui32FrameW height:m_ui32FrameH];
 	}
 #ifdef DEBUG
 	const CFAbsoluteTime atNow = ::CFAbsoluteTimeGetCurrent();

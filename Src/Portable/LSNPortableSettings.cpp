@@ -276,6 +276,11 @@ namespace lsn {
 			rRead.Number( pjvWindow, "Scale", dScale );
 			dScale = SnapScale( dScale );
 
+			const auto * pjvVideo = rRead.Get( pjvRoot, "Video" );
+			uint32_t ui32Filter = uint32_t( fFilter );
+			rRead.Number( pjvVideo, "Filter", ui32Filter );
+			if ( ui32Filter <= uint32_t( CFilterBase::LSN_F_DENDY_CRT_FULL ) ) { fFilter = CFilterBase::LSN_FILTERS( ui32Filter ); }
+
 			const auto * pjvFiles = rRead.Get( pjvRoot, "Files" );
 			if ( const auto * pjvVal = rRead.Get( pjvFiles, "DefaultRomPath" ) ) { rRead.String( (*pjvVal), u16DefaultRomPath ); }
 			if ( const auto * pjvRecent = rRead.Get( pjvFiles, "Recent" ) ) {
@@ -350,6 +355,9 @@ namespace lsn {
 
 			lson::CJson::LSON_ELEMENT & eWindow = AddObject( eRoot, "Window" );
 			AddNumber( eWindow, "Scale", dScale );
+
+			lson::CJson::LSON_ELEMENT & eVideo = AddObject( eRoot, "Video" );
+			AddNumber( eVideo, "Filter", double( fFilter ) );
 
 			lson::CJson::LSON_ELEMENT & eFiles = AddObject( eRoot, "Files" );
 			AddString( eFiles, "DefaultRomPath", u16DefaultRomPath );

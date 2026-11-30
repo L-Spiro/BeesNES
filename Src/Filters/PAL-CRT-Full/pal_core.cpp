@@ -13,7 +13,9 @@
 #include "pal_core.h"
 #include "../../Utilities/LSNUtilities.h"
 
+#if defined( __i386__ ) || defined( __x86_64__ ) || defined( _M_IX86 ) || defined( _M_X64 )
 #include <immintrin.h>
+#endif	// #if defined( __i386__ ) || defined( __x86_64__ ) || defined( _M_IX86 ) || defined( _M_X64 )
 #include <stdlib.h>
 #include <string.h>
 

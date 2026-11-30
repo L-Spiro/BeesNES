@@ -62,37 +62,40 @@ namespace lsn {
 		::pthread_mutex_lock( &m_mLock );
 
 		int iResult = 0;
-		if ( !m_bTriggered ) {
-			if ( _ui32Milliseconds == UINT32_MAX ) {
-				iResult = ::pthread_cond_wait( &m_cHandle, &m_mLock );
+		if ( _ui32Milliseconds == UINT32_MAX ) {
+			while ( !m_bTriggered ) {
+				::pthread_cond_wait( &m_cHandle, &m_mLock );
 			}
-			else {
+		}
+		else {
 #if !defined( __APPLE__ )
-				::timespec tsTime;
-				::clock_gettime( CLOCK_MONOTONIC, &tsTime );
+			::timespec tsTime;
+			::clock_gettime( CLOCK_MONOTONIC, &tsTime );
 
-				tsTime.tv_sec += _ui32Milliseconds / 1000;
-				tsTime.tv_nsec += (_ui32Milliseconds % 1000) * 1000000;
-				tsTime.tv_sec += tsTime.tv_nsec / 1000000000;
-				tsTime.tv_nsec %= 1000000000;
+			tsTime.tv_sec += _ui32Milliseconds / 1000;
+			tsTime.tv_nsec += (_ui32Milliseconds % 1000) * 1000000;
+			tsTime.tv_sec += tsTime.tv_nsec / 1000000000;
+			tsTime.tv_nsec %= 1000000000;
 
-				result = ::pthread_cond_timedwait( &m_cHandle, &m_mLock, &tsTime );
-#else
-				::timespec tsTime;
-				tsTime.tv_sec = _ui32Milliseconds / 1000;
-				tsTime.tv_nsec = (_ui32Milliseconds % 1000) * 1000000;
-
-				iResult = ::pthread_cond_timedwait_relative_np( &m_cHandle, &m_mLock, &tsTime );
-#endif	// #if !defined( __APPLE )
+			while ( !m_bTriggered && iResult != ETIMEDOUT ) {
+				iResult = ::pthread_cond_timedwait( &m_cHandle, &m_mLock, &tsTime );
 			}
+#else
+			::timespec tsTime;
+			tsTime.tv_sec = _ui32Milliseconds / 1000;
+			tsTime.tv_nsec = (_ui32Milliseconds % 1000) * 1000000;
+
+			while ( !m_bTriggered && iResult != ETIMEDOUT ) {
+				iResult = ::pthread_cond_timedwait_relative_np( &m_cHandle, &m_mLock, &tsTime );
+			}
+#endif	// #if !defined( __APPLE )
 		}
 
-		if ( iResult == 0 ) {
-			m_bTriggered = false;  // Automatically reset the event state.
-		}
+		const bool bSignaled = m_bTriggered;
+		m_bTriggered = false;  // Automatically reset the event state.
 
 		::pthread_mutex_unlock( &m_mLock );
-		return iResult == ETIMEDOUT ? WAIT_TIMEOUT : WAIT_OBJECT_0;
+		return bSignaled ? WAIT_OBJECT_0 : WAIT_TIMEOUT;
 #else
 #endif	// #ifdef LSN_WINDOWS
 	}
@@ -103,7 +106,11 @@ namespace lsn {
 	void CEvent::Signal() {
 #ifdef LSN_WINDOWS
 		::SetEvent( m_hHandle );
-#else
+#elif defined( __GNUC__ )
+		::pthread_mutex_lock( &m_mLock );
+		m_bTriggered = true;
+		::pthread_cond_signal( &m_cHandle );
+		::pthread_mutex_unlock( &m_mLock );
 #endif	// #ifdef LSN_WINDOWS
 	}
 

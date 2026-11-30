@@ -276,7 +276,7 @@ namespace lsn {
 			}
 
 			const bool bAvx = CUtilities::IsAvx512FSupported() || CUtilities::IsAvxSupported();
-			const bool bSse4 = CUtilities::IsSse4Supported();
+			const bool bSse4 = CUtilities::IsSse4OrNeonSupported();		// NEON runs the SSE 4.1 paths on arm64.
 			LSN_LSPIRO_OPTIONS & lsoCpu = froRet.lsoLSpiroCpu;
 			LSN_LSPIRO_OPTIONS & lsoGpu = froRet.lsoLSpiroGpu;
 			switch ( _pmRegion ) {

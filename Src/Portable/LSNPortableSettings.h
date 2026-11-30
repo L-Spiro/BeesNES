@@ -11,6 +11,7 @@
 
 #include "../LSNLSpiroNes.h"
 #include "../Audio/LSNAudioOptions.h"
+#include "../Filters/LSNFilterBase.h"
 
 #include <filesystem>
 #include <string>
@@ -33,6 +34,8 @@ namespace lsn {
 		std::u16string									u16DefaultRomPath;
 		/** Recent files, most recent first.  ZIP entries use the "archive.zip{file.nes}" form, as on Windows. */
 		std::vector<std::u16string>						vRecentFiles;
+		/** The video filter (a software filter; the Windows default). */
+		CFilterBase::LSN_FILTERS						fFilter = CFilterBase::LSN_F_AUTO_LSPIRO;
 		/** The global audio options. */
 		LSN_AUDIO_OPTIONS								aoAudio;
 

@@ -339,8 +339,8 @@ namespace lsn {
 			}
 		}
 #endif	// #ifdef __AVX__
-#ifdef __SSE4_1__
-		if LSN_LIKELY( CUtilities::IsSse4Supported() ) {
+#ifdef LSN_SSE4_1_OR_NEON
+		if LSN_LIKELY( CUtilities::IsSse4OrNeonSupported() ) {
 			while ( pfSignals < pfSignalEnd ) {
 				size_t sIdx = LSN_NOISE_BUFFER( CUtilities::Rand() );
 				
@@ -369,7 +369,7 @@ namespace lsn {
 				pfSignals += 4;
 			}
 		}
-#endif	// #ifdef __SSE4_1__
+#endif	// #ifdef LSN_SSE4_1_OR_NEON
 
 
 		if ( !m_bPreProcessNormalization ) {
@@ -414,8 +414,8 @@ namespace lsn {
 				}
 			}
 #endif	// #ifdef __AVX__
-#ifdef __SSE4_1__
-			if LSN_LIKELY( CUtilities::IsSse4Supported() ) {
+#ifdef LSN_SSE4_1_OR_NEON
+			if LSN_LIKELY( CUtilities::IsSse4OrNeonSupported() ) {
 				__m128 vBlack = _mm_set1_ps( fBlack );
 				__m128 vInvScale = _mm_set1_ps( fInvScale );
 				while ( pfSignals < pfSignalEnd ) {
@@ -444,7 +444,7 @@ namespace lsn {
 					pfSignals += 4;
 				}
 			}
-#endif	// #ifdef __SSE4_1__
+#endif	// #ifdef LSN_SSE4_1_OR_NEON
 
 			// Software fallback.
 			while ( pfSignals < pfSignalEnd ) {
@@ -575,8 +575,8 @@ namespace lsn {
 				(*_pfDstY) += CUtilities::HorizontalSum( mSig );
 			}
 #endif	// #ifdef __AVX__
-#ifdef __SSE4_1__
-			if ( CUtilities::IsSse4Supported() ) {
+#ifdef LSN_SSE4_1_OR_NEON
+			if ( CUtilities::IsSse4OrNeonSupported() ) {
 				__m128 mSin = _mm_set1_ps( 0.0f ), mCos = _mm_set1_ps( 0.0f ), mSig = _mm_set1_ps( 0.0f );
 				while ( i16End - J >= 4 ) {
 					uint16_t ui16CosIdx;
@@ -599,7 +599,7 @@ namespace lsn {
 				(*_pfDstQ) += CUtilities::HorizontalSum( mSin );
 				(*_pfDstY) += CUtilities::HorizontalSum( mSig );
 			}
-#endif	// #ifdef __SSE4_1__
+#endif	// #ifdef LSN_SSE4_1_OR_NEON
 			{
 				while ( i16End - J >= 1 ) {
 					uint16_t ui16CosIdx;
@@ -698,14 +698,14 @@ namespace lsn {
 				}
 			}
 #endif	// #ifdef __AVX__
-#ifdef __SSE4_1__
-			if LSN_LIKELY( CUtilities::IsSse4Supported() ) {
+#ifdef LSN_SSE4_1_OR_NEON
+			if LSN_LIKELY( CUtilities::IsSse4OrNeonSupported() ) {
 				const __m128 mAbove = _mm_set1_ps( fAbove ), mThis = _mm_set1_ps( fThis );
 				for ( ; I + 4 <= sStride; I += 4 ) {
 					_mm_storeu_ps( pfD + I, _mm_add_ps( _mm_mul_ps( _mm_loadu_ps( pfA + I ), mAbove ), _mm_mul_ps( _mm_loadu_ps( pfT + I ), mThis ) ) );
 				}
 			}
-#endif	// #ifdef __SSE4_1__
+#endif	// #ifdef LSN_SSE4_1_OR_NEON
 			for ( ; I < sStride; ++I ) {
 				pfD[I] = pfA[I] * fAbove + pfT[I] * fThis;
 			}
@@ -763,14 +763,14 @@ namespace lsn {
 				}
 			}
 #endif	// #ifdef __AVX__
-#ifdef __SSE4_1__
-			if LSN_LIKELY( CUtilities::IsSse4Supported() ) {
+#ifdef LSN_SSE4_1_OR_NEON
+			if LSN_LIKELY( CUtilities::IsSse4OrNeonSupported() ) {
 				const __m128 mSide = _mm_set1_ps( fSide ), mThis = _mm_set1_ps( fThis );
 				for ( ; I + 4 <= sStride; I += 4 ) {
 					_mm_storeu_ps( pfD + I, _mm_add_ps( _mm_mul_ps( _mm_add_ps( _mm_loadu_ps( pfA + I ), _mm_loadu_ps( pfB + I ) ), mSide ), _mm_mul_ps( _mm_loadu_ps( pfT + I ), mThis ) ) );
 				}
 			}
-#endif	// #ifdef __SSE4_1__
+#endif	// #ifdef LSN_SSE4_1_OR_NEON
 			for ( ; I < sStride; ++I ) {
 				pfD[I] = (pfA[I] + pfB[I]) * fSide + pfT[I] * fThis;
 			}
@@ -794,8 +794,8 @@ namespace lsn {
 			m_fPhaseCosTable[I] = float( dCos );
 			m_fPhaseSinTable[I] = float( dSin );
 		}
-#ifdef __AVX__
-		for ( size_t J = 0; J < sizeof( __m256 ) / sizeof( float ); ++J ) {
+#if defined( __AVX__ ) || defined( LSN_SSE4_1_OR_NEON )
+		for ( size_t J = 0; J < sizeof( LSN_STACKED_8 ) / sizeof( float ); ++J ) {
 			for ( size_t I = 0; I < 12; ++I ) {
 				float * pfThis = reinterpret_cast<float *>(&m_mStackedCosTable[I]);
 				pfThis[J] = m_fPhaseCosTable[(J+I)%12];
@@ -804,7 +804,7 @@ namespace lsn {
 				pfThis[J] = m_fPhaseSinTable[(J+I)%12];
 			}
 		}
-#endif	// #ifdef __AVX__
+#endif	// #if defined( __AVX__ ) || defined( LSN_SSE4_1_OR_NEON )
 #ifdef __AVX512F__
 		for ( size_t J = 0; J < sizeof( __m512 ) / sizeof( float ); ++J ) {
 			for ( size_t I = 0; I < 12; ++I ) {
@@ -850,14 +850,14 @@ namespace lsn {
 		for ( size_t I = 0; I < _ui32Width; ++I ) {
 			m_fFilter[I] = float( m_fFilter[I] * dNorm );
 		}*/
-#ifdef __AVX__
-		for ( size_t J = 0; J < sizeof( __m256 ) / sizeof( float ); ++J ) {
+#if defined( __AVX__ ) || defined( LSN_SSE4_1_OR_NEON )
+		for ( size_t J = 0; J < sizeof( LSN_STACKED_8 ) / sizeof( float ); ++J ) {
 			for ( size_t I = 0; I < LSN_MAX_FILTER_SIZE; ++I ) {
 				float * pfDst = reinterpret_cast<float *>(&m_mStackedFilterTable[I]);
 				pfDst[J] = m_fFilter[(J+I)%_ui32Width];
 			}
 		}
-#endif	// #ifdef __AVX__
+#endif	// #if defined( __AVX__ ) || defined( LSN_SSE4_1_OR_NEON )
 #ifdef __AVX512F__
 		for ( size_t J = 0; J < sizeof( __m512 ) / sizeof( float ); ++J ) {
 			for ( size_t I = 0; I < LSN_MAX_FILTER_SIZE; ++I ) {
@@ -885,14 +885,14 @@ namespace lsn {
 		}*/
 		CUtilities::BakeBleedIntoKernel( m_fFilterY, _ui32Width, m_fBleed );
 
-#ifdef __AVX__
-		for ( size_t J = 0; J < sizeof( __m256 ) / sizeof( float ); ++J ) {
+#if defined( __AVX__ ) || defined( LSN_SSE4_1_OR_NEON )
+		for ( size_t J = 0; J < sizeof( LSN_STACKED_8 ) / sizeof( float ); ++J ) {
 			for ( size_t I = 0; I < LSN_MAX_FILTER_SIZE; ++I ) {
 				float * pfDst = reinterpret_cast<float *>(&m_mStackedFilterTableY[I]);
 				pfDst[J] = m_fFilterY[(J+I)%_ui32Width];
 			}
 		}
-#endif	// #ifdef __AVX__
+#endif	// #if defined( __AVX__ ) || defined( LSN_SSE4_1_OR_NEON )
 #ifdef __AVX512F__
 		for ( size_t J = 0; J < sizeof( __m512 ) / sizeof( float ); ++J ) {
 			for ( size_t I = 0; I < LSN_MAX_FILTER_SIZE; ++I ) {

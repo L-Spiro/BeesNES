@@ -14,9 +14,7 @@
 #include "../Utilities/LSNUtilities.h"
 #include "LSNFilterBase.h"
 
-#if defined( __arm__ ) || defined( __aarch64__ )
-#include <arm_neon.h>
-#endif
+#include "../Utilities/LSNSse4Neon.h"
 
 #include <thread>
 
@@ -440,11 +438,19 @@ namespace lsn {
 
 		// == Types.
 		/** A 4-element float vector for mega-SIMD. */
-#ifdef __SSE4_1__
+#ifdef LSN_SSE4_1_OR_NEON
 		typedef __m128										simd_4;
-#elif defined( __arm__ ) || defined( __aarch64__ )
-		typedef float32x4_t									simd_4;
-#endif	// #ifdef __SSE4_1__
+#else
+		/** A plain 4-float vector when no SIMD path is compiled. */
+		struct alignas( 16 ) simd_4 { float f[4]; };
+#endif	// #ifdef LSN_SSE4_1_OR_NEON
+#ifdef __AVX__
+		/** 8 stacked floats (32 bytes) for the filter/phase tables. */
+		typedef __m256										LSN_STACKED_8;
+#else
+		/** 8 stacked floats (32 bytes) for the filter/phase tables (the SSE 4.1/NEON paths use the first 4). */
+		struct alignas( 32 ) LSN_STACKED_8 { float f[8]; };
+#endif	// #ifdef __AVX__
 
 
 		// == Members.
@@ -453,12 +459,12 @@ namespace lsn {
 		uint16_t											m_ui16Height = 0;									/**< The last input height. */
 		uint32_t											m_ui32FinalStride = 0;								/**< The final stride. */
 
-#ifdef __AVX__
-		__m256												m_mStackedFilterTable[LSN_MAX_FILTER_SIZE];			/**< A stack of chroma filter kernels such that each filter index aligns to 32 bytes. */
-		__m256												m_mStackedFilterTableY[LSN_MAX_FILTER_SIZE];		/**< A stack of Y filter kernels such that each filter index aligns to 32 bytes. */
-		__m256												m_mStackedCosTable[12];								/**< 8 elements of the cosine table stacked. */
-		__m256												m_mStackedSinTable[12];								/**< 8 elements of the sine table stacked. */
-#endif	// #ifdef __AVX__
+#if defined( __AVX__ ) || defined( LSN_SSE4_1_OR_NEON )
+		LSN_STACKED_8										m_mStackedFilterTable[LSN_MAX_FILTER_SIZE];			/**< A stack of chroma filter kernels such that each filter index aligns to 32 bytes. */
+		LSN_STACKED_8										m_mStackedFilterTableY[LSN_MAX_FILTER_SIZE];		/**< A stack of Y filter kernels such that each filter index aligns to 32 bytes. */
+		LSN_STACKED_8										m_mStackedCosTable[12];								/**< 8 elements of the cosine table stacked. */
+		LSN_STACKED_8										m_mStackedSinTable[12];								/**< 8 elements of the sine table stacked. */
+#endif	// #if defined( __AVX__ ) || defined( LSN_SSE4_1_OR_NEON )
 #ifdef __AVX512F__
 		__m512												m_mStackedFilterTable512[LSN_MAX_FILTER_SIZE];		/**< A stack of chroma filter kernels such that each filter index aligns to 64 bytes. */
 		__m512												m_mStackedFilterTable512Y[LSN_MAX_FILTER_SIZE];		/**< A stack of Y filter kernels such that each filter index aligns to 64 bytes. */
@@ -487,9 +493,9 @@ namespace lsn {
 		std::vector<float *>								m_vLumaStart;										/**< The start of each scanline's combed luma signals (as m_vSignalStart). */
 		std::vector<float *>								m_vChromaStart;										/**< The start of each scanline's combed chroma signals (as m_vSignalStart). */
 		LSN_COMB_FILTER										m_cfCombFilter = LSN_CF_NONE;						/**< The vertical comb filter. */
-		std::vector<simd_4>									m_vY;												/**< The YIQ Y buffer. */
-		std::vector<simd_4>									m_vI;												/**< The YIQ I buffer. */
-		std::vector<simd_4>									m_vQ;												/**< The YIQ Q buffer. */
+		std::vector<simd_4, CAlignmentAllocator<simd_4>>		m_vY;												/**< The YIQ Y buffer (64-byte aligned for the AVX loads). */
+		std::vector<simd_4, CAlignmentAllocator<simd_4>>		m_vI;												/**< The YIQ I buffer (64-byte aligned for the AVX loads). */
+		std::vector<simd_4, CAlignmentAllocator<simd_4>>		m_vQ;												/**< The YIQ Q buffer (64-byte aligned for the AVX loads). */
 		std::vector<float, CAlignmentAllocator<float>>		m_vBlendBuffer;										/**< The blend buffer. */
 		//std::vector<uint8_t>								m_vRgbBuffer;										/**< The output created by calling FilterFrame(). */
 		uint16_t											m_ui16ScaledWidth = 0;								/**< Output width. */
@@ -753,7 +759,7 @@ namespace lsn {
 		inline void											Convolution8Y_Fma( float * _pfSignals, size_t _sFilterIdx, __m256 &_mSignal );
 #endif	// #ifdef __AVX__
 
-#ifdef __SSE4_1__
+#ifdef LSN_SSE4_1_OR_NEON
 		/**
 		 * Performs chroma convolution on 4 values at a time.
 		 * 
@@ -773,7 +779,7 @@ namespace lsn {
 		 * \param _mSignal The summed result of signal convolution.
 		 **/
 		inline void											Convolution4Y( float * _pfSignals, size_t _sFilterIdx, __m128 &_mSignal );
-#endif	// #ifdef __SSE4_1__
+#endif	// #ifdef LSN_SSE4_1_OR_NEON
 
 		/**
 		 * Converts a single scanline of YIQ values in m_vY/m_vI/m_vQ to BGRA values in the same scanline of m_vRgbBuffer.
@@ -1102,7 +1108,7 @@ namespace lsn {
 	}
 #endif	// #ifdef __AVX__
 
-#ifdef __SSE4_1__
+#ifdef LSN_SSE4_1_OR_NEON
 	/**
 	 * Performs chroma convolution on 4 values at a time.
 	 * 
@@ -1147,7 +1153,7 @@ namespace lsn {
 		// Accumulate the weighted signals.
 		_mSignal = _mm_add_ps( _mSignal, _mm_mul_ps( mSignals, mFilter ) );
 	}
-#endif	// #ifdef __SSE4_1__
+#endif	// #ifdef LSN_SSE4_1_OR_NEON
 
 	/**
 	 * Converts a single scanline of YIQ values in m_vY/m_vI/m_vQ to BGRA values in the same scanline of m_vRgbBuffer.
@@ -1404,8 +1410,8 @@ namespace lsn {
 		}
 		else
 #endif	// #ifdef __AVX__
-#ifdef __SSE4_1__
-		if ( CUtilities::IsSse4Supported() ) {
+#ifdef LSN_SSE4_1_OR_NEON
+		if ( CUtilities::IsSse4OrNeonSupported() ) {
 			__m128 m0 = _mm_set1_ps( 0.0f );
 			__m128 m299 = _mm_set1_ps( uint32_t( LSN_SRGB_RES ) - 1.0f );
 			__m128 mPhosInitDecay;
@@ -1532,7 +1538,7 @@ namespace lsn {
 			}
 		}
 		else
-#endif	// #ifdef __SSE4_1__
+#endif	// #ifdef LSN_SSE4_1_OR_NEON
 		{
 			for ( uint16_t I = 0; I < m_ui16ScaledWidth; ++I ) {
 				// Convert YUV to RGB.

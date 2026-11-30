@@ -75,6 +75,13 @@ typedef __vector float							vmx_vecf;
 #pragma warning( push )
 #pragma warning( disable : 4324 )	// warning C4324: 'lsn::CSampleBox': structure was padded due to alignment specifier
 
+// _mm_fmadd_ps() needs FMA:  MSVC allows it in any build, but GCC and Clang need -mfma (an SSE 4.1-only build multiplies and adds).
+#if defined( __FMA__ ) || defined( _MSC_VER )
+#define LSN_FMADD_PS( A, B, C )									_mm_fmadd_ps( A, B, C )
+#else
+#define LSN_FMADD_PS( A, B, C )									_mm_add_ps( _mm_mul_ps( A, B ), C )
+#endif	// #if defined( __FMA__ ) || defined( _MSC_VER )
+
 namespace lsn {
 
 	/**
@@ -760,7 +767,7 @@ namespace lsn {
         void												Convolve_SSE_FMA_Single( const float * _pfWeights, const float * _pfSamples, __m128 &_mSum ) {
             __m128 mWeights = _mm_loadu_ps( _pfWeights );
             __m128 mSamples = _mm_loadu_ps( _pfSamples );
-            _mSum = _mm_fmadd_ps( mWeights, mSamples, _mSum );
+            _mSum = LSN_FMADD_PS( mWeights, mSamples, _mSum );
         }
         
         /**
@@ -867,7 +874,7 @@ namespace lsn {
             __m128 mC2 = _mm_mul_ps( m1o4, _mm_sub_ps( _mm_sub_ps( mS_2p2, mS_0p2 ), mY1mM1 ) );
 
             // return (fC2 * _fFrac + fC1) * _fFrac + fC0;
-            __m128 mRet = _mm_fmadd_ps( _mm_fmadd_ps( mC2, mFrac, mC1 ), mFrac, mC0 );
+            __m128 mRet = LSN_FMADD_PS( LSN_FMADD_PS( mC2, mFrac, mC1 ), mFrac, mC0 );
             _mm_store_ps( _pfOut, mRet );
         }
 
@@ -1038,7 +1045,7 @@ namespace lsn {
             __m128 mC5 = _mm_add_ps( _mm_add_ps( _mm_mul_ps( m1o24, _mm_sub_ps( mS_3p2, mS_n2p2 ) ), _mm_mul_ps( _mm_set1_ps( 5.0f / 24.0f ), _mm_sub_ps( mS_n1p2, mS_2p2 ) ) ), _mm_mul_ps( m5o12, _mm_sub_ps( mS_1p2, mC0 ) ) );
 
             // return ((((fC5 * _fFrac + fC4) * _fFrac + fC3) * _fFrac + fC2) * _fFrac + fC1) * _fFrac + fC0;
-            __m128 mRet = _mm_fmadd_ps( _mm_fmadd_ps( _mm_fmadd_ps( _mm_fmadd_ps( _mm_fmadd_ps( mC5, mFrac, mC4 ), mFrac, mC3 ), mFrac, mC2 ), mFrac, mC1 ), mFrac, mC0 );
+            __m128 mRet = LSN_FMADD_PS( LSN_FMADD_PS( LSN_FMADD_PS( LSN_FMADD_PS( LSN_FMADD_PS( mC5, mFrac, mC4 ), mFrac, mC3 ), mFrac, mC2 ), mFrac, mC1 ), mFrac, mC0 );
             _mm_store_ps( _pfOut, mRet );
         }
         

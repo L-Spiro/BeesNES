@@ -386,7 +386,7 @@ namespace lsn {
 
 		// Finally, pack the 16-bit integers into 8-bit integers.
 		auto vPacked8	= _mm_packus_epi16( vPacked16, vPacked16 );
-		_mm_storeu_epi8( _pui8Dst, vPacked8 );
+		_mm_storel_epi64( reinterpret_cast<__m128i *>(_pui8Dst), vPacked8 );
 	}
 
 	/**
@@ -411,7 +411,7 @@ namespace lsn {
 		auto vHi		= _mm256_extracti128_si256( vInt32Vals, 1 );			// Upper 4 integers.
 		auto vPacked16	= _mm_packs_epi32( vLo, vHi );
     
-		_mm_storeu_epi16( _pi16Dst, vPacked16 );
+		_mm_storeu_si128( reinterpret_cast<__m128i *>(_pi16Dst), vPacked16 );
 	}
 
 	/**

@@ -23,10 +23,8 @@ namespace lsn {
 		m_ui32SourceFactorY( 0 ),
 		m_bRunThreads( true ) {
 
-#if defined( LSN_WINDOWS )
 		m_tThreadData.pblppThis = this;
 		m_ptResizeThread = std::make_unique<std::thread>( ResizeThread, &m_tThreadData );
-#endif	// #if defined( LSN_WINDOWS )
 	}
 	CBiLinearPostProcess::~CBiLinearPostProcess() {
 		StopResizeThread();
@@ -112,7 +110,7 @@ namespace lsn {
 			m_eResizeGo.Signal();
 		}
 
-		uint32_t ui32FinalH = _ui32ScreenHeight >> 1;
+		uint32_t ui32FinalH = m_ptResizeThread.get() ? (_ui32ScreenHeight >> 1) : _ui32ScreenHeight;
 		for ( uint32_t Y = 0; Y < ui32FinalH; ++Y ) {
 			uint32_t ui32SrcRow = m_vFactorsY[Y] >> 8;
 			uint32_t * pui32SrcRow = reinterpret_cast<uint32_t *>(m_vRowTmp.data() + ((ui32SrcRow) * ui32Stride));
