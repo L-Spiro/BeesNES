@@ -1,5 +1,7 @@
 #ifdef __linux__
 
+#include "../Portable/LSNPortablePatchLayout.h"
+#include "../Portable/LSNPortablePatchModel.h"
 #include "../Portable/LSNPortableStrings.h"
 #include "LSNLinuxDialogs.h"
 
@@ -8,6 +10,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <filesystem>
 
 namespace lsn {
 
@@ -301,7 +304,7 @@ namespace lsn {
 	CLinuxDialog::LSN_CONTROL * CLinuxDialog::Hit( int _iX, int _iY ) {
 		for ( auto I = m_vControls.size(); I--; ) {
 			LSN_CONTROL & cThis = (*m_vControls[I]);
-			if ( cThis.tType == LSN_T_LABEL || cThis.tType == LSN_T_GROUP || cThis.tType == LSN_T_TRACK ) { continue; }
+			if ( cThis.tType == LSN_T_LABEL || cThis.tType == LSN_T_GROUP || (cThis.tType == LSN_T_TRACK && !cThis.iId) ) { continue; }
 			if ( !Visible( cThis ) ) { continue; }
 			if ( cThis.tType == LSN_T_TABS ) {
 				if ( _iY >= cThis.iY && _iY < TabsBottom( cThis ) && _iX >= cThis.iX && _iX < cThis.iX + cThis.iW ) { return &cThis; }
@@ -492,7 +495,15 @@ namespace lsn {
 				const int iBottom = _cControl.iY + _cControl.iH - 1;
 				for ( int I = _cControl.iScroll; I < int( _cControl.vItems.size() ) && iY + iRowH <= iBottom; ++I ) {
 					uint32_t ui32Color = ui32Text;
-					if ( I == _cControl.iSel ) {
+					if ( size_t( I ) < _cControl.vRowColors.size() && (_cControl.vRowColors[size_t( I )] & 0xFF) ) {
+						const uint32_t ui32Rgba = _cControl.vRowColors[size_t( I )];
+						const uint32_t ui32A = ui32Rgba & 0xFF;
+						auto aBlend = [&]( uint32_t _ui32Shift ) { return ((((ui32Rgba >> _ui32Shift) & 0xFF) * ui32A + 0xFF * (0xFF - ui32A)) / 0xFF) << (_ui32Shift - 8); };
+						CLinuxGui::SetColor( m_pdDisplay, m_gcGc, aBlend( 24 ) | aBlend( 16 ) | aBlend( 8 ) );
+						::XFillRectangle( m_pdDisplay, m_pBack, m_gcGc, _cControl.iX + 1, iY, unsigned( _cControl.iW - 2 ), unsigned( iRowH ) );
+					}
+					const bool bSelected = _cControl.bMulti ? (size_t( I ) < _cControl.vMarked.size() && _cControl.vMarked[size_t( I )]) : (I == _cControl.iSel);
+					if ( bSelected ) {
 						CLinuxGui::SetColor( m_pdDisplay, m_gcGc, LSN_C_SELECTION );
 						::XFillRectangle( m_pdDisplay, m_pBack, m_gcGc, _cControl.iX + 1, iY, unsigned( _cControl.iW - 2 ), unsigned( iRowH ) );
 						ui32Color = CLinuxGui::LSN_C_HIGHLIGHT_TEXT;
@@ -535,7 +546,8 @@ namespace lsn {
 			case LSN_T_TRACK : {
 				const int iMid = _cControl.iY + _cControl.iH / 2;
 				Frame( _cControl.iX + 4, iMid - 2, _cControl.iW - 8, 4, LSN_C_DISABLED_FACE, LSN_C_DISABLED_BORDER );
-				const int iThumb = _cControl.iX + 4 + (_cControl.iW - 16) * std::clamp( _cControl.iSel, 0, 100 ) / 100;
+				const int iMax = std::max( _cControl.iMax, 1 );
+				const int iThumb = _cControl.iX + 4 + int( int64_t( _cControl.iW - 16 ) * std::clamp( _cControl.iSel, 0, iMax ) / iMax );
 				Frame( iThumb, _cControl.iY + 2, 8, _cControl.iH - 4, _cControl.bEnabled ? LSN_C_BUTTON : LSN_C_DISABLED_FACE, LSN_C_DISABLED_BORDER );
 				break;
 			}
@@ -564,7 +576,14 @@ namespace lsn {
 				break;
 			}
 			case ButtonRelease : {
+				m_iDragTrack = 0;
 				Release( _eEvent.xbutton );
+				break;
+			}
+			case MotionNotify : {
+				if ( m_iDragTrack ) {
+					if ( LSN_CONTROL * pcTrack = Find( m_iDragTrack ) ) { TrackTo( (*pcTrack), _eEvent.xmotion.x ); }
+				}
 				break;
 			}
 			case KeyPress : {
@@ -584,6 +603,10 @@ namespace lsn {
 				pcHit->iScroll = std::min( pcHit->iScroll, std::max( int( pcHit->vItems.size() ) - iVisible, 0 ) );
 				m_bDirty = true;
 			}
+			return;
+		}
+		if ( _beEvent.button == Button3 ) {
+			if ( pcHit && pcHit->bEnabled && fContext ) { fContext( pcHit->iId, _beEvent.x, _beEvent.y ); }
 			return;
 		}
 		if ( _beEvent.button != Button1 ) { return; }
@@ -619,6 +642,11 @@ namespace lsn {
 				OpenCombo( (*pcHit) );
 				break;
 			}
+			case LSN_T_TRACK : {
+				m_iDragTrack = iId;
+				TrackTo( (*pcHit), _beEvent.x );
+				break;
+			}
 			case LSN_T_EDIT : {
 				SetFocus( iId );
 				int iBest = 0;
@@ -640,6 +668,27 @@ namespace lsn {
 				int iRowY = _beEvent.y - pcHit->iY - 1 - (pcHit->vColumns.size() ? ListRowH() : 0);
 				if ( iRowY < 0 ) { break; }
 				const int iRow = pcHit->iScroll + iRowY / ListRowH();
+				pcHit->iClickX = _beEvent.x - pcHit->iX;
+				if ( pcHit->bMulti ) {
+					if ( iRow >= int( pcHit->vItems.size() ) ) { break; }
+					pcHit->vMarked.resize( pcHit->vItems.size() );
+					if ( (_beEvent.state & ShiftMask) && pcHit->iAnchor >= 0 ) {
+						if ( !(_beEvent.state & ControlMask) ) { std::fill( pcHit->vMarked.begin(), pcHit->vMarked.end(), uint8_t( 0 ) ); }
+						for ( int I = std::min( iRow, pcHit->iAnchor ); I <= std::max( iRow, pcHit->iAnchor ) && I < int( pcHit->vMarked.size() ); ++I ) { pcHit->vMarked[size_t( I )] = 1; }
+					}
+					else if ( _beEvent.state & ControlMask ) {
+						pcHit->vMarked[size_t( iRow )] = !pcHit->vMarked[size_t( iRow )];
+						pcHit->iAnchor = iRow;
+					}
+					else {
+						std::fill( pcHit->vMarked.begin(), pcHit->vMarked.end(), uint8_t( 0 ) );
+						pcHit->vMarked[size_t( iRow )] = 1;
+						pcHit->iAnchor = iRow;
+					}
+					pcHit->iSel = iRow;
+					Notify( iId, LSN_E_CHANGE );
+					break;
+				}
 				if ( iRow < int( pcHit->vItems.size() ) && iRow != pcHit->iSel ) {
 					pcHit->iSel = iRow;
 					Notify( iId, LSN_E_CHANGE );
@@ -669,6 +718,16 @@ namespace lsn {
 			default : {}
 		}
 		m_bDirty = true;
+	}
+
+	void CLinuxDialog::TrackTo( LSN_CONTROL &_cControl, int _iX ) {
+		const int iSpan = std::max( _cControl.iW - 16, 1 );
+		const int iPos = int( std::clamp<int64_t>( (int64_t( _iX - _cControl.iX - 8 ) * _cControl.iMax + iSpan / 2) / iSpan, 0, _cControl.iMax ) );
+		if ( iPos != _cControl.iSel ) {
+			_cControl.iSel = iPos;
+			m_bDirty = true;
+			Notify( _cControl.iId, LSN_E_CHANGE );
+		}
 	}
 
 	void CLinuxDialog::Release( const XButtonEvent &_beEvent ) {
@@ -817,6 +876,29 @@ namespace lsn {
 		}
 		m_bDirty = true;
 		if ( sOld != _cControl.sText ) { Notify( _cControl.iId, LSN_E_CHANGE ); }
+	}
+
+	uint32_t CLinuxDialog::Popup( const std::vector<LSN_MENU_ITEM> &_vItems, int _iX, int _iY ) {
+		if ( _vItems.empty() ) { return 0; }
+		int iRootX = 0, iRootY = 0;
+		CLinuxGui::RootPos( m_pdDisplay, m_wWindow, iRootX, iRootY );
+		Draw();
+		int iSwitch = -1;
+		const uint32_t ui32Sel = CLinuxMenus::Track( m_pdDisplay, m_fFont, _vItems, iRootX + _iX, iRootY + _iY,
+			[this]() {
+				if ( fIdle ) { fIdle(); }
+				if ( fAppIdle ) { fAppIdle(); }
+				if ( m_bDirty ) { Draw(); }
+			},
+			[this]( XEvent &_eEvent ) {
+				if ( _eEvent.xany.window == m_wWindow ) {
+					if ( _eEvent.type == Expose ) { m_bDirty = true; }
+					return;
+				}
+				Route( _eEvent );
+			}, nullptr, iSwitch );
+		m_bDirty = true;
+		return ui32Sel;
 	}
 
 	void CLinuxDialog::OpenCombo( LSN_CONTROL &_cControl ) {
@@ -1424,6 +1506,565 @@ namespace lsn {
 		};
 		aSync();
 		dDlg.Create( _wParent, CPortableStrings::m_pcTcTitle, twLayout.iW, twLayout.iH );
+		dDlg.Run();
+	}
+
+
+	namespace {
+
+		enum LSN_AUDIO_IDS : int {
+			LSN_AI_DEVICE										= 1,
+			LSN_AI_ENABLED,
+			LSN_AI_FORMAT,
+			LSN_AI_DITHER,
+			LSN_AI_PRESET,
+			LSN_AI_INVERT,
+			LSN_AI_NOISE,
+			LSN_AI_RP2A03,
+			LSN_AI_TRACK										= 10,
+			LSN_AI_TRACK_EDIT									= 20,
+			LSN_AI_FILTER										= 30,
+			LSN_AI_FILTER_CHECK									= 35,
+			LSN_AI_LABEL										= 40,
+			LSN_AI_GROUP										= 70,
+
+			LSN_AR_PATH											= 1,
+			LSN_AR_BROWSE,
+			LSN_AR_HZ,
+			LSN_AR_ENABLED,
+			LSN_AR_FORMAT,
+			LSN_AR_BITS,
+			LSN_AR_DITHER,
+			LSN_AR_START,
+			LSN_AR_END,
+			LSN_AR_START_PARM,
+			LSN_AR_END_PARM,
+			LSN_AR_PATH_LABEL,
+			LSN_AR_HZ_LABEL,
+			LSN_AR_FORMAT_LABEL,
+			LSN_AR_BITS_LABEL,
+			LSN_AR_START_LABEL,
+			LSN_AR_END_LABEL,
+			LSN_AR_STRIDE										= 20,
+			LSN_AR_META_FORMAT									= 60,
+			LSN_AR_META_ENABLED,
+			LSN_AR_META_ALL,
+			LSN_AR_META_NONE,
+			LSN_AR_META											= 70,
+		};
+
+	}
+
+	bool CLinuxInputDialogs::ShowAudio( const LSN_CONTEXT &_cContext, LSN_OPTIONS &_oOptions, double _dApuHz ) {
+		CLinuxDialog dDlg( _cContext.pdDisplay, (*_cContext.pfFont) );
+		CAudioPageModel apmPages[2];
+		apmPages[0].Init( &_oOptions.aoGlobalAudioOptions );
+		apmPages[1].Init( &_oOptions.aoThisGameAudioOptions );
+		CAudioRecordingModel armRecording;
+		armRecording.Init( &_oOptions, _dApuHz );
+		const auto gpLayout = CPortableAudioLayouts::GeneralPage();
+		const auto rpLayout = CPortableAudioLayouts::RecordingPage();
+		const int iM = CPortableInputLayouts::LSN_M;
+		const std::vector<std::string> vTabs = { CPortableStrings::m_pcAoGlobal, CPortableStrings::m_pcAoPerGame, CPortableStrings::m_pcAoStreamToFile };
+		const int iTabsH = TabsHeight( (*_cContext.pfFont), vTabs, gpLayout.iW, 1 );
+		const int iPageX = iM, iPageY = iM + iTabsH;
+		auto & cTabs = dDlg.Add( CLinuxDialog::LSN_T_TABS, LSN_ID_TABS, { iM, iM, gpLayout.iW, iTabsH + gpLayout.iH } );
+		cTabs.vItems = vTabs;
+		cTabs.iCheckTab = 1;
+		cTabs.bTabChecked = !_oOptions.aoThisGameAudioOptions.bUseGlobal;
+		cTabs.iSel = _oOptions.ui16AudioOptionsTab < 3 ? int( _oOptions.ui16AudioOptionsTab ) : (cTabs.bTabChecked ? 1 : 0);
+		const char * pcTrackLabels[CAudioPageModel::LSN_TR_TOTAL] = {
+			CPortableStrings::m_pcAoVolume, CPortableStrings::m_pcAoBgVol, CPortableStrings::m_pcAoVolume, CPortableStrings::m_pcAoP1Volume,
+			CPortableStrings::m_pcAoP2Volume, CPortableStrings::m_pcAoTriVolume, CPortableStrings::m_pcAoNoiseVolume, CPortableStrings::m_pcAoDmcVolume,
+		};
+		const char * pcFilterLabels[CAudioPageModel::LSN_FE_TOTAL] = {
+			CPortableStrings::m_pcAoLpf, CPortableStrings::m_pcAoHpf1, CPortableStrings::m_pcAoHpf2, CPortableStrings::m_pcAoHpf3,
+		};
+		for ( int P = 0; P < 2; ++P ) {
+			const int iBase = LSN_ID_PAGE_BASE + P * LSN_ID_PAGE_STRIDE;
+			auto aAdd = [&]( CLinuxDialog::LSN_TYPE _tType, int _iId, const LSN_UI_RECT &_rRect, const std::string &_sText ) -> CLinuxDialog::LSN_CONTROL & {
+				return dDlg.Add( _tType, iBase + _iId, Offset( _rRect, iPageX, iPageY ), _sText, P, LSN_ID_TABS );
+			};
+			aAdd( CLinuxDialog::LSN_T_GROUP, LSN_AI_GROUP, gpLayout.rGeneralGroup, CPortableStrings::m_pcAoGeneral );
+			aAdd( CLinuxDialog::LSN_T_LABEL, LSN_AI_LABEL, gpLayout.rDeviceLabel, CPortableStrings::m_pcAoDevice );
+			aAdd( CLinuxDialog::LSN_T_COMBO, LSN_AI_DEVICE, gpLayout.rDevice, "" );
+			aAdd( CLinuxDialog::LSN_T_CHECK, LSN_AI_ENABLED, gpLayout.rEnabled, CPortableStrings::m_pcAoEnabled );
+			aAdd( CLinuxDialog::LSN_T_LABEL, LSN_AI_LABEL + 1, gpLayout.rFormatLabel, CPortableStrings::m_pcAoFormat );
+			aAdd( CLinuxDialog::LSN_T_COMBO, LSN_AI_FORMAT, gpLayout.rFormat, "" );
+			aAdd( CLinuxDialog::LSN_T_CHECK, LSN_AI_DITHER, gpLayout.rDither, CPortableStrings::m_pcAoDither );
+			aAdd( CLinuxDialog::LSN_T_GROUP, LSN_AI_GROUP + 1, gpLayout.rCharGroup, CPortableStrings::m_pcAoCharacteristics );
+			aAdd( CLinuxDialog::LSN_T_LABEL, LSN_AI_LABEL + 2, gpLayout.rPresetLabel, CPortableStrings::m_pcAoPreset );
+			aAdd( CLinuxDialog::LSN_T_COMBO, LSN_AI_PRESET, gpLayout.rPreset, "" );
+			for ( int I = 0; I < CAudioPageModel::LSN_FE_TOTAL; ++I ) {
+				aAdd( CLinuxDialog::LSN_T_LABEL, LSN_AI_LABEL + 3 + I, gpLayout.rFilterLabel[I], pcFilterLabels[I] );
+				aAdd( CLinuxDialog::LSN_T_EDIT, LSN_AI_FILTER + I, gpLayout.rFilter[I], "" );
+				aAdd( CLinuxDialog::LSN_T_CHECK, LSN_AI_FILTER_CHECK + I, gpLayout.rFilterCheck[I], CPortableStrings::m_pcAoEnabled );
+			}
+			for ( int I = 0; I < CAudioPageModel::LSN_TR_TOTAL; ++I ) {
+				aAdd( CLinuxDialog::LSN_T_LABEL, LSN_AI_LABEL + 10 + I, gpLayout.rTrackLabel[I], pcTrackLabels[I] );
+				aAdd( CLinuxDialog::LSN_T_TRACK, LSN_AI_TRACK + I, gpLayout.rTrack[I], "" ).iMax = CAudioPageModel::TrackMax( CAudioPageModel::LSN_TRACKS( I ) );
+				aAdd( CLinuxDialog::LSN_T_EDIT, LSN_AI_TRACK_EDIT + I, gpLayout.rTrackEdit[I], "" );
+			}
+			aAdd( CLinuxDialog::LSN_T_CHECK, LSN_AI_INVERT, gpLayout.rInvert, CPortableStrings::m_pcAoInvert );
+			aAdd( CLinuxDialog::LSN_T_CHECK, LSN_AI_NOISE, gpLayout.rNoise, CPortableStrings::m_pcAoNoiseHum );
+			aAdd( CLinuxDialog::LSN_T_CHECK, LSN_AI_RP2A03, gpLayout.rRp2A03, CPortableStrings::m_pcAoRp2A03 );
+		}
+		const int iRecBase = LSN_ID_PAGE_BASE + 2 * LSN_ID_PAGE_STRIDE;
+		auto aRec = [&]( CLinuxDialog::LSN_TYPE _tType, int _iId, const LSN_UI_RECT &_rRect, const std::string &_sText ) -> CLinuxDialog::LSN_CONTROL & {
+			return dDlg.Add( _tType, _iId ? iRecBase + _iId : 0, Offset( _rRect, iPageX, iPageY ), _sText, 2, LSN_ID_TABS );
+		};
+		for ( int S = 0; S < CAudioRecordingModel::LSN_S_TOTAL; ++S ) {
+			const auto & srThis = rpLayout.srStreams[S];
+			const int iS = S * LSN_AR_STRIDE;
+			aRec( CLinuxDialog::LSN_T_GROUP, 0, srThis.rGroup, S == 0 ? CPortableStrings::m_pcAoRaw : CPortableStrings::m_pcAoCaptureOutput );
+			aRec( CLinuxDialog::LSN_T_LABEL, iS + LSN_AR_PATH_LABEL, srThis.rPathLabel, CPortableStrings::m_pcAoPath );
+			aRec( CLinuxDialog::LSN_T_EDIT, iS + LSN_AR_PATH, srThis.rPath, "" ).sMaxLen = 4096;
+			aRec( CLinuxDialog::LSN_T_BUTTON, iS + LSN_AR_BROWSE, srThis.rBrowse, CPortableStrings::m_pcAoBrowse );
+			aRec( CLinuxDialog::LSN_T_LABEL, iS + LSN_AR_HZ_LABEL, srThis.rHzLabel, CPortableStrings::m_pcAoHz );
+			aRec( CLinuxDialog::LSN_T_EDIT, iS + LSN_AR_HZ, srThis.rHz, armRecording.HzText( CAudioRecordingModel::LSN_STREAMS( S ) ) ).bEnabled = false;
+			aRec( CLinuxDialog::LSN_T_CHECK, iS + LSN_AR_ENABLED, srThis.rEnabled, CPortableStrings::m_pcAoEnabled );
+			aRec( CLinuxDialog::LSN_T_LABEL, iS + LSN_AR_FORMAT_LABEL, srThis.rFormatLabel, CPortableStrings::m_pcAoFormat );
+			aRec( CLinuxDialog::LSN_T_COMBO, iS + LSN_AR_FORMAT, srThis.rFormat, "" );
+			aRec( CLinuxDialog::LSN_T_LABEL, iS + LSN_AR_BITS_LABEL, srThis.rBitsLabel, CPortableStrings::m_pcAoBits );
+			aRec( CLinuxDialog::LSN_T_COMBO, iS + LSN_AR_BITS, srThis.rBits, "" );
+			aRec( CLinuxDialog::LSN_T_CHECK, iS + LSN_AR_DITHER, srThis.rDither, CPortableStrings::m_pcAoDither );
+			aRec( CLinuxDialog::LSN_T_LABEL, iS + LSN_AR_START_LABEL, srThis.rStartLabel, CPortableStrings::m_pcAoStartCondition );
+			aRec( CLinuxDialog::LSN_T_COMBO, iS + LSN_AR_START, srThis.rStart, "" );
+			aRec( CLinuxDialog::LSN_T_LABEL, iS + LSN_AR_END_LABEL, srThis.rEndLabel, CPortableStrings::m_pcAoEndCondition );
+			aRec( CLinuxDialog::LSN_T_COMBO, iS + LSN_AR_END, srThis.rEnd, "" );
+			aRec( CLinuxDialog::LSN_T_EDIT, iS + LSN_AR_START_PARM, srThis.rStartParm, "" );
+			aRec( CLinuxDialog::LSN_T_EDIT, iS + LSN_AR_END_PARM, srThis.rEndParm, "" );
+			if ( S == CAudioRecordingModel::LSN_S_RAW ) {
+				aRec( CLinuxDialog::LSN_T_GROUP, 0, rpLayout.rMetaGroup, CPortableStrings::m_pcAoMetadata );
+				aRec( CLinuxDialog::LSN_T_COMBO, LSN_AR_META_FORMAT, rpLayout.rMetaFormat, "" );
+				aRec( CLinuxDialog::LSN_T_CHECK, LSN_AR_META_ENABLED, rpLayout.rMetaEnabled, CPortableStrings::m_pcAoEnabled );
+				aRec( CLinuxDialog::LSN_T_CHECK, LSN_AR_META_ALL, rpLayout.rMetaAll, CPortableStrings::m_pcAoMetaAll );
+				aRec( CLinuxDialog::LSN_T_CHECK, LSN_AR_META_NONE, rpLayout.rMetaNone, CPortableStrings::m_pcAoMetaNone );
+				const char * pcMeta[CAudioRecordingModel::LSN_M_TOTAL] = {
+					CPortableStrings::m_pcAoMetaPulse1, CPortableStrings::m_pcAoMetaPulse2, CPortableStrings::m_pcAoMetaTriangle, CPortableStrings::m_pcAoMetaNoise,
+					CPortableStrings::m_pcAoMetaDmc, CPortableStrings::m_pcAoMetaStatus, CPortableStrings::m_pcAoMetaFrame, CPortableStrings::m_pcAoCaptureAll,
+				};
+				for ( int I = 0; I < CAudioRecordingModel::LSN_M_TOTAL; ++I ) {
+					aRec( CLinuxDialog::LSN_T_CHECK, LSN_AR_META + I, rpLayout.rMeta[I], pcMeta[I] );
+				}
+			}
+		}
+		const int iW = gpLayout.iW + iM * 2;
+		const int iButtonsY = iM + iTabsH + gpLayout.iH + iM;
+		const int iBtnW = CPortableInputLayouts::LSN_BUTTON_W;
+		dDlg.Add( CLinuxDialog::LSN_T_BUTTON, LSN_ID_OK, { iW - iM - iBtnW * 2 - iM, iButtonsY, iBtnW, CPortableInputLayouts::LSN_CTRL }, CPortableStrings::m_pcOk );
+		dDlg.Add( CLinuxDialog::LSN_T_BUTTON, LSN_ID_CANCEL, { iW - iM - iBtnW, iButtonsY, iBtnW, CPortableInputLayouts::LSN_CTRL }, CPortableStrings::m_pcCancel );
+		dDlg.iDefault = LSN_ID_OK;
+		dDlg.iCancel = LSN_ID_CANCEL;
+
+		const auto vPresets = CAudioPageModel::PresetChoices();
+		auto aRefresh = [&]() {
+			const auto * pcTabs = dDlg.Find( LSN_ID_TABS );
+			for ( int P = 0; P < 2; ++P ) {
+				const int iBase = LSN_ID_PAGE_BASE + P * LSN_ID_PAGE_STRIDE;
+				CAudioPageModel & apmThis = apmPages[P];
+				const bool bPage = P == 0 || (pcTabs && pcTabs->bTabChecked);
+				for ( int I = LSN_AI_DEVICE; I < LSN_AI_GROUP + 2; ++I ) { dDlg.SetEnabled( iBase + I, bPage ); }
+				dDlg.SetItems( iBase + LSN_AI_DEVICE, Texts( apmThis.DeviceChoices() ), apmThis.DeviceIndex() );
+				dDlg.SetItems( iBase + LSN_AI_FORMAT, Texts( apmThis.FormatChoices() ), apmThis.FormatIndex() );
+				dDlg.SetItems( iBase + LSN_AI_PRESET, Texts( vPresets ), apmThis.PresetIndex() );
+				dDlg.SetChecked( iBase + LSN_AI_ENABLED, apmThis.Checked( CAudioPageModel::LSN_CH_ENABLED ) );
+				dDlg.SetChecked( iBase + LSN_AI_DITHER, apmThis.Checked( CAudioPageModel::LSN_CH_DITHER ) );
+				dDlg.SetEnabled( iBase + LSN_AI_DITHER, bPage && apmThis.DitherEnabled() );
+				dDlg.SetChecked( iBase + LSN_AI_INVERT, apmThis.Checked( CAudioPageModel::LSN_CH_INVERT ) );
+				dDlg.SetChecked( iBase + LSN_AI_NOISE, apmThis.Checked( CAudioPageModel::LSN_CH_NOISE ) );
+				dDlg.SetChecked( iBase + LSN_AI_RP2A03, apmThis.Checked( CAudioPageModel::LSN_CH_RP2A02 ) );
+				for ( int I = 0; I < CAudioPageModel::LSN_FE_TOTAL; ++I ) {
+					dDlg.SetText( iBase + LSN_AI_FILTER + I, apmThis.FilterText( CAudioPageModel::LSN_FILTERS( I ) ) );
+					dDlg.SetChecked( iBase + LSN_AI_FILTER_CHECK + I, apmThis.Checked( CAudioPageModel::LSN_CHECKS( CAudioPageModel::LSN_CH_LPF + I ) ) );
+				}
+				for ( int I = 0; I < CAudioPageModel::LSN_TR_TOTAL; ++I ) {
+					if ( auto * pcTrack = dDlg.Find( iBase + LSN_AI_TRACK + I ) ) { pcTrack->iSel = apmThis.Track( CAudioPageModel::LSN_TRACKS( I ) ); }
+					dDlg.SetText( iBase + LSN_AI_TRACK_EDIT + I, apmThis.TrackText( CAudioPageModel::LSN_TRACKS( I ) ) );
+				}
+			}
+			for ( int S = 0; S < CAudioRecordingModel::LSN_S_TOTAL; ++S ) {
+				const auto sStream = CAudioRecordingModel::LSN_STREAMS( S );
+				const auto & sThis = armRecording.Stream( sStream );
+				const int iS = iRecBase + S * LSN_AR_STRIDE;
+				const bool bOn = armRecording.Enabled( sStream );
+				dDlg.SetText( iS + LSN_AR_PATH, sThis.sPath );
+				dDlg.SetChecked( iS + LSN_AR_ENABLED, sThis.bEnabled );
+				dDlg.SetItems( iS + LSN_AR_FORMAT, Texts( CAudioRecordingModel::FormatChoices() ), CInputPageModel::IndexOf( CAudioRecordingModel::FormatChoices(), sThis.i64Format ) );
+				dDlg.SetItems( iS + LSN_AR_BITS, Texts( CAudioRecordingModel::BitsChoices() ), CInputPageModel::IndexOf( CAudioRecordingModel::BitsChoices(), sThis.i64Bits ) );
+				dDlg.SetChecked( iS + LSN_AR_DITHER, sThis.bDither );
+				dDlg.SetItems( iS + LSN_AR_START, Texts( CAudioRecordingModel::StartChoices() ), CInputPageModel::IndexOf( CAudioRecordingModel::StartChoices(), sThis.i64Start ) );
+				dDlg.SetItems( iS + LSN_AR_END, Texts( CAudioRecordingModel::EndChoices() ), CInputPageModel::IndexOf( CAudioRecordingModel::EndChoices(), sThis.i64End ) );
+				dDlg.SetText( iS + LSN_AR_START_PARM, sThis.sStart );
+				dDlg.SetText( iS + LSN_AR_END_PARM, sThis.sEnd );
+				const int iOnIds[] = { LSN_AR_PATH, LSN_AR_BROWSE, LSN_AR_FORMAT, LSN_AR_START, LSN_AR_END, LSN_AR_PATH_LABEL, LSN_AR_HZ_LABEL, LSN_AR_FORMAT_LABEL, LSN_AR_START_LABEL, LSN_AR_END_LABEL };
+				for ( auto iThis : iOnIds ) { dDlg.SetEnabled( iS + iThis, bOn ); }
+				dDlg.SetEnabled( iS + LSN_AR_BITS, armRecording.BitsEnabled( sStream ) );
+				dDlg.SetEnabled( iS + LSN_AR_BITS_LABEL, armRecording.BitsEnabled( sStream ) );
+				dDlg.SetEnabled( iS + LSN_AR_DITHER, armRecording.DitherEnabled( sStream ) );
+				dDlg.SetEnabled( iS + LSN_AR_START_PARM, armRecording.StartParmEnabled( sStream ) );
+				dDlg.SetEnabled( iS + LSN_AR_END_PARM, armRecording.EndParmEnabled( sStream ) );
+				if ( S == CAudioRecordingModel::LSN_S_RAW ) {
+					dDlg.SetItems( iRecBase + LSN_AR_META_FORMAT, Texts( CAudioRecordingModel::MetaFormatChoices() ), 0 );
+					dDlg.SetChecked( iRecBase + LSN_AR_META_ENABLED, sThis.bMeta );
+					dDlg.SetEnabled( iRecBase + LSN_AR_META_ENABLED, bOn );
+					const bool bMeta = armRecording.MetaEnabled( sStream );
+					dDlg.SetEnabled( iRecBase + LSN_AR_META_FORMAT, bMeta );
+					dDlg.SetEnabled( iRecBase + LSN_AR_META_ALL, bMeta );
+					dDlg.SetEnabled( iRecBase + LSN_AR_META_NONE, bMeta );
+					dDlg.SetChecked( iRecBase + LSN_AR_META_ALL, false );
+					dDlg.SetChecked( iRecBase + LSN_AR_META_NONE, false );
+					for ( int I = 0; I < CAudioRecordingModel::LSN_M_TOTAL; ++I ) {
+						dDlg.SetChecked( iRecBase + LSN_AR_META + I, sThis.bMetaFlags[I] );
+						dDlg.SetEnabled( iRecBase + LSN_AR_META + I, bMeta );
+					}
+				}
+			}
+		};
+		bool bOk = false;
+		dDlg.fAppIdle = _cContext.fAppIdle;
+		dDlg.fOther = _cContext.fOther;
+		dDlg.fClose = [&]() { dDlg.End( 0 ); };
+		dDlg.fCommand = [&]( int _iId, CLinuxDialog::LSN_EVENT _eEvent ) {
+			if ( _iId == LSN_ID_OK ) {
+				CAudioRecordingModel::LSN_STREAMS sBad = CAudioRecordingModel::LSN_S_RAW;
+				std::string sError;
+				const auto vRes = armRecording.Verify( sBad, sError );
+				if ( vRes != CAudioRecordingModel::LSN_V_OK ) {
+					if ( auto * pcTabs = dDlg.Find( LSN_ID_TABS ) ) { pcTabs->iSel = 2; }
+					dDlg.Dirty();
+					CLinuxDialog::MessageBox( _cContext.pdDisplay, dDlg.Wnd(), (*_cContext.pfFont), CPortableStrings::m_pcError, sError, { CPortableStrings::m_pcOk }, _cContext.fAppIdle, _cContext.fOther );
+					const int iFocus = vRes == CAudioRecordingModel::LSN_V_PATH ? LSN_AR_PATH : (vRes == CAudioRecordingModel::LSN_V_START ? LSN_AR_START_PARM : LSN_AR_END_PARM);
+					dDlg.SetFocus( iRecBase + sBad * LSN_AR_STRIDE + iFocus, true );
+					return;
+				}
+				for ( auto & apmThis : apmPages ) { apmThis.Save(); }
+				armRecording.Save();
+				if ( auto * pcTabs = dDlg.Find( LSN_ID_TABS ) ) {
+					_oOptions.aoThisGameAudioOptions.bUseGlobal = !pcTabs->bTabChecked;
+					_oOptions.ui16AudioOptionsTab = uint32_t( std::max( pcTabs->iSel, 0 ) );
+				}
+				bOk = true;
+				dDlg.End( 1 );
+				return;
+			}
+			if ( _iId == LSN_ID_CANCEL ) {
+				dDlg.End( 0 );
+				return;
+			}
+			if ( _iId == LSN_ID_TABS ) {
+				if ( _eEvent == CLinuxDialog::LSN_E_CHECK ) {
+					if ( auto * pcTabs = dDlg.Find( LSN_ID_TABS ) ) { pcTabs->iSel = pcTabs->bTabChecked ? 1 : 0; }
+					aRefresh();
+				}
+				return;
+			}
+			auto * pcCtrl = dDlg.Find( _iId );
+			if ( !pcCtrl ) { return; }
+			if ( _iId >= iRecBase ) {
+				const int iLocal = _iId - iRecBase;
+				if ( iLocal >= LSN_AR_META_FORMAT ) {
+					auto & sRaw = armRecording.Stream( CAudioRecordingModel::LSN_S_RAW );
+					if ( iLocal == LSN_AR_META_ENABLED ) { sRaw.bMeta = pcCtrl->bChecked; }
+					else if ( iLocal == LSN_AR_META_ALL ) { armRecording.SetAllMeta( CAudioRecordingModel::LSN_S_RAW, true ); }
+					else if ( iLocal == LSN_AR_META_NONE ) { armRecording.SetAllMeta( CAudioRecordingModel::LSN_S_RAW, false ); }
+					else if ( iLocal >= LSN_AR_META && iLocal < LSN_AR_META + CAudioRecordingModel::LSN_M_TOTAL ) { sRaw.bMetaFlags[iLocal-LSN_AR_META] = pcCtrl->bChecked; }
+					aRefresh();
+					return;
+				}
+				const auto sStream = CAudioRecordingModel::LSN_STREAMS( iLocal / LSN_AR_STRIDE );
+				auto & sThis = armRecording.Stream( sStream );
+				const int iCtrl = iLocal % LSN_AR_STRIDE;
+				switch ( iCtrl ) {
+					case LSN_AR_PATH : { sThis.sPath = pcCtrl->sText; break; }
+					case LSN_AR_START_PARM : { sThis.sStart = pcCtrl->sText; break; }
+					case LSN_AR_END_PARM : { sThis.sEnd = pcCtrl->sText; break; }
+					case LSN_AR_ENABLED : { sThis.bEnabled = pcCtrl->bChecked; break; }
+					case LSN_AR_DITHER : { sThis.bDither = pcCtrl->bChecked; break; }
+					case LSN_AR_FORMAT : {
+						if ( pcCtrl->iSel >= 0 ) { sThis.i64Format = CAudioRecordingModel::FormatChoices()[size_t( pcCtrl->iSel )].i64Value; }
+						break;
+					}
+					case LSN_AR_BITS : {
+						if ( pcCtrl->iSel >= 0 ) { sThis.i64Bits = CAudioRecordingModel::BitsChoices()[size_t( pcCtrl->iSel )].i64Value; }
+						break;
+					}
+					case LSN_AR_START : {
+						if ( pcCtrl->iSel >= 0 ) { sThis.i64Start = CAudioRecordingModel::StartChoices()[size_t( pcCtrl->iSel )].i64Value; }
+						break;
+					}
+					case LSN_AR_END : {
+						if ( pcCtrl->iSel >= 0 ) { sThis.i64End = CAudioRecordingModel::EndChoices()[size_t( pcCtrl->iSel )].i64Value; }
+						break;
+					}
+					case LSN_AR_BROWSE : {
+						if ( _cContext.fSaveWav ) {
+							std::string sPath = _cContext.fSaveWav( armRecording.BrowseFolder( sStream ) );
+							if ( sPath.size() ) { armRecording.SetBrowsedPath( sStream, sPath ); }
+						}
+						break;
+					}
+					default : {}
+				}
+				aRefresh();
+				return;
+			}
+			if ( _iId < LSN_ID_PAGE_BASE ) { return; }
+			const int iPage = (_iId - LSN_ID_PAGE_BASE) / LSN_ID_PAGE_STRIDE;
+			const int iCtrl = (_iId - LSN_ID_PAGE_BASE) % LSN_ID_PAGE_STRIDE;
+			if ( iPage < 0 || iPage > 1 ) { return; }
+			CAudioPageModel & apmThis = apmPages[iPage];
+			if ( iCtrl == LSN_AI_DEVICE ) { apmThis.SetDevice( pcCtrl->iSel ); }
+			else if ( iCtrl == LSN_AI_FORMAT ) { apmThis.SetFormat( pcCtrl->iSel ); }
+			else if ( iCtrl == LSN_AI_PRESET ) { apmThis.SetPreset( pcCtrl->iSel ); }
+			else if ( iCtrl == LSN_AI_ENABLED ) { apmThis.SetChecked( CAudioPageModel::LSN_CH_ENABLED, pcCtrl->bChecked ); }
+			else if ( iCtrl == LSN_AI_DITHER ) { apmThis.SetChecked( CAudioPageModel::LSN_CH_DITHER, pcCtrl->bChecked ); }
+			else if ( iCtrl == LSN_AI_INVERT ) { apmThis.SetChecked( CAudioPageModel::LSN_CH_INVERT, pcCtrl->bChecked ); }
+			else if ( iCtrl == LSN_AI_NOISE ) { apmThis.SetChecked( CAudioPageModel::LSN_CH_NOISE, pcCtrl->bChecked ); }
+			else if ( iCtrl == LSN_AI_RP2A03 ) { apmThis.SetChecked( CAudioPageModel::LSN_CH_RP2A02, pcCtrl->bChecked ); }
+			else if ( iCtrl >= LSN_AI_TRACK && iCtrl < LSN_AI_TRACK + CAudioPageModel::LSN_TR_TOTAL ) {
+				apmThis.SetTrack( CAudioPageModel::LSN_TRACKS( iCtrl - LSN_AI_TRACK ), pcCtrl->iSel );
+			}
+			else if ( iCtrl >= LSN_AI_TRACK_EDIT && iCtrl < LSN_AI_TRACK_EDIT + CAudioPageModel::LSN_TR_TOTAL ) {
+				apmThis.SetTrackText( CAudioPageModel::LSN_TRACKS( iCtrl - LSN_AI_TRACK_EDIT ), pcCtrl->sText );
+			}
+			else if ( iCtrl >= LSN_AI_FILTER && iCtrl < LSN_AI_FILTER + CAudioPageModel::LSN_FE_TOTAL ) {
+				apmThis.SetFilterText( CAudioPageModel::LSN_FILTERS( iCtrl - LSN_AI_FILTER ), pcCtrl->sText );
+			}
+			else if ( iCtrl >= LSN_AI_FILTER_CHECK && iCtrl < LSN_AI_FILTER_CHECK + CAudioPageModel::LSN_FE_TOTAL ) {
+				apmThis.SetChecked( CAudioPageModel::LSN_CHECKS( CAudioPageModel::LSN_CH_LPF + iCtrl - LSN_AI_FILTER_CHECK ), pcCtrl->bChecked );
+			}
+			aRefresh();
+		};
+		aRefresh();
+		dDlg.Create( _cContext.wParent, CPortableStrings::m_pcAudioOptions, iW, iButtonsY + CPortableInputLayouts::LSN_CTRL + iM );
+		dDlg.Run();
+		return bOk;
+	}
+
+
+	namespace {
+
+		enum LSN_PATCH_IDS : int {
+			LSN_PI_ROM											= 1,
+			LSN_PI_ROM_BROWSE,
+			LSN_PI_TREE,
+			LSN_PI_PATCH_BROWSE,
+			LSN_PI_QUICK,
+			LSN_PI_DETAILS_TABS,
+			LSN_PI_DETAILS,
+			LSN_PI_INFO_NAME									= 20,
+			LSN_PI_INFO_VALUE									= 40,
+
+			LSN_PM_REVEAL_COMPATIBLE							= 1,
+			LSN_PM_SELECT_COMPATIBLE,
+			LSN_PM_REVEAL_CRC,
+			LSN_PM_EXPAND_SELECTED,
+			LSN_PM_EXPAND_ALL,
+			LSN_PM_COLLAPSE_SELECTED,
+			LSN_PM_COLLAPSE_ALL,
+		};
+
+		std::string												NoCr( const std::string &_sText ) {
+			std::string sRet;
+			for ( char cThis : _sText ) {
+				if ( cThis != '\r' ) { sRet.push_back( cThis ); }
+			}
+			return sRet;
+		}
+
+	}
+
+	void CLinuxInputDialogs::ShowPatch( const LSN_CONTEXT &_cContext, LSN_OPTIONS &_oOptions ) {
+		CLinuxDialog dDlg( _cContext.pdDisplay, (*_cContext.pfFont) );
+		CPatchModel pmModel;
+		pmModel.Init( &_oOptions );
+		const auto pwLayout = CPortablePatchLayout::PatchWindow();
+		dDlg.Add( CLinuxDialog::LSN_T_GROUP, 0, pwLayout.rFileGroup, CPortableStrings::m_pcPatchFile );
+		dDlg.Add( CLinuxDialog::LSN_T_LABEL, 0, pwLayout.rRomLabel, CPortableStrings::m_pcPatchRomToPatch );
+		dDlg.Add( CLinuxDialog::LSN_T_EDIT, LSN_PI_ROM, pwLayout.rRom, "" ).sMaxLen = 4096;
+		dDlg.Add( CLinuxDialog::LSN_T_BUTTON, LSN_PI_ROM_BROWSE, pwLayout.rRomBrowse, CPortableStrings::m_pcPatchBrowse );
+		dDlg.Add( CLinuxDialog::LSN_T_LABEL, 0, pwLayout.rPatchLabel, CPortableStrings::m_pcPatchPatchFiles );
+		auto & cTree = dDlg.Add( CLinuxDialog::LSN_T_LIST, LSN_PI_TREE, pwLayout.rTree, std::string( CPortableStrings::m_pcPatchPatch ) + "\t" + CPortableStrings::m_pcPatchDetails );
+		cTree.vColumns = { pwLayout.rTree.iW * 11 / 20, pwLayout.rTree.iW * 9 / 20 };
+		cTree.bMulti = true;
+		dDlg.Add( CLinuxDialog::LSN_T_BUTTON, LSN_PI_PATCH_BROWSE, pwLayout.rPatchBrowse, CPortableStrings::m_pcPatchBrowse );
+		dDlg.Add( CLinuxDialog::LSN_T_BUTTON, LSN_PI_QUICK, pwLayout.rQuick, CPortableStrings::m_pcPatchQuickPatch );
+		dDlg.Add( CLinuxDialog::LSN_T_GROUP, 0, pwLayout.rInfoGroup, CPortableStrings::m_pcPatchSrcInfo );
+		for ( int I = 0; I < CPortablePatchLayout::LSN_INFO_LINES; ++I ) {
+			dDlg.Add( CLinuxDialog::LSN_T_LABEL, LSN_PI_INFO_NAME + I, pwLayout.rInfoName[I], "" );
+			dDlg.Add( CLinuxDialog::LSN_T_LABEL, LSN_PI_INFO_VALUE + I, pwLayout.rInfoValue[I], "" );
+		}
+		const int iTabsH = TabsHeight( (*_cContext.pfFont), { CPortableStrings::m_pcPatchDetails }, pwLayout.rDetails.iW, -1 );
+		auto & cTabs = dDlg.Add( CLinuxDialog::LSN_T_TABS, LSN_PI_DETAILS_TABS, pwLayout.rDetails );
+		cTabs.vItems = { CPortableStrings::m_pcPatchDetails };
+		cTabs.iSel = 0;
+		dDlg.Add( CLinuxDialog::LSN_T_LIST, LSN_PI_DETAILS, { pwLayout.rDetails.iX + 4, pwLayout.rDetails.iY + iTabsH + 4, pwLayout.rDetails.iW - 8, pwLayout.rDetails.iH - iTabsH - 8 }, "", 0, LSN_PI_DETAILS_TABS );
+
+		std::vector<int> vRows;
+		auto aRefresh = [&]() {
+			vRows = pmModel.VisibleRows();
+			std::vector<std::string> vItems;
+			auto * pcTree = dDlg.Find( LSN_PI_TREE );
+			pcTree->vRowColors.clear();
+			pcTree->vMarked.clear();
+			for ( int iNode : vRows ) {
+				const auto & nThis = pmModel.Nodes()[size_t( iNode )];
+				std::string sRow( size_t( nThis.iDepth ) * 4, ' ' );
+				sRow += nThis.vChildren.size() ? (nThis.bExpanded ? "[-] " : "[+] ") : "    ";
+				sRow += nThis.sName + "\t" + nThis.sDetails;
+				vItems.push_back( sRow );
+				pcTree->vRowColors.push_back( CPatchModel::ColorRgba( pmModel.Color( iNode ) ) );
+				pcTree->vMarked.push_back( nThis.bSelected ? 1 : 0 );
+			}
+			pcTree->vItems = vItems;
+			const int iRowH = _cContext.pfFont->Height() + 4;
+			const int iVisible = std::max( (pcTree->iH - 2 - iRowH) / iRowH, 1 );
+			pcTree->iScroll = std::clamp( pcTree->iScroll, 0, std::max( int( vItems.size() ) - iVisible, 0 ) );
+			const auto vInfo = pmModel.InfoLines();
+			for ( int I = 0; I < CPortablePatchLayout::LSN_INFO_LINES; ++I ) {
+				dDlg.SetText( LSN_PI_INFO_NAME + I, size_t( I ) < vInfo.size() ? vInfo[size_t( I )].first : std::string() );
+				dDlg.SetText( LSN_PI_INFO_VALUE + I, size_t( I ) < vInfo.size() ? vInfo[size_t( I )].second : std::string() );
+			}
+			auto * pcDetails = dDlg.Find( LSN_PI_DETAILS );
+			pcDetails->vItems = Wrap( (*_cContext.pfFont), NoCr( pmModel.DetailsText() ), pcDetails->iW - 12 );
+			if ( pcDetails->vItems.size() == 1 && pcDetails->vItems[0].empty() ) { pcDetails->vItems.clear(); }
+			pcDetails->iScroll = 0;
+			pcDetails->iSel = -1;
+			dDlg.SetEnabled( LSN_PI_QUICK, pmModel.QuickEnabled() );
+			dDlg.Dirty();
+		};
+		auto aError = [&]( const std::string &_sText ) {
+			CLinuxDialog::MessageBox( _cContext.pdDisplay, dDlg.Wnd(), (*_cContext.pfFont), CPortableStrings::m_pcError, NoCr( _sText ), { CPortableStrings::m_pcOk }, _cContext.fAppIdle, _cContext.fOther );
+		};
+		auto aAsk = [&]( const std::string &_sText ) {
+			return CLinuxDialog::MessageBox( _cContext.pdDisplay, dDlg.Wnd(), (*_cContext.pfFont), CPortableStrings::m_pcPatchWarnTitle, NoCr( _sText ),
+				{ CPortableStrings::m_pcYes, CPortableStrings::m_pcNo }, _cContext.fAppIdle, _cContext.fOther ) == 0;
+		};
+		auto aQuick = [&]() {
+			bool bWarn = false;
+			const auto vTargets = pmModel.QuickTargets( bWarn );
+			if ( vTargets.empty() || !pmModel.RomLoaded() ) { return; }
+			if ( vTargets.size() == 1 ) {
+				if ( bWarn && !aAsk( CPortableStrings::m_pcPatchWarnIncompatible1 ) ) { return; }
+				if ( !_cContext.fSaveFile ) { return; }
+				std::string sPath = _cContext.fSaveFile( CPortableStrings::m_pcPatchTitle, CPortableStrings::m_pcPatchNesFiles, "*.nes *.NES", pmModel.OutputFolder(), pmModel.DefaultOutputName( vTargets[0] ) );
+				if ( sPath.empty() ) { return; }
+				std::filesystem::path pPath( std::u8string( sPath.begin(), sPath.end() ) );
+				if ( !pPath.has_extension() ) { pPath += ".nes"; }
+				const std::u8string u8Out = pPath.u8string();
+				const std::u8string u8Folder = pPath.parent_path().u8string();
+				pmModel.SetOutputFolder( std::string( u8Folder.begin(), u8Folder.end() ) );
+				const std::string sError = pmModel.Patch( vTargets[0], std::string( u8Out.begin(), u8Out.end() ) );
+				if ( sError.size() ) { aError( sError ); }
+				return;
+			}
+			if ( bWarn && !aAsk( CPortableStrings::m_pcPatchWarnIncompatibleX ) ) { return; }
+			if ( !_cContext.fPickFolder ) { return; }
+			const std::string sFolder = _cContext.fPickFolder( CPortableStrings::m_pcOutputFolder, pmModel.OutputFolder() );
+			if ( sFolder.empty() ) { return; }
+			pmModel.SetOutputFolder( sFolder );
+			for ( int iNode : vTargets ) {
+				const std::string sError = pmModel.Patch( iNode, pmModel.NewFilePath( sFolder, iNode ) );
+				if ( sError.size() ) {
+					aError( sError );
+					break;
+				}
+			}
+		};
+		dDlg.fAppIdle = _cContext.fAppIdle;
+		dDlg.fOther = _cContext.fOther;
+		dDlg.fClose = [&]() { dDlg.End( 0 ); };
+		dDlg.fContext = [&]( int _iId, int _iX, int _iY ) {
+			if ( _iId != LSN_PI_TREE ) { return; }
+			auto aItem = []( const char * _pcText, uint32_t _ui32Id, bool _bEnabled ) {
+				LSN_MENU_ITEM miItem;
+				miItem.sText = _pcText;
+				miItem.ui32Id = _ui32Id;
+				miItem.bEnabled = _bEnabled;
+				return miItem;
+			};
+			LSN_MENU_ITEM miSep;
+			miSep.bSeparator = true;
+			const bool bHasItems = pmModel.HasItems();
+			const std::vector<LSN_MENU_ITEM> vMenu = {
+				aItem( CPortableStrings::m_pcPatchRevealCompatible, LSN_PM_REVEAL_COMPATIBLE, bHasItems ),
+				aItem( CPortableStrings::m_pcPatchSelectCompatible, LSN_PM_SELECT_COMPATIBLE, bHasItems ),
+				aItem( CPortableStrings::m_pcPatchRevealBps, LSN_PM_REVEAL_CRC, bHasItems ),
+				miSep,
+				aItem( CPortableStrings::m_pcPatchExpandSelected, LSN_PM_EXPAND_SELECTED, pmModel.AnySelectedHasUnexpandedChildren() ),
+				aItem( CPortableStrings::m_pcPatchExpandAll, LSN_PM_EXPAND_ALL, pmModel.AnyHasUnexpandedChildren() ),
+				aItem( CPortableStrings::m_pcPatchCollapseSelected, LSN_PM_COLLAPSE_SELECTED, pmModel.AnySelectedHasExpandedChildren() ),
+				aItem( CPortableStrings::m_pcPatchCollapseAll, LSN_PM_COLLAPSE_ALL, pmModel.AnyHasExpandedChildren() ),
+			};
+			switch ( dDlg.Popup( vMenu, _iX, _iY ) ) {
+				case LSN_PM_REVEAL_COMPATIBLE : { pmModel.RevealCompatible( false ); break; }
+				case LSN_PM_SELECT_COMPATIBLE : { pmModel.RevealCompatible( true ); break; }
+				case LSN_PM_REVEAL_CRC : { pmModel.RevealCrc(); break; }
+				case LSN_PM_EXPAND_SELECTED : { pmModel.ExpandSelected(); break; }
+				case LSN_PM_EXPAND_ALL : { pmModel.ExpandAll(); break; }
+				case LSN_PM_COLLAPSE_SELECTED : { pmModel.CollapseSelected(); break; }
+				case LSN_PM_COLLAPSE_ALL : { pmModel.CollapseAll(); break; }
+				default : { return; }
+			}
+			aRefresh();
+		};
+		dDlg.fCommand = [&]( int _iId, CLinuxDialog::LSN_EVENT _eEvent ) {
+			auto * pcCtrl = dDlg.Find( _iId );
+			switch ( _iId ) {
+				case LSN_PI_ROM : {
+					if ( _eEvent == CLinuxDialog::LSN_E_CHANGE && pcCtrl ) {
+						pmModel.SetRomPath( pcCtrl->sText );
+						aRefresh();
+					}
+					break;
+				}
+				case LSN_PI_ROM_BROWSE : {
+					if ( !_cContext.fOpenFile ) { break; }
+					const std::string sFile = _cContext.fOpenFile( CPortableStrings::m_pcPatchTitle, CPortableStrings::m_pcPatchRomFiles, "*.nes *.NES *.zip *.ZIP", pmModel.RomFolder() );
+					if ( sFile.empty() ) { break; }
+					const std::string sPath = pmModel.RomPathForFile( sFile );
+					dDlg.SetText( LSN_PI_ROM, sPath );
+					pmModel.SetRomPath( sPath );
+					aRefresh();
+					break;
+				}
+				case LSN_PI_PATCH_BROWSE : {
+					if ( !_cContext.fOpenFile ) { break; }
+					const std::string sFile = _cContext.fOpenFile( CPortableStrings::m_pcPatchTitle, CPortableStrings::m_pcPatchPatchFileTypes, "*.ips *.IPS *.bps *.BPS *.zip *.ZIP", pmModel.PatchFolder() );
+					if ( sFile.empty() ) { break; }
+					pmModel.LoadPatches( sFile );
+					if ( auto * pcTree = dDlg.Find( LSN_PI_TREE ) ) { pcTree->iScroll = 0; }
+					aRefresh();
+					break;
+				}
+				case LSN_PI_QUICK : {
+					aQuick();
+					aRefresh();
+					break;
+				}
+				case LSN_PI_TREE : {
+					if ( !pcCtrl ) { break; }
+					const int iRow = pcCtrl->iSel;
+					if ( iRow >= 0 && size_t( iRow ) < vRows.size() ) {
+						const auto & nThis = pmModel.Nodes()[size_t( vRows[size_t( iRow )] )];
+						const int iToggleW = 4 + nThis.iDepth * 4 * _cContext.pfFont->TextWidth( " " ) + _cContext.pfFont->TextWidth( "[-] " );
+						if ( nThis.vChildren.size() && pcCtrl->iClickX < iToggleW ) {
+							pmModel.SetExpanded( vRows[size_t( iRow )], !nThis.bExpanded );
+						}
+					}
+					pmModel.ClearSelection();
+					for ( size_t I = 0; I < vRows.size() && I < pcCtrl->vMarked.size(); ++I ) {
+						if ( pcCtrl->vMarked[I] ) { pmModel.SetSelected( vRows[I], true ); }
+					}
+					aRefresh();
+					break;
+				}
+				default : {}
+			}
+		};
+		aRefresh();
+		dDlg.Create( _cContext.wParent, CPortableStrings::m_pcPatchTitle, pwLayout.iW, pwLayout.iH );
 		dDlg.Run();
 	}
 

@@ -21,6 +21,8 @@
 #include "../Portable/LSNPortableStrings.h"
 #include "../Utilities/LSNUtilities.h"
 #include "LSNMacAboutWindow.h"
+#include "LSNMacAudioWindow.h"
+#include "LSNMacPatchWindow.h"
 #include "LSNMacInputWindows.h"
 
 #include <algorithm>
@@ -447,7 +449,14 @@ namespace {
 	[pmiRegion setSubmenu:pmRegion];
 	[pmOptions addItem:[NSMenuItem separatorItem]];
 	[self addItem:pmOptions title:lsn::CPortableStrings::m_pcInput action:@selector( showInput: ) tag:0];
+	[self addItem:pmOptions title:lsn::CPortableStrings::m_pcAudio action:@selector( showAudio: ) tag:0];
 	[pmiOptions setSubmenu:pmOptions];
+
+	NSMenuItem * pmiTools = [[NSMenuItem alloc] init];
+	[pmBar addItem:pmiTools];
+	NSMenu * pmTools = [[NSMenu alloc] initWithTitle:ToNs( lsn::CPortableStrings::m_pcTools )];
+	[self addItem:pmTools title:lsn::CPortableStrings::m_pcPatchMenu action:@selector( showPatch: ) tag:0];
+	[pmiTools setSubmenu:pmTools];
 
 	NSMenuItem * pmiHelp = [[NSMenuItem alloc] init];
 	[pmBar addItem:pmiHelp];
@@ -472,6 +481,7 @@ namespace {
 	m_bAudioStarted = lsn::CPortableEmulator::InitializeAudio();
 	::fprintf( stderr, "BeesNES: audio %s.\n", m_bAudioStarted ? "started" : "failed to start" );
 	m_ppeEmu = std::make_unique<lsn::CPortableEmulator>();
+	m_psSettings.ToOptions( m_ppeEmu->Options() );
 	m_ppeEmu->SetAudioOptions( m_psSettings.aoAudio );
 	m_ppeEmu->Options().pmRegion = m_psSettings.pmRegion;
 	m_ppeEmu->SetInputFolders( [self dataFolder] / "Turbo", [self dataFolder] / "GameSettings" );
@@ -711,6 +721,30 @@ namespace {
 	else {
 		m_ppeEmu->UpdatePeripherals( m_cmControllers.Controllers() );
 	}
+	[self.window makeKeyAndOrderFront:nil];
+	[self.window makeFirstResponder:self.view];
+}
+
+- ( void )												showAudio:( id )_pSender {
+	if ( !m_ppeEmu ) { return; }
+	lsn::LSN_OPTIONS oTmp = m_ppeEmu->Options();
+	if ( lsn::CMacAudioDialog::Show( oTmp, m_ppeEmu->ApuHz() ) ) {
+		m_ppeEmu->Options().ui16AudioOptionsTab = oTmp.ui16AudioOptionsTab;
+		m_ppeEmu->SetAudioOptions( oTmp );
+		m_psSettings.FromOptions( oTmp );
+		m_psSettings.Save( [self settingsFile] );
+		m_ppeEmu->SavePerGameAudio();
+	}
+	[self.window makeKeyAndOrderFront:nil];
+	[self.window makeFirstResponder:self.view];
+}
+
+- ( void )												showPatch:( id )_pSender {
+	if ( !m_ppeEmu ) { return; }
+	lsn::LSN_OPTIONS & oOptions = m_ppeEmu->Options();
+	lsn::CMacPatchDialog::Show( oOptions );
+	m_psSettings.FromOptions( oOptions );
+	m_psSettings.Save( [self settingsFile] );
 	[self.window makeKeyAndOrderFront:nil];
 	[self.window makeFirstResponder:self.view];
 }

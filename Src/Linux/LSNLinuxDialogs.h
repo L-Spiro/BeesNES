@@ -4,6 +4,7 @@
 
 #include "../Input/LSNControllerManager.h"
 #include "../Options/LSNOptions.h"
+#include "../Portable/LSNPortableAudioLayouts.h"
 #include "../Portable/LSNPortableInputLayouts.h"
 #include "../Portable/LSNPortableInputModels.h"
 #include "LSNLinuxGui.h"
@@ -50,6 +51,12 @@ namespace lsn {
 			std::vector<std::string>							vItems;
 			std::vector<int>									vColumns;
 			int													iSel = -1;
+			int													iMax = 100;
+			int													iClickX = 0;
+			int													iAnchor = -1;
+			std::vector<uint8_t>								vMarked;
+			std::vector<uint32_t>								vRowColors;
+			bool												bMulti = false;
 			int													iScroll = 0;
 			size_t												sCaret = 0;
 			size_t												sMaxLen = 256;
@@ -95,6 +102,8 @@ namespace lsn {
 
 		void													SetItems( int _iId, const std::vector<std::string> &_vItems, int _iSel );
 
+		uint32_t												Popup( const std::vector<LSN_MENU_ITEM> &_vItems, int _iX, int _iY );
+
 		inline Window											Wnd() const { return m_wWindow; }
 
 		static int												MessageBox( Display * _pdDisplay, Window _wParent, const CLinuxFont &_fFont, const std::string &_sTitle,
@@ -103,6 +112,7 @@ namespace lsn {
 		std::function<void ( int, LSN_EVENT )>					fCommand;
 		std::function<bool ( XKeyEvent & )>						fKey;
 		std::function<void ( int )>								fMouseDown;
+		std::function<void ( int, int, int )>					fContext;
 		std::function<void ()>									fIdle;
 		std::function<void ()>									fAppIdle;
 		std::function<void ( XEvent & )>						fOther;
@@ -123,6 +133,7 @@ namespace lsn {
 		std::vector<std::unique_ptr<LSN_CONTROL>>				m_vControls;
 		int														m_iFocus = 0;
 		int														m_iPressed = 0;
+		int														m_iDragTrack = 0;
 		int														m_iResult = 0;
 		bool													m_bDirty = true;
 		bool													m_bDone = false;
@@ -150,6 +161,8 @@ namespace lsn {
 
 		void													Release( const XButtonEvent &_beEvent );
 
+		void													TrackTo( LSN_CONTROL &_cControl, int _iX );
+
 		void													OnKeyPress( XKeyEvent &_keEvent );
 
 		void													EditKey( LSN_CONTROL &_cControl, XKeyEvent &_keEvent );
@@ -173,6 +186,13 @@ namespace lsn {
 			CTurboPatterns *									ptpPatterns = nullptr;
 			std::function<void ()>								fAppIdle;
 			std::function<void ( XEvent & )>					fOther;
+			std::function<std::string ( const std::string & )>	fSaveWav;
+			std::function<std::string ( const std::string &, const std::string &, const std::string &, const std::string & )>
+																fOpenFile;
+			std::function<std::string ( const std::string &, const std::string &, const std::string &, const std::string &, const std::string & )>
+																fSaveFile;
+			std::function<std::string ( const std::string &, const std::string & )>
+																fPickFolder;
 		};
 
 		static bool												ShowInput( const LSN_CONTEXT &_cContext, LSN_INPUT_OPTIONS &_ioGlobal, LSN_INPUT_OPTIONS &_ioGame );
@@ -180,6 +200,10 @@ namespace lsn {
 		static bool												ShowControllerSetup( const LSN_CONTEXT &_cContext, Window _wParent, LSN_INPUT_OPTIONS &_ioOptions, size_t _sPlayer );
 
 		static void												ShowTurboConfig( const LSN_CONTEXT &_cContext, Window _wParent, const std::u16string &_u16Select );
+
+		static bool												ShowAudio( const LSN_CONTEXT &_cContext, LSN_OPTIONS &_oOptions, double _dApuHz );
+
+		static void												ShowPatch( const LSN_CONTEXT &_cContext, LSN_OPTIONS &_oOptions );
 	};
 
 }

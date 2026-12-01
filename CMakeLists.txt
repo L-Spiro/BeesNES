@@ -123,6 +123,7 @@ set( LSN_CORE_SOURCES
 	Src/MiniZ/miniz.c
 	Src/OS/LSNFeatureSet.cpp
 	Src/Peripherals/LSNStdController.cpp
+	Src/Portable/LSNPortableAudioModels.cpp
 	Src/Portable/LSNPortableDendySystem.cpp
 	Src/Portable/LSNPortableEmulator.cpp
 	Src/Portable/LSNPortableInputModels.cpp
@@ -131,6 +132,7 @@ set( LSN_CORE_SOURCES
 	Src/Portable/LSNPortablePalMSystem.cpp
 	Src/Portable/LSNPortablePalNSystem.cpp
 	Src/Portable/LSNPortablePalSystem.cpp
+	Src/Portable/LSNPortablePatchModel.cpp
 	Src/Portable/LSNPortableSettings.cpp
 	Src/Portable/LSNPortableStrings.cpp
 	Src/Roms/LSNRom.cpp
@@ -138,9 +140,9 @@ set( LSN_CORE_SOURCES
 	Src/System/LSNSystem.cpp
 	Src/System/LSNSystemBase.cpp
 	Src/Time/LSNClock.cpp
+	Src/Utilities/LSNCpuTemperatureReader.cpp
 	Src/Utilities/LSNTextureAddressing.cpp
 	Src/Utilities/LSNThreadPool.cpp
-	Src/Utilities/LSNCpuTemperatureReader.cpp
 	Src/Utilities/LSNUtilities.cpp
 	Src/Video/LSNVideoFormat.cpp
 	Src/Wav/LSNWavFile.cpp
@@ -206,8 +208,8 @@ find_package( Threads REQUIRED )
 target_link_libraries( BeesNESCore PUBLIC Threads::Threads )
 
 if ( APPLE )
-	add_executable( BeesNES MACOSX_BUNDLE Src/MacOs/LSNMacMain.mm Src/MacOs/LSNMacAboutWindow.mm Src/MacOs/LSNMacInputWindows.mm Src/MacOs/LSNMacControllers.cpp )
-	set_source_files_properties( Src/MacOs/LSNMacMain.mm Src/MacOs/LSNMacAboutWindow.mm Src/MacOs/LSNMacInputWindows.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc" )
+	add_executable( BeesNES MACOSX_BUNDLE Src/MacOs/LSNMacMain.mm Src/MacOs/LSNMacAboutWindow.mm Src/MacOs/LSNMacAudioWindow.mm Src/MacOs/LSNMacInputWindows.mm Src/MacOs/LSNMacPatchWindow.mm Src/MacOs/LSNMacControllers.cpp )
+	set_source_files_properties( Src/MacOs/LSNMacMain.mm Src/MacOs/LSNMacAboutWindow.mm Src/MacOs/LSNMacAudioWindow.mm Src/MacOs/LSNMacInputWindows.mm Src/MacOs/LSNMacPatchWindow.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc" )
 	set_target_properties( BeesNES PROPERTIES
 		MACOSX_BUNDLE_GUI_IDENTIFIER "com.lspiro.beesnes"
 		MACOSX_BUNDLE_BUNDLE_NAME "BeesNES"

@@ -105,12 +105,13 @@ namespace lsn {
 		 */
 		static void										SplitRomPath( const std::u16string &_u16Path, std::filesystem::path &_pFile, std::u16string &_u16Entry );
 
-		/**
-		 * Sets the audio options.  They are applied immediately if no ROM is running, otherwise on the next load.
-		 *
-		 * \param _aoOptions The audio options.
-		 */
-		void											SetAudioOptions( const LSN_AUDIO_OPTIONS &_aoOptions );
+		void											SetAudioOptions( const LSN_AUDIO_OPTIONS &_aoGlobal );
+
+		void											SetAudioOptions( const LSN_OPTIONS &_oAudio );
+
+		bool											SavePerGameAudio();
+
+		double											ApuHz();
 
 		/**
 		 * Sets whether the application is in the background (the background volume is then used).  Thread-safe.
@@ -477,8 +478,11 @@ namespace lsn {
 		std::u16string									m_u16RomName;
 		/** The loaded ROM's path ("archive.zip{file.nes}" for ZIP entries). */
 		std::u16string									m_u16RomPath;
-		/** The audio options. */
-		LSN_AUDIO_OPTIONS								m_aoAudio;
+		std::filesystem::path							m_pPerGameAudio;
+		std::mutex										m_mAudio;
+		std::atomic<bool>								m_abAudioDirty;
+		CWavFile										m_wfRawStream;
+		CWavFile										m_wfOutStream;
 		/** Set when the application is in the background. */
 		std::atomic<bool>								m_abInBackground;
 		/** The number of gaps between Tick() calls of at least 0.25 seconds (diagnostic). */
@@ -560,6 +564,11 @@ namespace lsn {
 		 * Fills the signal-noise buffers according to the selected filter (as CBeesNes::UpdateNoise()).  Call with m_mFilter and m_mRender locked.
 		 */
 		void											UpdateNoise();
+
+		void											ApplyAudio();
+
+		template <bool _bIsRaw>
+		void											ApplyStream( const CWavFile::LSN_STREAM_TO_FILE_OPTIONS &_stfoOptions );
 
 		/**
 		 * Gets the region of the loaded system.

@@ -296,7 +296,7 @@
 #define LSN_AUDIO_OPTIONS_HPF_2_HZ											HPF 2 Hz:
 #define LSN_AUDIO_OPTIONS_HPF_3_HZ											HPF 3 Hz:
 #define LSN_AUDIO_OPTIONS_P1_VOLUME											Pulse 1 Vol:
-#define LSN_AUDIO_OPTIONS_P2_VOLUME											Pulse 1 Vol:
+#define LSN_AUDIO_OPTIONS_P2_VOLUME											Pulse 2 Vol:
 #define LSN_AUDIO_OPTIONS_TRI_VOLUME										Triangle Vol:
 #define LSN_AUDIO_OPTIONS_NOISE_VOLUME										Noise Vol:
 #define LSN_AUDIO_OPTIONS_DMC_VOLUME										DMC Vol:
@@ -1416,5 +1416,23 @@
 #define LSN_STR_KEY_MENU													Menu
 #define LSN_STR_KEY_LEFT_SUPER												Left Super
 #define LSN_STR_KEY_RIGHT_SUPER												Right Super
+#define LSN_STR_PATCH_FULL_CRC												Full CRC32:
+#define LSN_STR_PATCH_ROM_CRC												ROM CRC32:
+#define LSN_STR_PATCH_HEADERLESS_CRC										Headerless CRC32:
+#define LSN_STR_PATCH_MD5													MD5:
+#define LSN_STR_PATCH_HEADERLESS_MD5										Headerless MD5:
+#define LSN_STR_PATCH_PGM_SIZE												ROM PGM Size:
+#define LSN_STR_PATCH_CHR_SIZE												ROM CHR Size:
+#define LSN_STR_PATCH_SIZE_FORMAT											{0:08X} ({0} bytes, {1:g} kibibytes)
+#define LSN_STR_PATCH_MIRRORING												Mirroring:
+#define LSN_STR_PATCH_VERTICAL												Vertical
+#define LSN_STR_PATCH_HORIZONTAL											Horizontal
+#define LSN_STR_PATCH_4_SCREENS												4 Screens
+#define LSN_STR_PATCH_SCREEN_A												Screen A
+#define LSN_STR_PATCH_SCREEN_B												Screen B
+#define LSN_STR_PATCH_SOURCE_CRC											Source ROM CRC32: {:08X}
+#define LSN_STR_PATCH_ROM_FILES												NES ROMs (*.nes, *.zip)
+#define LSN_STR_PATCH_PATCH_FILES											Patch Files (*.ips, *.bps, *.zip)
+#define LSN_STR_PATCH_NES_FILES												NES Files (*.nes)
 
 

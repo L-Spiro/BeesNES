@@ -48,6 +48,7 @@ namespace lsn {
 	CPortableEmulator::CPortableEmulator() :
 		m_ui64Frame( 0 ),
 		m_abStop( false ),
+		m_abAudioDirty( false ),
 		m_abInBackground( false ),
 		m_aui64LongGaps( 0 ),
 		m_aui64MaxGapUs( 0 ),
@@ -57,6 +58,7 @@ namespace lsn {
 		m_ui32Height( 240 ),
 		m_dRatio( 4.0 / 3.0 ) {
 		m_pPoller.m_ppeEmu = this;
+		m_oOptions.dApuHz = 0.0;
 		// The software rows of CBeesNes' filter table.
 		CFilterBase * pfbTmp[LSN_SOFTWARE_FILTERS][LSN_PM_CONSOLE_TOTAL] = {
 			//LSN_PM_NTSC_M					LSN_PM_NTSC_J					LSN_PM_PAL						LSN_PM_DENDY					LSN_PM_PALM						LSN_PM_PALN
@@ -135,6 +137,12 @@ namespace lsn {
 	}
 	CPortableEmulator::~CPortableEmulator() {
 		Stop();
+		if ( m_psbSystem ) {
+			m_psbSystem->SetRawStream( nullptr );
+			m_psbSystem->SetOutStream( nullptr );
+		}
+		m_wfRawStream.StopStream();
+		m_wfOutStream.StopStream();
 		if ( m_psbSystem ) {
 			if ( m_psbSystem->GetDisplayClient() ) {
 				m_psbSystem->GetDisplayClient()->SetDisplayHost( nullptr );
@@ -274,9 +282,25 @@ namespace lsn {
 			m_psbSystem.reset();
 			return false;
 		}
-		// As CBeesNes::ApplyAudioOptions().
-		CAudio::SetOutputSettings( m_aoAudio );
-		m_psbSystem->SetAudioOptions( m_aoAudio );
+		{
+			std::lock_guard<std::mutex> lgAudio( m_mAudio );
+			m_oOptions.aoThisGameAudioOptions = m_oOptions.aoGlobalAudioOptions;
+			m_oOptions.aoThisGameAudioOptions.bUseGlobal = true;
+			m_pPerGameAudio.clear();
+			if ( !m_pGameSettingsFolder.empty() ) {
+				try {
+					char szCrc[16];
+					std::snprintf( szCrc, sizeof( szCrc ), "%08X ", ui32RomCrc );
+					std::u16string u16File = CUtilities::Utf8ToUtf16( reinterpret_cast<const char8_t *>(szCrc) ) +
+						std::filesystem::path( m_u16RomName ).stem().u16string() + u".bnaudio";
+					m_pPerGameAudio = m_pGameSettingsFolder / std::filesystem::path( u16File );
+					CPortableSettings::LoadAudio( m_pPerGameAudio, m_oOptions.aoThisGameAudioOptions );
+				}
+				catch ( ... ) { m_pPerGameAudio.clear(); }
+			}
+			m_oOptions.dApuHz = m_psbSystem->GetApuHz();
+			ApplyAudio();
+		}
 		m_psbSystem->SetInBackground( m_abInBackground );
 		m_psbSystem->ResetState( false );
 		{
@@ -356,17 +380,92 @@ namespace lsn {
 		_pFile = std::filesystem::path( _u16Path );
 	}
 
-	/**
-	 * Sets the audio options.  They are applied immediately if no ROM is running, otherwise on the next load.
-	 *
-	 * \param _aoOptions The audio options.
-	 */
-	void CPortableEmulator::SetAudioOptions( const LSN_AUDIO_OPTIONS &_aoOptions ) {
-		m_aoAudio = _aoOptions;
-		if ( !m_tThread.joinable() ) {
-			CAudio::SetOutputSettings( m_aoAudio );
-			if ( m_psbSystem ) { m_psbSystem->SetAudioOptions( m_aoAudio ); }
+	void CPortableEmulator::SetAudioOptions( const LSN_AUDIO_OPTIONS &_aoGlobal ) {
+		std::lock_guard<std::mutex> lgAudio( m_mAudio );
+		m_oOptions.aoGlobalAudioOptions = _aoGlobal;
+		if ( m_tThread.joinable() ) { m_abAudioDirty = true; }
+		else { ApplyAudio(); }
+	}
+
+	void CPortableEmulator::SetAudioOptions( const LSN_OPTIONS &_oAudio ) {
+		std::lock_guard<std::mutex> lgAudio( m_mAudio );
+		m_oOptions.aoGlobalAudioOptions = _oAudio.aoGlobalAudioOptions;
+		m_oOptions.aoThisGameAudioOptions = _oAudio.aoThisGameAudioOptions;
+		m_oOptions.stfStreamOptionsRaw = _oAudio.stfStreamOptionsRaw;
+		m_oOptions.stfStreamOptionsOutCapture = _oAudio.stfStreamOptionsOutCapture;
+		m_oOptions.wsRawAudioPath = _oAudio.wsRawAudioPath;
+		m_oOptions.wsOutAudioPath = _oAudio.wsOutAudioPath;
+		m_oOptions.vRawStartHistory = _oAudio.vRawStartHistory;
+		m_oOptions.vRawEndHistory = _oAudio.vRawEndHistory;
+		m_oOptions.vOutStartHistory = _oAudio.vOutStartHistory;
+		m_oOptions.vOutEndHistory = _oAudio.vOutEndHistory;
+		if ( m_tThread.joinable() ) { m_abAudioDirty = true; }
+		else { ApplyAudio(); }
+	}
+
+	bool CPortableEmulator::SavePerGameAudio() {
+		std::lock_guard<std::mutex> lgAudio( m_mAudio );
+		if ( m_pPerGameAudio.empty() ) { return false; }
+		return CPortableSettings::SaveAudio( m_pPerGameAudio, m_oOptions.aoThisGameAudioOptions );
+	}
+
+	double CPortableEmulator::ApuHz() {
+		std::lock_guard<std::mutex> lgAudio( m_mAudio );
+		return m_oOptions.dApuHz;
+	}
+
+	void CPortableEmulator::ApplyAudio() {
+		LSN_AUDIO_OPTIONS & aoOptions = m_oOptions.aoThisGameAudioOptions.bUseGlobal ? m_oOptions.aoGlobalAudioOptions : m_oOptions.aoThisGameAudioOptions;
+		CAudio::SetOutputSettings( aoOptions );
+		if ( !m_psbSystem ) { return; }
+		m_oOptions.stfStreamOptionsOutCapture.ui32Hz = aoOptions.ui32OutputHz;
+		m_oOptions.stfStreamOptionsRaw.ui32Hz = uint32_t( std::ceil( m_psbSystem->GetApuHz() ) );
+		m_oOptions.stfStreamOptionsOutCapture.wsMetaPath = m_oOptions.stfStreamOptionsOutCapture.wsPath + L".txt";
+		m_oOptions.stfStreamOptionsRaw.wsMetaPath = m_oOptions.stfStreamOptionsRaw.wsPath + L".txt";
+		auto pfTmp = m_oOptions.stfStreamOptionsOutCapture.pfMetaFunc;
+		m_oOptions.stfStreamOptionsOutCapture.pfMetaFunc = nullptr;
+		m_oOptions.stfStreamOptionsOutCapture.pfMetaThreadFunc = nullptr;
+		m_psbSystem->SetMetaDataStreamParms( m_oOptions.stfStreamOptionsRaw.pvMetaParm, pfTmp, m_oOptions.stfStreamOptionsRaw.pfMetaFunc, m_oOptions.stfStreamOptionsRaw.pfMetaThreadFunc );
+		m_psbSystem->SetAudioOptions( aoOptions );
+		m_psbSystem->SetInBackground( m_abInBackground );
+		ApplyStream<true>( m_oOptions.stfStreamOptionsRaw );
+		ApplyStream<false>( m_oOptions.stfStreamOptionsOutCapture );
+		m_psbSystem->SetRawStream( m_oOptions.stfStreamOptionsRaw.bEnabled ? &m_wfRawStream : nullptr );
+		m_psbSystem->SetOutStream( m_oOptions.stfStreamOptionsOutCapture.bEnabled ? &m_wfOutStream : nullptr );
+	}
+
+	template <bool _bIsRaw>
+	void CPortableEmulator::ApplyStream( const CWavFile::LSN_STREAM_TO_FILE_OPTIONS &_stfoOptions ) {
+		const uint32_t ui32Hz = _bIsRaw ? static_cast<uint32_t>(std::ceil( m_psbSystem->GetApuHz() )) : _stfoOptions.ui32Hz;
+		constexpr uint32_t ui32BufferSize = _bIsRaw ? 1024 * 1024 : 10 * 1024;
+		try {
+			CWavFile * pwfFile = _bIsRaw ? &m_wfRawStream : &m_wfOutStream;
+			std::filesystem::path pAbsolutePath = _stfoOptions.wsPath.size() ? std::filesystem::absolute( std::filesystem::path( _stfoOptions.wsPath ) ) : std::filesystem::path();
+			if ( pwfFile->GetStreamData().bStreaming ) {
+				if ( !_stfoOptions.bEnabled ) {
+					pwfFile->StopStream();
+					return;
+				}
+				const uint16_t ui16Bits = _stfoOptions.fFormat == CWavFile::LSN_F_IEEE_FLOAT ? 32 : uint16_t( _stfoOptions.ui32Bits );
+				if ( pwfFile->GetStreamData().wsPath != pAbsolutePath.generic_wstring() ||
+					pwfFile->GetStreamData().ui16Bits != ui16Bits ||
+					pwfFile->GetStreamData().ui16Channels != 1 ||
+					pwfFile->GetStreamData().fFormat != _stfoOptions.fFormat ||
+					pwfFile->GetStreamData().bDither != _stfoOptions.bDither ) {
+					if ( !pwfFile->StreamToFile( _stfoOptions, ui32Hz, ui32BufferSize ) ) {
+						pwfFile->StopStream();
+						return;
+					}
+				}
+			}
+			else if ( _stfoOptions.bEnabled ) {
+				if ( !pwfFile->StreamToFile( _stfoOptions, ui32Hz, ui32BufferSize ) ) {
+					pwfFile->StopStream();
+					return;
+				}
+			}
 		}
+		catch ( ... ) {}
 	}
 
 	/**
@@ -619,6 +718,15 @@ namespace lsn {
 	void CPortableEmulator::PowerOff() {
 		Stop();
 		m_trTemperatureReader.StopThread();
+		{
+			std::lock_guard<std::mutex> lgAudio( m_mAudio );
+			if ( m_psbSystem ) {
+				m_psbSystem->SetRawStream( nullptr );
+				m_psbSystem->SetOutStream( nullptr );
+			}
+			m_wfRawStream.StopStream();
+			m_wfOutStream.StopStream();
+		}
 		std::lock_guard<std::mutex> lgFilter( m_mFilter );
 		std::lock_guard<std::mutex> lgLock( m_mRender );
 		if ( m_psbSystem ) {
@@ -929,6 +1037,11 @@ namespace lsn {
 				if LSN_UNLIKELY( ui64GapUs > m_aui64MaxGapUs.load( std::memory_order_relaxed ) ) { m_aui64MaxGapUs = ui64GapUs; }
 				if LSN_UNLIKELY( aGap >= LSN_LONG_GAP ) { ++m_aui64LongGaps; }
 				aLast = aStart;
+			}
+			if LSN_UNLIKELY( m_abAudioDirty ) {
+				m_abAudioDirty = false;
+				std::lock_guard<std::mutex> lgAudio( m_mAudio );
+				ApplyAudio();
 			}
 			if LSN_UNLIKELY( bInBg != m_abInBackground ) {
 				bInBg = m_abInBackground;

@@ -96,7 +96,7 @@ namespace lsn {
 			::XSetWMProtocols( m_pdDisplay, m_wWindow, &m_aDeleteWindow, 1 );
 			SetTitle( CPortableStrings::m_pcBeesNes );
 			m_gcGc = DefaultGC( m_pdDisplay, iScreen );
-			m_mbBar.Create( m_pdDisplay, m_wWindow, &m_fFont, { CPortableStrings::m_pcFile, CPortableStrings::m_pcGame, CPortableStrings::m_pcOptions, CPortableStrings::m_pcHelp } );
+			m_mbBar.Create( m_pdDisplay, m_wWindow, &m_fFont, { CPortableStrings::m_pcFile, CPortableStrings::m_pcGame, CPortableStrings::m_pcOptions, CPortableStrings::m_pcTools, CPortableStrings::m_pcHelp } );
 			// The window holds the bar above the frame.
 			m_ui32ClientW = FinalWidth( m_dScale );
 			m_ui32ClientH = FinalHeight( m_dScale ) + BarHeight();
@@ -639,6 +639,30 @@ namespace lsn {
 		return RunForLine( sCmd + " 2>/dev/null" );
 	}
 
+	static std::string									AskForFile( const std::string &_sTitle, const std::string &_sFilter, const std::string &_sPatterns, const std::string &_sFolder,
+		const std::string &_sName, bool _bSave ) {
+		if ( ::system( "command -v zenity >/dev/null 2>&1" ) != 0 ) { return std::string(); }
+		std::string sCmd = std::string( "zenity --file-selection" ) + (_bSave ? " --save --confirm-overwrite" : "") + " --title=" + ShellQuote( _sTitle ) +
+			" --file-filter=" + ShellQuote( _sFilter + " | " + _sPatterns );
+		if ( _sFolder.size() || _sName.size() ) { sCmd += " --filename=" + ShellQuote( (_sFolder.size() ? _sFolder + "/" : std::string()) + _sName ); }
+		return RunForLine( sCmd + " 2>/dev/null" );
+	}
+
+	static std::string									AskForFolder( const std::string &_sTitle, const std::string &_sFolder ) {
+		if ( ::system( "command -v zenity >/dev/null 2>&1" ) != 0 ) { return std::string(); }
+		std::string sCmd = "zenity --file-selection --directory --title=" + ShellQuote( _sTitle );
+		if ( _sFolder.size() ) { sCmd += " --filename=" + ShellQuote( _sFolder + "/" ); }
+		return RunForLine( sCmd + " 2>/dev/null" );
+	}
+
+	static std::string									AskForWav( const std::string &_sFolder ) {
+		if ( ::system( "command -v zenity >/dev/null 2>&1" ) != 0 ) { return std::string(); }
+		std::string sCmd = "zenity --file-selection --save --confirm-overwrite --title=" + ShellQuote( CPortableStrings::m_pcAudioOptions ) +
+			" --file-filter=" + ShellQuote( std::string( CPortableStrings::m_pcAoWavFiles ) + " | *.wav *.WAV" );
+		if ( _sFolder.size() ) { sCmd += " --filename=" + ShellQuote( _sFolder + "/" ); }
+		return RunForLine( sCmd + " 2>/dev/null" );
+	}
+
 	/**
 	 * Asks which ROM to load from a ZIP file (zenity), or picks the first if zenity is not installed.
 	 *
@@ -686,6 +710,8 @@ namespace lsn {
 			LSN_C_RELOAD_ROM,
 			LSN_C_POWER_OFF,
 			LSN_C_INPUT,
+			LSN_C_AUDIO,
+			LSN_C_PATCH,
 			LSN_C_SIZE_BASE									= 100,								/**< Options > Video Size (+ the index into m_siSizes). */
 			LSN_C_FILTER_BASE								= 200,								/**< Options > Video Filter (+ the filter). */
 			LSN_C_RECENT_BASE								= 300,								/**< File > Open Recent (+ the index into the recent files). */
@@ -712,6 +738,7 @@ namespace lsn {
 				std::fprintf( stderr, "Unable to start audio; continuing without it.\n" );
 			}
 			m_ppeEmu = std::make_unique<CPortableEmulator>();
+			m_psSettings.ToOptions( m_ppeEmu->Options() );
 			m_ppeEmu->SetAudioOptions( m_psSettings.aoAudio );
 			m_ppeEmu->SetFilter( m_psSettings.fFilter );
 			m_ppeEmu->Options().pmRegion = m_psSettings.pmRegion;
@@ -867,7 +894,7 @@ namespace lsn {
 					if ( _eEvent.xbutton.button == Button3 ) {
 						// The context menu (the whole menu bar, useful in full screen).
 						std::vector<LSN_MENU_ITEM> vItems;
-						const char * pcTitles[] = { CPortableStrings::m_pcFile, CPortableStrings::m_pcGame, CPortableStrings::m_pcOptions, CPortableStrings::m_pcHelp };
+						const char * pcTitles[] = { CPortableStrings::m_pcFile, CPortableStrings::m_pcGame, CPortableStrings::m_pcOptions, CPortableStrings::m_pcTools, CPortableStrings::m_pcHelp };
 						for ( int I = 0; I < int( std::size( pcTitles ) ); ++I ) {
 							LSN_MENU_ITEM miTitle;
 							miTitle.sText = pcTitles[I];
@@ -1019,9 +1046,14 @@ namespace lsn {
 					vRet.push_back( miRegion );
 					vRet.push_back( miSep );
 					vRet.push_back( aItem( CPortableStrings::m_pcInput, LSN_C_INPUT ) );
+					vRet.push_back( aItem( CPortableStrings::m_pcAudio, LSN_C_AUDIO ) );
 					break;
 				}
 				case 3 : {
+					vRet.push_back( aItem( CPortableStrings::m_pcPatchMenu, LSN_C_PATCH ) );
+					break;
+				}
+				case 4 : {
 					vRet.push_back( aItem( CPortableStrings::m_pcAboutMenu, LSN_C_ABOUT ) );
 					break;
 				}
@@ -1126,6 +1158,14 @@ namespace lsn {
 					ShowInput();
 					break;
 				}
+				case LSN_C_AUDIO : {
+					ShowAudio();
+					break;
+				}
+				case LSN_C_PATCH : {
+					ShowPatch();
+					break;
+				}
 				case LSN_C_ABOUT : {
 					CLinuxAboutWindow::Show( m_lwWindow.Disp(), m_lwWindow.Wnd(), m_lwWindow.Font(), [this]() { Idle(); },
 						[this]( XEvent &_eOther ) { OtherEvent( _eOther ); } );
@@ -1154,6 +1194,48 @@ namespace lsn {
 			else {
 				m_ppeEmu->UpdatePeripherals( m_cmControllers.Controllers() );
 			}
+		}
+
+		void											ShowAudio() {
+			CLinuxInputDialogs::LSN_CONTEXT cContext;
+			cContext.pdDisplay = m_lwWindow.Disp();
+			cContext.wParent = m_lwWindow.Wnd();
+			cContext.pfFont = &m_lwWindow.Font();
+			cContext.pcmManager = &m_cmControllers;
+			cContext.ptpPatterns = &m_ppeEmu->TurboPatterns();
+			cContext.fAppIdle = [this]() { Idle(); };
+			cContext.fOther = [this]( XEvent &_eOther ) { OtherEvent( _eOther ); };
+			cContext.fSaveWav = []( const std::string &_sFolder ) { return AskForWav( _sFolder ); };
+			LSN_OPTIONS oTmp = m_ppeEmu->Options();
+			if ( CLinuxInputDialogs::ShowAudio( cContext, oTmp, m_ppeEmu->ApuHz() ) ) {
+				m_ppeEmu->Options().ui16AudioOptionsTab = oTmp.ui16AudioOptionsTab;
+				m_ppeEmu->SetAudioOptions( oTmp );
+				m_psSettings.FromOptions( oTmp );
+				m_psSettings.Save( m_pSettingsFile );
+				m_ppeEmu->SavePerGameAudio();
+			}
+		}
+
+		void											ShowPatch() {
+			CLinuxInputDialogs::LSN_CONTEXT cContext;
+			cContext.pdDisplay = m_lwWindow.Disp();
+			cContext.wParent = m_lwWindow.Wnd();
+			cContext.pfFont = &m_lwWindow.Font();
+			cContext.pcmManager = &m_cmControllers;
+			cContext.ptpPatterns = &m_ppeEmu->TurboPatterns();
+			cContext.fAppIdle = [this]() { Idle(); };
+			cContext.fOther = [this]( XEvent &_eOther ) { OtherEvent( _eOther ); };
+			cContext.fOpenFile = []( const std::string &_sTitle, const std::string &_sFilter, const std::string &_sPatterns, const std::string &_sFolder ) {
+				return AskForFile( _sTitle, _sFilter, _sPatterns, _sFolder, std::string(), false );
+			};
+			cContext.fSaveFile = []( const std::string &_sTitle, const std::string &_sFilter, const std::string &_sPatterns, const std::string &_sFolder, const std::string &_sName ) {
+				return AskForFile( _sTitle, _sFilter, _sPatterns, _sFolder, _sName, true );
+			};
+			cContext.fPickFolder = []( const std::string &_sTitle, const std::string &_sFolder ) { return AskForFolder( _sTitle, _sFolder ); };
+			LSN_OPTIONS & oOptions = m_ppeEmu->Options();
+			CLinuxInputDialogs::ShowPatch( cContext, oOptions );
+			m_psSettings.FromOptions( oOptions );
+			m_psSettings.Save( m_pSettingsFile );
 		}
 
 		static std::string								KeyName( Display * _pdDisplay, uint32_t _ui32Code ) {

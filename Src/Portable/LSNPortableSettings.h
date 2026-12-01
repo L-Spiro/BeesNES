@@ -13,6 +13,8 @@
 #include "../Audio/LSNAudioOptions.h"
 #include "../Filters/LSNFilterBase.h"
 #include "../Options/LSNInputOptions.h"
+#include "../Options/LSNOptions.h"
+#include "../Wav/LSNWavFile.h"
 
 #include <filesystem>
 #include <string>
@@ -40,12 +42,31 @@ namespace lsn {
 		/** The global audio options. */
 		LSN_AUDIO_OPTIONS								aoAudio;
 		LSN_PPU_METRICS									pmRegion = LSN_PM_UNKNOWN;
+		CWavFile::LSN_STREAM_TO_FILE_OPTIONS			stfRaw;
+		CWavFile::LSN_STREAM_TO_FILE_OPTIONS			stfOut;
+		std::wstring									wsRawFolder;
+		std::wstring									wsOutFolder;
+		std::vector<std::wstring>						vRawStart;
+		std::vector<std::wstring>						vRawEnd;
+		std::vector<std::wstring>						vOutStart;
+		std::vector<std::wstring>						vOutEnd;
+		std::wstring									wsPatchRomFolder;
+		std::wstring									wsPatchFolder;
+		std::wstring									wsPatchOutFolder;
 
 
 		// == Functions.
 		static bool										LoadInput( const std::filesystem::path &_pPath, LSN_INPUT_OPTIONS &_ioOptions );
 
 		static bool										SaveInput( const std::filesystem::path &_pPath, const LSN_INPUT_OPTIONS &_ioOptions );
+
+		static bool										LoadAudio( const std::filesystem::path &_pPath, LSN_AUDIO_OPTIONS &_aoOptions );
+
+		static bool										SaveAudio( const std::filesystem::path &_pPath, const LSN_AUDIO_OPTIONS &_aoOptions );
+
+		void											ToOptions( LSN_OPTIONS &_oOptions ) const;
+
+		void											FromOptions( const LSN_OPTIONS &_oOptions );
 
 		static constexpr uint32_t						LSN_INPUT_MAGIC = 0x4E494E42;
 		static constexpr uint32_t						LSN_INPUT_VERSION = 1;

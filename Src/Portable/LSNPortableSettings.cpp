@@ -247,6 +247,168 @@ namespace lsn {
 			}
 		};
 
+		void											ReadAudio( const LSN_READER &_rRead, const lson::CJsonContainer::LSON_JSON_VALUE * _pjvAudio, LSN_AUDIO_OPTIONS &_aoAudio ) {
+			if ( !_pjvAudio ) { return; }
+			uint32_t ui32Format = uint32_t( _aoAudio.afFormat.sfFormat );
+			_rRead.Number( _pjvAudio, "Format", ui32Format );
+			if ( const LSN_AUDIO_FORMATS * pafFormat = LSN_AUDIO_OPTIONS::FormatByEnum( LSN_SAMPLE_FORMAT( ui32Format ) ) ) {
+				_aoAudio.afFormat.sfFormat = pafFormat->sfFormat;
+				_aoAudio.afFormat.ui16Channels = uint16_t( pafFormat->ui16Channels );
+				_aoAudio.afFormat.ui16BitsPerChannel = pafFormat->ui16BitsPerChannel;
+			}
+			_rRead.Number( _pjvAudio, "OutputHz", _aoAudio.ui32OutputHz );
+			_rRead.Bool( _pjvAudio, "Enabled", _aoAudio.bEnabled );
+			_rRead.Bool( _pjvAudio, "Dither", _aoAudio.bDither );
+			_rRead.Number( _pjvAudio, "Volume", _aoAudio.fVolume );
+			_rRead.Number( _pjvAudio, "BackgroundVolume", _aoAudio.fBgVol );
+
+			const auto * pjvChar = _rRead.Get( _pjvAudio, "Characteristics" );
+			LSN_AUDIO_PROFILE & apProf = _aoAudio.apCharacteristics;
+			_rRead.Bool( pjvChar, "LpfEnable", apProf.bLpfEnable );
+			_rRead.Number( pjvChar, "Lpf", apProf.fLpf );
+			_rRead.Number( pjvChar, "Zero", apProf.fZero );
+			_rRead.Bool( pjvChar, "Hpf0Enable", apProf.bHpf0Enable );
+			_rRead.Number( pjvChar, "Hpf0", apProf.fHpf0 );
+			_rRead.Bool( pjvChar, "Hpf1Enable", apProf.bHpf1Enable );
+			_rRead.Number( pjvChar, "Hpf1", apProf.fHpf1 );
+			_rRead.Bool( pjvChar, "Hpf2Enable", apProf.bHpf2Enable );
+			_rRead.Number( pjvChar, "Hpf2", apProf.fHpf2 );
+			_rRead.Number( pjvChar, "Volume", apProf.fVolume );
+			_rRead.Number( pjvChar, "Pulse1Volume", apProf.fP1Volume );
+			_rRead.Number( pjvChar, "Pulse2Volume", apProf.fP2Volume );
+			_rRead.Number( pjvChar, "TriangleVolume", apProf.fTVolume );
+			_rRead.Number( pjvChar, "NoiseVolume", apProf.fNVolume );
+			_rRead.Number( pjvChar, "DmcVolume", apProf.fDmcVolume );
+			_rRead.Bool( pjvChar, "Noise", apProf.bNoise );
+			_rRead.Bool( pjvChar, "Invert", apProf.bInvert );
+			_rRead.Bool( pjvChar, "Rp2A02", apProf.bRp2A02 );
+			uint32_t ui32Mode = uint32_t( apProf.fmFilterMode );
+			_rRead.Number( pjvChar, "FilterMode", ui32Mode );
+			if ( ui32Mode <= uint32_t( LSN_FM_RF_2 ) ) { apProf.fmFilterMode = LSN_FILTERING_MODE( ui32Mode ); }
+			if ( _aoAudio.ui32OutputHz < 8000 || _aoAudio.ui32OutputHz > 384000 ) { _aoAudio.ui32OutputHz = LSN_AUDIO_OPTIONS().ui32OutputHz; }
+		}
+
+		void											WriteAudio( lson::CJson::LSON_ELEMENT &_eAudio, const LSN_AUDIO_OPTIONS &_aoAudio ) {
+			AddNumber( _eAudio, "Format", double( _aoAudio.afFormat.sfFormat ) );
+			AddNumber( _eAudio, "OutputHz", _aoAudio.ui32OutputHz );
+			AddBool( _eAudio, "Enabled", _aoAudio.bEnabled );
+			AddBool( _eAudio, "Dither", _aoAudio.bDither );
+			AddNumber( _eAudio, "Volume", _aoAudio.fVolume );
+			AddNumber( _eAudio, "BackgroundVolume", _aoAudio.fBgVol );
+
+			const LSN_AUDIO_PROFILE & apProf = _aoAudio.apCharacteristics;
+			lson::CJson::LSON_ELEMENT & eChar = AddObject( _eAudio, "Characteristics" );
+			AddBool( eChar, "LpfEnable", apProf.bLpfEnable );
+			AddNumber( eChar, "Lpf", apProf.fLpf );
+			AddNumber( eChar, "Zero", apProf.fZero );
+			AddBool( eChar, "Hpf0Enable", apProf.bHpf0Enable );
+			AddNumber( eChar, "Hpf0", apProf.fHpf0 );
+			AddBool( eChar, "Hpf1Enable", apProf.bHpf1Enable );
+			AddNumber( eChar, "Hpf1", apProf.fHpf1 );
+			AddBool( eChar, "Hpf2Enable", apProf.bHpf2Enable );
+			AddNumber( eChar, "Hpf2", apProf.fHpf2 );
+			AddNumber( eChar, "Volume", apProf.fVolume );
+			AddNumber( eChar, "Pulse1Volume", apProf.fP1Volume );
+			AddNumber( eChar, "Pulse2Volume", apProf.fP2Volume );
+			AddNumber( eChar, "TriangleVolume", apProf.fTVolume );
+			AddNumber( eChar, "NoiseVolume", apProf.fNVolume );
+			AddNumber( eChar, "DmcVolume", apProf.fDmcVolume );
+			AddBool( eChar, "Noise", apProf.bNoise );
+			AddBool( eChar, "Invert", apProf.bInvert );
+			AddBool( eChar, "Rp2A02", apProf.bRp2A02 );
+			AddNumber( eChar, "FilterMode", double( apProf.fmFilterMode ) );
+		}
+
+		std::u16string									WideToU16( const std::wstring &_wsText ) {
+			try { return std::filesystem::path( _wsText ).u16string(); }
+			catch ( ... ) { return std::u16string(); }
+		}
+
+		std::wstring									U16ToWide( const std::u16string &_u16Text ) {
+			try { return std::filesystem::path( _u16Text ).wstring(); }
+			catch ( ... ) { return std::wstring(); }
+		}
+
+		void											ReadWide( const LSN_READER &_rRead, const lson::CJsonContainer::LSON_JSON_VALUE * _pjvVal, std::wstring &_wsValue ) {
+			std::u16string u16Tmp;
+			if ( _pjvVal && _rRead.String( (*_pjvVal), u16Tmp ) ) { _wsValue = U16ToWide( u16Tmp ); }
+		}
+
+		void											ReadHistory( const LSN_READER &_rRead, const lson::CJsonContainer::LSON_JSON_VALUE * _pjvVal, std::vector<std::wstring> &_vValue ) {
+			if ( !_pjvVal || _pjvVal->vtType != lson::CJsonContainer::LSON_VT_ARRAY ) { return; }
+			_vValue.clear();
+			for ( size_t I = 0; I < _pjvVal->vArray.size() && I < 100; ++I ) {
+				std::u16string u16Tmp;
+				if ( _rRead.String( _rRead.jJson.GetContainer()->GetValue( _pjvVal->vArray[I] ), u16Tmp ) ) { _vValue.push_back( U16ToWide( u16Tmp ) ); }
+			}
+		}
+
+		void											WriteHistory( lson::CJson::LSON_ELEMENT &_eObj, const char * _pcName, const std::vector<std::wstring> &_vValue ) {
+			auto aArray = std::make_unique<lson::CJson::LSON_ELEMENT>();
+			lson::CJson::CreateArrayElement( _pcName, (*aArray) );
+			for ( const auto & wsThis : _vValue ) { AddString( (*aArray), "", WideToU16( wsThis ) ); }
+			_eObj.vObjectMembers.push_back( std::move( aArray ) );
+		}
+
+		void											ReadStream( const LSN_READER &_rRead, const lson::CJsonContainer::LSON_JSON_VALUE * _pjvStream, CWavFile::LSN_STREAM_TO_FILE_OPTIONS &_stfoStream ) {
+			if ( !_pjvStream ) { return; }
+			ReadWide( _rRead, _rRead.Get( _pjvStream, "Path" ), _stfoStream.wsPath );
+			_rRead.Bool( _pjvStream, "Enabled", _stfoStream.bEnabled );
+			_rRead.Bool( _pjvStream, "Dither", _stfoStream.bDither );
+			uint32_t ui32Tmp = _stfoStream.fFormat;
+			_rRead.Number( _pjvStream, "Format", ui32Tmp );
+			_stfoStream.fFormat = (ui32Tmp == CWavFile::LSN_F_PCM) ? CWavFile::LSN_F_PCM : CWavFile::LSN_F_IEEE_FLOAT;
+			_rRead.Number( _pjvStream, "Bits", _stfoStream.ui32Bits );
+			if ( _stfoStream.ui32Bits != 8 && _stfoStream.ui32Bits != 16 && _stfoStream.ui32Bits != 24 ) { _stfoStream.ui32Bits = 16; }
+			ui32Tmp = _stfoStream.scStartCondition;
+			_rRead.Number( _pjvStream, "StartCondition", ui32Tmp );
+			if ( ui32Tmp <= uint32_t( CWavFile::LSN_SC_ZERO_FOR_DURATION ) ) { _stfoStream.scStartCondition = static_cast<CWavFile::LSN_START_CONDITIONS>(ui32Tmp); }
+			_rRead.Number( _pjvStream, "StartParm", _stfoStream.ui64StartParm );
+			_rRead.Number( _pjvStream, "StartDuration", _stfoStream.dStartParm );
+			ui32Tmp = _stfoStream.seEndCondition;
+			_rRead.Number( _pjvStream, "EndCondition", ui32Tmp );
+			if ( ui32Tmp <= uint32_t( CWavFile::LSN_EC_DURATION ) ) { _stfoStream.seEndCondition = static_cast<CWavFile::LSN_END_CONDITIONS>(ui32Tmp); }
+			_rRead.Number( _pjvStream, "EndParm", _stfoStream.ui64EndParm );
+			_rRead.Number( _pjvStream, "EndDuration", _stfoStream.dEndParm );
+			_rRead.Number( _pjvStream, "MetaParm", _stfoStream.ui64MetaParm );
+			_rRead.Number( _pjvStream, "MetaFormat", _stfoStream.i32MetaFormat );
+			_rRead.Bool( _pjvStream, "MetaEnabled", _stfoStream.bMetaEnabled );
+		}
+
+		void											WriteStream( lson::CJson::LSON_ELEMENT &_eStream, const CWavFile::LSN_STREAM_TO_FILE_OPTIONS &_stfoStream ) {
+			AddString( _eStream, "Path", WideToU16( _stfoStream.wsPath ) );
+			AddBool( _eStream, "Enabled", _stfoStream.bEnabled );
+			AddBool( _eStream, "Dither", _stfoStream.bDither );
+			AddNumber( _eStream, "Format", double( _stfoStream.fFormat ) );
+			AddNumber( _eStream, "Bits", double( _stfoStream.ui32Bits ) );
+			AddNumber( _eStream, "StartCondition", double( _stfoStream.scStartCondition ) );
+			AddNumber( _eStream, "StartParm", double( _stfoStream.ui64StartParm ) );
+			AddNumber( _eStream, "StartDuration", _stfoStream.dStartParm );
+			AddNumber( _eStream, "EndCondition", double( _stfoStream.seEndCondition ) );
+			AddNumber( _eStream, "EndParm", double( _stfoStream.ui64EndParm ) );
+			AddNumber( _eStream, "EndDuration", _stfoStream.dEndParm );
+			AddNumber( _eStream, "MetaParm", double( _stfoStream.ui64MetaParm ) );
+			AddNumber( _eStream, "MetaFormat", double( _stfoStream.i32MetaFormat ) );
+			AddBool( _eStream, "MetaEnabled", _stfoStream.bMetaEnabled );
+		}
+
+		bool											WriteJson( const std::filesystem::path &_pPath, const lson::CJson::LSON_ELEMENT &_eRoot ) {
+			std::vector<uint8_t> vBuffer;
+			if ( !lson::CJson::WriteElement( _eRoot, vBuffer, 0 ) ) { return false; }
+			std::error_code ecError;
+			std::filesystem::create_directories( _pPath.parent_path(), ecError );
+			std::filesystem::path pTmp = _pPath;
+			pTmp += ".tmp";
+			{
+				std::ofstream ofFile( pTmp, std::ios::binary | std::ios::trunc );
+				if ( !ofFile ) { return false; }
+				ofFile.write( reinterpret_cast<const char *>(vBuffer.data()), std::streamsize( vBuffer.size() ) );
+				if ( !ofFile ) { return false; }
+			}
+			std::filesystem::rename( pTmp, _pPath, ecError );
+			return !ecError;
+		}
+
 	}	// namespace
 
 	// == Functions.
@@ -304,47 +466,20 @@ namespace lsn {
 				}
 			}
 
-			// The same fields CBeesNes::SaveAudioSettings() writes.
-			const auto * pjvAudio = rRead.Get( pjvRoot, "Audio" );
-			if ( pjvAudio ) {
-				uint32_t ui32Format = uint32_t( aoAudio.afFormat.sfFormat );
-				rRead.Number( pjvAudio, "Format", ui32Format );
-				if ( const LSN_AUDIO_FORMATS * pafFormat = LSN_AUDIO_OPTIONS::FormatByEnum( LSN_SAMPLE_FORMAT( ui32Format ) ) ) {
-					aoAudio.afFormat.sfFormat = pafFormat->sfFormat;
-					aoAudio.afFormat.ui16Channels = uint16_t( pafFormat->ui16Channels );
-					aoAudio.afFormat.ui16BitsPerChannel = pafFormat->ui16BitsPerChannel;
-				}
-				rRead.Number( pjvAudio, "OutputHz", aoAudio.ui32OutputHz );
-				rRead.Bool( pjvAudio, "Enabled", aoAudio.bEnabled );
-				rRead.Bool( pjvAudio, "Dither", aoAudio.bDither );
-				rRead.Number( pjvAudio, "Volume", aoAudio.fVolume );
-				rRead.Number( pjvAudio, "BackgroundVolume", aoAudio.fBgVol );
-
-				const auto * pjvChar = rRead.Get( pjvAudio, "Characteristics" );
-				LSN_AUDIO_PROFILE & apProf = aoAudio.apCharacteristics;
-				rRead.Bool( pjvChar, "LpfEnable", apProf.bLpfEnable );
-				rRead.Number( pjvChar, "Lpf", apProf.fLpf );
-				rRead.Number( pjvChar, "Zero", apProf.fZero );
-				rRead.Bool( pjvChar, "Hpf0Enable", apProf.bHpf0Enable );
-				rRead.Number( pjvChar, "Hpf0", apProf.fHpf0 );
-				rRead.Bool( pjvChar, "Hpf1Enable", apProf.bHpf1Enable );
-				rRead.Number( pjvChar, "Hpf1", apProf.fHpf1 );
-				rRead.Bool( pjvChar, "Hpf2Enable", apProf.bHpf2Enable );
-				rRead.Number( pjvChar, "Hpf2", apProf.fHpf2 );
-				rRead.Number( pjvChar, "Volume", apProf.fVolume );
-				rRead.Number( pjvChar, "Pulse1Volume", apProf.fP1Volume );
-				rRead.Number( pjvChar, "Pulse2Volume", apProf.fP2Volume );
-				rRead.Number( pjvChar, "TriangleVolume", apProf.fTVolume );
-				rRead.Number( pjvChar, "NoiseVolume", apProf.fNVolume );
-				rRead.Number( pjvChar, "DmcVolume", apProf.fDmcVolume );
-				rRead.Bool( pjvChar, "Noise", apProf.bNoise );
-				rRead.Bool( pjvChar, "Invert", apProf.bInvert );
-				rRead.Bool( pjvChar, "Rp2A02", apProf.bRp2A02 );
-				uint32_t ui32Mode = uint32_t( apProf.fmFilterMode );
-				rRead.Number( pjvChar, "FilterMode", ui32Mode );
-				if ( ui32Mode <= uint32_t( LSN_FM_RF_2 ) ) { apProf.fmFilterMode = LSN_FILTERING_MODE( ui32Mode ); }
-			}
-			if ( aoAudio.ui32OutputHz < 8000 || aoAudio.ui32OutputHz > 384000 ) { aoAudio.ui32OutputHz = LSN_AUDIO_OPTIONS().ui32OutputHz; }
+			ReadAudio( rRead, rRead.Get( pjvRoot, "Audio" ), aoAudio );
+			const auto * pjvRec = rRead.Get( pjvRoot, "Recording" );
+			ReadStream( rRead, rRead.Get( pjvRec, "Raw" ), stfRaw );
+			ReadStream( rRead, rRead.Get( pjvRec, "Out" ), stfOut );
+			ReadWide( rRead, rRead.Get( pjvRec, "RawFolder" ), wsRawFolder );
+			ReadWide( rRead, rRead.Get( pjvRec, "OutFolder" ), wsOutFolder );
+			ReadHistory( rRead, rRead.Get( pjvRec, "RawStart" ), vRawStart );
+			ReadHistory( rRead, rRead.Get( pjvRec, "RawEnd" ), vRawEnd );
+			ReadHistory( rRead, rRead.Get( pjvRec, "OutStart" ), vOutStart );
+			ReadHistory( rRead, rRead.Get( pjvRec, "OutEnd" ), vOutEnd );
+			const auto * pjvPatch = rRead.Get( pjvRoot, "Patch" );
+			ReadWide( rRead, rRead.Get( pjvPatch, "RomFolder" ), wsPatchRomFolder );
+			ReadWide( rRead, rRead.Get( pjvPatch, "PatchFolder" ), wsPatchFolder );
+			ReadWide( rRead, rRead.Get( pjvPatch, "OutFolder" ), wsPatchOutFolder );
 			return true;
 		}
 		catch ( ... ) { return false; }
@@ -380,36 +515,20 @@ namespace lsn {
 				eFiles.vObjectMembers.push_back( std::move( aRecent ) );
 			}
 
-			// The same fields CBeesNes::SaveAudioSettings() writes.
-			lson::CJson::LSON_ELEMENT & eAudio = AddObject( eRoot, "Audio" );
-			AddNumber( eAudio, "Format", double( aoAudio.afFormat.sfFormat ) );
-			AddNumber( eAudio, "OutputHz", aoAudio.ui32OutputHz );
-			AddBool( eAudio, "Enabled", aoAudio.bEnabled );
-			AddBool( eAudio, "Dither", aoAudio.bDither );
-			AddNumber( eAudio, "Volume", aoAudio.fVolume );
-			AddNumber( eAudio, "BackgroundVolume", aoAudio.fBgVol );
-
-			const LSN_AUDIO_PROFILE & apProf = aoAudio.apCharacteristics;
-			lson::CJson::LSON_ELEMENT & eChar = AddObject( eAudio, "Characteristics" );
-			AddBool( eChar, "LpfEnable", apProf.bLpfEnable );
-			AddNumber( eChar, "Lpf", apProf.fLpf );
-			AddNumber( eChar, "Zero", apProf.fZero );
-			AddBool( eChar, "Hpf0Enable", apProf.bHpf0Enable );
-			AddNumber( eChar, "Hpf0", apProf.fHpf0 );
-			AddBool( eChar, "Hpf1Enable", apProf.bHpf1Enable );
-			AddNumber( eChar, "Hpf1", apProf.fHpf1 );
-			AddBool( eChar, "Hpf2Enable", apProf.bHpf2Enable );
-			AddNumber( eChar, "Hpf2", apProf.fHpf2 );
-			AddNumber( eChar, "Volume", apProf.fVolume );
-			AddNumber( eChar, "Pulse1Volume", apProf.fP1Volume );
-			AddNumber( eChar, "Pulse2Volume", apProf.fP2Volume );
-			AddNumber( eChar, "TriangleVolume", apProf.fTVolume );
-			AddNumber( eChar, "NoiseVolume", apProf.fNVolume );
-			AddNumber( eChar, "DmcVolume", apProf.fDmcVolume );
-			AddBool( eChar, "Noise", apProf.bNoise );
-			AddBool( eChar, "Invert", apProf.bInvert );
-			AddBool( eChar, "Rp2A02", apProf.bRp2A02 );
-			AddNumber( eChar, "FilterMode", double( apProf.fmFilterMode ) );
+			WriteAudio( AddObject( eRoot, "Audio" ), aoAudio );
+			lson::CJson::LSON_ELEMENT & eRec = AddObject( eRoot, "Recording" );
+			WriteStream( AddObject( eRec, "Raw" ), stfRaw );
+			WriteStream( AddObject( eRec, "Out" ), stfOut );
+			AddString( eRec, "RawFolder", WideToU16( wsRawFolder ) );
+			AddString( eRec, "OutFolder", WideToU16( wsOutFolder ) );
+			WriteHistory( eRec, "RawStart", vRawStart );
+			WriteHistory( eRec, "RawEnd", vRawEnd );
+			WriteHistory( eRec, "OutStart", vOutStart );
+			WriteHistory( eRec, "OutEnd", vOutEnd );
+			lson::CJson::LSON_ELEMENT & ePatch = AddObject( eRoot, "Patch" );
+			AddString( ePatch, "RomFolder", WideToU16( wsPatchRomFolder ) );
+			AddString( ePatch, "PatchFolder", WideToU16( wsPatchFolder ) );
+			AddString( ePatch, "OutFolder", WideToU16( wsPatchOutFolder ) );
 
 			std::vector<uint8_t> vBuffer;
 			if ( !lson::CJson::WriteElement( eRoot, vBuffer, 0 ) ) { return false; }
@@ -529,3 +648,71 @@ namespace lsn {
 	}
 
 }	// namespace lsn
+
+namespace lsn {
+
+	bool CPortableSettings::LoadAudio( const std::filesystem::path &_pPath, LSN_AUDIO_OPTIONS &_aoOptions ) {
+		try {
+			std::vector<char> vText;
+			{
+				std::ifstream ifFile( _pPath, std::ios::binary );
+				if ( !ifFile ) { return false; }
+				vText.assign( std::istreambuf_iterator<char>( ifFile ), std::istreambuf_iterator<char>() );
+			}
+			vText.push_back( '\0' );
+			vText.push_back( '\0' );
+			lson::CJson jJson;
+			if ( !jJson.SetJson( vText.data() ) || !jJson.GetContainer() ) { return false; }
+			LSN_READER rRead = { jJson };
+			const auto * pjvRoot = &jJson.GetContainer()->GetValue( jJson.GetContainer()->GetRoot() );
+			rRead.Bool( pjvRoot, "UseGlobal", _aoOptions.bUseGlobal );
+			ReadAudio( rRead, rRead.Get( pjvRoot, "Audio" ), _aoOptions );
+			if ( _aoOptions.ui32OutputHz < 8000 || _aoOptions.ui32OutputHz > 384000 ) { _aoOptions.ui32OutputHz = LSN_AUDIO_OPTIONS().ui32OutputHz; }
+			return true;
+		}
+		catch ( ... ) { return false; }
+	}
+
+	bool CPortableSettings::SaveAudio( const std::filesystem::path &_pPath, const LSN_AUDIO_OPTIONS &_aoOptions ) {
+		try {
+			lson::CJson::LSON_ELEMENT eRoot;
+			lson::CJson::CreateObjectElement( "", eRoot );
+			AddNumber( eRoot, "Version", LSN_PORTABLE_SETTINGS_VERSION );
+			AddBool( eRoot, "UseGlobal", _aoOptions.bUseGlobal );
+			WriteAudio( AddObject( eRoot, "Audio" ), _aoOptions );
+			return WriteJson( _pPath, eRoot );
+		}
+		catch ( ... ) { return false; }
+	}
+
+	void CPortableSettings::ToOptions( LSN_OPTIONS &_oOptions ) const {
+		_oOptions.aoGlobalAudioOptions = aoAudio;
+		_oOptions.stfStreamOptionsRaw = stfRaw;
+		_oOptions.stfStreamOptionsOutCapture = stfOut;
+		_oOptions.wsRawAudioPath = wsRawFolder;
+		_oOptions.wsOutAudioPath = wsOutFolder;
+		_oOptions.vRawStartHistory = vRawStart;
+		_oOptions.vRawEndHistory = vRawEnd;
+		_oOptions.vOutStartHistory = vOutStart;
+		_oOptions.vOutEndHistory = vOutEnd;
+		_oOptions.wsInRomInitPath = wsPatchRomFolder;
+		_oOptions.wsPatchInitPath = wsPatchFolder;
+		_oOptions.wsPatchOutFolder = wsPatchOutFolder;
+	}
+
+	void CPortableSettings::FromOptions( const LSN_OPTIONS &_oOptions ) {
+		aoAudio = _oOptions.aoGlobalAudioOptions;
+		stfRaw = _oOptions.stfStreamOptionsRaw;
+		stfOut = _oOptions.stfStreamOptionsOutCapture;
+		wsRawFolder = _oOptions.wsRawAudioPath;
+		wsOutFolder = _oOptions.wsOutAudioPath;
+		vRawStart = _oOptions.vRawStartHistory;
+		vRawEnd = _oOptions.vRawEndHistory;
+		vOutStart = _oOptions.vOutStartHistory;
+		vOutEnd = _oOptions.vOutEndHistory;
+		wsPatchRomFolder = _oOptions.wsInRomInitPath;
+		wsPatchFolder = _oOptions.wsPatchInitPath;
+		wsPatchOutFolder = _oOptions.wsPatchOutFolder;
+	}
+
+}

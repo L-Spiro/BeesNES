@@ -134,6 +134,10 @@
 		4D13660594E7D082D432CADC /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7F813A0E220DEE84038A716E /* IOKit.framework */; };
 		3DF00F01CC1DB2F5AE9E4FB7 /* LSNPortableStrings.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 129DFA6FB600E81E808CBC1E /* LSNPortableStrings.cpp */; };
 		0A761A94873C7C2AF38C6773 /* LSNCpuTemperatureReader.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 53AEDD59E43459E2123A4B28 /* LSNCpuTemperatureReader.cpp */; };
+		AA339EA299472D3C43519222 /* LSNPortableAudioModels.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D89BC9FABBB6BC742FD9020A /* LSNPortableAudioModels.cpp */; };
+		C091B349ECEDFFB893636582 /* LSNMacAudioWindow.mm in Sources */ = {isa = PBXBuildFile; fileRef = 0D962FF5B82359791607E171 /* LSNMacAudioWindow.mm */; };
+		CFEDC0057C80A03F90253F7D /* LSNPortablePatchModel.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A25D20428710BD9082C83131 /* LSNPortablePatchModel.cpp */; };
+		36624A0BA481DE94A9FAE373 /* LSNMacPatchWindow.mm in Sources */ = {isa = PBXBuildFile; fileRef = 9FDB18B9A2C01C73565F2FED /* LSNMacPatchWindow.mm */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -640,6 +644,17 @@
 		7F813A0E220DEE84038A716E /* IOKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOKit.framework; path = System/Library/Frameworks/IOKit.framework; sourceTree = SDKROOT; };
 		129DFA6FB600E81E808CBC1E /* LSNPortableStrings.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNPortableStrings.cpp; sourceTree = "<group>"; };
 		53AEDD59E43459E2123A4B28 /* LSNCpuTemperatureReader.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNCpuTemperatureReader.cpp; sourceTree = "<group>"; };
+		D89BC9FABBB6BC742FD9020A /* LSNPortableAudioModels.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNPortableAudioModels.cpp; sourceTree = "<group>"; };
+		4E0B0F489A7B6AAB0650D0EE /* LSNPortableAudioModels.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNPortableAudioModels.h; sourceTree = "<group>"; };
+		76541F87CE051B3E1C2E7CE0 /* LSNPortableAudioLayouts.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNPortableAudioLayouts.h; sourceTree = "<group>"; };
+		0D962FF5B82359791607E171 /* LSNMacAudioWindow.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = LSNMacAudioWindow.mm; sourceTree = "<group>"; };
+		22A573359627C190D3FDE145 /* LSNMacAudioWindow.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMacAudioWindow.h; sourceTree = "<group>"; };
+		93137F78F193DB5CEF01F008 /* LSNMacUi.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMacUi.h; sourceTree = "<group>"; };
+		A25D20428710BD9082C83131 /* LSNPortablePatchModel.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNPortablePatchModel.cpp; sourceTree = "<group>"; };
+		D8AFAF0F52361560CED1A8EB /* LSNPortablePatchModel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNPortablePatchModel.h; sourceTree = "<group>"; };
+		A960993243B4E6532A17E7F1 /* LSNPortablePatchLayout.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNPortablePatchLayout.h; sourceTree = "<group>"; };
+		9FDB18B9A2C01C73565F2FED /* LSNMacPatchWindow.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = LSNMacPatchWindow.mm; sourceTree = "<group>"; };
+		4243B349EF1EA3E7E16BC50F /* LSNMacPatchWindow.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMacPatchWindow.h; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -827,6 +842,9 @@
 		40BA2F13EC4FBD60FB98F504 /* Portable */ = {
 			isa = PBXGroup;
 			children = (
+				76541F87CE051B3E1C2E7CE0 /* LSNPortableAudioLayouts.h */,
+				D89BC9FABBB6BC742FD9020A /* LSNPortableAudioModels.cpp */,
+				4E0B0F489A7B6AAB0650D0EE /* LSNPortableAudioModels.h */,
 				C51A04FEA0F9E541B08DD706 /* LSNPortableDendySystem.cpp */,
 				01E65AC6CD8BCF9F94C9387F /* LSNPortableEmulator.cpp */,
 				56EB70A212BF6A50694F7C57 /* LSNPortableEmulator.h */,
@@ -838,6 +856,9 @@
 				E1E120AA08F81D3082605335 /* LSNPortablePalMSystem.cpp */,
 				8C15B1AC2C15E837C6A4F007 /* LSNPortablePalNSystem.cpp */,
 				67AE579531F049FE53ACAD64 /* LSNPortablePalSystem.cpp */,
+				A960993243B4E6532A17E7F1 /* LSNPortablePatchLayout.h */,
+				A25D20428710BD9082C83131 /* LSNPortablePatchModel.cpp */,
+				D8AFAF0F52361560CED1A8EB /* LSNPortablePatchModel.h */,
 				B0B74B9B2F1DFD57CC045130 /* LSNPortableSettings.cpp */,
 				CEE119D20F80219B39C41CEE /* LSNPortableSettings.h */,
 				129DFA6FB600E81E808CBC1E /* LSNPortableStrings.cpp */,
@@ -1008,10 +1029,15 @@
 			children = (
 				68A64DDB18130C3E86C431F3 /* LSNMacAboutWindow.h */,
 				314E692837AC2CB34A21F719 /* LSNMacAboutWindow.mm */,
+				22A573359627C190D3FDE145 /* LSNMacAudioWindow.h */,
+				0D962FF5B82359791607E171 /* LSNMacAudioWindow.mm */,
 				3C927984416779DBD7B128F9 /* LSNMacControllers.cpp */,
 				677637D36E8ED3C69A7C6495 /* LSNMacInputWindows.h */,
 				633501405EC44C656C0D95E3 /* LSNMacInputWindows.mm */,
 				B5FA1DADB629E88ED6A3916B /* LSNMacMain.mm */,
+				4243B349EF1EA3E7E16BC50F /* LSNMacPatchWindow.h */,
+				9FDB18B9A2C01C73565F2FED /* LSNMacPatchWindow.mm */,
+				93137F78F193DB5CEF01F008 /* LSNMacUi.h */,
 			);
 			path = MacOs;
 			sourceTree = "<group>";
@@ -1591,6 +1617,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				36624A0BA481DE94A9FAE373 /* LSNMacPatchWindow.mm in Sources */,
+				CFEDC0057C80A03F90253F7D /* LSNPortablePatchModel.cpp in Sources */,
+				C091B349ECEDFFB893636582 /* LSNMacAudioWindow.mm in Sources */,
+				AA339EA299472D3C43519222 /* LSNPortableAudioModels.cpp in Sources */,
 				0A761A94873C7C2AF38C6773 /* LSNCpuTemperatureReader.cpp in Sources */,
 				3DF00F01CC1DB2F5AE9E4FB7 /* LSNPortableStrings.cpp in Sources */,
 				3B78EC7383C263013B205850 /* LSNMacInputWindows.mm in Sources */,
