@@ -179,7 +179,7 @@ namespace lsn {
 			const int iTurboY = spRet.rPresetGroup.iY + spRet.rPresetGroup.iH + LSN_M;
 			spRet.rTurboGroup = { iButX, iTurboY, iPairW, iDpadBottom - iTurboY };
 			const int iTurboGap = std::max( 3, (spRet.rTurboGroup.iH - LSN_TITLE - LSN_M - LSN_CTRL * 2 - LSN_LABEL * 2) / 2 );
-			spRet.rTurboConfigure = { iButX + LSN_M, iTurboY + LSN_TITLE, 210, LSN_CTRL };
+			spRet.rTurboConfigure = { iButX + LSN_M, iTurboY + LSN_TITLE, iInnerW, LSN_CTRL };
 			const int iSpeedY = spRet.rTurboConfigure.iY + LSN_CTRL + iTurboGap;
 			spRet.rTurboSpeedLabel = { iButX + LSN_M, iSpeedY + 4, iInnerW - LSN_M - 60, LSN_LABEL };
 			spRet.rTurboSpeed = { iButX + iPairW - LSN_M - 60, iSpeedY, 60, LSN_CTRL };

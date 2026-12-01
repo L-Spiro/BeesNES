@@ -226,8 +226,8 @@ namespace lsn {
 	const char * const CPortableStrings::m_pcStatus = Ui( LSN_STR( LSN_STATUS ) );
 	const char * const CPortableStrings::m_pcUsbController = Ui( LSN_STR( LSN_USB_CONTROLLER ) );
 	const char * const CPortableStrings::m_pcKeyboard = Ui( LSN_STR( LSN_KEYBOARD ) );
-	const char * const CPortableStrings::m_pcConnected = Ui( LSN_STR( LSN_BALLOT_CHECK ) );
-	const char * const CPortableStrings::m_pcDisconnected = Ui( LSN_STR( LSN_BALLOT_EX ) );
+	const char * const CPortableStrings::m_pcConnected = Ui( LSN_STR( LSN_STR_CHECK_MARK ) );
+	const char * const CPortableStrings::m_pcDisconnected = Ui( LSN_STR( LSN_STR_X_MARK ) );
 	const char * const CPortableStrings::m_pcQuickSet = Ui( LSN_STR( LSN_QUICK_SET ) );
 	const char * const CPortableStrings::m_pcClearAll = Ui( LSN_STR( LSN_CLEAR_ALL ) );
 	const char * const CPortableStrings::m_pcSetNormalButtons = Ui( LSN_STR( LSN_SET_NORMAL_BUTTONS ) );

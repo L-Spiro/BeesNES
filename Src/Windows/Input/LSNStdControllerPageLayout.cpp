@@ -113,7 +113,7 @@ namespace lsn {
 		// Input Devices.
 		{
 			LSW_LT_GROUPBOX,								// ltType
-			CWinUtilities::LSN_SCPI_INPUT_DEVICES_GROUP,		// wId
+			CWinUtilities::LSN_SCPI_INPUT_DEVICES_GROUP,	// wId
 			WC_BUTTONW,										// lpwcClass
 			TRUE,											// bEnabled
 			FALSE,											// bActive

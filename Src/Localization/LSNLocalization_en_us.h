@@ -1434,5 +1434,7 @@
 #define LSN_STR_PATCH_ROM_FILES												NES ROMs (*.nes, *.zip)
 #define LSN_STR_PATCH_PATCH_FILES											Patch Files (*.ips, *.bps, *.zip)
 #define LSN_STR_PATCH_NES_FILES												NES Files (*.nes)
+#define LSN_STR_CHECK_MARK													\u2713
+#define LSN_STR_X_MARK														\u2717
 
 
