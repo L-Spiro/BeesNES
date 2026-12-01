@@ -1,4 +1,5 @@
 /** A Vulkan VkAccelerationStructureKHR wrapper. */
+#ifdef LSN_WINDOWS
 struct LSN_ACCELERATION_STRUCTURE {
     inline LSN_ACCELERATION_STRUCTURE() :
         asAccelerationStructure( VK_NULL_HANDLE ),
@@ -90,6 +91,7 @@ private :
     VkResult                                            rRes                    = VK_ERROR_INITIALIZATION_FAILED;
     const VkAllocationCallbacks *						pacAllocCallbacks		= nullptr;
 };
+#endif
 
 /** A Vulkan VkBuffer wrapper. */
 struct LSN_BUFFER {
@@ -1572,6 +1574,12 @@ struct LSN_SURFACE {
 		iInstance( _iInstance ),
 		pacAllocCallbacks( _pacAllocator ) {
 	}
+#elif defined( LSN_APPLE )
+	inline LSN_SURFACE( VkInstance _iInstance, const VkMetalSurfaceCreateInfoEXT * _psciCreateInfo, const VkAllocationCallbacks * _pacAllocator = nullptr ) :
+		rRes( CVulkan::m_pfCreateMetalSurfaceEXT( _iInstance, _psciCreateInfo, _pacAllocator, &sSurface ) ),
+		iInstance( _iInstance ),
+		pacAllocCallbacks( _pacAllocator ) {
+	}
 #endif	// #ifdef LSN_WINDOWS
 	inline LSN_SURFACE( LSN_SURFACE &&_iOther ) noexcept : LSN_SURFACE() {
 		(*this) = std::move( _iOther );
@@ -1614,6 +1622,7 @@ struct LSN_SURFACE {
 	 * \param _pacAllocator The allocator used for host memory allocated for the surface object when there is no more specific allocator available.
 	 * \return Returns true if vkCreateWin32SurfaceKHR() returns VK_SUCCESS.
 	 **/
+#ifdef LSN_WINDOWS
 	inline bool											Create( VkInstance _iInstance, const VkWin32SurfaceCreateInfoKHR * _psciCreateInfo, const VkAllocationCallbacks * _pacAllocator = nullptr ) {
 		Reset();
 		rRes = CVulkan::m_pfCreateWin32SurfaceKHR( _iInstance, _psciCreateInfo, _pacAllocator, &sSurface );
@@ -1621,6 +1630,7 @@ struct LSN_SURFACE {
 		pacAllocCallbacks = _pacAllocator;
 		return Valid();
 	}
+#endif
 
 	/**
 	 * Determines if the instance is valid.
@@ -1668,13 +1678,11 @@ struct LSN_SWAPCHAIN {
 		rRes( VK_ERROR_INITIALIZATION_FAILED ),
 		pacAllocCallbacks( nullptr ) {
 	}
-#ifdef LSN_WINDOWS
 	inline LSN_SWAPCHAIN( VkDevice _dDevice, const VkSwapchainCreateInfoKHR * _psciCreateInfo, const VkAllocationCallbacks * _pacAllocator = nullptr ) :
 		rRes( CVulkan::m_pfCreateSwapchainKHR( _dDevice, _psciCreateInfo, _pacAllocator, &sSwapchain ) ),
 		dDevice( _dDevice ),
 		pacAllocCallbacks( _pacAllocator ) {
 	}
-#endif	// #ifdef LSN_WINDOWS
 	inline LSN_SWAPCHAIN( LSN_SWAPCHAIN &&_scOther ) noexcept : LSN_SWAPCHAIN() {
 		(*this) = std::move( _scOther );
 	}

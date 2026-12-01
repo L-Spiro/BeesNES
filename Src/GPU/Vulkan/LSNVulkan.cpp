@@ -13,7 +13,12 @@
 #include "../../Crc/LSNCrc.h"
 #include "LSNVulkanDevice.h"
 
+#include <algorithm>
+#include <cstring>
 #include <filesystem>
+#ifndef LSN_WINDOWS
+#include <unistd.h>
+#endif
 #include <format>
 
 namespace lsn {
@@ -59,6 +64,8 @@ namespace lsn {
 			.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
 			.pApplicationInfo = &aiAppInfo
 		};
+		std::vector<const char *> vExtensions;
+		AddPortabilityInstanceExtensions( iciCreateInfo, vExtensions );
 
 		LSN_INSTANCE iInstance( &iciCreateInfo );
 		if ( !iInstance.Valid() ) { return false; }
@@ -106,11 +113,19 @@ namespace lsn {
 	 **/
 	bool CVulkan::LoadVulkan( lsw::LSW_HMODULE &_hDll ) {
 		if ( _hDll.Valid() ) { return true; }
+#ifdef LSN_WINDOWS
 		if ( !_hDll.LoadLibrary( "vulkan-1.dll" ) ) { return false; }
 
 #define LSN_LOAD_FUNC( NAME )																						\
 	m_pf ## NAME = reinterpret_cast<PFN_vk ## NAME>(::GetProcAddress( _hDll.hHandle, "vk" #NAME ));					\
 	if ( !m_pf ## NAME ) { return false; }
+#else
+		if ( !LoadVulkanLibrary( _hDll ) ) { return false; }
+
+#define LSN_LOAD_FUNC( NAME )																						\
+	m_pf ## NAME = reinterpret_cast<PFN_vk ## NAME>(_hDll.GetProc( "vk" #NAME ));									\
+	if ( !m_pf ## NAME ) { return false; }
+#endif
 
 		LSN_LOAD_FUNC( CreateDevice );
 		LSN_LOAD_FUNC( DestroyDevice );
@@ -125,6 +140,9 @@ namespace lsn {
 
 #ifdef LSN_WINDOWS
 		LSN_LOAD_FUNC( CreateWin32SurfaceKHR );
+#elif defined( LSN_APPLE )
+		LSN_LOAD_FUNC( CreateMetalSurfaceEXT );
+#endif
 		LSN_LOAD_FUNC( DestroySurfaceKHR );
 		LSN_LOAD_FUNC( CreateSwapchainKHR );
 		LSN_LOAD_FUNC( DestroySwapchainKHR );
@@ -133,7 +151,6 @@ namespace lsn {
 		LSN_LOAD_FUNC( GetPhysicalDeviceSurfaceFormatsKHR );
 		LSN_LOAD_FUNC( GetPhysicalDeviceSurfacePresentModesKHR );
 		LSN_LOAD_FUNC( GetPhysicalDeviceSurfaceCapabilitiesKHR );
-#endif	// #ifdef LSN_WINDOWS
 
 		LSN_LOAD_FUNC( CreateImage );
 		LSN_LOAD_FUNC( DestroyImage );
@@ -240,9 +257,7 @@ namespace lsn {
 
 		// Loading function pointers for queue submission and presentation.
 		LSN_LOAD_FUNC( QueueSubmit );
-#ifdef LSN_WINDOWS
 		LSN_LOAD_FUNC( QueuePresentKHR );
-#endif	// #ifdef LSN_WINDOWS
 		LSN_LOAD_FUNC( QueueWaitIdle );
 
 		// Loading function pointers for device idle.
@@ -291,6 +306,103 @@ namespace lsn {
 #undef LSN_LOAD_FUNC
 		
 		return true;
+	}
+
+#ifndef LSN_WINDOWS
+	bool CVulkan::LoadVulkanLibrary( lsw::LSW_HMODULE &_hDll ) {
+		std::vector<std::string> vCandidates;
+		const char * pcSdk = std::getenv( "VULKAN_SDK" );
+#ifdef LSN_APPLE
+		const char * pcLibs[] = { "libvulkan.1.dylib", "libMoltenVK.dylib" };
+		for ( const char * pcLib : pcLibs ) {
+			vCandidates.push_back( pcLib );
+			vCandidates.push_back( std::string( "@executable_path/../Frameworks/" ) + pcLib );
+			if ( pcSdk && *pcSdk ) { vCandidates.push_back( std::string( pcSdk ) + "/lib/" + pcLib ); }
+			vCandidates.push_back( std::string( "/usr/local/lib/" ) + pcLib );
+			vCandidates.push_back( std::string( "/opt/homebrew/lib/" ) + pcLib );
+		}
+		for ( const auto & pThis : SdkFolders() ) {
+			vCandidates.push_back( (pThis / "lib" / "libvulkan.1.dylib").string() );
+			vCandidates.push_back( (pThis / "lib" / "libMoltenVK.dylib").string() );
+		}
+#else
+		vCandidates.push_back( "libvulkan.so.1" );
+		vCandidates.push_back( "libvulkan.so" );
+		if ( pcSdk && *pcSdk ) { vCandidates.push_back( std::string( pcSdk ) + "/lib/libvulkan.so.1" ); }
+#endif
+		for ( const auto & sThis : vCandidates ) {
+			if ( !_hDll.LoadLibrary( sThis.c_str() ) ) { continue; }
+			auto pfEnum = reinterpret_cast<PFN_vkEnumerateInstanceExtensionProperties>(_hDll.GetProc( "vkEnumerateInstanceExtensionProperties" ));
+			uint32_t ui32Count = 0;
+			if ( pfEnum && pfEnum( nullptr, &ui32Count, nullptr ) == VK_SUCCESS && ui32Count ) {
+				std::vector<VkExtensionProperties> vExt( ui32Count );
+				if ( pfEnum( nullptr, &ui32Count, vExt.data() ) == VK_SUCCESS ) {
+					for ( uint32_t I = 0; I < ui32Count; ++I ) {
+#ifdef LSN_APPLE
+						if ( std::strcmp( vExt[I].extensionName, VK_EXT_METAL_SURFACE_EXTENSION_NAME ) == 0 ) { return true; }
+#else
+						if ( std::strcmp( vExt[I].extensionName, VK_KHR_SURFACE_EXTENSION_NAME ) == 0 ) { return true; }
+#endif
+					}
+				}
+			}
+			_hDll.Reset();
+		}
+		return false;
+	}
+
+	std::vector<std::filesystem::path> CVulkan::SdkFolders() {
+		std::vector<std::filesystem::path> vRet;
+		std::error_code ecErr;
+		const char * pcSdk = std::getenv( "VULKAN_SDK" );
+		if ( pcSdk && *pcSdk ) { vRet.push_back( std::filesystem::path( pcSdk ) ); }
+		const char * pcHome = std::getenv( "HOME" );
+		if ( pcHome && *pcHome ) {
+			std::filesystem::path pRoot = std::filesystem::path( pcHome ) / "VulkanSDK";
+			std::vector<std::filesystem::path> vVersions;
+			for ( std::filesystem::directory_iterator diIt( pRoot, ecErr ), diEnd; !ecErr && diIt != diEnd; diIt.increment( ecErr ) ) {
+				if ( diIt->is_directory( ecErr ) ) { vVersions.push_back( diIt->path() ); }
+			}
+			std::sort( vVersions.begin(), vVersions.end(), []( const std::filesystem::path &_pA, const std::filesystem::path &_pB ) { return _pA > _pB; } );
+			for ( const auto & pThis : vVersions ) {
+#ifdef LSN_APPLE
+				vRet.push_back( pThis / "macOS" );
+#else
+				vRet.push_back( pThis / "x86_64" );
+#endif
+			}
+		}
+		return vRet;
+	}
+
+	std::string CVulkan::GlslcPath() {
+		std::error_code ecErr;
+		std::vector<std::filesystem::path> vCandidates;
+		for ( const auto & pThis : SdkFolders() ) { vCandidates.push_back( pThis / "bin" / "glslc" ); }
+		vCandidates.push_back( "/usr/local/bin/glslc" );
+		vCandidates.push_back( "/opt/homebrew/bin/glslc" );
+		vCandidates.push_back( "/usr/bin/glslc" );
+		for ( const auto & pThis : vCandidates ) {
+			if ( std::filesystem::exists( pThis, ecErr ) ) { return pThis.string(); }
+		}
+		return "glslc";
+	}
+#endif
+
+	void CVulkan::AddPortabilityInstanceExtensions( VkInstanceCreateInfo &_iciCreateInfo, std::vector<const char *> &_vExtensions ) {
+#ifdef LSN_APPLE
+		if ( CheckInstanceExtensionSupport( { VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME } ) ) {
+			_vExtensions.push_back( VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME );
+			_iciCreateInfo.flags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
+		}
+		if ( CheckInstanceExtensionSupport( { VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME } ) ) {
+			_vExtensions.push_back( VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME );
+		}
+#else
+		(void)_vExtensions;
+#endif
+		_iciCreateInfo.enabledExtensionCount = static_cast<uint32_t>(_vExtensions.size());
+		_iciCreateInfo.ppEnabledExtensionNames = _vExtensions.size() ? _vExtensions.data() : nullptr;
 	}
 
 	/**
@@ -444,28 +556,18 @@ namespace lsn {
 		PWSTR pwsEnd = std::wcsrchr( wsBuffer.data(), L'\\' ) + 1;
 		std::wstring wsRoot = wsBuffer.substr( 0, pwsEnd - wsBuffer.data() );
 		return wsRoot + L"ShaderBin\\";
+#elif defined( __APPLE__ )
+		const char * pcHome = std::getenv( "HOME" );
+		std::string sDir = std::string( (pcHome && *pcHome) ? pcHome : "/tmp" ) + "/Library/Caches/BeesNES/ShaderBin/";
+		return std::wstring( sDir.begin(), sDir.end() );
 #else
 		char szBuffer[PATH_MAX];
 		std::string sPathStr;
-
-#if defined( __APPLE__ )
-		uint32_t uiSize = sizeof( szBuffer );
-		if ( ::_NSGetExecutablePath( szBuffer, &uiSize ) == 0 ) {
-			char szRealPath[PATH_MAX];
-			if ( ::realpath( szBuffer, szRealPath ) != nullptr ) {
-				sPathStr = szRealPath;
-			}
-			else {
-				sPathStr = szBuffer;
-			}
-		}
-#elif defined( __linux__ )
 		ssize_t sLen = ::readlink( "/proc/self/exe", szBuffer, sizeof( szBuffer ) - 1 );
 		if ( sLen != -1 ) {
 			szBuffer[sLen] = '\0';
 			sPathStr = szBuffer;
 		}
-#endif
 
 		size_t stPos = sPathStr.find_last_of( '/' );
 		std::string sDir = ( stPos != std::string::npos ) ? sPathStr.substr( 0, stPos + 1 ) : "";
@@ -513,8 +615,15 @@ namespace lsn {
 		}
 
 		// No cache.  Build it and create the cache.
+#ifdef LSN_WINDOWS
 		std::string sInFile = std::string( "vktemp_" ) + sStage + ".glsl";
 		std::string sOutFile = std::string( "vktemp_" ) + sStage + ".spv";
+#else
+		std::error_code ecTmp;
+		std::string sTmpBase = (std::filesystem::temp_directory_path( ecTmp ) / std::format( "beesnes_vk_{}_{:08X}_", ::getpid(), ui32Crc )).string();
+		std::string sInFile = sTmpBase + sStage + ".glsl";
+		std::string sOutFile = sTmpBase + sStage + ".spv";
+#endif
 
 #ifdef LSN_WINDOWS
 		std::wstring wsInFile( sInFile.begin(), sInFile.end() );
@@ -563,7 +672,7 @@ namespace lsn {
 			return false;
 		}
 #else
-		std::string sCmd = std::string( "glslc -fshader-stage=" ) + sStage + " \"" + sInFile + "\" -o \"" + sOutFile + "\"";
+		std::string sCmd = std::string( "\"" ) + GlslcPath() + "\" -fshader-stage=" + sStage + " \"" + sInFile + "\" -o \"" + sOutFile + "\"";
 		if ( std::system( sCmd.c_str() ) != 0 ) {
 			::remove( sInFile.c_str() );
 			return false;

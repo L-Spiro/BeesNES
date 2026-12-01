@@ -1314,6 +1314,9 @@
     <ClInclude Include="Src\GPU\Vulkan\LSNVulkanPhosphor.h">
       <Filter>Header Files\GPU\Vulkan</Filter>
     </ClInclude>
+    <ClInclude Include="Src\GPU\Vulkan\LSNVulkanPlatform.h">
+      <Filter>Header Files\GPU\Vulkan</Filter>
+    </ClInclude>
     <ClInclude Include="Src\GPU\Vulkan\LSNVulkanResampler.h">
       <Filter>Header Files\GPU\Vulkan</Filter>
     </ClInclude>

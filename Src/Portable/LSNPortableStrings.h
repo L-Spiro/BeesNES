@@ -74,6 +74,35 @@ namespace lsn {
 			{ CFilterBase::LSN_F_AUTO_LSPIRO,				"NTSC/PAL Auto (L. Spiro)",											false },
 		};
 
+#ifdef LSN_VULKAN1
+		static constexpr LSN_FILTER_ITEM					m_fiVulkanFilters[] = {
+			{ CFilterBase::LSN_F_INDEXED_VULKAN1,			"Palette (Vulkan® 1)",												false },
+			{ CFilterBase::LSN_F_NTSC_BLARGG_VULKAN1,		"NTSC-M (Nintendo Entertainment System®) (Blargg) (Vulkan® 1)",	true },
+			{ CFilterBase::LSN_F_NTSC_J_BLARGG_VULKAN1,		"NTSC-J (Famicom®) (Blargg) (Vulkan® 1)",							false },
+			{ CFilterBase::LSN_F_LSPIRONTSC_VULKAN1,		"NTSC-M (Nintendo Entertainment System®) (L. Spiro) (Vulkan® 1)",	true },
+			{ CFilterBase::LSN_F_LSPIRONTSC_J_VULKAN1,		"NTSC-J (Famicom®) (L. Spiro) (Vulkan® 1)",							false },
+			{ CFilterBase::LSN_F_LSPIROPAL_VULKAN1,			"PAL-I (PAL-A Nintendo Entertainment System®) (L. Spiro) (Vulkan® 1)",	false },
+			{ CFilterBase::LSN_F_LSPIRODENDY_VULKAN1,		"PAL-D/K (Dendy Famiclone) (L. Spiro) (Vulkan® 1)",				false },
+			{ CFilterBase::LSN_F_LSPIROPALM_VULKAN1,		"PAL-M (Brazil Famiclone) (L. Spiro) (Vulkan® 1)",					false },
+			{ CFilterBase::LSN_F_LSPIROPALN_VULKAN1,		"PAL-N (Argentina Famiclone) (L. Spiro) (Vulkan® 1)",				false },
+			{ CFilterBase::LSN_F_NTSC_CRT_FULL_VULKAN1,		"NTSC-M (Nintendo Entertainment System®) (LMP88959) (Vulkan® 1)",	true },
+			{ CFilterBase::LSN_F_NTSC_J_CRT_FULL_VULKAN1,	"NTSC-J (Famicom®) (LMP88959) (Vulkan® 1)",							false },
+			{ CFilterBase::LSN_F_PAL_CRT_FULL_VULKAN1,		"PAL-I (PAL-A Nintendo Entertainment System®) (LMP88959) (Vulkan® 1)",	false },
+			{ CFilterBase::LSN_F_DENDY_CRT_FULL_VULKAN1,	"PAL-D/K (Dendy Famiclone) (LMP88959) (Vulkan® 1)",				false },
+			{ CFilterBase::LSN_F_AUTO_CRT_FULL_VULKAN1,		"NTSC/PAL Auto (LMP88959) (Vulkan® 1)",							true },
+			{ CFilterBase::LSN_F_LSPIRO_AUTO_VULKAN1,		"NTSC/PAL Auto (L. Spiro) (Vulkan® 1)",							false },
+		};
+		static constexpr const char *						m_pcVulkan = "Vulkan® 1";
+#endif
+
+		static constexpr const char *						m_pcGame = "Game";
+		static constexpr const char *						m_pcPause = "Pause";
+		static constexpr const char *						m_pcUnpause = "Unpause";
+		static constexpr const char *						m_pcReset = "Reset";
+		static constexpr const char *						m_pcPowerCycle = "Power Cycle";
+		static constexpr const char *						m_pcReloadRom = "Reload ROM";
+		static constexpr const char *						m_pcPowerOff = "Power Off";
+
 		// Menus.
 		/** LSN__FILE. */
 		static constexpr const char *						m_pcFile = "File";

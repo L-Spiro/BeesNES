@@ -25,7 +25,7 @@
 #include "../GPU/Vulkan/LSNVulkanFence.h"
 #include "../GPU/Vulkan/LSNVulkanSemaphore.h"
 
-#include <Helpers/LSWHelpers.h>
+#include "../GPU/Vulkan/LSNVulkanPlatform.h"
 #include <memory>
 #include <vector>
 

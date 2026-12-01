@@ -19,7 +19,7 @@
 
 #include "nes_ntsc/nes_ntsc.h"
 
-#include <Helpers/LSWHelpers.h>
+#include "../GPU/Vulkan/LSNVulkanPlatform.h"
 #include <memory>
 #include <vector>
 

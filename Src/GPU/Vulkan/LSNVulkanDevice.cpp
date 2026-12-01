@@ -11,6 +11,7 @@
 
 #include "LSNVulkanDevice.h"
 
+#include <algorithm>
 #include <cstring>
 
 namespace lsn {
@@ -68,6 +69,8 @@ namespace lsn {
 			.enabledExtensionCount = static_cast<uint32_t>(vInstanceExtensions.size()),
 			.ppEnabledExtensionNames = vInstanceExtensions.data()
 		};
+		std::vector<const char *> vAllInstanceExtensions = vInstanceExtensions;
+		CVulkan::AddPortabilityInstanceExtensions( iciCreateInfo, vAllInstanceExtensions );
 
 		CVulkan::LSN_INSTANCE iInstance( &iciCreateInfo );
 		if ( !iInstance.Valid() ) { return false; }
@@ -174,8 +177,14 @@ namespace lsn {
 			dciDeviceCreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
 			dciDeviceCreateInfo.queueCreateInfoCount = 1;
 			dciDeviceCreateInfo.pQueueCreateInfos = &dqciQueueCreateInfo;
-			dciDeviceCreateInfo.enabledExtensionCount = static_cast<uint32_t>(vDeviceExtensions.size());
-			dciDeviceCreateInfo.ppEnabledExtensionNames = vDeviceExtensions.data();
+			std::vector<const char *> vEnabledDeviceExtensions = vDeviceExtensions;
+#ifndef LSN_WINDOWS
+			if ( CVulkan::CheckDeviceExtensionSupport( pdPhysicalDevice, { "VK_KHR_portability_subset" } ) ) {
+				vEnabledDeviceExtensions.push_back( "VK_KHR_portability_subset" );
+			}
+#endif
+			dciDeviceCreateInfo.enabledExtensionCount = static_cast<uint32_t>(vEnabledDeviceExtensions.size());
+			dciDeviceCreateInfo.ppEnabledExtensionNames = vEnabledDeviceExtensions.data();
 
 			CVulkan::LSN_DEVICE dDevice( pdPhysicalDevice, &dciDeviceCreateInfo );
 			if ( !dDevice.Valid() ) { return false; }
@@ -211,14 +220,19 @@ namespace lsn {
 
 			// Resolution/Extent.
 			VkExtent2D eExtent;
-			if ( scCapabilities.currentExtent.width != 0xFFFFFFFF ) {
+			if ( scCapabilities.currentExtent.width != 0xFFFFFFFF && scCapabilities.currentExtent.width && scCapabilities.currentExtent.height ) {
 				eExtent = scCapabilities.currentExtent;
 			}
 			else {
+#ifdef LSN_WINDOWS
 				RECT rClient;
 				::GetClientRect( _hWnd, &rClient );
 				eExtent.width = std::clamp<uint32_t>( rClient.right - rClient.left, scCapabilities.minImageExtent.width, scCapabilities.maxImageExtent.width );
 				eExtent.height = std::clamp<uint32_t>( rClient.bottom - rClient.top, scCapabilities.minImageExtent.height, scCapabilities.maxImageExtent.height );
+#else
+				eExtent.width = std::clamp<uint32_t>( std::max<uint32_t>( m_ui32TargetW, 1 ), scCapabilities.minImageExtent.width, scCapabilities.maxImageExtent.width );
+				eExtent.height = std::clamp<uint32_t>( std::max<uint32_t>( m_ui32TargetH, 1 ), scCapabilities.minImageExtent.height, scCapabilities.maxImageExtent.height );
+#endif
 			}
 
 			// Create the Swapchain.
@@ -305,9 +319,13 @@ namespace lsn {
 
 		// A minimized window has no area, and a swap chain cannot be 0 pixels in size.  Keep the current one until the window has an
 		//	area again (checked before flushing the queue, since this is retried every frame while minimized).
+#ifdef LSN_WINDOWS
 		RECT rClient;
 		::GetClientRect( m_hWnd, &rClient );
 		if ( rClient.right <= rClient.left || rClient.bottom <= rClient.top ) { return false; }
+#else
+		if ( !m_ui32TargetW || !m_ui32TargetH ) { return false; }
+#endif
 
 		if ( !FlushCommandQueue() ) { return false; }
 
@@ -316,8 +334,17 @@ namespace lsn {
 			return false;
 		}
 
+#ifdef LSN_WINDOWS
 		uint32_t ui32Width = static_cast<uint32_t>(rClient.right - rClient.left);
 		uint32_t ui32Height = static_cast<uint32_t>(rClient.bottom - rClient.top);
+#else
+		uint32_t ui32Width = m_ui32TargetW;
+		uint32_t ui32Height = m_ui32TargetH;
+		if ( scCapabilities.currentExtent.width != 0xFFFFFFFF && scCapabilities.currentExtent.width && scCapabilities.currentExtent.height ) {
+			ui32Width = scCapabilities.currentExtent.width;
+			ui32Height = scCapabilities.currentExtent.height;
+		}
+#endif
 
 		VkSwapchainCreateInfoKHR sciSwapChainCreateInfo = {};
 		sciSwapChainCreateInfo.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;

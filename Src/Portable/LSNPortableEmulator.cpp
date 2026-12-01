@@ -19,6 +19,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstring>
 #ifdef __APPLE__
 #include <pthread/qos.h>
@@ -67,8 +68,52 @@ namespace lsn {
 			{ &m_nbfLSpiroNtscFilter,		&m_nbfLSpiroNtscFilter,			&m_nbfLSpiroPalFilter,			&m_nbfLSpiroDendyFilter,		&m_nbfLSpiroPalMFilter,			&m_nbfLSpiroPalNFilter },			// LSN_F_AUTO_LSPIRO
 			{ &m_ncfEmmirDendyFullFilter,	&m_ncfEmmirDendyFullFilter,		&m_ncfEmmirDendyFullFilter,		&m_ncfEmmirDendyFullFilter,		&m_ncfEmmirDendyFullFilter,		&m_ncfEmmirDendyFullFilter },		// LSN_F_DENDY_CRT_FULL
 		};
-		static_assert( sizeof( m_pfbFilterTable ) == sizeof( pfbTmp ) );
+		std::memset( m_pfbFilterTable, 0, sizeof( m_pfbFilterTable ) );
 		std::memcpy( m_pfbFilterTable, pfbTmp, sizeof( pfbTmp ) );
+#ifdef LSN_VULKAN1
+		auto aRow = [this]( CFilterBase::LSN_FILTERS _fFilter, CFilterBase * _pfbNtsc, CFilterBase * _pfbNtscJ, CFilterBase * _pfbPal, CFilterBase * _pfbDendy, CFilterBase * _pfbPalM, CFilterBase * _pfbPalN ) {
+			CFilterBase ** ppfbRow = m_pfbFilterTable[_fFilter];
+			ppfbRow[LSN_PM_NTSC_M] = _pfbNtsc;
+			ppfbRow[LSN_PM_NTSC_J] = _pfbNtscJ;
+			ppfbRow[LSN_PM_PAL] = _pfbPal;
+			ppfbRow[LSN_PM_DENDY] = _pfbDendy;
+			ppfbRow[LSN_PM_PALM] = _pfbPalM;
+			ppfbRow[LSN_PM_PALN] = _pfbPalN;
+		};
+		auto aAll = [&]( CFilterBase::LSN_FILTERS _fFilter, CFilterBase * _pfbFilter ) { aRow( _fFilter, _pfbFilter, _pfbFilter, _pfbFilter, _pfbFilter, _pfbFilter, _pfbFilter ); };
+		aAll( CFilterBase::LSN_F_INDEXED_VULKAN1, &m_vpfVulkanPalette );
+		aAll( CFilterBase::LSN_F_NTSC_BLARGG_VULKAN1, &m_vnbfVulkanBlarggNtscFilter );
+		aAll( CFilterBase::LSN_F_NTSC_CRT_FULL_VULKAN1, &m_vncfVulkanEmmirNtscFullFilter );
+		aAll( CFilterBase::LSN_F_PAL_CRT_FULL_VULKAN1, &m_vncfVulkanEmmirPalFullFilter );
+		aAll( CFilterBase::LSN_F_LSPIRONTSC_VULKAN1, &m_vnlsfVulkanLSpiroNtsc );
+		aAll( CFilterBase::LSN_F_LSPIROPAL_VULKAN1, &m_vplsfVulkanLSpiroPal );
+		aAll( CFilterBase::LSN_F_LSPIRODENDY_VULKAN1, &m_vplsfVulkanLSpiroDendy );
+		aAll( CFilterBase::LSN_F_LSPIROPALM_VULKAN1, &m_vplsfVulkanLSpiroPalM );
+		aAll( CFilterBase::LSN_F_LSPIROPALN_VULKAN1, &m_vplsfVulkanLSpiroPalN );
+		aRow( CFilterBase::LSN_F_AUTO_CRT_FULL_VULKAN1, &m_vncfVulkanEmmirNtscFullFilter, &m_vncfVulkanEmmirNtscJFullFilter, &m_vncfVulkanEmmirPalFullFilter,
+			&m_vncfVulkanEmmirDendyFullFilter, &m_vncfVulkanEmmirPalFullFilter, &m_vncfVulkanEmmirPalFullFilter );
+		aRow( CFilterBase::LSN_F_LSPIRO_AUTO_VULKAN1, &m_vnlsfVulkanLSpiroNtsc, &m_vnlsfVulkanLSpiroNtscJ, &m_vplsfVulkanLSpiroPal,
+			&m_vplsfVulkanLSpiroDendy, &m_vplsfVulkanLSpiroPalM, &m_vplsfVulkanLSpiroPalN );
+		aAll( CFilterBase::LSN_F_NTSC_J_BLARGG_VULKAN1, &m_vnbfVulkanBlarggNtscJFilter );
+		aAll( CFilterBase::LSN_F_NTSC_J_CRT_FULL_VULKAN1, &m_vncfVulkanEmmirNtscJFullFilter );
+		aAll( CFilterBase::LSN_F_LSPIRONTSC_J_VULKAN1, &m_vnlsfVulkanLSpiroNtscJ );
+		aAll( CFilterBase::LSN_F_DENDY_CRT_FULL_VULKAN1, &m_vncfVulkanEmmirDendyFullFilter );
+
+		m_vnlsfVulkanLSpiroNtsc.CVulkanFilterBase::SetFps( 60.098813897440515529533511098629f );
+		m_vnlsfVulkanLSpiroNtscJ.CVulkanFilterBase::SetFps( 60.098813897440515529533511098629f );
+		m_vplsfVulkanLSpiroPal.CVulkanFilterBase::SetFps( 50.006978908188585607940446650124f );
+		m_vplsfVulkanLSpiroDendy.CVulkanFilterBase::SetFps( 50.006978908188585607940446650124f );
+		m_vplsfVulkanLSpiroPalM.CVulkanFilterBase::SetFps( 60.032435273083568398202053145976f );
+		m_vplsfVulkanLSpiroPalN.CVulkanFilterBase::SetFps( 50.502710495150011279043537108053f );
+		m_vncfVulkanEmmirPalFullFilter.SetFps( 50.006978908188585607940446650124f );
+		m_vncfVulkanEmmirDendyFullFilter.SetFps( 50.006978908188585607940446650124f );
+		for ( auto * pnfbThis : { &m_vnlsfVulkanLSpiroNtsc, &m_vnlsfVulkanLSpiroNtscJ } ) {
+			pnfbThis->SetWorkerThreadCount( CThreadPool::DefaultWorkers() );
+		}
+		for ( auto * pnfbThis : { &m_vplsfVulkanLSpiroPal, &m_vplsfVulkanLSpiroDendy, &m_vplsfVulkanLSpiroPalM, &m_vplsfVulkanLSpiroPalN } ) {
+			pnfbThis->SetWorkerThreadCount( CThreadPool::DefaultWorkers() );
+		}
+#endif
 
 		// FPS settings (these come from the hardware, not the user).
 		m_nbfLSpiroNtscFilter.SetFps( 60.098813897440515529533511098629f );
@@ -80,7 +125,7 @@ namespace lsn {
 			pnfbThis->SetWorkerThreadCount( CThreadPool::DefaultWorkers() );
 		}
 		m_nbfLSpiroNtscFilter.SetWorkerThreadCount( CThreadPool::DefaultWorkers() );
-		if ( !IsSoftwareFilter( m_oOptions.fFilter ) ) { m_oOptions.fFilter = CFilterBase::LSN_F_AUTO_LSPIRO; }
+		if ( !IsSoftwareFilter( m_oOptions.fFilter ) && !IsVulkanFilter( m_oOptions.fFilter ) ) { m_oOptions.fFilter = CFilterBase::LSN_F_AUTO_LSPIRO; }
 		ApplyFilterOptions( LSN_PM_NTSC_M );
 	}
 	CPortableEmulator::~CPortableEmulator() {
@@ -187,18 +232,23 @@ namespace lsn {
 			ApplyFilterOptions( pmRegion );
 			if ( m_ui32FiltersW != m_ui32Width || m_ui32FiltersH != m_ui32Height ) {
 				constexpr size_t stBuffers = 3;
-				for ( auto * pfbThis : { static_cast<CFilterBase *>(&m_r24fRgb24Filter), static_cast<CFilterBase *>(&m_nbfLSpiroNtscFilter),
-					static_cast<CFilterBase *>(&m_nbfLSpiroPalFilter), static_cast<CFilterBase *>(&m_nbfLSpiroDendyFilter),
-					static_cast<CFilterBase *>(&m_nbfLSpiroPalMFilter), static_cast<CFilterBase *>(&m_nbfLSpiroPalNFilter),
-					static_cast<CFilterBase *>(&m_nbfBlarggNtscFilter), static_cast<CFilterBase *>(&m_ncfEmmirNtscFullFilter),
-					static_cast<CFilterBase *>(&m_ncfEmmirPalFullFilter), static_cast<CFilterBase *>(&m_ncfEmmirDendyFullFilter) } ) {
+				for ( auto * pfbThis : AllFilters() ) {
 					pfbThis->Init( stBuffers, uint16_t( m_ui32Width ), uint16_t( m_ui32Height ) );
 				}
 				m_ui32FiltersW = m_ui32Width;
 				m_ui32FiltersH = m_ui32Height;
 			}
+			if ( IsVulkanFilter( m_oOptions.fFilter ) && !VulkanAvailable() ) { m_oOptions.fFilter = SoftwareEquivalent( m_oOptions.fFilter ); }
+			CFilterBase * pfbOldGpu = (m_pfbNextFilter && m_pfbNextFilter->IsGpuFilter()) ? m_pfbNextFilter : nullptr;
+#ifdef LSN_VULKAN1
+			UpdateGpuPalette();
+			m_pfbGpuLast = nullptr;
+			m_pui8GpuLastSrc = nullptr;
+			m_bGpuResized = true;
+#endif
 			m_pfbCurFilter = m_pfbFilterTable[m_oOptions.fFilter][pmRegion];
 			m_pfbCurFilter->Activate();
+			if ( pfbOldGpu && pfbOldGpu != m_pfbCurFilter ) { pfbOldGpu->DeActivate(); }
 			m_pfbNextFilter = m_pfbPrevFilter = m_pfbCurFilter;
 			m_pui8LastTarget = nullptr;
 			m_pui8Filtered = nullptr;
@@ -398,17 +448,179 @@ namespace lsn {
 	 * \param _fFilter The filter to use.
 	 */
 	void CPortableEmulator::SetFilter( CFilterBase::LSN_FILTERS _fFilter ) {
-		if ( !IsSoftwareFilter( _fFilter ) ) { return; }
+		if ( !IsSoftwareFilter( _fFilter ) && !(IsVulkanFilter( _fFilter ) && VulkanAvailable()) ) { return; }
 		std::lock_guard<std::mutex> lgFilter( m_mFilter );
 		std::lock_guard<std::mutex> lgLock( m_mRender );
 		m_oOptions.fFilter = _fFilter;
+		if ( !m_psbSystem ) { return; }
 		CFilterBase * pfbNew = m_pfbFilterTable[_fFilter][Region()];
+		if ( !pfbNew ) { return; }
 		if ( m_pfbNextFilter != pfbNew ) {
 			// As CBeesNes::SetCurFilter() (only the CRT filters do anything in Activate()/DeActivate()).
-			if ( pfbNew != m_pfbCurFilter ) { pfbNew->Activate(); }
+			if ( pfbNew != m_pfbCurFilter || pfbNew->IsGpuFilter() ) { pfbNew->Activate(); }
+			CFilterBase * pfbOld = m_pfbNextFilter;
 			m_pfbNextFilter = pfbNew;
+			if ( pfbOld && pfbOld->IsGpuFilter() ) {
+				pfbOld->DeActivate();
+			}
+#ifdef LSN_VULKAN1
+			m_bGpuResized = true;
+#endif
 		}
 		UpdateNoise();
+	}
+
+	bool CPortableEmulator::IsVulkanFilter( CFilterBase::LSN_FILTERS _fFilter ) {
+#ifdef LSN_VULKAN1
+		return _fFilter >= CFilterBase::LSN_F_INDEXED_VULKAN1 && _fFilter <= CFilterBase::LSN_F_DENDY_CRT_FULL_VULKAN1;
+#else
+		(void)_fFilter;
+		return false;
+#endif
+	}
+
+	CFilterBase::LSN_FILTERS CPortableEmulator::SoftwareEquivalent( CFilterBase::LSN_FILTERS _fFilter ) {
+		switch ( _fFilter ) {
+#ifdef LSN_VULKAN1
+			case CFilterBase::LSN_F_INDEXED_VULKAN1 : { return CFilterBase::LSN_F_INDEXED; }
+			case CFilterBase::LSN_F_NTSC_BLARGG_VULKAN1 : {}				LSN_FALLTHROUGH
+			case CFilterBase::LSN_F_NTSC_J_BLARGG_VULKAN1 : { return CFilterBase::LSN_F_NTSC_BLARGG; }
+			case CFilterBase::LSN_F_NTSC_CRT_FULL_VULKAN1 : {}				LSN_FALLTHROUGH
+			case CFilterBase::LSN_F_NTSC_J_CRT_FULL_VULKAN1 : { return CFilterBase::LSN_F_NTSC_CRT_FULL; }
+			case CFilterBase::LSN_F_PAL_CRT_FULL_VULKAN1 : { return CFilterBase::LSN_F_PAL_CRT_FULL; }
+			case CFilterBase::LSN_F_DENDY_CRT_FULL_VULKAN1 : { return CFilterBase::LSN_F_DENDY_CRT_FULL; }
+			case CFilterBase::LSN_F_LSPIRONTSC_VULKAN1 : {}				LSN_FALLTHROUGH
+			case CFilterBase::LSN_F_LSPIRONTSC_J_VULKAN1 : { return CFilterBase::LSN_F_NTSC_LSPIRO; }
+			case CFilterBase::LSN_F_LSPIROPAL_VULKAN1 : { return CFilterBase::LSN_F_PAL_LSPIRO; }
+			case CFilterBase::LSN_F_LSPIRODENDY_VULKAN1 : { return CFilterBase::LSN_F_DENDY_LSPIRO; }
+			case CFilterBase::LSN_F_LSPIROPALM_VULKAN1 : { return CFilterBase::LSN_F_PALM_LSPIRO; }
+			case CFilterBase::LSN_F_LSPIROPALN_VULKAN1 : { return CFilterBase::LSN_F_PALN_LSPIRO; }
+			case CFilterBase::LSN_F_AUTO_CRT_FULL_VULKAN1 : { return CFilterBase::LSN_F_AUTO_CRT_FULL; }
+			case CFilterBase::LSN_F_LSPIRO_AUTO_VULKAN1 : { return CFilterBase::LSN_F_AUTO_LSPIRO; }
+#endif
+			default : { return IsSoftwareFilter( _fFilter ) ? _fFilter : CFilterBase::LSN_F_AUTO_LSPIRO; }
+		}
+	}
+
+	bool CPortableEmulator::VulkanAvailable() {
+#ifdef LSN_VULKAN1
+		return CVulkanFilterBase::HasTarget() && CVulkan::Supported();
+#else
+		return false;
+#endif
+	}
+
+	bool CPortableEmulator::SetVulkanTarget( void * _pvLayer, uint32_t _ui32W, uint32_t _ui32H ) {
+#ifdef LSN_VULKAN1
+		return CVulkanFilterBase::SetRenderTarget( _pvLayer, _ui32W, _ui32H );
+#else
+		(void)_pvLayer;
+		(void)_ui32W;
+		(void)_ui32H;
+		return false;
+#endif
+	}
+
+	void CPortableEmulator::SetGpuViewport( uint32_t _ui32TargetW, uint32_t _ui32TargetH, int32_t _i32Left, int32_t _i32Top, uint32_t _ui32W, uint32_t _ui32H ) {
+#ifdef LSN_VULKAN1
+		std::lock_guard<std::mutex> lgLock( m_mRender );
+		if ( m_ui32GpuTargetW != _ui32TargetW || m_ui32GpuTargetH != _ui32TargetH || m_i32GpuLeft != _i32Left || m_i32GpuTop != _i32Top ||
+			m_ui32GpuW != _ui32W || m_ui32GpuH != _ui32H ) {
+			m_ui32GpuTargetW = _ui32TargetW;
+			m_ui32GpuTargetH = _ui32TargetH;
+			m_i32GpuLeft = _i32Left;
+			m_i32GpuTop = _i32Top;
+			m_ui32GpuW = _ui32W;
+			m_ui32GpuH = _ui32H;
+			m_bGpuResized = true;
+			m_cvRender.notify_one();
+		}
+#else
+		(void)_ui32TargetW;
+		(void)_ui32TargetH;
+		(void)_i32Left;
+		(void)_i32Top;
+		(void)_ui32W;
+		(void)_ui32H;
+#endif
+	}
+
+	bool CPortableEmulator::UsingGpuFilter() const {
+		const CFilterBase * pfbFilter = m_pfbFilterTable[m_oOptions.fFilter][Region()];
+		return pfbFilter && pfbFilter->IsGpuFilter();
+	}
+
+	uint64_t CPortableEmulator::FrameCount() {
+		std::lock_guard<std::mutex> lgLock( m_mRender );
+		return m_ui64Frame;
+	}
+
+	void CPortableEmulator::TogglePause() {
+		if ( m_psbSystem ) { m_psbSystem->TogglePauseRom(); }
+	}
+
+	bool CPortableEmulator::IsPaused() const {
+		return m_psbSystem ? m_psbSystem->RomIsPaused() : false;
+	}
+
+	void CPortableEmulator::Reset() {
+		if ( !IsRomLoaded() ) { return; }
+		const bool bRunning = IsRunning();
+		Stop();
+		m_psbSystem->ResetRom();
+		if ( bRunning ) {
+			const uint64_t ui64Us = m_aui64RenderUs, ui64Frames = m_aui64RenderFrames;
+			Start();
+			m_aui64RenderUs += ui64Us;
+			m_aui64RenderFrames += ui64Frames;
+		}
+	}
+
+	void CPortableEmulator::PowerCycle() {
+		if ( !IsRomLoaded() ) { return; }
+		const bool bRunning = IsRunning();
+		Stop();
+		m_psbSystem->PowerCycle();
+		if ( bRunning ) {
+			const uint64_t ui64Us = m_aui64RenderUs, ui64Frames = m_aui64RenderFrames;
+			Start();
+			m_aui64RenderUs += ui64Us;
+			m_aui64RenderFrames += ui64Frames;
+		}
+	}
+
+	void CPortableEmulator::PowerOff() {
+		Stop();
+		std::lock_guard<std::mutex> lgFilter( m_mFilter );
+		std::lock_guard<std::mutex> lgLock( m_mRender );
+		if ( m_psbSystem ) {
+			if ( m_psbSystem->GetDisplayClient() ) {
+				m_psbSystem->GetDisplayClient()->SetDisplayHost( nullptr );
+			}
+			m_psbSystem->CloseRom();
+			m_psbSystem.reset();
+		}
+		m_pui8LastTarget = nullptr;
+		m_pui8Filtered = nullptr;
+		m_bDirty = false;
+		m_bPubNew = false;
+		m_vPublished.clear();
+#ifdef LSN_VULKAN1
+		m_pfbGpuLast = nullptr;
+		m_pui8GpuLastSrc = nullptr;
+#endif
+	}
+
+	std::vector<CFilterBase *> CPortableEmulator::AllFilters() {
+		return {
+			&m_r24fRgb24Filter, &m_nbfLSpiroNtscFilter, &m_nbfLSpiroPalFilter, &m_nbfLSpiroDendyFilter, &m_nbfLSpiroPalMFilter, &m_nbfLSpiroPalNFilter,
+			&m_nbfBlarggNtscFilter, &m_ncfEmmirNtscFullFilter, &m_ncfEmmirPalFullFilter, &m_ncfEmmirDendyFullFilter,
+#ifdef LSN_VULKAN1
+			&m_vpfVulkanPalette, &m_vnbfVulkanBlarggNtscFilter, &m_vnbfVulkanBlarggNtscJFilter, &m_vncfVulkanEmmirNtscFullFilter,
+			&m_vncfVulkanEmmirNtscJFullFilter, &m_vncfVulkanEmmirPalFullFilter, &m_vncfVulkanEmmirDendyFullFilter, &m_vnlsfVulkanLSpiroNtsc,
+			&m_vnlsfVulkanLSpiroNtscJ, &m_vplsfVulkanLSpiroPal, &m_vplsfVulkanLSpiroDendy, &m_vplsfVulkanLSpiroPalM, &m_vplsfVulkanLSpiroPalN,
+#endif
+		};
 	}
 
 	/**
@@ -452,7 +664,11 @@ namespace lsn {
 		lsn::CScopedNoSubnormals snsNoSubnormals;
 		std::unique_lock<std::mutex> ulLock( m_mRender );
 		for ( ;; ) {
+#ifdef LSN_VULKAN1
+			m_cvRender.wait( ulLock, [this]() { return m_bRenderStop || m_bGpuResized || ((m_bDirty || m_bResized) && m_ui32OutW && m_ui32OutH); } );
+#else
 			m_cvRender.wait( ulLock, [this]() { return m_bRenderStop || ((m_bDirty || m_bResized) && m_ui32OutW && m_ui32OutH); } );
+#endif
 			if LSN_UNLIKELY( m_bRenderStop ) { break; }
 			const bool bFilter = m_bDirty && m_pfbPrevFilter && m_pui8LastTarget;
 			CFilterBase * pfbFilter = m_pfbPrevFilter;
@@ -462,29 +678,81 @@ namespace lsn {
 			const bool bMirrored = m_bMirrored;
 			const uint64_t ui64PpuFrame = m_ui64TargetPpuFrame, ui64StartCycle = m_ui64TargetStartCycle, ui64Frame = m_ui64Frame;
 			const uint32_t ui32OutW = m_ui32OutW, ui32OutH = m_ui32OutH;
+			const bool bSoftResized = m_bResized;
 			m_bDirty = false;
 			m_bResized = false;
 			if ( bFilter ) { m_pui8Busy = pui8Src; }
+#ifdef LSN_VULKAN1
+			const bool bGpuResized = m_bGpuResized;
+			m_bGpuResized = false;
+			CFilterBase * pfbGpuActive = (m_pfbNextFilter && m_pfbNextFilter->IsGpuFilter()) ? m_pfbNextFilter : nullptr;
+			const uint32_t ui32GpuTargetW = m_ui32GpuTargetW, ui32GpuTargetH = m_ui32GpuTargetH;
+			const int32_t i32GpuLeft = m_i32GpuLeft, i32GpuTop = m_i32GpuTop;
+			const uint32_t ui32GpuW = m_ui32GpuW, ui32GpuH = m_ui32GpuH;
+#endif
 			ulLock.unlock();
 
 			const auto aStart = std::chrono::steady_clock::now();
 			bool bDone = false;
+			bool bCounted = false;
 			{
 				std::lock_guard<std::mutex> lgFilter( m_mFilter );
-				if ( bFilter ) {
-					m_pui8Filtered = pfbFilter->ApplyFilter( pui8Src, ui32W, ui32H, ui16Bits, ui32Stride, ui64PpuFrame, ui64StartCycle );
-					m_ui32FilteredW = ui32W;
-					m_ui32FilteredH = ui32H;
-					m_ui32FilteredStride = ui32Stride;
-					m_ui16FilteredBits = ui16Bits;
-					m_bFilteredMirrored = bMirrored;
+#ifdef LSN_VULKAN1
+				if ( bGpuResized ) {
+					m_i32GpuDrawLeft = i32GpuLeft;
+					m_i32GpuDrawTop = i32GpuTop;
+					m_ui32GpuDrawW = ui32GpuW;
+					m_ui32GpuDrawH = ui32GpuH;
+					if ( ui32GpuTargetW && ui32GpuTargetH ) {
+						const bool bTargetChanged = ui32GpuTargetW != m_ui32GpuAppliedW || ui32GpuTargetH != m_ui32GpuAppliedH;
+						if ( bTargetChanged ) {
+							CVulkanFilterBase::SetRenderTargetSize( ui32GpuTargetW, ui32GpuTargetH );
+							m_ui32GpuAppliedW = ui32GpuTargetW;
+							m_ui32GpuAppliedH = ui32GpuTargetH;
+						}
+						if ( pfbGpuActive && (bTargetChanged || pfbGpuActive != m_pfbGpuLast) ) {
+							static_cast<CGpuFilterBase *>(pfbGpuActive)->FrameResize();
+						}
+					}
 				}
-				if LSN_LIKELY( m_pui8Filtered ) {
-					bDone = Scale( ui32OutW, ui32OutH, ui32W, ui32H, ui64PpuFrame, ui64StartCycle );
+				if ( bFilter && pfbFilter->IsGpuFilter() ) {
+					if ( RenderGpu( pfbFilter, pui8Src, ui32W, ui32H, ui16Bits, ui32Stride, ui64PpuFrame, ui64StartCycle ) ) {
+						m_pfbGpuLast = pfbFilter;
+						m_pui8GpuLastSrc = pui8Src;
+						m_ui32GpuLastW = ui32W;
+						m_ui32GpuLastH = ui32H;
+						m_ui32GpuLastStride = ui32Stride;
+						m_ui16GpuLastBits = ui16Bits;
+						m_ui64GpuLastPpuFrame = ui64PpuFrame;
+						m_ui64GpuLastStartCycle = ui64StartCycle;
+					}
+					bCounted = true;
+				}
+				else if ( bGpuResized && pfbGpuActive && pfbGpuActive == m_pfbGpuLast && m_pui8GpuLastSrc ) {
+					RenderGpu( m_pfbGpuLast, m_pui8GpuLastSrc, m_ui32GpuLastW, m_ui32GpuLastH, m_ui16GpuLastBits, m_ui32GpuLastStride,
+						m_ui64GpuLastPpuFrame, m_ui64GpuLastStartCycle );
+				}
+				else
+#endif
+				if ( bFilter || bSoftResized ) {
+					if ( bFilter ) {
+						m_pui8Filtered = pfbFilter->ApplyFilter( pui8Src, ui32W, ui32H, ui16Bits, ui32Stride, ui64PpuFrame, ui64StartCycle );
+						m_ui32FilteredW = ui32W;
+						m_ui32FilteredH = ui32H;
+						m_ui32FilteredStride = ui32Stride;
+						m_ui16FilteredBits = ui16Bits;
+						m_bFilteredMirrored = bMirrored;
+					}
+					if LSN_LIKELY( m_pui8Filtered && ui32OutW && ui32OutH ) {
+						bDone = Scale( ui32OutW, ui32OutH, ui32W, ui32H, ui64PpuFrame, ui64StartCycle );
+					}
+					bCounted = true;
 				}
 			}
-			m_aui64RenderUs += uint64_t( std::chrono::duration_cast<std::chrono::microseconds>( std::chrono::steady_clock::now() - aStart ).count() );
-			++m_aui64RenderFrames;
+			if ( bCounted ) {
+				m_aui64RenderUs += uint64_t( std::chrono::duration_cast<std::chrono::microseconds>( std::chrono::steady_clock::now() - aStart ).count() );
+				++m_aui64RenderFrames;
+			}
 
 			ulLock.lock();
 			m_pui8Busy = nullptr;
@@ -496,6 +764,32 @@ namespace lsn {
 				m_bPubNew = true;
 			}
 		}
+	}
+
+	bool CPortableEmulator::RenderGpu( CFilterBase * _pfbFilter, uint8_t * _pui8Src, uint32_t _ui32W, uint32_t _ui32H, uint16_t _ui16Bits, uint32_t _ui32Stride,
+		uint64_t _ui64PpuFrame, uint64_t _ui64StartCycle ) {
+#ifdef LSN_VULKAN1
+		if LSN_UNLIKELY( !_pfbFilter || !_pfbFilter->IsGpuFilter() || !_pui8Src || !m_ui32GpuDrawW || !m_ui32GpuDrawH ) { return false; }
+		CGpuFilterBase * pgfbThis = static_cast<CGpuFilterBase *>(_pfbFilter);
+		uint32_t ui32W = _ui32W, ui32H = _ui32H, ui32Stride = _ui32Stride;
+		uint16_t ui16Bits = _ui16Bits;
+		pgfbThis->ApplyFilter( _pui8Src, ui32W, ui32H, ui16Bits, ui32Stride, _ui64PpuFrame, _ui64StartCycle,
+			m_i32GpuDrawLeft, m_i32GpuDrawTop, m_ui32GpuDrawW, m_ui32GpuDrawH );
+		if ( pgfbThis->GpuApi() == CFilterBase::LSN_GA_VULKAN ) {
+			static_cast<CVulkanFilterBase *>(pgfbThis)->Present();
+		}
+		return true;
+#else
+		(void)_pfbFilter;
+		(void)_pui8Src;
+		(void)_ui32W;
+		(void)_ui32H;
+		(void)_ui16Bits;
+		(void)_ui32Stride;
+		(void)_ui64PpuFrame;
+		(void)_ui64StartCycle;
+		return false;
+#endif
 	}
 
 	/**
@@ -510,41 +804,81 @@ namespace lsn {
 	 * \return Returns true if m_vWork was filled.
 	 */
 	bool CPortableEmulator::Scale( uint32_t _ui32FinalW, uint32_t _ui32FinalH, uint32_t &_ui32W, uint32_t &_ui32H,
-		uint64_t _ui64PpuFrame, uint64_t _ui64StartCycle ) {
-		uint32_t ui32W = m_ui32FilteredW, ui32H = m_ui32FilteredH, ui32Stride = m_ui32FilteredStride;
-		uint16_t ui16Bits = m_ui16FilteredBits;
-		bool bMirrored = m_bFilteredMirrored;
+		uint64_t, uint64_t ) {
+		const uint32_t ui32W = m_ui32FilteredW, ui32H = m_ui32FilteredH, ui32Stride = m_ui32FilteredStride;
+		const uint16_t ui16Bits = m_ui16FilteredBits;
+		const bool bMirrored = m_bFilteredMirrored;
 		const uint8_t * pui8Src = m_pui8Filtered;
-		if LSN_LIKELY( ui16Bits == 32 ) {
-			// The bi-linear post-process (as on Windows) scales to the final size.
-			pui8Src = m_blppBiLinearPost.ApplyFilter( m_pui8Filtered, _ui32FinalW, _ui32FinalH, bMirrored, ui32W, ui32H, ui16Bits, ui32Stride,
-				_ui64PpuFrame, _ui64StartCycle );
-			ui32W = _ui32FinalW;
-			ui32H = _ui32FinalH;
-			ui32Stride = CFilterBase::RowStride( ui32W, 32 );
-		}
-
+		const uint32_t ui32OutW = (ui16Bits == 32) ? _ui32FinalW : ui32W;
+		const uint32_t ui32OutH = (ui16Bits == 32) ? _ui32FinalH : ui32H;
 		try {
-			m_vWork.resize( size_t( ui32W ) * ui32H );
+			m_vWork.resize( size_t( ui32OutW ) * ui32OutH );
 		}
 		catch ( ... ) { return false; }
-		for ( uint32_t Y = 0; Y < ui32H; ++Y ) {
-			const uint8_t * pui8Row = pui8Src + size_t( bMirrored ? (ui32H - 1 - Y) : Y ) * ui32Stride;
-			uint32_t * pui32Dst = m_vWork.data() + size_t( Y ) * ui32W;
-			if LSN_LIKELY( ui16Bits == 32 ) {
-				std::memcpy( pui32Dst, pui8Row, size_t( ui32W ) * sizeof( uint32_t ) );
-			}
-			else {
-				// 24-bit BGR.
-				for ( uint32_t X = 0; X < ui32W; ++X ) {
-					const uint8_t * pui8Pix = pui8Row + X * 3;
-					pui32Dst[X] = 0xFF000000 | (uint32_t( pui8Pix[2] ) << 16) | (uint32_t( pui8Pix[1] ) << 8) | uint32_t( pui8Pix[0] );
-				}
-			}
+		if LSN_LIKELY( ui16Bits == 32 ) {
+			ScaleBiLinear( pui8Src, ui32W, ui32H, ui32Stride, bMirrored, ui32OutW, ui32OutH, m_vWork.data() );
 		}
-		_ui32W = ui32W;
-		_ui32H = ui32H;
+		else {
+			CThreadPool::Shared().For( ui32H, 32, [&]( size_t _sStart, size_t _sEnd, size_t ) {
+				for ( size_t Y = _sStart; Y < _sEnd; ++Y ) {
+					const uint8_t * pui8Row = pui8Src + size_t( bMirrored ? (ui32H - 1 - Y) : Y ) * ui32Stride;
+					uint32_t * pui32Dst = m_vWork.data() + Y * ui32W;
+					for ( uint32_t X = 0; X < ui32W; ++X ) {
+						const uint8_t * pui8Pix = pui8Row + X * 3;
+						pui32Dst[X] = 0xFF000000 | (uint32_t( pui8Pix[2] ) << 16) | (uint32_t( pui8Pix[1] ) << 8) | uint32_t( pui8Pix[0] );
+					}
+				}
+			} );
+		}
+		_ui32W = ui32OutW;
+		_ui32H = ui32OutH;
 		return true;
+	}
+
+	void CPortableEmulator::ScaleBiLinear( const uint8_t * _pui8Src, uint32_t _ui32SrcW, uint32_t _ui32SrcH, uint32_t _ui32SrcStride, bool _bMirrored,
+		uint32_t _ui32DstW, uint32_t _ui32DstH, uint32_t * _pui32Dst ) {
+		if LSN_UNLIKELY( _ui32SrcW == _ui32DstW && _ui32SrcH == _ui32DstH ) {
+			CThreadPool::Shared().For( _ui32DstH, 64, [&]( size_t _sStart, size_t _sEnd, size_t ) {
+				for ( size_t Y = _sStart; Y < _sEnd; ++Y ) {
+					std::memcpy( _pui32Dst + Y * _ui32DstW, _pui8Src + size_t( _bMirrored ? (_ui32DstH - 1 - Y) : Y ) * _ui32SrcStride, size_t( _ui32DstW ) * sizeof( uint32_t ) );
+				}
+			} );
+			return;
+		}
+		if LSN_UNLIKELY( m_vScaleFactorsX.size() != _ui32DstW || m_ui32ScaleSrcW != _ui32SrcW ) {
+			m_vScaleFactorsX.resize( _ui32DstW );
+			for ( uint32_t X = _ui32DstW; X--; ) {
+				m_vScaleFactorsX[X] = CUtilities::SamplingFactor_BiLinear( _ui32SrcW, _ui32DstW, X );
+			}
+			m_ui32ScaleSrcW = _ui32SrcW;
+		}
+		if LSN_UNLIKELY( m_vScaleFactorsY.size() != _ui32DstH || m_ui32ScaleSrcH != _ui32SrcH ) {
+			m_vScaleFactorsY.resize( _ui32DstH );
+			for ( uint32_t Y = _ui32DstH; Y--; ) {
+				m_vScaleFactorsY[Y] = CUtilities::SamplingFactor_Scanline_Sharp( _ui32SrcH, _ui32DstH, Y );
+			}
+			m_ui32ScaleSrcH = _ui32SrcH;
+		}
+		const size_t sRows = size_t( _ui32DstW ) * (_ui32SrcH + 1);
+		if LSN_UNLIKELY( m_vScaleRows.size() != sRows ) {
+			m_vScaleRows.assign( sRows, 0 );
+		}
+		uint32_t * pui32Rows = m_vScaleRows.data();
+		const uint32_t * pui32FactorsX = m_vScaleFactorsX.data();
+		const uint32_t * pui32FactorsY = m_vScaleFactorsY.data();
+		CThreadPool::Shared().For( _ui32SrcH, 8, [&]( size_t _sStart, size_t _sEnd, size_t ) {
+			for ( size_t Y = _sStart; Y < _sEnd; ++Y ) {
+				CUtilities::LinearInterpolateRow_Int( reinterpret_cast<const uint32_t *>(_pui8Src + Y * _ui32SrcStride), pui32Rows + Y * _ui32DstW,
+					pui32FactorsX, _ui32SrcW, _ui32DstW );
+			}
+		} );
+		CThreadPool::Shared().For( _ui32DstH, 32, [&]( size_t _sStart, size_t _sEnd, size_t ) {
+			for ( size_t Y = _sStart; Y < _sEnd; ++Y ) {
+				const uint32_t ui32Factor = pui32FactorsY[_bMirrored ? (_ui32DstH - 1 - Y) : Y];
+				const uint32_t * pui32Row0 = pui32Rows + size_t( ui32Factor >> 8 ) * _ui32DstW;
+				CUtilities::LinearInterpCombineRows_Int( pui32Row0, pui32Row0 + _ui32DstW, _pui32Dst + Y * _ui32DstW, _ui32DstW, ui32Factor & 0xFF );
+			}
+		} );
 	}
 
 	/**
@@ -652,6 +986,105 @@ namespace lsn {
 		m_nbfLSpiroDendyFilter.SetSoftwarePhosphorDecay( froDendy.gfoLSpiro.bPhosphorDecay );
 		m_nbfLSpiroPalMFilter.SetSoftwarePhosphorDecay( froPalM.gfoLSpiro.bPhosphorDecay );
 		m_nbfLSpiroPalNFilter.SetSoftwarePhosphorDecay( froPalN.gfoLSpiro.bPhosphorDecay );
+#ifdef LSN_VULKAN1
+		ApplyGpuOptions( _pmActive );
+#endif
+	}
+
+	void CPortableEmulator::ApplyGpuOptions( LSN_PPU_METRICS _pmActive ) {
+#ifdef LSN_VULKAN1
+		const LSN_FILTER_REGION_OPTIONS * pfroRegions = m_oOptions.vfoGlobalFilters.froRegions;
+		const LSN_FILTER_REGION_OPTIONS & froActive = pfroRegions[_pmActive];
+		const LSN_FILTER_REGION_OPTIONS & froNtscM = pfroRegions[LSN_PM_NTSC_M];
+		const LSN_FILTER_REGION_OPTIONS & froNtscJ = pfroRegions[LSN_PM_NTSC_J];
+		const LSN_FILTER_REGION_OPTIONS & froPal = pfroRegions[LSN_PM_PAL];
+		const LSN_FILTER_REGION_OPTIONS & froDendy = pfroRegions[LSN_PM_DENDY];
+		const LSN_FILTER_REGION_OPTIONS & froPalM = pfroRegions[LSN_PM_PALM];
+		const LSN_FILTER_REGION_OPTIONS & froPalN = pfroRegions[LSN_PM_PALN];
+		const CColorSpace::LSN_DISPLAY_SETTINGS & dsDisplay = m_oOptions.hdoHostDisplay.dsDisplay;
+		auto aGpu = [&]( CGpuFilterBase &_gfbFilter, const LSN_GPU_FILTER_OPTIONS &_gfoOptions ) {
+			_gfbFilter.SetDisplaySettings( dsDisplay );
+			_gfbFilter.SetColorSpace( _gfoOptions.cspColorSpace );
+			_gfbFilter.SetGamma( _gfoOptions.gGamma );
+			_gfbFilter.SetCrt1Parms( _gfoOptions.fCrt1White, _gfoOptions.fCrt1Brightness );
+			_gfbFilter.SetPhosphorDecayEnable( _gfoOptions.bPhosphorDecay );
+			_gfbFilter.SetPhosphorDecayLevel( _gfoOptions.fPhosphorDecayLevel );
+			_gfbFilter.SetPhosphorDecayPeriod( _gfoOptions.fPhosphorDecayPeriod );
+			_gfbFilter.SetPhosphorDecayMultipliers( _gfoOptions.fPhosphorRedMultiplier, _gfoOptions.fPhosphorBlueMultiplier );
+			_gfbFilter.SetVertSharpness( _gfoOptions.ui32VertSharpness );
+			_gfbFilter.SetHorSharpness( _gfoOptions.ui32HorSharpness );
+			_gfbFilter.SetDynamicScaling( _gfoOptions.bDynamicScaling );
+			_gfbFilter.SetUseHighQualityResampler( _gfoOptions.bHighQualityResampler );
+			for ( uint32_t I = 0; I < CGpuFilterBase::LSN_CB_TOTAL; ++I ) {
+				_gfbFilter.SetConvolutionFilter( CGpuFilterBase::LSN_CONVOLUTION_BAND( I ), _gfoOptions.ffConvolution[I] );
+			}
+		};
+		aGpu( m_vpfVulkanPalette, froActive.gfoPalette );
+		m_vpfVulkanPalette.SetColorSpace( dsDisplay.cspColorSpace );
+		m_vpfVulkanPalette.SetGamma( CNesPalette::LSN_G_NONE );
+		m_vnbfVulkanBlarggNtscFilter.SetSetup( froNtscM.boBlarggNtsc.ToSetup() );
+		aGpu( m_vnbfVulkanBlarggNtscFilter, froNtscM.gfoBlargg );
+		m_vnbfVulkanBlarggNtscJFilter.SetSetup( froNtscJ.boBlarggNtsc.ToSetup() );
+		aGpu( m_vnbfVulkanBlarggNtscJFilter, froNtscJ.gfoBlargg );
+		m_vncfVulkanEmmirNtscFullFilter.SetSettings( froNtscM.lsLmpNtscGpu );
+		aGpu( m_vncfVulkanEmmirNtscFullFilter, froNtscM.gfoLmpNtsc );
+		m_vncfVulkanEmmirNtscJFullFilter.SetSettings( froNtscJ.lsLmpNtscGpu );
+		aGpu( m_vncfVulkanEmmirNtscJFullFilter, froNtscJ.gfoLmpNtsc );
+		m_vncfVulkanEmmirPalFullFilter.SetSettings( froPal.lsLmpPalGpu );
+		aGpu( m_vncfVulkanEmmirPalFullFilter, froPal.gfoLmpPal );
+		m_vncfVulkanEmmirDendyFullFilter.SetSettings( froDendy.lsLmpPalGpu );
+		aGpu( m_vncfVulkanEmmirDendyFullFilter, froDendy.gfoLmpPal );
+		ApplyLSpiroOptions( static_cast<CLSpiroNtscFilterBase &>(m_vnlsfVulkanLSpiroNtsc), froNtscM.lsoLSpiroGpu, false );
+		aGpu( static_cast<CGpuFilterBase &>(m_vnlsfVulkanLSpiroNtsc), froNtscM.gfoLSpiro );
+		ApplyLSpiroOptions( static_cast<CLSpiroNtscFilterBase &>(m_vnlsfVulkanLSpiroNtscJ), froNtscJ.lsoLSpiroGpu, false );
+		aGpu( static_cast<CGpuFilterBase &>(m_vnlsfVulkanLSpiroNtscJ), froNtscJ.gfoLSpiro );
+		ApplyLSpiroOptions( static_cast<CLSpiroPalFilterBase &>(m_vplsfVulkanLSpiroPal), froPal.lsoLSpiroGpu, false );
+		aGpu( static_cast<CGpuFilterBase &>(m_vplsfVulkanLSpiroPal), froPal.gfoLSpiro );
+		ApplyLSpiroOptions( static_cast<CLSpiroPalFilterBase &>(m_vplsfVulkanLSpiroDendy), froDendy.lsoLSpiroGpu, false );
+		aGpu( static_cast<CGpuFilterBase &>(m_vplsfVulkanLSpiroDendy), froDendy.gfoLSpiro );
+		ApplyLSpiroOptions( static_cast<CLSpiroPalFilterBase &>(m_vplsfVulkanLSpiroPalM), froPalM.lsoLSpiroGpu, false );
+		aGpu( static_cast<CGpuFilterBase &>(m_vplsfVulkanLSpiroPalM), froPalM.gfoLSpiro );
+		ApplyLSpiroOptions( static_cast<CLSpiroPalFilterBase &>(m_vplsfVulkanLSpiroPalN), froPalN.lsoLSpiroGpu, false );
+		aGpu( static_cast<CGpuFilterBase &>(m_vplsfVulkanLSpiroPalN), froPalN.gfoLSpiro );
+#else
+		(void)_pmActive;
+#endif
+	}
+
+	void CPortableEmulator::UpdateGpuPalette() {
+#ifdef LSN_VULKAN1
+		const LSN_PPU_METRICS pmRegion = Region();
+		const CNesPalette::PaletteF64 & pSrc = m_npPalette.Palette();
+		std::vector<float> vLut( 512 * 4 );
+		if ( pSrc.size() ) {
+			const LSN_PALETTE_OPTIONS & poOptions = m_oOptions.poGlobalPalettes[pmRegion];
+			const LSN_GPU_FILTER_OPTIONS & gfoPalette = m_oOptions.vfoGlobalFilters.froRegions[pmRegion].gfoPalette;
+			const CColorSpace::LSN_DISPLAY_SETTINGS & dsDisplay = m_oOptions.hdoHostDisplay.dsDisplay;
+			const CColorSpace::LSN_COLOR_MATRIX cmMatrix = CColorSpace::ConversionMatrix( gfoPalette.cspColorSpace, dsDisplay.cspColorSpace, dsDisplay.waWhiteAdaptation );
+			float fLuma[3];
+			CColorSpace::LuminanceCoefficients( dsDisplay.cspColorSpace, fLuma );
+			m_npPalette.SetCrt1Parms( gfoPalette.fCrt1White, gfoPalette.fCrt1Brightness );
+			for ( size_t I = 0; I < 512; ++I ) {
+				CNesPalette::Float64_3 fColor = m_npPalette.UpdateEntry( pSrc[I%pSrc.size()], poOptions.gCrtGamma[pmRegion], CNesPalette::LSN_G_NONE );
+				CColorSpace::ConvertLinear( cmMatrix, fLuma, dsDisplay.gmGamutMapping, fColor.x );
+				vLut[I*4+0] = float( fColor.x[0] );
+				vLut[I*4+1] = float( fColor.x[1] );
+				vLut[I*4+2] = float( fColor.x[2] );
+				vLut[I*4+3] = 1.0f;
+			}
+		}
+		else {
+			for ( size_t I = 0; I < 512; ++I ) {
+				const uint32_t ui32Color = g_ui32BuiltInPalette[I&0x3F];
+				for ( size_t J = 0; J < 3; ++J ) {
+					const double dVal = double( (ui32Color >> (J * 8)) & 0xFF ) / 255.0;
+					vLut[I*4+J] = float( dVal <= 0.04045 ? dVal / 12.92 : std::pow( (dVal + 0.055) / 1.055, 2.4 ) );
+				}
+				vLut[I*4+3] = 1.0f;
+			}
+		}
+		m_vpfVulkanPalette.SetLut( vLut.data() );
+#endif
 	}
 
 	/**
@@ -660,7 +1093,7 @@ namespace lsn {
 	 * \param _lsnfbFilter The filter to which to apply the settings.
 	 * \param _lsoOptions The settings to apply.
 	 */
-	void CPortableEmulator::ApplyLSpiroOptions( CLSpiroNtscFilterBase &_lsnfbFilter, const LSN_LSPIRO_OPTIONS &_lsoOptions ) {
+	void CPortableEmulator::ApplyLSpiroOptions( CLSpiroNtscFilterBase &_lsnfbFilter, const LSN_LSPIRO_OPTIONS &_lsoOptions, bool _bSoftware ) {
 		_lsnfbFilter.SetWidthScale( _lsoOptions.ui16WidthScale );
 		_lsnfbFilter.SetKernelSizeY( _lsoOptions.ui32KernelSizeY );
 		_lsnfbFilter.SetKernelSizeChroma( _lsoOptions.ui32KernelSizeChroma );
@@ -680,8 +1113,10 @@ namespace lsn {
 		_lsnfbFilter.SetContrast( _lsoOptions.fContrast );
 		_lsnfbFilter.SetBlackLevel( _lsoOptions.fBlackLevel );
 		_lsnfbFilter.SetWhiteLevel( _lsoOptions.fWhiteLevel );
-		_lsnfbFilter.SetPhosphorDecayPeriod( _lsoOptions.fPhosphorDecayPeriod );
-		_lsnfbFilter.SetPhosphorDecayLevel( _lsoOptions.fPhosphorDecayLevel );
+		if ( _bSoftware ) {
+			_lsnfbFilter.SetPhosphorDecayPeriod( _lsoOptions.fPhosphorDecayPeriod );
+			_lsnfbFilter.SetPhosphorDecayLevel( _lsoOptions.fPhosphorDecayLevel );
+		}
 	}
 
 	/**
@@ -690,7 +1125,7 @@ namespace lsn {
 	 * \param _lspfbFilter The filter to which to apply the settings.
 	 * \param _lsoOptions The settings to apply.
 	 */
-	void CPortableEmulator::ApplyLSpiroOptions( CLSpiroPalFilterBase &_lspfbFilter, const LSN_LSPIRO_OPTIONS &_lsoOptions ) {
+	void CPortableEmulator::ApplyLSpiroOptions( CLSpiroPalFilterBase &_lspfbFilter, const LSN_LSPIRO_OPTIONS &_lsoOptions, bool _bSoftware ) {
 		_lspfbFilter.SetPixelToSignal( _lsoOptions.ui16PixelToSignal );
 		_lspfbFilter.SetWidthScale( _lsoOptions.ui16WidthScale );
 		_lspfbFilter.SetKernelSizeY( _lsoOptions.ui32KernelSizeY );
@@ -712,8 +1147,10 @@ namespace lsn {
 		_lspfbFilter.SetContrast( _lsoOptions.fContrast );
 		_lspfbFilter.SetBlackLevel( _lsoOptions.fBlackLevel );
 		_lspfbFilter.SetWhiteLevel( _lsoOptions.fWhiteLevel );
-		_lspfbFilter.SetPhosphorDecayPeriod( _lsoOptions.fPhosphorDecayPeriod );
-		_lspfbFilter.SetPhosphorDecayLevel( _lsoOptions.fPhosphorDecayLevel );
+		if ( _bSoftware ) {
+			_lspfbFilter.SetPhosphorDecayPeriod( _lsoOptions.fPhosphorDecayPeriod );
+			_lspfbFilter.SetPhosphorDecayLevel( _lsoOptions.fPhosphorDecayLevel );
+		}
 	}
 
 	/**

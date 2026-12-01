@@ -74,6 +74,9 @@ PFN_vkGetPhysicalDeviceProperties CVulkan::m_pfGetPhysicalDeviceProperties = nul
  * \return On success, this command returns: VK_SUCCESS.  On failure, this command returns: VK_ERROR_OUT_OF_HOST_MEMORY, VK_ERROR_OUT_OF_DEVICE_MEMORY
 **/
 PFN_vkCreateWin32SurfaceKHR CVulkan::m_pfCreateWin32SurfaceKHR = nullptr;
+#elif defined( LSN_APPLE )
+PFN_vkCreateMetalSurfaceEXT CVulkan::m_pfCreateMetalSurfaceEXT = nullptr;
+#endif
 
 /**
  * Destroy a VkSurfaceKHR object.
@@ -140,7 +143,7 @@ PFN_vkGetPhysicalDeviceSurfacePresentModesKHR CVulkan::m_pfGetPhysicalDeviceSurf
  * \return On success, this command returns: VK_SUCCESS. On failure, this command returns: VK_ERROR_OUT_OF_HOST_MEMORY, VK_ERROR_OUT_OF_DEVICE_MEMORY, VK_ERROR_SURFACE_LOST_KHR.
 **/
 PFN_vkGetPhysicalDeviceSurfaceCapabilitiesKHR CVulkan::m_pfGetPhysicalDeviceSurfaceCapabilitiesKHR = nullptr;
-#endif	// #ifdef LSN_WINDOWS
+
 
 /**
  * Create a new image object.
@@ -788,7 +791,7 @@ PFN_vkFreeDescriptorSets CVulkan::m_pfFreeDescriptorSets = nullptr;
  **/
 PFN_vkQueueSubmit CVulkan::m_pfQueueSubmit = nullptr;
 
-#ifdef LSN_WINDOWS
+
 /**
  * Present a swapchain image to the display.
  * 
@@ -797,7 +800,7 @@ PFN_vkQueueSubmit CVulkan::m_pfQueueSubmit = nullptr;
  * \return VK_SUCCESS on success, or a negative error code on failure.
  **/
 PFN_vkQueuePresentKHR CVulkan::m_pfQueuePresentKHR = nullptr;
-#endif	// #ifdef LSN_WINDOWS
+
 
 /**
  * Wait for a queue to become idle.

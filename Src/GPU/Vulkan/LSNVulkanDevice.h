@@ -40,6 +40,13 @@ namespace lsn {
 		 **/
 		virtual bool											Create( HWND _hWnd, const std::string &_sAdapter ) override;
 
+#ifndef LSN_WINDOWS
+		inline void												SetTargetSize( uint32_t _ui32W, uint32_t _ui32H ) {
+			m_ui32TargetW = _ui32W;
+			m_ui32TargetH = _ui32H;
+		}
+#endif
+
 		/**
 		 * Gets a pointer to the logical device.
 		 *
@@ -144,6 +151,10 @@ namespace lsn {
 		VkPhysicalDevice										m_pdPhysicalDevice = VK_NULL_HANDLE;/**< The physic device. */
 		VkQueue													m_qGraphicsQueue = VK_NULL_HANDLE;	/**< The swapchain queue. */
 		HWND													m_hWnd = NULL;						/**< The owning window. */
+#ifndef LSN_WINDOWS
+		uint32_t												m_ui32TargetW = 0;
+		uint32_t												m_ui32TargetH = 0;
+#endif
 		
 		VkFormat												m_fSwapFormat = VK_FORMAT_UNDEFINED;	/**< The swap-chain image format. */
 		VkPresentModeKHR										m_pmPresentMode = VK_PRESENT_MODE_FIFO_KHR;	/**< The swap-chain present mode. */

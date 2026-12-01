@@ -10,7 +10,14 @@
 #pragma once
 
 #include "../LSNLSpiroNes.h"
+
+#if defined( LSN_WINDOWS ) || defined( LSN_VULKAN1 )
+
+#ifdef LSN_WINDOWS
 #include "Helpers/LSWHelpers.h"
+#else
+#include "Vulkan/LSNVulkanPlatform.h"
+#endif
 
 namespace lsn {
 
@@ -50,3 +57,5 @@ namespace lsn {
 	};
 
 }	// namespace lsn
+
+#endif

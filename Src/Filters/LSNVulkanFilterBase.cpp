@@ -673,14 +673,8 @@ namespace lsn {
 		//cvClear.color.float32[2] = 0.0f; // B.
 		//cvClear.color.float32[3] = 1.0f; // A.
 
-#ifdef LSN_WINDOWS
 		uint32_t ui32WndW = static_cast<uint32_t>(s_vgsState.rScreenRect.Width());
 		uint32_t ui32WndH = static_cast<uint32_t>(s_vgsState.rScreenRect.Height());
-#else
-		lsw::LSW_RECT rClient = s_vgsState.pwParent->VirtualClientRect( nullptr );
-		uint32_t ui32WndW = static_cast<uint32_t>(rClient.Width());
-		uint32_t ui32WndH = static_cast<uint32_t>(rClient.Height());
-#endif
 
 		VkRenderPassBeginInfo rpbiBackBuffer = { VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO };
 		rpbiBackBuffer.renderPass = m_rpBackBufferPass.rpRenderPass;
@@ -1004,8 +998,12 @@ namespace lsn {
 			return true;
 		}
 		bValidState = false;
+#ifdef LSN_WINDOWS
 		if ( !pwParent || !CVulkan::Supported() ) { return false; }
 		if ( !CVulkanFilterBase::RegisterVulkanTargetClass() ) { return false; }
+#else
+		if ( !pvTarget || !CVulkan::Supported() ) { return false; }
+#endif
 		if ( !CreateTargetChild() ) { return false; }
 		LayoutTargetChild();
 
@@ -1042,16 +1040,8 @@ namespace lsn {
 
 		::SetClassLongPtrW( hWndTarget, GCLP_HBRBACKGROUND, reinterpret_cast<LONG_PTR>(nullptr) );
 		return hWndTarget != nullptr;
-#elif defined( LSN_APPLE )
-		if ( pvTarget ) { return true; }
-		if ( !pwParent ) { return false; }
-		// TODO: Extract CAMetalLayer from the parent widget/view.
-		return true;
 #else
-		if ( pvTarget ) { return true; }
-		if ( !pwParent ) { return false; }
-		// TODO: Construct Xlib/Wayland window child surface.
-		return true;
+		return pvTarget != nullptr;
 #endif
 	}
 
@@ -1070,9 +1060,6 @@ namespace lsn {
 					hWndTarget = NULL;
 				}
 #else
-				if ( pvTarget ) {
-					pvTarget = nullptr;
-				}
 #endif
 			}
 		}
@@ -1095,10 +1082,7 @@ namespace lsn {
 			SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOCOPYBITS );
 		return true;
 #else
-		if ( !pvTarget ) { return false; }
-		rScreenRect = pwParent->VirtualClientRect( nullptr );
-		// TODO: Execute explicit Metal Layer or Xlib bounding dimension updates.
-		return true;
+		return pvTarget != nullptr;
 #endif
 	}
 

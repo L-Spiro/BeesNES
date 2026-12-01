@@ -10,6 +10,8 @@
 
 #include "LSNVulkanTexturePixelScaler.h"
 
+#include <cstring>
+
 namespace lsn {
 
 	CVulkanTexturePixelScaler::CVulkanTexturePixelScaler() {

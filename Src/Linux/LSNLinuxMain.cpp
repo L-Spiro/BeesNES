@@ -90,7 +90,7 @@ namespace lsn {
 			::XSetWMProtocols( m_pdDisplay, m_wWindow, &m_aDeleteWindow, 1 );
 			SetTitle( "BeesNES" );
 			m_gcGc = DefaultGC( m_pdDisplay, iScreen );
-			m_mbBar.Create( m_pdDisplay, m_wWindow, &m_fFont, { CPortableStrings::m_pcFile, CPortableStrings::m_pcOptions, CPortableStrings::m_pcHelp } );
+			m_mbBar.Create( m_pdDisplay, m_wWindow, &m_fFont, { CPortableStrings::m_pcFile, CPortableStrings::m_pcGame, CPortableStrings::m_pcOptions, CPortableStrings::m_pcHelp } );
 			// The window holds the bar above the frame.
 			m_ui32ClientW = FinalWidth( m_dScale );
 			m_ui32ClientH = FinalHeight( m_dScale ) + BarHeight();
@@ -672,6 +672,11 @@ namespace lsn {
 			LSN_C_QUIT,																			/**< File > Quit. */
 			LSN_C_FULL_SCREEN,																	/**< Options > Full Screen. */
 			LSN_C_ABOUT,																		/**< Help > About. */
+			LSN_C_PAUSE,
+			LSN_C_RESET,
+			LSN_C_POWER_CYCLE,
+			LSN_C_RELOAD_ROM,
+			LSN_C_POWER_OFF,
 			LSN_C_SIZE_BASE									= 100,								/**< Options > Video Size (+ the index into m_siSizes). */
 			LSN_C_FILTER_BASE								= 200,								/**< Options > Video Filter (+ the filter). */
 			LSN_C_RECENT_BASE								= 300,								/**< File > Open Recent (+ the index into the recent files). */
@@ -759,6 +764,7 @@ namespace lsn {
 		std::filesystem::path							m_pSettingsFile;
 		/** The last frame. */
 		std::vector<uint32_t>							m_vFrame;
+		std::u16string									m_u16LastRom;
 		/** The width of the last frame. */
 		uint32_t										m_ui32FrameW = 0;
 		/** The height of the last frame. */
@@ -831,9 +837,10 @@ namespace lsn {
 					if ( _eEvent.xbutton.button == Button3 ) {
 						// The context menu (the whole menu bar, useful in full screen).
 						std::vector<LSN_MENU_ITEM> vItems;
-						for ( int I = 0; I < 3; ++I ) {
+						const char * pcTitles[] = { CPortableStrings::m_pcFile, CPortableStrings::m_pcGame, CPortableStrings::m_pcOptions, CPortableStrings::m_pcHelp };
+						for ( int I = 0; I < int( std::size( pcTitles ) ); ++I ) {
 							LSN_MENU_ITEM miTitle;
-							miTitle.sText = I == 0 ? CPortableStrings::m_pcFile : (I == 1 ? CPortableStrings::m_pcOptions : CPortableStrings::m_pcHelp);
+							miTitle.sText = pcTitles[I];
 							miTitle.vSub = MenuItems( I );
 							vItems.push_back( miTitle );
 						}
@@ -852,6 +859,8 @@ namespace lsn {
 					else if ( ksKey == XK_Escape && m_lwWindow.FullScreen() ) { m_lwWindow.SetFullScreen( false ); }
 					else if ( bCtrl && ksKey == XK_o ) { Command( LSN_C_OPEN ); }
 					else if ( bCtrl && ksKey == XK_q ) { Command( LSN_C_QUIT ); }
+					else if ( ksKey == XK_F2 ) { Command( LSN_C_PAUSE ); }
+					else if ( ksKey == XK_F1 ) { Command( LSN_C_RESET ); }
 					break;
 				}
 				case ClientMessage : {
@@ -932,6 +941,27 @@ namespace lsn {
 					break;
 				}
 				case 1 : {
+					const bool bLoaded = m_ppeEmu->IsRomLoaded();
+					LSN_MENU_ITEM miPause = aItem( std::string( (bLoaded && m_ppeEmu->IsPaused()) ? CPortableStrings::m_pcUnpause : CPortableStrings::m_pcPause ), LSN_C_PAUSE );
+					miPause.bEnabled = bLoaded;
+					vRet.push_back( miPause );
+					vRet.push_back( miSep );
+					LSN_MENU_ITEM miReset = aItem( std::string( CPortableStrings::m_pcReset ), LSN_C_RESET );
+					miReset.bEnabled = bLoaded;
+					vRet.push_back( miReset );
+					LSN_MENU_ITEM miCycle = aItem( CPortableStrings::m_pcPowerCycle, LSN_C_POWER_CYCLE );
+					miCycle.bEnabled = bLoaded;
+					vRet.push_back( miCycle );
+					LSN_MENU_ITEM miReload = aItem( CPortableStrings::m_pcReloadRom, LSN_C_RELOAD_ROM );
+					miReload.bEnabled = m_u16LastRom.size() != 0;
+					vRet.push_back( miReload );
+					vRet.push_back( miSep );
+					LSN_MENU_ITEM miOff = aItem( CPortableStrings::m_pcPowerOff, LSN_C_POWER_OFF );
+					miOff.bEnabled = bLoaded;
+					vRet.push_back( miOff );
+					break;
+				}
+				case 2 : {
 					LSN_MENU_ITEM miSize = aItem( CPortableStrings::m_pcVideoSize, 0 );
 					for ( size_t I = 0; I < std::size( CPortableStrings::m_siSizes ); ++I ) {
 						miSize.vSub.push_back( aItem( CPortableStrings::m_siSizes[I].pcText, uint32_t( LSN_C_SIZE_BASE + I ),
@@ -947,7 +977,7 @@ namespace lsn {
 					vRet.push_back( miFilter );
 					break;
 				}
-				case 2 : {
+				case 3 : {
 					vRet.push_back( aItem( CPortableStrings::m_pcAboutMenu, LSN_C_ABOUT ) );
 					break;
 				}
@@ -1009,6 +1039,36 @@ namespace lsn {
 					m_lwWindow.SetFullScreen( !m_lwWindow.FullScreen() );
 					break;
 				}
+				case LSN_C_PAUSE : {
+					if ( m_ppeEmu->IsRomLoaded() ) { m_ppeEmu->TogglePause(); }
+					break;
+				}
+				case LSN_C_RESET : {
+					if ( m_ppeEmu->IsRomLoaded() ) { m_ppeEmu->Reset(); }
+					break;
+				}
+				case LSN_C_POWER_CYCLE : {
+					if ( m_ppeEmu->IsRomLoaded() ) { m_ppeEmu->PowerCycle(); }
+					break;
+				}
+				case LSN_C_RELOAD_ROM : {
+					if ( m_u16LastRom.size() ) {
+						std::filesystem::path pFile;
+						std::u16string u16Entry;
+						CPortableEmulator::SplitRomPath( m_u16LastRom, pFile, u16Entry );
+						LoadRom( pFile, u16Entry );
+					}
+					break;
+				}
+				case LSN_C_POWER_OFF : {
+					m_ppeEmu->PowerOff();
+					m_bRunning = false;
+					m_vFrame.clear();
+					m_ui64Frame = ~0ULL;
+					m_lwWindow.SetTitle( "BeesNES" );
+					m_lwWindow.Draw( nullptr, 0, 0 );
+					break;
+				}
 				case LSN_C_ABOUT : {
 					CLinuxAboutWindow::Show( m_lwWindow.Disp(), m_lwWindow.Wnd(), m_lwWindow.Font(), [this]() { Idle(); },
 						[this]( XEvent &_eOther ) { OtherEvent( _eOther ); } );
@@ -1049,6 +1109,7 @@ namespace lsn {
 				m_bRunning = false;
 				return false;
 			}
+			m_u16LastRom = m_ppeEmu->RomPath();
 			m_psSettings.AddRecent( m_ppeEmu->RomPath() );
 			{
 				std::error_code ecError;

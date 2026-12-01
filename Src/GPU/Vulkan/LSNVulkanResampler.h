@@ -22,7 +22,7 @@
 #include "LSNVulkanDescriptorPool.h"
 #include "LSNVulkanCommandBuffer.h"
 
-#include <Helpers/LSWHelpers.h>
+#include "LSNVulkanPlatform.h"
 #include <memory>
 #include <vector>
 

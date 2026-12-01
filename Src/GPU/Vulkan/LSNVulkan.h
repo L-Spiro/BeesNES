@@ -12,15 +12,13 @@
 #ifdef LSN_VULKAN1
 
 #include "../../LSNLSpiroNes.h"
-#include "../../OS/LSNWindows.h"
+#include "LSNVulkanPlatform.h"
 #include "../LSNGpuBase.h"
-#include "Helpers/LSWHelpers.h"
 
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <string>
-#include <vulkan/vulkan.h>
-#include <vulkan/vulkan_win32.h>
 #include <vector>
 
 namespace lsn {
@@ -146,6 +144,16 @@ namespace lsn {
 		 * \return Returns the index of the memory type, or 0 if none is found.
 		 **/
 		static uint32_t											FindMemoryType( VkPhysicalDevice _pdDevice, uint32_t _ui32TypeFilter, VkMemoryPropertyFlags _mpfProperties );
+
+		static void												AddPortabilityInstanceExtensions( VkInstanceCreateInfo &_iciCreateInfo, std::vector<const char *> &_vExtensions );
+
+#ifndef LSN_WINDOWS
+		static bool												LoadVulkanLibrary( lsw::LSW_HMODULE &_hDll );
+
+		static std::vector<std::filesystem::path>				SdkFolders();
+
+		static std::string										GlslcPath();
+#endif
 
 #include "LSNVulkanFuncDecl.inl"
 

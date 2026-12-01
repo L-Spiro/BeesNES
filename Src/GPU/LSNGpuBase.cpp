@@ -9,6 +9,8 @@
 
 #include "LSNGpuBase.h"
 
+#if defined( LSN_WINDOWS ) || defined( LSN_VULKAN1 )
+
 namespace lsn {
 
 	CGpuBase::CGpuBase() {}
@@ -25,3 +27,5 @@ namespace lsn {
 	bool CGpuBase::Create( HWND /*_hWnd*/, const std::string &/*_sAdapter*/ ) { return false; }
 
 }	// namespace lsn
+
+#endif

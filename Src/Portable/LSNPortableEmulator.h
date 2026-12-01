@@ -13,7 +13,6 @@
 #include "../LSNLSpiroNes.h"
 #include "../Audio/LSNAudioOptions.h"
 #include "../Display/LSNDisplayHost.h"
-#include "../Filters/LSNBiLinearPostProcess.h"
 #include "../Filters/LSNNesPalette.h"
 #include "../Filters/LSNNtscBlarggFilter.h"
 #include "../Filters/LSNNtscCrtFullFilter.h"
@@ -21,6 +20,14 @@
 #include "../Filters/LSNPalCrtFullFilter.h"
 #include "../Filters/LSNPalLSpiroFilter.h"
 #include "../Filters/LSNRgb24Filter.h"
+#ifdef LSN_VULKAN1
+#include "../Filters/LSNVulkanNtscBlarggFilter.h"
+#include "../Filters/LSNVulkanNtscCrtFullFilter.h"
+#include "../Filters/LSNVulkanNtscLSpiroFilter.h"
+#include "../Filters/LSNVulkanPalCrtFullFilter.h"
+#include "../Filters/LSNVulkanPaletteFilter.h"
+#include "../Filters/LSNVulkanPalLSpiroFilter.h"
+#endif
 #include "../Input/LSNInputPoller.h"
 #include "../Options/LSNOptions.h"
 #include "../System/LSNSystemBase.h"
@@ -204,6 +211,34 @@ namespace lsn {
 		 */
 		static inline bool								IsSoftwareFilter( CFilterBase::LSN_FILTERS _fFilter ) { return size_t( _fFilter ) < LSN_SOFTWARE_FILTERS; }
 
+		static bool										IsVulkanFilter( CFilterBase::LSN_FILTERS _fFilter );
+
+		static CFilterBase::LSN_FILTERS					SoftwareEquivalent( CFilterBase::LSN_FILTERS _fFilter );
+
+		static bool										VulkanAvailable();
+
+		static bool										SetVulkanTarget( void * _pvLayer, uint32_t _ui32W, uint32_t _ui32H );
+
+		void											SetGpuViewport( uint32_t _ui32TargetW, uint32_t _ui32TargetH, int32_t _i32Left, int32_t _i32Top, uint32_t _ui32W, uint32_t _ui32H );
+
+		bool											UsingGpuFilter() const;
+
+		inline bool										IsRomLoaded() const { return m_psbSystem && m_psbSystem->IsRomLoaded(); }
+
+		inline bool										IsRunning() const { return m_tThread.joinable(); }
+
+		uint64_t										FrameCount();
+
+		void											TogglePause();
+
+		bool											IsPaused() const;
+
+		void											Reset();
+
+		void											PowerCycle();
+
+		void											PowerOff();
+
 		/**
 		 * Gets the width of the output frame in pixels.
 		 *
@@ -272,10 +307,49 @@ namespace lsn {
 		CPalCrtFullFilter								m_ncfEmmirPalFullFilter;
 		/** EMMIR (LMP88959)'s PAL-CRT filter (Dendy preset). */
 		CPalCrtFullFilter								m_ncfEmmirDendyFullFilter;
-		/** The bi-linear post-process (scales to the final size). */
-		CBiLinearPostProcess							m_blppBiLinearPost;
+#ifdef LSN_VULKAN1
+		CVulkanPaletteFilter							m_vpfVulkanPalette;
+		CVulkanNtscBlarggFilter							m_vnbfVulkanBlarggNtscFilter;
+		CVulkanNtscBlarggFilter							m_vnbfVulkanBlarggNtscJFilter;
+		CVulkanNtscCrtFullFilter						m_vncfVulkanEmmirNtscFullFilter;
+		CVulkanNtscCrtFullFilter						m_vncfVulkanEmmirNtscJFullFilter;
+		CVulkanPalCrtFullFilter							m_vncfVulkanEmmirPalFullFilter;
+		CVulkanPalCrtFullFilter							m_vncfVulkanEmmirDendyFullFilter;
+		CVulkanNtscLSpiroFilter							m_vnlsfVulkanLSpiroNtsc;
+		CVulkanNtscLSpiroFilter							m_vnlsfVulkanLSpiroNtscJ;
+		CVulkanPalLSpiroFilter							m_vplsfVulkanLSpiroPal;
+		CVulkanPalLSpiroFilter							m_vplsfVulkanLSpiroDendy;
+		CVulkanPalLSpiroFilter							m_vplsfVulkanLSpiroPalM;
+		CVulkanPalLSpiroFilter							m_vplsfVulkanLSpiroPalN;
+		uint32_t										m_ui32GpuTargetW = 0;
+		uint32_t										m_ui32GpuTargetH = 0;
+		int32_t											m_i32GpuLeft = 0;
+		int32_t											m_i32GpuTop = 0;
+		uint32_t										m_ui32GpuW = 0;
+		uint32_t										m_ui32GpuH = 0;
+		bool											m_bGpuResized = false;
+		uint32_t										m_ui32GpuAppliedW = 0;
+		uint32_t										m_ui32GpuAppliedH = 0;
+		int32_t											m_i32GpuDrawLeft = 0;
+		int32_t											m_i32GpuDrawTop = 0;
+		uint32_t										m_ui32GpuDrawW = 0;
+		uint32_t										m_ui32GpuDrawH = 0;
+		CFilterBase *									m_pfbGpuLast = nullptr;
+		uint8_t *										m_pui8GpuLastSrc = nullptr;
+		uint32_t										m_ui32GpuLastW = 0;
+		uint32_t										m_ui32GpuLastH = 0;
+		uint32_t										m_ui32GpuLastStride = 0;
+		uint16_t										m_ui16GpuLastBits = 0;
+		uint64_t										m_ui64GpuLastPpuFrame = 0;
+		uint64_t										m_ui64GpuLastStartCycle = 0;
+#endif
+		std::vector<uint32_t>							m_vScaleFactorsX;
+		std::vector<uint32_t>							m_vScaleFactorsY;
+		std::vector<uint32_t>							m_vScaleRows;
+		uint32_t										m_ui32ScaleSrcW = 0;
+		uint32_t										m_ui32ScaleSrcH = 0;
 		/** The filters by filter and region. */
-		CFilterBase *									m_pfbFilterTable[LSN_SOFTWARE_FILTERS][LSN_PM_CONSOLE_TOTAL];
+		CFilterBase *									m_pfbFilterTable[CFilterBase::LSN_F_TOTAL][LSN_PM_CONSOLE_TOTAL];
 		/** The filter the PPU is rendering into. */
 		CFilterBase *									m_pfbCurFilter = nullptr;
 		/** The filter to use from the next frame. */
@@ -389,6 +463,18 @@ namespace lsn {
 		 */
 		void											RenderThread();
 
+		std::vector<CFilterBase *>						AllFilters();
+
+		void											ApplyGpuOptions( LSN_PPU_METRICS _pmActive );
+
+		void											UpdateGpuPalette();
+
+		void											ScaleBiLinear( const uint8_t * _pui8Src, uint32_t _ui32SrcW, uint32_t _ui32SrcH, uint32_t _ui32SrcStride, bool _bMirrored,
+			uint32_t _ui32DstW, uint32_t _ui32DstH, uint32_t * _pui32Dst );
+
+		bool											RenderGpu( CFilterBase * _pfbFilter, uint8_t * _pui8Src, uint32_t _ui32W, uint32_t _ui32H, uint16_t _ui16Bits, uint32_t _ui32Stride,
+			uint64_t _ui64PpuFrame, uint64_t _ui64StartCycle );
+
 		/**
 		 * Scales m_pui8Filtered to the given size into m_vWork.  Call on the render thread with m_mFilter locked.
 		 *
@@ -425,7 +511,7 @@ namespace lsn {
 		 * \param _lsnfbFilter The filter to which to apply the settings.
 		 * \param _lsoOptions The settings to apply.
 		 */
-		static void										ApplyLSpiroOptions( CLSpiroNtscFilterBase &_lsnfbFilter, const LSN_LSPIRO_OPTIONS &_lsoOptions );
+		static void										ApplyLSpiroOptions( CLSpiroNtscFilterBase &_lsnfbFilter, const LSN_LSPIRO_OPTIONS &_lsoOptions, bool _bSoftware = true );
 
 		/**
 		 * Applies L. Spiro settings to an L. Spiro PAL filter (as CBeesNes::ApplyLSpiroOptions()).
@@ -433,7 +519,7 @@ namespace lsn {
 		 * \param _lspfbFilter The filter to which to apply the settings.
 		 * \param _lsoOptions The settings to apply.
 		 */
-		static void										ApplyLSpiroOptions( CLSpiroPalFilterBase &_lspfbFilter, const LSN_LSPIRO_OPTIONS &_lsoOptions );
+		static void										ApplyLSpiroOptions( CLSpiroPalFilterBase &_lspfbFilter, const LSN_LSPIRO_OPTIONS &_lsoOptions, bool _bSoftware = true );
 
 		/**
 		 * Fills the signal-noise buffers according to the selected filter (as CBeesNes::UpdateNoise()).  Call with m_mFilter and m_mRender locked.

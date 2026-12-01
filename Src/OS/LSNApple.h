@@ -18,9 +18,9 @@
 #include <math.h>
 #endif	// #ifdef __GNUC__
 
-#if defined( LSN_METAL )
+#if defined( LSN_METAL ) || defined( LSN_VULKAN1 )
 #define LSN_GPU_SUPPORT
-#endif	// #if defined( LSN_METAL )
+#endif	// #if defined( LSN_METAL ) || defined( LSN_VULKAN1 )
 
 
 #ifdef __GNUC__

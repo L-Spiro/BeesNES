@@ -35,7 +35,9 @@
 #include "LSNNesPalette.h"
 #include "LSNResamplerBase.h"
 
+#ifdef LSN_WINDOWS
 #include <Widget/LSWWidget.h>
+#endif
 
 #include <algorithm>
 #include <cmath>
@@ -95,6 +97,7 @@ namespace lsn {
 		 */
 		virtual void											FlushCapture() override;
 
+#ifdef LSN_WINDOWS
 		/**
 		 * Sets the window parent for the Vulkan rendering child target.
 		 *
@@ -109,6 +112,26 @@ namespace lsn {
 			s_vgsState.pwParent = _pwParent;
 			return true;
 		}
+#else
+		static bool												SetRenderTarget( void * _pvTarget, uint32_t _ui32W, uint32_t _ui32H ) {
+			if ( s_vgsState.vkDevice.GetDevice() ) {
+				CVulkan::m_pfDeviceWaitIdle( s_vgsState.vkDevice.GetDevice() );
+			}
+			if ( s_vgsState.i32RefCnt != 0 && _pvTarget != s_vgsState.pvTarget ) { return false; }
+			s_vgsState.pvTarget = _pvTarget;
+			SetRenderTargetSize( _ui32W, _ui32H );
+			return true;
+		}
+
+		static void												SetRenderTargetSize( uint32_t _ui32W, uint32_t _ui32H ) {
+			s_vgsState.rScreenRect = lsw::LSW_RECT( 0, 0, LONG( _ui32W ), LONG( _ui32H ) );
+			s_vgsState.vkDevice.SetTargetSize( _ui32W, _ui32H );
+		}
+
+		static bool												HasDevice() { return s_vgsState.vkDevice.GetDevice() != VK_NULL_HANDLE; }
+
+		static bool												HasTarget() { return s_vgsState.pvTarget != nullptr; }
+#endif
 
 		/**
 		 * Check cooperative level and recover from device loss when possible.
@@ -116,7 +139,11 @@ namespace lsn {
 		 * \return Returns true if the device is usable for this frame.
 		 */
 		static bool												HandleDeviceLoss() {
+#ifdef LSN_WINDOWS
 			if ( !s_vgsState.i32RefCnt || !s_vgsState.hWndTarget || !s_vgsState.vkDevice.GetDevice() ) { return false; }
+#else
+			if ( !s_vgsState.i32RefCnt || !s_vgsState.pvTarget || !s_vgsState.vkDevice.GetDevice() ) { return false; }
+#endif
 			return true;
 		}
 
@@ -233,8 +260,8 @@ namespace lsn {
 
 		/** Global state structure for managing the shared Vulkan device and target window. */
 		struct LSN_VULKAN_GLOBAL_STATE {
-			lsw::CWidget *										pwParent = nullptr;			/**< The parent widget container. */
 #ifdef LSN_WINDOWS
+			lsw::CWidget *										pwParent = nullptr;			/**< The parent widget container. */
 			HWND												hWndTarget = NULL;			/**< The child window handle used for Vulkan rendering on Windows. */
 #else
 			void *												pvTarget = nullptr;			/**< The opaque target handle for non-Windows platforms (e.g., CAMetalLayer). */

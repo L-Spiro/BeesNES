@@ -1977,6 +1977,7 @@ xcopy "$(ProjectDir)Cheats" "$(SolutionDir)$(Platform)\$(Configuration)\Cheats" 
     <ClInclude Include="Src\GPU\Vulkan\LSNVulkanFence.h" />
     <ClInclude Include="Src\GPU\Vulkan\LSNVulkanImage.h" />
     <ClInclude Include="Src\GPU\Vulkan\LSNVulkanPhosphor.h" />
+    <ClInclude Include="Src\GPU\Vulkan\LSNVulkanPlatform.h" />
     <ClInclude Include="Src\GPU\Vulkan\LSNVulkanPipeline.h" />
     <ClInclude Include="Src\GPU\Vulkan\LSNVulkanPipelineLayout.h" />
     <ClInclude Include="Src\GPU\Vulkan\LSNVulkanQueryPool.h" />

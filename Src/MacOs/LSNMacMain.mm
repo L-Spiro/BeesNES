@@ -57,6 +57,24 @@
  * \return Returns the area in view coordinates.
  */
 - ( NSRect )											frameRect;
+- ( void )												clearPixels;
+@end
+
+@interface LSNMetalView : NSView
+@end
+
+@implementation LSNMetalView
+- ( BOOL )												wantsUpdateLayer { return YES; }
+
+- ( CALayer * )											makeBackingLayer {
+	CAMetalLayer * pmlLayer = [CAMetalLayer layer];
+	pmlLayer.opaque = YES;
+	return pmlLayer;
+}
+
+- ( BOOL )												isOpaque { return YES; }
+
+- ( NSView * )											hitTest:( NSPoint )_pPoint { return nil; }
 @end
 
 @implementation LSNFrameView
@@ -74,6 +92,22 @@
  * \return Returns YES.
  */
 - ( BOOL )												isOpaque { return YES; }
+
+- ( BOOL )												acceptsFirstResponder { return YES; }
+
+- ( void )												keyDown:( NSEvent * )_peEvent {
+	if ( _peEvent.keyCode == 53 ) {
+		[self.window toggleFullScreen:nil];
+	}
+}
+
+- ( void )												clearPixels {
+	if ( m_iImage ) {
+		::CGImageRelease( m_iImage );
+		m_iImage = nullptr;
+	}
+	self.layer.contents = nil;
+}
 
 /**
  * Shows or hides the mouse cursor over the view.
@@ -205,6 +239,8 @@
 	uint64_t											m_ui64Shown;
 	/** The number of frames shown at the last status line. */
 	uint64_t											m_ui64StatusShown;
+	std::u16string										m_u16LastRom;
+	CGSize												m_sMetalSize;
 }
 /** Keeps App Nap and timer coalescing off while the application runs. */
 @property ( strong ) id<NSObject>						activity;
@@ -212,6 +248,7 @@
 @property ( strong ) NSWindow *							window;
 /** The view that shows the frames. */
 @property ( strong ) LSNFrameView *						view;
+@property ( strong ) LSNMetalView *						metalView;
 /** The frame timer. */
 @property ( strong ) NSTimer *							timer;
 /** The Open Recent menu. */
@@ -337,6 +374,23 @@ namespace {
 	[pmiRecent setSubmenu:self.recentMenu];
 	[pmiFile setSubmenu:pmFile];
 
+	NSMenuItem * pmiGame = [[NSMenuItem alloc] init];
+	[pmBar addItem:pmiGame];
+	NSMenu * pmGame = [[NSMenu alloc] initWithTitle:ToNs( lsn::CPortableStrings::m_pcGame )];
+	pmGame.autoenablesItems = YES;
+	NSMenuItem * pmiPause = [self addItem:pmGame title:lsn::CPortableStrings::m_pcPause action:@selector( togglePause: ) tag:0];
+	pmiPause.keyEquivalent = [NSString stringWithFormat:@"%C", unichar( NSF2FunctionKey )];
+	pmiPause.keyEquivalentModifierMask = 0;
+	[pmGame addItem:[NSMenuItem separatorItem]];
+	NSMenuItem * pmiReset = [self addItem:pmGame title:lsn::CPortableStrings::m_pcReset action:@selector( resetRom: ) tag:0];
+	pmiReset.keyEquivalent = [NSString stringWithFormat:@"%C", unichar( NSF1FunctionKey )];
+	pmiReset.keyEquivalentModifierMask = 0;
+	[self addItem:pmGame title:lsn::CPortableStrings::m_pcPowerCycle action:@selector( powerCycle: ) tag:0];
+	[self addItem:pmGame title:lsn::CPortableStrings::m_pcReloadRom action:@selector( reloadRom: ) tag:0];
+	[pmGame addItem:[NSMenuItem separatorItem]];
+	[self addItem:pmGame title:lsn::CPortableStrings::m_pcPowerOff action:@selector( powerOff: ) tag:0];
+	[pmiGame setSubmenu:pmGame];
+
 	NSMenuItem * pmiOptions = [[NSMenuItem alloc] init];
 	[pmBar addItem:pmiOptions];
 	NSMenu * pmOptions = [[NSMenu alloc] initWithTitle:ToNs( lsn::CPortableStrings::m_pcOptions )];
@@ -355,6 +409,16 @@ namespace {
 		if ( fiThis.bSeparatorBefore ) { [pmFilter addItem:[NSMenuItem separatorItem]]; }
 		[self addItem:pmFilter title:fiThis.pcText action:@selector( setVideoFilter: ) tag:NSInteger( fiThis.fFilter )];
 	}
+#ifdef LSN_VULKAN1
+	[pmFilter addItem:[NSMenuItem separatorItem]];
+	NSMenuItem * pmiVulkan = [pmFilter addItemWithTitle:ToNs( lsn::CPortableStrings::m_pcVulkan ) action:nil keyEquivalent:@""];
+	NSMenu * pmVulkan = [[NSMenu alloc] initWithTitle:ToNs( lsn::CPortableStrings::m_pcVulkan )];
+	for ( const auto & fiThis : lsn::CPortableStrings::m_fiVulkanFilters ) {
+		if ( fiThis.bSeparatorBefore ) { [pmVulkan addItem:[NSMenuItem separatorItem]]; }
+		[self addItem:pmVulkan title:fiThis.pcText action:@selector( setVideoFilter: ) tag:NSInteger( fiThis.fFilter )];
+	}
+	[pmiVulkan setSubmenu:pmVulkan];
+#endif
 	[pmiFilter setSubmenu:pmFilter];
 	[pmiOptions setSubmenu:pmOptions];
 
@@ -382,7 +446,6 @@ namespace {
 	::fprintf( stderr, "BeesNES: audio %s.\n", m_bAudioStarted ? "started" : "failed to start" );
 	m_ppeEmu = std::make_unique<lsn::CPortableEmulator>();
 	m_ppeEmu->SetAudioOptions( m_psSettings.aoAudio );
-	m_ppeEmu->SetFilter( m_psSettings.fFilter );
 	m_ui64Frame = ~0ULL;
 	m_ui32SrcHeight = 240;
 	m_dRatio = 256.0 * 8.0 / 7.0 / 240.0;
@@ -403,8 +466,23 @@ namespace {
 	self.view.layerContentsRedrawPolicy = NSViewLayerContentsRedrawOnSetNeedsDisplay;
 	self.view.ratio = m_dRatio;
 	self.window.contentView = self.view;
+	self.metalView = [[LSNMetalView alloc] initWithFrame:self.view.bounds];
+	self.metalView.wantsLayer = YES;
+	self.metalView.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+	self.metalView.hidden = YES;
+	[self.view addSubview:self.metalView];
+	{
+		const NSSize sPixels = [self.metalView convertSizeToBacking:self.metalView.bounds.size];
+		CAMetalLayer * pmlLayer = (CAMetalLayer *)self.metalView.layer;
+		pmlLayer.contentsScale = self.window.backingScaleFactor;
+		pmlLayer.drawableSize = sPixels;
+		m_sMetalSize = sPixels;
+		lsn::CPortableEmulator::SetVulkanTarget( (__bridge void *)pmlLayer, uint32_t( std::max( sPixels.width, 1.0 ) ), uint32_t( std::max( sPixels.height, 1.0 ) ) );
+	}
+	m_ppeEmu->SetFilter( m_psSettings.fFilter );
 	[self.window center];
 	[self.window makeKeyAndOrderFront:nil];
+	[self.window makeFirstResponder:self.view];
 	[NSApp activateIgnoringOtherApps:YES];
 
 	self.timer = [NSTimer scheduledTimerWithTimeInterval:(1.0 / 120.0) target:self selector:@selector( pollFrame: ) userInfo:nil repeats:YES];
@@ -417,7 +495,12 @@ namespace {
 	}
 	NSArray<NSString *> * paArgs = [[NSProcessInfo processInfo] arguments];
 	for ( NSUInteger I = 1; I < paArgs.count; ++I ) {
-		if ( ![paArgs[I] hasPrefix:@"-"] ) {		// Skip -NSDocumentRevisionsDebugMode etc.
+		if ( [paArgs[I] hasPrefix:@"-"] ) {
+			++I;
+			continue;
+		}
+		BOOL bDir = NO;
+		if ( [[NSFileManager defaultManager] fileExistsAtPath:paArgs[I] isDirectory:&bDir] && !bDir ) {
 			if ( [self loadRom:paArgs[I] entry:nil] ) { return; }
 		}
 	}
@@ -519,6 +602,19 @@ namespace {
 	}
 	else if ( _pmiItem.action == @selector( setVideoFilter: ) ) {
 		_pmiItem.state = (m_ppeEmu && NSInteger( m_ppeEmu->Filter() ) == _pmiItem.tag) ? NSControlStateValueOn : NSControlStateValueOff;
+		if ( lsn::CPortableEmulator::IsVulkanFilter( lsn::CFilterBase::LSN_FILTERS( _pmiItem.tag ) ) ) {
+			return lsn::CPortableEmulator::VulkanAvailable();
+		}
+	}
+	else if ( _pmiItem.action == @selector( togglePause: ) ) {
+		_pmiItem.title = ToNs( (m_ppeEmu && m_ppeEmu->IsRomLoaded() && m_ppeEmu->IsPaused()) ? lsn::CPortableStrings::m_pcUnpause : lsn::CPortableStrings::m_pcPause );
+		return m_ppeEmu && m_ppeEmu->IsRomLoaded();
+	}
+	else if ( _pmiItem.action == @selector( resetRom: ) || _pmiItem.action == @selector( powerCycle: ) || _pmiItem.action == @selector( powerOff: ) ) {
+		return m_ppeEmu && m_ppeEmu->IsRomLoaded();
+	}
+	else if ( _pmiItem.action == @selector( reloadRom: ) ) {
+		return m_u16LastRom.size() != 0;
 	}
 	else if ( _pmiItem.action == @selector( toggleFull: ) ) {
 		_pmiItem.state = m_bFullScreen ? NSControlStateValueOn : NSControlStateValueOff;
@@ -549,10 +645,42 @@ namespace {
  */
 - ( void )												setVideoFilter:( NSMenuItem * )_pmiItem {
 	const lsn::CFilterBase::LSN_FILTERS fFilter = lsn::CFilterBase::LSN_FILTERS( _pmiItem.tag );
-	if ( !m_ppeEmu || !lsn::CPortableEmulator::IsSoftwareFilter( fFilter ) ) { return; }
+	if ( !m_ppeEmu ) { return; }
+	if ( !lsn::CPortableEmulator::IsSoftwareFilter( fFilter ) && !(lsn::CPortableEmulator::IsVulkanFilter( fFilter ) && lsn::CPortableEmulator::VulkanAvailable()) ) { return; }
 	m_ppeEmu->SetFilter( fFilter );
 	m_psSettings.fFilter = fFilter;
 	m_psSettings.Save( [self settingsFile] );
+}
+
+- ( void )												togglePause:( id )_pSender {
+	if ( m_ppeEmu && m_ppeEmu->IsRomLoaded() ) { m_ppeEmu->TogglePause(); }
+}
+
+- ( void )												resetRom:( id )_pSender {
+	if ( m_ppeEmu && m_ppeEmu->IsRomLoaded() ) { m_ppeEmu->Reset(); }
+}
+
+- ( void )												powerCycle:( id )_pSender {
+	if ( m_ppeEmu && m_ppeEmu->IsRomLoaded() ) { m_ppeEmu->PowerCycle(); }
+}
+
+- ( void )												reloadRom:( id )_pSender {
+	if ( m_u16LastRom.empty() ) { return; }
+	std::filesystem::path pFile;
+	std::u16string u16Entry;
+	lsn::CPortableEmulator::SplitRomPath( m_u16LastRom, pFile, u16Entry );
+	[self loadRom:[NSString stringWithUTF8String:reinterpret_cast<const char *>(pFile.u8string().c_str())]
+		entry:u16Entry.size() ? ToNs( u16Entry ) : nil];
+}
+
+- ( void )												powerOff:( id )_pSender {
+	if ( !m_ppeEmu ) { return; }
+	m_ppeEmu->PowerOff();
+	m_vFrame.clear();
+	m_ui64Frame = ~0ULL;
+	[self.view clearPixels];
+	self.metalView.hidden = YES;
+	self.window.title = @"BeesNES";
 }
 
 /**
@@ -634,6 +762,7 @@ namespace {
 		[paAlert runModal];
 		return NO;
 	}
+	m_u16LastRom = m_ppeEmu->RomPath();
 	m_psSettings.AddRecent( m_ppeEmu->RomPath() );
 	m_psSettings.u16DefaultRomPath = pRom.parent_path().u16string();
 	m_psSettings.Save( [self settingsFile] );
@@ -740,24 +869,47 @@ namespace {
 	const NSRect rPixels = [self.view convertRectToBacking:[self.view frameRect]];
 	const uint32_t ui32W = uint32_t( std::max( std::lround( rPixels.size.width ), 1L ) );
 	const uint32_t ui32H = uint32_t( std::max( std::lround( rPixels.size.height ), 1L ) );
+	if ( self.metalView ) {
+		const BOOL bGpu = m_ppeEmu->IsRomLoaded() && m_ppeEmu->UsingGpuFilter();
+		if ( bGpu ) {
+			const NSSize sTarget = [self.metalView convertSizeToBacking:self.metalView.bounds.size];
+			CAMetalLayer * pmlLayer = (CAMetalLayer *)self.metalView.layer;
+			if ( !CGSizeEqualToSize( m_sMetalSize, sTarget ) || pmlLayer.contentsScale != self.window.backingScaleFactor ) {
+				pmlLayer.contentsScale = self.window.backingScaleFactor;
+				pmlLayer.drawableSize = sTarget;
+				m_sMetalSize = sTarget;
+			}
+			const uint32_t ui32TargetW = uint32_t( std::max( std::lround( sTarget.width ), 1L ) );
+			const uint32_t ui32TargetH = uint32_t( std::max( std::lround( sTarget.height ), 1L ) );
+			const int32_t i32Left = int32_t( std::lround( rPixels.origin.x ) );
+			const int32_t i32Top = int32_t( ui32TargetH ) - int32_t( std::lround( rPixels.origin.y ) ) - int32_t( ui32H );
+			m_ppeEmu->SetGpuViewport( ui32TargetW, ui32TargetH, i32Left, i32Top, ui32W, ui32H );
+		}
+		if ( self.metalView.hidden == bGpu ) { self.metalView.hidden = !bGpu; }
+	}
 	if ( m_ppeEmu->Render( ui32W, ui32H, m_vFrame, m_ui32FrameW, m_ui32FrameH, m_ui64Frame ) && m_vFrame.size() ) {
 		[self.view showPixels:m_vFrame.data() width:m_ui32FrameW height:m_ui32FrameH];
 		++m_ui64Shown;
 	}
 #ifdef DEBUG
 	const CFAbsoluteTime atNow = ::CFAbsoluteTimeGetCurrent();
-	if ( atNow - m_atLastStatus >= 1.0 && m_ui64Frame != ~0ULL ) {
+	if ( atNow - m_atLastStatus >= 1.0 && m_ppeEmu->IsRunning() ) {
 		const double dSecs = atNow - m_atLastStatus;
 		uint64_t ui64Us, ui64Rendered;
 		m_ppeEmu->RenderStats( ui64Us, ui64Rendered );
 		const uint64_t ui64Count = ui64Rendered - m_ui64StatusRendered;
-		::fprintf( stderr, "BeesNES: %.1f FPS emulated, %.1f shown, filter+scale %.2f ms (%ux%u), %llu long gaps, longest gap %.1f ms, audio %s.\n",
-			double( m_ui64Frame - m_ui64StatusFrame ) / dSecs, double( m_ui64Shown - m_ui64StatusShown ) / dSecs,
-			ui64Count ? double( ui64Us - m_ui64StatusRenderUs ) / 1000.0 / double( ui64Count ) : 0.0, m_ui32FrameW, m_ui32FrameH,
+		const uint64_t ui64EmuFrame = m_ppeEmu->FrameCount();
+		const bool bGpu = m_ppeEmu->UsingGpuFilter();
+		::fprintf( stderr, "BeesNES: %.1f FPS emulated, %.1f shown, %s %.2f ms (%ux%u), %llu long gaps, longest gap %.1f ms, audio %s.\n",
+			double( ui64EmuFrame - std::min( m_ui64StatusFrame, ui64EmuFrame ) ) / dSecs,
+			double( bGpu ? ui64Count : (m_ui64Shown - m_ui64StatusShown) ) / dSecs,
+			bGpu ? "GPU filter+present" : "filter+scale",
+			ui64Count ? double( ui64Us - m_ui64StatusRenderUs ) / 1000.0 / double( ui64Count ) : 0.0,
+			bGpu ? uint32_t( m_sMetalSize.width ) : m_ui32FrameW, bGpu ? uint32_t( m_sMetalSize.height ) : m_ui32FrameH,
 			static_cast<unsigned long long>(m_ppeEmu->LongGaps()), m_ppeEmu->MaxGapMicros() / 1000.0,
 			m_bAudioStarted ? "on" : "off" );
 		m_atLastStatus = atNow;
-		m_ui64StatusFrame = m_ui64Frame;
+		m_ui64StatusFrame = ui64EmuFrame;
 		m_ui64StatusRenderUs = ui64Us;
 		m_ui64StatusRendered = ui64Rendered;
 		m_ui64StatusShown = m_ui64Shown;

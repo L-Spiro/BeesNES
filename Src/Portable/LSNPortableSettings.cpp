@@ -280,6 +280,9 @@ namespace lsn {
 			uint32_t ui32Filter = uint32_t( fFilter );
 			rRead.Number( pjvVideo, "Filter", ui32Filter );
 			if ( ui32Filter <= uint32_t( CFilterBase::LSN_F_DENDY_CRT_FULL ) ) { fFilter = CFilterBase::LSN_FILTERS( ui32Filter ); }
+#ifdef LSN_VULKAN1
+			else if ( ui32Filter >= uint32_t( CFilterBase::LSN_F_INDEXED_VULKAN1 ) && ui32Filter <= uint32_t( CFilterBase::LSN_F_DENDY_CRT_FULL_VULKAN1 ) ) { fFilter = CFilterBase::LSN_FILTERS( ui32Filter ); }
+#endif
 
 			const auto * pjvFiles = rRead.Get( pjvRoot, "Files" );
 			if ( const auto * pjvVal = rRead.Get( pjvFiles, "DefaultRomPath" ) ) { rRead.String( (*pjvVal), u16DefaultRomPath ); }

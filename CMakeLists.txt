@@ -71,6 +71,7 @@ set( LSN_CORE_SOURCES
 	Src/File/LSNZipFile.cpp
 	Src/Filters/LSNBiLinearPostProcess.cpp
 	Src/Filters/LSNFilterBase.cpp
+	Src/Filters/LSNGpuFilterBase.cpp
 	Src/Filters/LSNLSpiroNtscFilterBase.cpp
 	Src/Filters/LSNLSpiroPalFilterBase.cpp
 	Src/Filters/LSNNesPalette.cpp
@@ -79,12 +80,43 @@ set( LSN_CORE_SOURCES
 	Src/Filters/LSNNtscLSpiroFilter.cpp
 	Src/Filters/LSNPalCrtFullFilter.cpp
 	Src/Filters/LSNPalLSpiroFilter.cpp
+	Src/Filters/LSNResamplerBase.cpp
 	Src/Filters/LSNRgb24Filter.cpp
+	Src/Filters/LSNVulkanFilterBase.cpp
+	Src/Filters/LSNVulkanNtscBlarggFilter.cpp
+	Src/Filters/LSNVulkanNtscCrtFullFilter.cpp
+	Src/Filters/LSNVulkanNtscLSpiroFilter.cpp
+	Src/Filters/LSNVulkanPalCrtFullFilter.cpp
+	Src/Filters/LSNVulkanPalLSpiroFilter.cpp
+	Src/Filters/LSNVulkanPaletteFilter.cpp
 	Src/Filters/NTSC-CRT-Full/crt_core.cpp
 	Src/Filters/NTSC-CRT-Full/crt_nes.cpp
 	Src/Filters/PAL-CRT-Full/pal_core.cpp
 	Src/Filters/PAL-CRT-Full/pal_nes.cpp
 	Src/Filters/nes_ntsc/nes_ntsc.c
+	Src/GPU/LSNGpuBase.cpp
+	Src/GPU/Vulkan/LSNVulkan.cpp
+	Src/GPU/Vulkan/LSNVulkanBuffer.cpp
+	Src/GPU/Vulkan/LSNVulkanCommandBuffer.cpp
+	Src/GPU/Vulkan/LSNVulkanCommandPool.cpp
+	Src/GPU/Vulkan/LSNVulkanDescriptorPool.cpp
+	Src/GPU/Vulkan/LSNVulkanDescriptorSet.cpp
+	Src/GPU/Vulkan/LSNVulkanDescriptorSetLayout.cpp
+	Src/GPU/Vulkan/LSNVulkanDevice.cpp
+	Src/GPU/Vulkan/LSNVulkanDeviceMemory.cpp
+	Src/GPU/Vulkan/LSNVulkanFence.cpp
+	Src/GPU/Vulkan/LSNVulkanImage.cpp
+	Src/GPU/Vulkan/LSNVulkanPhosphor.cpp
+	Src/GPU/Vulkan/LSNVulkanPipeline.cpp
+	Src/GPU/Vulkan/LSNVulkanPipelineLayout.cpp
+	Src/GPU/Vulkan/LSNVulkanQueryPool.cpp
+	Src/GPU/Vulkan/LSNVulkanQueue.cpp
+	Src/GPU/Vulkan/LSNVulkanResampler.cpp
+	Src/GPU/Vulkan/LSNVulkanSemaphore.cpp
+	Src/GPU/Vulkan/LSNVulkanTextureGamma.cpp
+	Src/GPU/Vulkan/LSNVulkanTexturePixelScaler.cpp
+	Src/GPU/Vulkan/LSNVulkanTextureRenderer.cpp
+	Src/GPU/Vulkan/LSNVulkanTextureUploader.cpp
 	Src/MiniZ/miniz.c
 	Src/OS/LSNFeatureSet.cpp
 	Src/Portable/LSNPortableDendySystem.cpp
@@ -100,6 +132,7 @@ set( LSN_CORE_SOURCES
 	Src/System/LSNSystem.cpp
 	Src/System/LSNSystemBase.cpp
 	Src/Time/LSNClock.cpp
+	Src/Utilities/LSNTextureAddressing.cpp
 	Src/Utilities/LSNThreadPool.cpp
 	Src/Utilities/LSNUtilities.cpp
 	Src/Video/LSNVideoFormat.cpp
@@ -146,6 +179,14 @@ else ()
 	# The sources include "al.h", so the AL folder itself is the include path.
 	target_include_directories( BeesNESCore PUBLIC ${OPENAL_INCLUDE_DIR} )
 	target_link_libraries( BeesNESCore PUBLIC ${OPENAL_LIBRARY} )
+endif ()
+if ( APPLE )
+	file( GLOB LSN_VULKAN_SDK_INCLUDES "$ENV{HOME}/VulkanSDK/*/macOS/include" )
+	find_path( LSN_VULKAN_INCLUDE_DIR vulkan/vulkan.h HINTS "$ENV{VULKAN_SDK}/include" ${LSN_VULKAN_SDK_INCLUDES} PATHS /opt/homebrew/include /usr/local/include )
+	if ( LSN_VULKAN_INCLUDE_DIR )
+		target_include_directories( BeesNESCore SYSTEM PUBLIC ${LSN_VULKAN_INCLUDE_DIR} )
+	endif ()
+	target_compile_options( BeesNESCore PUBLIC "SHELL:-include ${CMAKE_SOURCE_DIR}/Src/OS/LSNApplePrefix.h" )
 endif ()
 if ( CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU" )
 	target_compile_options( BeesNESCore PUBLIC $<$<COMPILE_LANGUAGE:CXX,OBJCXX>:-Wno-deprecated-declarations> )

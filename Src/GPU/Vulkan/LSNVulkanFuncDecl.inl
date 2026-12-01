@@ -74,6 +74,9 @@ static PFN_vkGetPhysicalDeviceProperties				m_pfGetPhysicalDeviceProperties;
  * \return On success, this command returns: VK_SUCCESS.  On failure, this command returns: VK_ERROR_OUT_OF_HOST_MEMORY, VK_ERROR_OUT_OF_DEVICE_MEMORY
  **/
 static PFN_vkCreateWin32SurfaceKHR						m_pfCreateWin32SurfaceKHR;
+#elif defined( LSN_APPLE )
+static PFN_vkCreateMetalSurfaceEXT						m_pfCreateMetalSurfaceEXT;
+#endif
 
 /**
  * Destroy a VkSurfaceKHR object.
@@ -140,7 +143,7 @@ static PFN_vkGetPhysicalDeviceSurfacePresentModesKHR	m_pfGetPhysicalDeviceSurfac
  * \return On success, this command returns: VK_SUCCESS. On failure, this command returns: VK_ERROR_OUT_OF_HOST_MEMORY, VK_ERROR_OUT_OF_DEVICE_MEMORY, VK_ERROR_SURFACE_LOST_KHR.
  **/
 static PFN_vkGetPhysicalDeviceSurfaceCapabilitiesKHR	m_pfGetPhysicalDeviceSurfaceCapabilitiesKHR;
-#endif	// #ifdef LSN_WINDOWS
+
 
 /**
  * Create a new image object.
@@ -788,7 +791,7 @@ static PFN_vkFreeDescriptorSets                            m_pfFreeDescriptorSet
  **/
 static PFN_vkQueueSubmit                                   m_pfQueueSubmit;
 
-#ifdef LSN_WINDOWS
+
 /**
  * Present a swapchain image to the display.
  * 
@@ -797,7 +800,7 @@ static PFN_vkQueueSubmit                                   m_pfQueueSubmit;
  * \return VK_SUCCESS on success, or a negative error code on failure.
  **/
 static PFN_vkQueuePresentKHR                               m_pfQueuePresentKHR;
-#endif	// #ifdef LSN_WINDOWS
+
 
 /**
  * Wait for a queue to become idle.
