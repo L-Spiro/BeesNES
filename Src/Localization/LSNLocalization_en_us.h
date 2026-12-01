@@ -224,7 +224,7 @@
 #define LSN_STD_INPUT_RAPID													Rapid
 #define LSN_DIRECTIONAL_PAD													Directional Pad
 #define LSN_SELECT_START													Select/Start
-#define LSN_BUTTONS															Buttons
+#define LSN_STR_BUTTONS														Buttons
 #define LSN_BUTTON_															Button:
 #define LSN_TURBO_															Turbo:
 #define LSN_DEAD_															Dead:
