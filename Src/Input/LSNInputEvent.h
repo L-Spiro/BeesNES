@@ -44,7 +44,7 @@ namespace lsn {
 			struct {
 #if defined( LSN_WINDOWS )
 				lsw::LSW_KEY								kKey;							/**< If LSN_DEVICE_TYPE is LSN_DT_KEYBOARD. */
-#elif defined( LSN_APPLE )
+#else
 				uint16_t									kcKey;							/**< The keyboard keycode (a CGKeyCode). */
 #endif	// #if defined( LSN_WINDOWS )
 			}												kb;
@@ -52,11 +52,23 @@ namespace lsn {
 #if defined( LSN_WINDOWS )
 				GUID										guId;							/**< The USB controller's session ID. */
 				GUID										guProductId;					/**< The USB controller's product ID. */
+#else
+				uint8_t										ui8Id[16];
+				uint8_t										ui8ProductId[16];
 #endif	// #if defined( LSN_WINDOWS )
 				CUsbControllerBase::LSN_INPUT_EVENT			ieEvent;						/**< The controller event */
 				float										fDeadzone;						/**< The dead zone if the input is an axis. */
 			}												cont;
 		}													u;
+
+
+		inline bool											HasKey() const {
+#if defined( LSN_WINDOWS )
+			return u.kb.kKey.bKeyCode != 0;
+#else
+			return u.kb.kcKey != 0;
+#endif
+		}
 	};
 
 }	// namespace lsn

@@ -131,6 +131,18 @@ namespace lsn {
 		std::string sRet = _sText;
 		size_t sPos;
 		while ( (sPos = sRet.find( "\xE2\x80\xA6" )) != std::string::npos ) { sRet.replace( sPos, 3, "..." ); }
+		static const struct { const char * pcFrom; const char * pcTo; } sReplace[] = {
+			{ "\xE2\x86\x91\xE2\x86\x90\xE2\x86\x92\xE2\x86\x93", "Arrows" },
+			{ "\xE2\x84\xA2", "(TM)" },
+			{ "\xE2\x9C\x93", "Yes" },
+			{ "\xE2\x9C\x97", "No" },
+			{ "\xE2\x80\x9C", "\"" },
+			{ "\xE2\x80\x9D", "\"" },
+		};
+		for ( const auto & rThis : sReplace ) {
+			const size_t sLen = std::strlen( rThis.pcFrom );
+			while ( (sPos = sRet.find( rThis.pcFrom )) != std::string::npos ) { sRet.replace( sPos, sLen, rThis.pcTo ); }
+		}
 		return sRet;
 	}
 

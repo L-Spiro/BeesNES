@@ -12,6 +12,7 @@
 #include "../LSNLSpiroNes.h"
 #include "../Audio/LSNAudioOptions.h"
 #include "../Filters/LSNFilterBase.h"
+#include "../Options/LSNInputOptions.h"
 
 #include <filesystem>
 #include <string>
@@ -38,9 +39,17 @@ namespace lsn {
 		CFilterBase::LSN_FILTERS						fFilter = CFilterBase::LSN_F_AUTO_LSPIRO;
 		/** The global audio options. */
 		LSN_AUDIO_OPTIONS								aoAudio;
+		LSN_PPU_METRICS									pmRegion = LSN_PM_UNKNOWN;
 
 
 		// == Functions.
+		static bool										LoadInput( const std::filesystem::path &_pPath, LSN_INPUT_OPTIONS &_ioOptions );
+
+		static bool										SaveInput( const std::filesystem::path &_pPath, const LSN_INPUT_OPTIONS &_ioOptions );
+
+		static constexpr uint32_t						LSN_INPUT_MAGIC = 0x4E494E42;
+		static constexpr uint32_t						LSN_INPUT_VERSION = 1;
+
 		/**
 		 * Loads settings from a JSON file.  Missing values keep their defaults.
 		 *

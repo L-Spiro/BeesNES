@@ -29,6 +29,8 @@
 #include "../Filters/LSNVulkanPalLSpiroFilter.h"
 #endif
 #include "../Input/LSNInputPoller.h"
+#include "../Input/LSNTurboPattern.h"
+#include "../Peripherals/LSNPeripheralBase.h"
 #include "../Options/LSNOptions.h"
 #include "../System/LSNSystemBase.h"
 
@@ -267,6 +269,20 @@ namespace lsn {
 		 */
 		inline const std::u16string &					RomName() const { return m_u16RomName; }
 
+		inline LSN_OPTIONS &							Options() { return m_oOptions; }
+
+		inline CTurboPatterns &							TurboPatterns() { return m_tpTurboPatterns; }
+
+		void											SetInputFolders( const std::filesystem::path &_pTurboFolder, const std::filesystem::path &_pGameSettingsFolder );
+
+		void											UpdatePeripherals( const std::vector<CUsbControllerBase *> &_vControllers );
+
+		void											SetInputOptions( const LSN_INPUT_OPTIONS &_ioGlobal, const LSN_INPUT_OPTIONS &_ioThisGame );
+
+		bool											SavePerGameInput();
+
+		inline bool										HasPerGameInput() const { return !m_pPerGameInput.empty(); }
+
 		/**
 		 * Informs the host that a frame has been rendered.  Swaps the render targets and switches to the next filter (as
 		 *	CBeesNes::Swap()).  Called on the emulation thread.
@@ -283,8 +299,25 @@ namespace lsn {
 		// == Members.
 		/** The running system. */
 		std::unique_ptr<CSystemBase>					m_psbSystem;
-		/** The input poller (reports no buttons pressed). */
-		CInputPoller									m_ipPoller;
+		class CPoller : public CInputPoller {
+		public :
+			virtual void								PollPort( uint8_t _ui8Value ) override { m_ppeEmu->PollPort( _ui8Value ); }
+
+			virtual uint8_t								Read( uint16_t _ui16Address ) override { return m_ppeEmu->ReadPort( _ui16Address ); }
+
+
+			CPortableEmulator *							m_ppeEmu = nullptr;
+		};
+
+
+		CPoller											m_pPoller;
+		std::mutex										m_mInput;
+		std::vector<std::unique_ptr<IPeripheralBase>>	m_vPeripherals;
+		std::vector<CUsbControllerBase *>				m_vControllers;
+		CTurboPatterns									m_tpTurboPatterns;
+		std::filesystem::path							m_pGameSettingsFolder;
+		std::filesystem::path							m_pPerGameInput;
+		LSN_PPU_METRICS									m_pmSystem = LSN_PM_NTSC_M;
 		/** The options (the filter settings and palettes; defaults, as on Windows). */
 		LSN_OPTIONS										m_oOptions;
 		/** The palette filter. */
@@ -540,6 +573,20 @@ namespace lsn {
 		 * \return Returns the new system, or nullptr on failure.
 		 */
 		static std::unique_ptr<CSystemBase>				CreateSystem( LSN_PPU_METRICS _pmRegion );
+
+		void											PollPort( uint8_t _ui8Value );
+
+		uint8_t											ReadPort( uint16_t _ui16Address );
+
+		bool											ApplyInputs();
+
+		bool											RebuildPeripherals();
+
+		void											Write4016( uint8_t _ui8Value );
+
+		uint8_t											Read4016();
+
+		uint8_t											Read4017();
 	};
 
 }	// namespace lsn

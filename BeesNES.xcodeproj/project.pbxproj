@@ -124,6 +124,14 @@
 		FC211682168583971030E168 /* LSNAudioOpenAl.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6E2C88ABFC84C9A2B1C785F8 /* LSNAudioOpenAl.cpp */; };
 		FC57AA5D8262EB0B0F6E1FC8 /* LSNVulkanTexturePixelScaler.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1FB3C8A7DA0EB2B155BFF050 /* LSNVulkanTexturePixelScaler.cpp */; };
 		FDC8132783493FCDF38386D0 /* LSNPortableNtscSystem.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A410A3573A637CE9261C4003 /* LSNPortableNtscSystem.cpp */; };
+		88D9E7F3B335015B20396F2F /* LSNControllerListener.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CB0C82997B911ED83924E513 /* LSNControllerListener.cpp */; };
+		3973A95645F5D9F2AA3AA2BF /* LSNStateController.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6BF65DE5369D72CB342604FC /* LSNStateController.cpp */; };
+		B0E37B1A96762FB9BA56AF53 /* LSNUsbControllerBase.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 12F3BCA46D5044ACF2D2BFAE /* LSNUsbControllerBase.cpp */; };
+		B6DD167B070B268F965A14AF /* LSNStdController.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 71B9DF6C9B046631C64EABF3 /* LSNStdController.cpp */; };
+		6F10921B4D732CF2E6C4EE23 /* LSNPortableInputModels.cpp in Sources */ = {isa = PBXBuildFile; fileRef = AA9077CF557D9716B5B3A4F8 /* LSNPortableInputModels.cpp */; };
+		DA7EA2E0CD5ECB6679684AB0 /* LSNMacControllers.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3C927984416779DBD7B128F9 /* LSNMacControllers.cpp */; };
+		3B78EC7383C263013B205850 /* LSNMacInputWindows.mm in Sources */ = {isa = PBXBuildFile; fileRef = 633501405EC44C656C0D95E3 /* LSNMacInputWindows.mm */; };
+		4D13660594E7D082D432CADC /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7F813A0E220DEE84038A716E /* IOKit.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -612,6 +620,22 @@
 		FCC454D859F3FE68937E34F5 /* LSNMapper066.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper066.h; sourceTree = "<group>"; };
 		FD335E1B7CF176CCEF81C68F /* LSNMapper093.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper093.h; sourceTree = "<group>"; };
 		FD56B7E625DDD1E93DD1C87C /* LSXmlSyntaxNodes.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSXmlSyntaxNodes.h; sourceTree = "<group>"; };
+		CB0C82997B911ED83924E513 /* LSNControllerListener.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNControllerListener.cpp; sourceTree = "<group>"; };
+		6BF65DE5369D72CB342604FC /* LSNStateController.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNStateController.cpp; sourceTree = "<group>"; };
+		2F1C5DBA94F408D84FC1A5CE /* LSNStateController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNStateController.h; sourceTree = "<group>"; };
+		12F3BCA46D5044ACF2D2BFAE /* LSNUsbControllerBase.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNUsbControllerBase.cpp; sourceTree = "<group>"; };
+		E2288A874941897E89731220 /* LSNControllerManager.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNControllerManager.h; sourceTree = "<group>"; };
+		7E2637F963243958D1078C88 /* LSNKeyboardState.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNKeyboardState.h; sourceTree = "<group>"; };
+		3FC4ED48C5C445768B33D50F /* LSNPeripheralBase.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNPeripheralBase.h; sourceTree = "<group>"; };
+		3762C78C93A3032521A656D3 /* LSNStdController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNStdController.h; sourceTree = "<group>"; };
+		71B9DF6C9B046631C64EABF3 /* LSNStdController.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNStdController.cpp; sourceTree = "<group>"; };
+		AA9077CF557D9716B5B3A4F8 /* LSNPortableInputModels.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNPortableInputModels.cpp; sourceTree = "<group>"; };
+		BAB65917A66FCBF39B12EE8A /* LSNPortableInputModels.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNPortableInputModels.h; sourceTree = "<group>"; };
+		B184D7551F5FE7AD045A403E /* LSNPortableInputLayouts.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNPortableInputLayouts.h; sourceTree = "<group>"; };
+		3C927984416779DBD7B128F9 /* LSNMacControllers.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNMacControllers.cpp; sourceTree = "<group>"; };
+		677637D36E8ED3C69A7C6495 /* LSNMacInputWindows.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMacInputWindows.h; sourceTree = "<group>"; };
+		633501405EC44C656C0D95E3 /* LSNMacInputWindows.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = LSNMacInputWindows.mm; sourceTree = "<group>"; };
+		7F813A0E220DEE84038A716E /* IOKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOKit.framework; path = System/Library/Frameworks/IOKit.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -619,6 +643,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4D13660594E7D082D432CADC /* IOKit.framework in Frameworks */,
 				49D37266B9DDB3CCBF3D68DF /* Cocoa.framework in Frameworks */,
 				31241966D293B664EE4D07D4 /* CoreFoundation.framework in Frameworks */,
 				F71D58C566BE06D3AA233D1F /* OpenAL.framework in Frameworks */,
@@ -801,6 +826,9 @@
 				C51A04FEA0F9E541B08DD706 /* LSNPortableDendySystem.cpp */,
 				01E65AC6CD8BCF9F94C9387F /* LSNPortableEmulator.cpp */,
 				56EB70A212BF6A50694F7C57 /* LSNPortableEmulator.h */,
+				B184D7551F5FE7AD045A403E /* LSNPortableInputLayouts.h */,
+				AA9077CF557D9716B5B3A4F8 /* LSNPortableInputModels.cpp */,
+				BAB65917A66FCBF39B12EE8A /* LSNPortableInputModels.h */,
 				4FDAA96CFA665E014228328C /* LSNPortableNtscJSystem.cpp */,
 				A410A3573A637CE9261C4003 /* LSNPortableNtscSystem.cpp */,
 				E1E120AA08F81D3082605335 /* LSNPortablePalMSystem.cpp */,
@@ -974,6 +1002,9 @@
 			children = (
 				68A64DDB18130C3E86C431F3 /* LSNMacAboutWindow.h */,
 				314E692837AC2CB34A21F719 /* LSNMacAboutWindow.mm */,
+				3C927984416779DBD7B128F9 /* LSNMacControllers.cpp */,
+				677637D36E8ED3C69A7C6495 /* LSNMacInputWindows.h */,
+				633501405EC44C656C0D95E3 /* LSNMacInputWindows.mm */,
 				B5FA1DADB629E88ED6A3916B /* LSNMacMain.mm */,
 			);
 			path = MacOs;
@@ -1025,6 +1056,7 @@
 				099EC2A2923A95814F8BBAB0 /* Mappers */,
 				54E4A5ECB1F24BD862226508 /* MiniZ */,
 				EF226E11C49C1501679A3FB1 /* OS */,
+				F2179A217A49C57DE48E0398 /* Peripherals */,
 				40BA2F13EC4FBD60FB98F504 /* Portable */,
 				83CD79AB8D8B1ABE46E2DEE1 /* Ppu */,
 				98EBA3FC4DE4A8DBF44D4FA0 /* Roms */,
@@ -1118,13 +1150,19 @@
 		9AF53FAC52D199A43BA8B0FB /* Input */ = {
 			isa = PBXGroup;
 			children = (
+				CB0C82997B911ED83924E513 /* LSNControllerListener.cpp */,
 				E526E5FFA53F57A0EFBAD902 /* LSNControllerListener.h */,
+				E2288A874941897E89731220 /* LSNControllerManager.h */,
 				CF886EDEAAA8ACC0860D5206 /* LSNDirectInput8.h */,
 				08F58A554197F60C5B34E442 /* LSNDirectInput8Controller.h */,
 				D3B076E664A1BB097DF0C8DC /* LSNDirectInputDevice8.h */,
 				30923FC9008982B92B7664FC /* LSNInputEvent.h */,
 				7B6F4D17C20B77CD2864826B /* LSNInputPoller.h */,
+				7E2637F963243958D1078C88 /* LSNKeyboardState.h */,
+				6BF65DE5369D72CB342604FC /* LSNStateController.cpp */,
+				2F1C5DBA94F408D84FC1A5CE /* LSNStateController.h */,
 				2FE1BEF7F384BF2985627D8F /* LSNTurboPattern.h */,
+				12F3BCA46D5044ACF2D2BFAE /* LSNUsbControllerBase.cpp */,
 				9A4542394014CC2817680796 /* LSNUsbControllerBase.h */,
 				B87E5A3261A0E4602F14A13A /* LSNWindowsKeyboard.h */,
 			);
@@ -1299,6 +1337,7 @@
 			children = (
 				A1EA3CCE4B439B8651924269 /* Cocoa.framework */,
 				A045D24C7935E7B5080D739E /* CoreFoundation.framework */,
+				7F813A0E220DEE84038A716E /* IOKit.framework */,
 				61EC3FBA273F4FACEC26B7A5 /* OpenAL.framework */,
 				AF4BBAAAFB380A891FC315CE /* QuartzCore.framework */,
 			);
@@ -1478,6 +1517,16 @@
 			path = Wav;
 			sourceTree = "<group>";
 		};
+		F2179A217A49C57DE48E0398 /* Peripherals */ = {
+			isa = PBXGroup;
+			children = (
+				3FC4ED48C5C445768B33D50F /* LSNPeripheralBase.h */,
+				71B9DF6C9B046631C64EABF3 /* LSNStdController.cpp */,
+				3762C78C93A3032521A656D3 /* LSNStdController.h */,
+			);
+			path = Peripherals;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -1536,6 +1585,13 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3B78EC7383C263013B205850 /* LSNMacInputWindows.mm in Sources */,
+				DA7EA2E0CD5ECB6679684AB0 /* LSNMacControllers.cpp in Sources */,
+				6F10921B4D732CF2E6C4EE23 /* LSNPortableInputModels.cpp in Sources */,
+				B6DD167B070B268F965A14AF /* LSNStdController.cpp in Sources */,
+				B0E37B1A96762FB9BA56AF53 /* LSNUsbControllerBase.cpp in Sources */,
+				3973A95645F5D9F2AA3AA2BF /* LSNStateController.cpp in Sources */,
+				88D9E7F3B335015B20396F2F /* LSNControllerListener.cpp in Sources */,
 				26AF45C6134CD1EF922A85DD /* EEExpEval.cpp in Sources */,
 				46BBFE23E26BB7222DC7E274 /* EEHtml.cpp in Sources */,
 				4CBF8DD8FBF439AF5B7FF51E /* EEUnicode.cpp in Sources */,

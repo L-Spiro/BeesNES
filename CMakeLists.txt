@@ -1,4 +1,4 @@
-# BeesNES for Linux and macOS (software rendering and filters, OpenAL audio; no input yet).  Windows builds still use the .sln.
+# BeesNES for Linux and macOS (software rendering and filters, OpenAL audio, keyboard and USB controller input).  Windows builds still use the .sln.
 #
 # Linux needs the X11 and OpenAL development packages (e.g. libx11-dev and libopenal-dev).
 #
@@ -117,10 +117,15 @@ set( LSN_CORE_SOURCES
 	Src/GPU/Vulkan/LSNVulkanTexturePixelScaler.cpp
 	Src/GPU/Vulkan/LSNVulkanTextureRenderer.cpp
 	Src/GPU/Vulkan/LSNVulkanTextureUploader.cpp
+	Src/Input/LSNControllerListener.cpp
+	Src/Input/LSNStateController.cpp
+	Src/Input/LSNUsbControllerBase.cpp
 	Src/MiniZ/miniz.c
 	Src/OS/LSNFeatureSet.cpp
+	Src/Peripherals/LSNStdController.cpp
 	Src/Portable/LSNPortableDendySystem.cpp
 	Src/Portable/LSNPortableEmulator.cpp
+	Src/Portable/LSNPortableInputModels.cpp
 	Src/Portable/LSNPortableNtscJSystem.cpp
 	Src/Portable/LSNPortableNtscSystem.cpp
 	Src/Portable/LSNPortablePalMSystem.cpp
@@ -195,14 +200,14 @@ find_package( Threads REQUIRED )
 target_link_libraries( BeesNESCore PUBLIC Threads::Threads )
 
 if ( APPLE )
-	add_executable( BeesNES MACOSX_BUNDLE Src/MacOs/LSNMacMain.mm Src/MacOs/LSNMacAboutWindow.mm )
-	set_source_files_properties( Src/MacOs/LSNMacMain.mm Src/MacOs/LSNMacAboutWindow.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc" )
+	add_executable( BeesNES MACOSX_BUNDLE Src/MacOs/LSNMacMain.mm Src/MacOs/LSNMacAboutWindow.mm Src/MacOs/LSNMacInputWindows.mm Src/MacOs/LSNMacControllers.cpp )
+	set_source_files_properties( Src/MacOs/LSNMacMain.mm Src/MacOs/LSNMacAboutWindow.mm Src/MacOs/LSNMacInputWindows.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc" )
 	set_target_properties( BeesNES PROPERTIES
 		MACOSX_BUNDLE_GUI_IDENTIFIER "com.lspiro.beesnes"
 		MACOSX_BUNDLE_BUNDLE_NAME "BeesNES"
 		MACOSX_BUNDLE_SHORT_VERSION_STRING "0.1"
 	)
-	target_link_libraries( BeesNES PRIVATE BeesNESCore "-framework Cocoa" "-framework CoreFoundation" "-framework QuartzCore" )
+	target_link_libraries( BeesNES PRIVATE BeesNESCore "-framework Cocoa" "-framework CoreFoundation" "-framework QuartzCore" "-framework IOKit" )
 	# Palettes and the ROM database go into the bundle's Resources folder.
 	add_custom_command( TARGET BeesNES POST_BUILD
 		COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_CONTENT_DIR:BeesNES>/Resources/Palettes"
@@ -212,7 +217,7 @@ if ( APPLE )
 	)
 else ()
 	find_package( X11 REQUIRED )
-	add_executable( BeesNES Src/Linux/LSNLinuxMain.cpp Src/Linux/LSNLinuxGui.cpp )
+	add_executable( BeesNES Src/Linux/LSNLinuxMain.cpp Src/Linux/LSNLinuxGui.cpp Src/Linux/LSNLinuxDialogs.cpp Src/Linux/LSNLinuxControllers.cpp )
 	target_compile_definitions( BeesNES PRIVATE LSN_SOURCE_DIR="${CMAKE_SOURCE_DIR}" )
 	target_link_libraries( BeesNES PRIVATE BeesNESCore X11::X11 )
 	# Palettes and the ROM database go next to the executable.

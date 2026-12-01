@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <fstream>
 #include <iterator>
 #include <memory>
@@ -284,6 +285,11 @@ namespace lsn {
 			else if ( ui32Filter >= uint32_t( CFilterBase::LSN_F_INDEXED_VULKAN1 ) && ui32Filter <= uint32_t( CFilterBase::LSN_F_DENDY_CRT_FULL_VULKAN1 ) ) { fFilter = CFilterBase::LSN_FILTERS( ui32Filter ); }
 #endif
 
+			const auto * pjvOptions = rRead.Get( pjvRoot, "Options" );
+			uint32_t ui32Region = uint32_t( pmRegion );
+			rRead.Number( pjvOptions, "Region", ui32Region );
+			pmRegion = ui32Region < uint32_t( LSN_PM_CONSOLE_TOTAL ) ? LSN_PPU_METRICS( ui32Region ) : LSN_PM_UNKNOWN;
+
 			const auto * pjvFiles = rRead.Get( pjvRoot, "Files" );
 			if ( const auto * pjvVal = rRead.Get( pjvFiles, "DefaultRomPath" ) ) { rRead.String( (*pjvVal), u16DefaultRomPath ); }
 			if ( const auto * pjvRecent = rRead.Get( pjvFiles, "Recent" ) ) {
@@ -361,6 +367,9 @@ namespace lsn {
 
 			lson::CJson::LSON_ELEMENT & eVideo = AddObject( eRoot, "Video" );
 			AddNumber( eVideo, "Filter", double( fFilter ) );
+
+			lson::CJson::LSON_ELEMENT & eOptions = AddObject( eRoot, "Options" );
+			AddNumber( eOptions, "Region", double( pmRegion ) );
 
 			lson::CJson::LSON_ELEMENT & eFiles = AddObject( eRoot, "Files" );
 			AddString( eFiles, "DefaultRomPath", u16DefaultRomPath );
@@ -444,6 +453,79 @@ namespace lsn {
 		if ( !std::isfinite( _dScale ) ) { return 3.0; }
 		double dRet = std::round( _dScale * LSN_PORTABLE_SCALE_STEPS ) / LSN_PORTABLE_SCALE_STEPS;
 		return std::clamp( dRet, 1.0 / LSN_PORTABLE_SCALE_STEPS, 64.0 );
+	}
+
+	bool CPortableSettings::LoadInput( const std::filesystem::path &_pPath, LSN_INPUT_OPTIONS &_ioOptions ) {
+		try {
+			std::vector<uint8_t> vFile;
+			{
+				std::ifstream ifFile( _pPath, std::ios::binary );
+				if ( !ifFile ) { return false; }
+				vFile.assign( std::istreambuf_iterator<char>( ifFile ), std::istreambuf_iterator<char>() );
+			}
+			size_t sPos = 0;
+			auto aRead = [&]( void * _pvDst, size_t _sSize ) {
+				if ( sPos + _sSize > vFile.size() ) { return false; }
+				std::memcpy( _pvDst, vFile.data() + sPos, _sSize );
+				sPos += _sSize;
+				return true;
+			};
+			uint32_t ui32Magic = 0, ui32Version = 0, ui32EventSize = 0;
+			if ( !aRead( &ui32Magic, sizeof( ui32Magic ) ) || ui32Magic != LSN_INPUT_MAGIC ) { return false; }
+			if ( !aRead( &ui32Version, sizeof( ui32Version ) ) || ui32Version != LSN_INPUT_VERSION ) { return false; }
+			if ( !aRead( &ui32EventSize, sizeof( ui32EventSize ) ) || ui32EventSize != sizeof( LSN_INPUT_EVENT ) ) { return false; }
+			LSN_INPUT_OPTIONS ioTmp;
+			ioTmp.bUseGlobal = true;
+			uint8_t ui8Flags = 0;
+			if ( !aRead( &ioTmp.ui8ConsoleType, 1 ) || !aRead( &ioTmp.ui8Expansion, 1 ) || !aRead( ioTmp.ui8Player, sizeof( ioTmp.ui8Player ) ) ||
+				!aRead( &ui8Flags, 1 ) || !aRead( &ioTmp.ui8TurboSpeed, 1 ) ) { return false; }
+			if ( !aRead( ioTmp.ieButtonMap, sizeof( ioTmp.ieButtonMap ) ) || !aRead( ioTmp.ieTurboButtonMap, sizeof( ioTmp.ieTurboButtonMap ) ) ||
+				!aRead( ioTmp.u16TurboPattern, sizeof( ioTmp.u16TurboPattern ) ) ) { return false; }
+			if ( ioTmp.ui8ConsoleType >= LSN_CT_TOTAL ) { ioTmp.ui8ConsoleType = LSN_CT_NES; }
+			ioTmp.bUseGlobal = (ui8Flags & 1) != 0;
+			ioTmp.bUseFourScore = (ui8Flags & 2) != 0;
+			ioTmp.ui8TurboSpeed = uint8_t( ioTmp.TurboSpeed() );
+			_ioOptions = ioTmp;
+			return true;
+		}
+		catch ( ... ) { return false; }
+	}
+
+	bool CPortableSettings::SaveInput( const std::filesystem::path &_pPath, const LSN_INPUT_OPTIONS &_ioOptions ) {
+		try {
+			std::vector<uint8_t> vFile;
+			auto aWrite = [&]( const void * _pvSrc, size_t _sSize ) {
+				const uint8_t * pui8Src = static_cast<const uint8_t *>(_pvSrc);
+				vFile.insert( vFile.end(), pui8Src, pui8Src + _sSize );
+			};
+			const uint32_t ui32Magic = LSN_INPUT_MAGIC, ui32Version = LSN_INPUT_VERSION, ui32EventSize = sizeof( LSN_INPUT_EVENT );
+			aWrite( &ui32Magic, sizeof( ui32Magic ) );
+			aWrite( &ui32Version, sizeof( ui32Version ) );
+			aWrite( &ui32EventSize, sizeof( ui32EventSize ) );
+			const uint8_t ui8Flags = uint8_t( (_ioOptions.bUseGlobal ? 1 : 0) | (_ioOptions.bUseFourScore ? 2 : 0) );
+			aWrite( &_ioOptions.ui8ConsoleType, 1 );
+			aWrite( &_ioOptions.ui8Expansion, 1 );
+			aWrite( _ioOptions.ui8Player, sizeof( _ioOptions.ui8Player ) );
+			aWrite( &ui8Flags, 1 );
+			aWrite( &_ioOptions.ui8TurboSpeed, 1 );
+			aWrite( _ioOptions.ieButtonMap, sizeof( _ioOptions.ieButtonMap ) );
+			aWrite( _ioOptions.ieTurboButtonMap, sizeof( _ioOptions.ieTurboButtonMap ) );
+			aWrite( _ioOptions.u16TurboPattern, sizeof( _ioOptions.u16TurboPattern ) );
+
+			std::error_code ecError;
+			std::filesystem::create_directories( _pPath.parent_path(), ecError );
+			std::filesystem::path pTmp = _pPath;
+			pTmp += ".tmp";
+			{
+				std::ofstream ofFile( pTmp, std::ios::binary | std::ios::trunc );
+				if ( !ofFile ) { return false; }
+				ofFile.write( reinterpret_cast<const char *>(vFile.data()), std::streamsize( vFile.size() ) );
+				if ( !ofFile ) { return false; }
+			}
+			std::filesystem::rename( pTmp, _pPath, ecError );
+			return !ecError;
+		}
+		catch ( ... ) { return false; }
 	}
 
 }	// namespace lsn

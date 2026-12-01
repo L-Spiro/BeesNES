@@ -1,4 +1,7 @@
 #include "LSNStdController.h"
+#ifndef LSN_WINDOWS
+#include "../Input/LSNKeyboardState.h"
+#endif
 
 
 namespace lsn {
@@ -172,7 +175,7 @@ namespace lsn {
 					switch ( _ieConfig[A][B].dtType ) {
 						case LSN_INPUT_EVENT::LSN_DT_KEYBOARD : {
 							if ( _bStrictApply ) {
-								if ( _ieConfig[A][B].u.kb.kKey.bKeyCode ) {
+								if ( _ieConfig[A][B].HasKey() ) {
 									m_vNormalPollFuncs[B].push_back( KeyBoardPoll );
 									LSN_RUNTIME_POLL rpPoll = { .ieEvent = _ieConfig[A][B] };
 									m_vMappings[B].push_back( rpPoll );
@@ -260,7 +263,7 @@ namespace lsn {
 					switch ( _ieTurboConfig[A][B].dtType ) {
 						case LSN_INPUT_EVENT::LSN_DT_KEYBOARD : {
 							if ( _bStrictApply ) {
-								if ( _ieTurboConfig[A][B].u.kb.kKey.bKeyCode ) {
+								if ( _ieTurboConfig[A][B].HasKey() ) {
 									m_vTurboPollFuncs[B].push_back( KeyBoardPoll );
 									LSN_RUNTIME_POLL rpPoll = { .ieEvent = _ieTurboConfig[A][B] };
 									m_vTurboMappings[B].push_back( rpPoll );
@@ -376,12 +379,19 @@ namespace lsn {
 		LSN_INPUT_CONFIGURATION_APPLICATION_RECORD &_icarRecord, bool _bStrict ) {
 		for ( size_t I = 0; I < _vUsbControllers.size(); ++I ) {
 #ifdef LSN_WINDOWS
-			if ( std::memcmp( &_ieConfig.u.cont.guId, _vUsbControllers[I]->UniqueId(), sizeof( _ieConfig.u.cont.guId ) ) == 0 ) {
+			const void * pvId = &_ieConfig.u.cont.guId;
+			const void * pvProductId = &_ieConfig.u.cont.guProductId;
+#else
+			const void * pvId = _ieConfig.u.cont.ui8Id;
+			const void * pvProductId = _ieConfig.u.cont.ui8ProductId;
+#endif
+			constexpr size_t sIdSize = 16;
+			if ( std::memcmp( pvId, _vUsbControllers[I]->UniqueId(), sIdSize ) == 0 ) {
 				return _vUsbControllers[I];
 			}
 			if ( _bStrict ) { continue; }
 
-			if ( std::memcmp( &_ieConfig.u.cont.guProductId, _vUsbControllers[I]->ProductId(), sizeof( _ieConfig.u.cont.guId ) ) == 0 ) {
+			if ( std::memcmp( pvProductId, _vUsbControllers[I]->ProductId(), sIdSize ) == 0 ) {
 				// Same product.  Is it in use by some other peripheral?
 				bool bUsedByOther = false;
 				for ( const auto & C : _icarRecord.sPairings ) {
@@ -395,7 +405,6 @@ namespace lsn {
 					return _vUsbControllers[I];
 				}
 			}
-#endif	// #ifdef LSN_WINDOWS
 		}
 		return nullptr;
 	}
@@ -437,7 +446,6 @@ namespace lsn {
 	 * \return Returns 1 if the given button is pressed, 0 otherwise.
 	 **/
 	uint8_t CStdController::Poll( LSN_BUTTONS _bButton ) {
-#ifdef LSN_WINDOWS
 		// Test turbo first.  Each held turbo button plays its pattern (advancing once per frame, however often the game polls); the first
 		//	held one decides the button.
 		size_t sHeldTurbo = m_vTurboPollFuncs[_bButton].size();
@@ -464,7 +472,6 @@ namespace lsn {
 		}
 		m_ui8PrevPhysicalStatus[_bButton] = false;
 		return 0;
-#endif	// #ifdef LSN_WINDOWS
 	}
 
 	/**
@@ -478,7 +485,7 @@ namespace lsn {
 		SHORT sPoll = ::GetAsyncKeyState( _rpPollData.ieEvent.u.kb.kKey.bKeyCode );
 		return (sPoll & 0x8000) != 0;
 #else
-		return false;
+		return CKeyboardState::KeyDown( _rpPollData.ieEvent.u.kb.kcKey );
 #endif	// #ifdef LSN_WINDOWS
 	}
 

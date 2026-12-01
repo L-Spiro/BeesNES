@@ -13,13 +13,16 @@
 #include "../Display/LSNDisplayClient.h"
 #include "../File/LSNZipFile.h"
 #include "../Utilities/LSNUtilities.h"
+#include "LSNPortableSettings.h"
 #include "LSNPortableSystems.h"
+#include "../Peripherals/LSNStdController.h"
 #include "../Utilities/LSNScopedNoSubnormals.h"
 #include "../Utilities/LSNThreadPool.h"
 
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #ifdef __APPLE__
 #include <pthread/qos.h>
@@ -52,6 +55,7 @@ namespace lsn {
 		m_ui32Width( 256 ),
 		m_ui32Height( 240 ),
 		m_dRatio( 4.0 / 3.0 ) {
+		m_pPoller.m_ppeEmu = this;
 		// The software rows of CBeesNes' filter table.
 		CFilterBase * pfbTmp[LSN_SOFTWARE_FILTERS][LSN_PM_CONSOLE_TOTAL] = {
 			//LSN_PM_NTSC_M					LSN_PM_NTSC_J					LSN_PM_PAL						LSN_PM_DENDY					LSN_PM_PALM						LSN_PM_PALN
@@ -192,7 +196,8 @@ namespace lsn {
 			return false;
 		}
 
-		LSN_PPU_METRICS pmRegion = rRom.riInfo.pmConsoleRegion;
+		LSN_PPU_METRICS pmRegion = m_oOptions.pmRegion;
+		if ( size_t( pmRegion ) >= LSN_PM_CONSOLE_TOTAL ) { pmRegion = rRom.riInfo.pmConsoleRegion; }
 		if ( size_t( pmRegion ) >= LSN_PM_CONSOLE_TOTAL ) { pmRegion = LSN_PM_NTSC_M; }
 
 		// Battery saves.
@@ -205,6 +210,7 @@ namespace lsn {
 		}
 		m_u16RomName = rRom.riInfo.s16RomName;
 		m_u16RomPath = u16Path;
+		const uint32_t ui32RomCrc = rRom.riInfo.ui32Crc;
 
 		if ( m_psbSystem ) {
 			if ( m_psbSystem->GetDisplayClient() ) {
@@ -260,7 +266,7 @@ namespace lsn {
 			pdcClient->SetRenderTarget( m_pfbCurFilter->CurTarget(), m_pfbCurFilter->OutputStride(), m_pfbCurFilter->InputFormat(), m_pfbCurFilter->FlipInput() );
 			UpdateNoise();
 		}
-		m_psbSystem->SetInputPoller( &m_ipPoller );
+		m_psbSystem->SetInputPoller( &m_pPoller );
 
 		if ( !m_psbSystem->LoadRom( rRom ) ) {
 			_sError = "The system could not load the ROM.";
@@ -272,6 +278,25 @@ namespace lsn {
 		m_psbSystem->SetAudioOptions( m_aoAudio );
 		m_psbSystem->SetInBackground( m_abInBackground );
 		m_psbSystem->ResetState( false );
+		{
+			std::lock_guard<std::mutex> lgInput( m_mInput );
+			m_pmSystem = pmRegion;
+			m_oOptions.ioThisGameInputOptions = m_oOptions.ioGlobalInputOptions;
+			m_oOptions.ioThisGameInputOptions.bUseGlobal = true;
+			m_pPerGameInput.clear();
+			if ( !m_pGameSettingsFolder.empty() ) {
+				try {
+					char szCrc[16];
+					std::snprintf( szCrc, sizeof( szCrc ), "%08X ", ui32RomCrc );
+					std::u16string u16File = CUtilities::Utf8ToUtf16( reinterpret_cast<const char8_t *>(szCrc) ) +
+						std::filesystem::path( m_u16RomName ).stem().u16string() + u".bninput";
+					m_pPerGameInput = m_pGameSettingsFolder / std::filesystem::path( u16File );
+					CPortableSettings::LoadInput( m_pPerGameInput, m_oOptions.ioThisGameInputOptions );
+				}
+				catch ( ... ) { m_pPerGameInput.clear(); }
+			}
+			RebuildPeripherals();
+		}
 		return true;
 	}
 
@@ -1216,6 +1241,144 @@ namespace lsn {
 			}
 		}
 		catch ( ... ) { return nullptr; }
+	}
+
+	void CPortableEmulator::SetInputFolders( const std::filesystem::path &_pTurboFolder, const std::filesystem::path &_pGameSettingsFolder ) {
+		std::lock_guard<std::mutex> lgInput( m_mInput );
+		m_pGameSettingsFolder = _pGameSettingsFolder;
+		try {
+			m_tpTurboPatterns.Load( _pTurboFolder );
+		}
+		catch ( ... ) {}
+	}
+
+	void CPortableEmulator::UpdatePeripherals( const std::vector<CUsbControllerBase *> &_vControllers ) {
+		std::lock_guard<std::mutex> lgInput( m_mInput );
+		try {
+			m_vControllers = _vControllers;
+		}
+		catch ( ... ) { m_vControllers.clear(); }
+		RebuildPeripherals();
+	}
+
+	void CPortableEmulator::SetInputOptions( const LSN_INPUT_OPTIONS &_ioGlobal, const LSN_INPUT_OPTIONS &_ioThisGame ) {
+		std::lock_guard<std::mutex> lgInput( m_mInput );
+		m_oOptions.ioGlobalInputOptions = _ioGlobal;
+		m_oOptions.ioThisGameInputOptions = _ioThisGame;
+		RebuildPeripherals();
+	}
+
+	bool CPortableEmulator::SavePerGameInput() {
+		std::lock_guard<std::mutex> lgInput( m_mInput );
+		if ( m_pPerGameInput.empty() ) { return false; }
+		return CPortableSettings::SaveInput( m_pPerGameInput, m_oOptions.ioThisGameInputOptions );
+	}
+
+	bool CPortableEmulator::RebuildPeripherals() {
+		const LSN_INPUT_OPTIONS & ioInput = m_oOptions.ioThisGameInputOptions.bUseGlobal ? m_oOptions.ioGlobalInputOptions : m_oOptions.ioThisGameInputOptions;
+		try {
+			m_vPeripherals.clear();
+			m_vPeripherals.resize( std::size( ioInput.ui8Player ) );
+			for ( size_t I = 0; I < std::size( ioInput.ui8Player ); ++I ) {
+				switch ( ioInput.ui8Player[I] ) {
+					case LSN_CT_STANDARD : {
+						m_vPeripherals[I] = std::make_unique<CStdController>();
+						break;
+					}
+					default : {}
+				}
+			}
+			return ApplyInputs();
+		}
+		catch ( ... ) { return false; }
+	}
+
+	bool CPortableEmulator::ApplyInputs() {
+		IPeripheralBase::LSN_INPUT_CONFIGURATION_APPLICATION_RECORD icarRecord;
+		bool bSuccess = true;
+		LSN_INPUT_OPTIONS & ioInput = m_oOptions.ioThisGameInputOptions.bUseGlobal ? m_oOptions.ioGlobalInputOptions : m_oOptions.ioThisGameInputOptions;
+		for ( size_t I = 0; I < m_vPeripherals.size() && I < std::size( ioInput.u16TurboPattern ); ++I ) {
+			if ( !m_vPeripherals[I].get() ) { continue; }
+			LSN_TURBO_PLAYBACK tpPatterns[IPeripheralBase::LSN_IS_INPUT_SETS][IPeripheralBase::LSN_B_TOTAL];
+			for ( size_t A = 0; A < IPeripheralBase::LSN_IS_INPUT_SETS; ++A ) {
+				for ( size_t B = 0; B < IPeripheralBase::LSN_B_TOTAL; ++B ) {
+					try {
+						tpPatterns[A][B] = m_tpTurboPatterns.Playback( ioInput.TurboPattern( I, A, B ) );
+					}
+					catch ( ... ) { tpPatterns[A][B] = LSN_TURBO_PLAYBACK(); }
+				}
+			}
+			m_vPeripherals[I]->SetTurboPatterns( tpPatterns, ioInput.TurboSpeed() );
+		}
+		for ( size_t P = 0; P < 2; ++P ) {
+			for ( size_t I = 0; I < m_vPeripherals.size() && I < std::size( ioInput.ieButtonMap ); ++I ) {
+				if ( m_vPeripherals[I].get() ) {
+					if ( !m_vPeripherals[I]->ApplyConfiguration( ioInput.ieButtonMap[I], ioInput.ieTurboButtonMap[I], m_vControllers, icarRecord, P == 0 ) ) {
+						bSuccess = false;
+					}
+				}
+			}
+		}
+		return bSuccess;
+	}
+
+	void CPortableEmulator::PollPort( uint8_t _ui8Value ) {
+		if ( m_abInBackground ) { return; }
+		std::lock_guard<std::mutex> lgInput( m_mInput );
+		for ( size_t I = 0; I < m_vControllers.size(); ++I ) {
+			m_vControllers[I]->Poll();
+		}
+		Write4016( _ui8Value );
+	}
+
+	uint8_t CPortableEmulator::ReadPort( uint16_t _ui16Address ) {
+		std::lock_guard<std::mutex> lgInput( m_mInput );
+		return _ui16Address == 0x4016 ? Read4016() : Read4017();
+	}
+
+	void CPortableEmulator::Write4016( uint8_t _ui8Value ) {
+		const bool bFamicom = m_pmSystem == LSN_PM_NTSC_J;
+		if ( _ui8Value & 1 ) {
+			const uint64_t ui64Frame = m_psbSystem ? m_psbSystem->GetPpuFrameCount() : 0;
+			for ( auto & upThis : m_vPeripherals ) {
+				if ( upThis.get() ) { upThis->SetFrame( ui64Frame ); }
+			}
+		}
+		if LSN_LIKELY( m_vPeripherals.size() > 0 && m_vPeripherals[0].get() ) {
+			m_vPeripherals[0]->Write( _ui8Value, true );
+		}
+		if ( m_vPeripherals.size() > 1 && m_vPeripherals[1].get() ) {
+			m_vPeripherals[1]->SetFamicomController2( bFamicom );
+			m_vPeripherals[1]->Write( _ui8Value, true );
+		}
+		if ( bFamicom ) {
+			for ( size_t I = 2; I < m_vPeripherals.size() && I < 4; ++I ) {
+				if ( m_vPeripherals[I].get() ) { m_vPeripherals[I]->Write( _ui8Value, true ); }
+			}
+		}
+	}
+
+	uint8_t CPortableEmulator::Read4016() {
+		uint8_t ui8Ret = 0;
+		if LSN_LIKELY( m_vPeripherals.size() > 0 && m_vPeripherals[0].get() ) {
+			ui8Ret = m_vPeripherals[0]->Read();
+		}
+		if ( m_pmSystem == LSN_PM_NTSC_J ) {
+			if ( m_vPeripherals.size() > 1 && m_vPeripherals[1].get() && m_vPeripherals[1]->Microphone() ) { ui8Ret |= 0b00000100; }
+			if ( m_vPeripherals.size() > 2 && m_vPeripherals[2].get() ) { ui8Ret |= uint8_t( (m_vPeripherals[2]->Read() & 1) << 1 ); }
+		}
+		return ui8Ret;
+	}
+
+	uint8_t CPortableEmulator::Read4017() {
+		uint8_t ui8Ret = 0;
+		if ( m_vPeripherals.size() > 1 && m_vPeripherals[1].get() ) {
+			ui8Ret = m_vPeripherals[1]->Read();
+		}
+		if ( m_pmSystem == LSN_PM_NTSC_J ) {
+			if ( m_vPeripherals.size() > 3 && m_vPeripherals[3].get() ) { ui8Ret |= uint8_t( (m_vPeripherals[3]->Read() & 1) << 1 ); }
+		}
+		return ui8Ret;
 	}
 
 }	// namespace lsn

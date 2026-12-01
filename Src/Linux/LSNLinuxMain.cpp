@@ -3,7 +3,7 @@
  *
  * Written by: Shawn (L. Spiro) Wilcoxen
  *
- * Description: The Linux (X11) front end.  Software rendering through the software filters, OpenAL audio, no input yet.
+ * Description: The Linux (X11) front end.  Software rendering through the software filters, OpenAL audio, keyboard and USB controller input.
  *
  * Usage: BeesNES [rom.nes|rom.zip]  (File > Open ROM uses zenity if it is installed).  F11 or Alt+Enter toggles full screen.
  */
@@ -11,12 +11,16 @@
 #ifdef __linux__
 
 // The BeesNES headers come before Xlib (its DisplayWidth()/DisplayHeight() macros clash with CDisplayClient).
+#include "../Input/LSNControllerManager.h"
+#include "../Input/LSNKeyboardState.h"
 #include "../Portable/LSNPortableEmulator.h"
 #include "../Portable/LSNPortableSettings.h"
 #include "../Portable/LSNPortableStrings.h"
 #include "../Utilities/LSNUtilities.h"
+#include "LSNLinuxDialogs.h"
 #include "LSNLinuxGui.h"
 
+#include <X11/XKBlib.h>
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -25,6 +29,7 @@
 #include <algorithm>
 #include <chrono>
 #include <clocale>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -85,7 +90,8 @@ namespace lsn {
 
 			m_wWindow = ::XCreateSimpleWindow( m_pdDisplay, RootWindow( m_pdDisplay, iScreen ), 0, 0, FinalWidth( m_dScale ), FinalHeight( m_dScale ), 0,
 				BlackPixel( m_pdDisplay, iScreen ), BlackPixel( m_pdDisplay, iScreen ) );
-			::XSelectInput( m_pdDisplay, m_wWindow, ExposureMask | StructureNotifyMask | KeyPressMask | ButtonPressMask | FocusChangeMask );
+			::XSelectInput( m_pdDisplay, m_wWindow, ExposureMask | StructureNotifyMask | KeyPressMask | KeyReleaseMask | ButtonPressMask | FocusChangeMask );
+			::XkbSetDetectableAutoRepeat( m_pdDisplay, True, nullptr );
 			m_aDeleteWindow = ::XInternAtom( m_pdDisplay, "WM_DELETE_WINDOW", False );
 			::XSetWMProtocols( m_pdDisplay, m_wWindow, &m_aDeleteWindow, 1 );
 			SetTitle( "BeesNES" );
@@ -677,9 +683,11 @@ namespace lsn {
 			LSN_C_POWER_CYCLE,
 			LSN_C_RELOAD_ROM,
 			LSN_C_POWER_OFF,
+			LSN_C_INPUT,
 			LSN_C_SIZE_BASE									= 100,								/**< Options > Video Size (+ the index into m_siSizes). */
 			LSN_C_FILTER_BASE								= 200,								/**< Options > Video Filter (+ the filter). */
 			LSN_C_RECENT_BASE								= 300,								/**< File > Open Recent (+ the index into the recent files). */
+			LSN_C_REGION_BASE								= 400,
 		};
 
 
@@ -704,12 +712,24 @@ namespace lsn {
 			m_ppeEmu = std::make_unique<CPortableEmulator>();
 			m_ppeEmu->SetAudioOptions( m_psSettings.aoAudio );
 			m_ppeEmu->SetFilter( m_psSettings.fFilter );
+			m_ppeEmu->Options().pmRegion = m_psSettings.pmRegion;
+			m_ppeEmu->SetInputFolders( m_pData / "Turbo", m_pData / "GameSettings" );
+			CPortableSettings::LoadInput( m_pData / "Input.bin", m_ppeEmu->Options().ioGlobalInputOptions );
+			m_cmControllers.Start();
+			m_ui64ControllerGen = m_cmControllers.Generation();
+			m_ppeEmu->UpdatePeripherals( m_cmControllers.Controllers() );
 
 			if ( !m_lwWindow.Create( m_ppeEmu->Height(), m_ppeEmu->Ratio(), m_psSettings.dScale ) ) {
 				std::fprintf( stderr, "Unable to open an X11 window (is DISPLAY set?).\n" );
 				m_ppeEmu.reset();
+				m_cmControllers.Stop();
 				CPortableEmulator::ShutdownAudio();
 				return 1;
+			}
+
+			{
+				Display * pdDisplay = m_lwWindow.Disp();
+				CStdControllerModel::m_fKeyName = [pdDisplay]( uint32_t _ui32Code ) { return KeyName( pdDisplay, _ui32Code ); };
 			}
 
 			if ( _iArgC > 1 ) {
@@ -734,12 +754,14 @@ namespace lsn {
 				if ( bFocused != m_lwWindow.Focused() ) {
 					bFocused = m_lwWindow.Focused();
 					m_ppeEmu->SetInBackground( !bFocused );
+					if ( !bFocused ) { CKeyboardState::Clear(); }
 				}
 				Idle();
 				CLinuxGui::WaitForEvents( m_lwWindow.Disp(), 2 );
 			}
 			m_ppeEmu->Stop();
 			m_ppeEmu.reset();
+			m_cmControllers.Stop();
 			CPortableEmulator::ShutdownAudio();
 
 			m_psSettings.dScale = m_lwWindow.Scale();
@@ -752,6 +774,8 @@ namespace lsn {
 		// == Members.
 		/** The main window. */
 		CLinuxWindow									m_lwWindow;
+		CControllerManager								m_cmControllers;
+		uint64_t										m_ui64ControllerGen = 0;
 		/** The emulator. */
 		std::unique_ptr<CPortableEmulator>				m_ppeEmu;
 		/** The settings. */
@@ -792,6 +816,10 @@ namespace lsn {
 		 * Draws a new frame if there is one (or redraws the window if needed).
 		 */
 		void											Idle() {
+			if ( m_cmControllers.Generation() != m_ui64ControllerGen ) {
+				m_ui64ControllerGen = m_cmControllers.Generation();
+				m_ppeEmu->UpdatePeripherals( m_cmControllers.Controllers() );
+			}
 			uint32_t ui32X, ui32Y, ui32W, ui32H;
 			m_lwWindow.FrameRect( ui32X, ui32Y, ui32W, ui32H );
 			const bool bNew = m_bRunning && m_ppeEmu->Render( ui32W, ui32H, m_vFrame, m_ui32FrameW, m_ui32FrameH, m_ui64Frame );
@@ -851,7 +879,12 @@ namespace lsn {
 					}
 					break;
 				}
+				case KeyRelease : {
+					CKeyboardState::SetKey( CKeyboardState::FromNative( _eEvent.xkey.keycode ), false );
+					break;
+				}
 				case KeyPress : {
+					CKeyboardState::SetKey( CKeyboardState::FromNative( _eEvent.xkey.keycode ), true );
 					const KeySym ksKey = ::XLookupKeysym( &_eEvent.xkey, 0 );
 					const bool bAlt = (_eEvent.xkey.state & Mod1Mask) != 0;
 					const bool bCtrl = (_eEvent.xkey.state & ControlMask) != 0;
@@ -975,6 +1008,14 @@ namespace lsn {
 						miFilter.vSub.push_back( aItem( fiThis.pcText, uint32_t( LSN_C_FILTER_BASE ) + uint32_t( fiThis.fFilter ), m_ppeEmu->Filter() == fiThis.fFilter ) );
 					}
 					vRet.push_back( miFilter );
+					LSN_MENU_ITEM miRegion = aItem( CPortableStrings::m_pcRegion, 0 );
+					for ( size_t I = 0; I < std::size( CPortableStrings::m_riRegions ); ++I ) {
+						miRegion.vSub.push_back( aItem( CPortableStrings::m_riRegions[I].pcText, uint32_t( LSN_C_REGION_BASE + I ),
+							m_psSettings.pmRegion == CPortableStrings::m_riRegions[I].pmRegion ) );
+					}
+					vRet.push_back( miRegion );
+					vRet.push_back( miSep );
+					vRet.push_back( aItem( CPortableStrings::m_pcInput, LSN_C_INPUT ) );
 					break;
 				}
 				case 3 : {
@@ -993,6 +1034,15 @@ namespace lsn {
 		 */
 		void											Command( uint32_t _ui32Cmd ) {
 			if ( !_ui32Cmd ) { return; }
+			if ( _ui32Cmd >= LSN_C_REGION_BASE ) {
+				const size_t sIdx = _ui32Cmd - LSN_C_REGION_BASE;
+				if ( sIdx < std::size( CPortableStrings::m_riRegions ) ) {
+					m_psSettings.pmRegion = CPortableStrings::m_riRegions[sIdx].pmRegion;
+					m_ppeEmu->Options().pmRegion = m_psSettings.pmRegion;
+					m_psSettings.Save( m_pSettingsFile );
+				}
+				return;
+			}
 			if ( _ui32Cmd >= LSN_C_RECENT_BASE ) {
 				const size_t sIdx = _ui32Cmd - LSN_C_RECENT_BASE;
 				if ( sIdx < m_psSettings.vRecentFiles.size() ) {
@@ -1069,6 +1119,10 @@ namespace lsn {
 					m_lwWindow.Draw( nullptr, 0, 0 );
 					break;
 				}
+				case LSN_C_INPUT : {
+					ShowInput();
+					break;
+				}
 				case LSN_C_ABOUT : {
 					CLinuxAboutWindow::Show( m_lwWindow.Disp(), m_lwWindow.Wnd(), m_lwWindow.Font(), [this]() { Idle(); },
 						[this]( XEvent &_eOther ) { OtherEvent( _eOther ); } );
@@ -1076,6 +1130,53 @@ namespace lsn {
 				}
 				default : {}
 			}
+		}
+
+		void											ShowInput() {
+			CLinuxInputDialogs::LSN_CONTEXT cContext;
+			cContext.pdDisplay = m_lwWindow.Disp();
+			cContext.wParent = m_lwWindow.Wnd();
+			cContext.pfFont = &m_lwWindow.Font();
+			cContext.pcmManager = &m_cmControllers;
+			cContext.ptpPatterns = &m_ppeEmu->TurboPatterns();
+			cContext.fAppIdle = [this]() { Idle(); };
+			cContext.fOther = [this]( XEvent &_eOther ) { OtherEvent( _eOther ); };
+			LSN_INPUT_OPTIONS ioGlobal = m_ppeEmu->Options().ioGlobalInputOptions;
+			LSN_INPUT_OPTIONS ioGame = m_ppeEmu->Options().ioThisGameInputOptions;
+			if ( CLinuxInputDialogs::ShowInput( cContext, ioGlobal, ioGame ) ) {
+				m_ppeEmu->SetInputOptions( ioGlobal, ioGame );
+				CPortableSettings::SaveInput( m_pData / "Input.bin", ioGlobal );
+				m_ppeEmu->SavePerGameInput();
+			}
+			else {
+				m_ppeEmu->UpdatePeripherals( m_cmControllers.Controllers() );
+			}
+		}
+
+		static std::string								KeyName( Display * _pdDisplay, uint32_t _ui32Code ) {
+			const KeySym ksKey = ::XkbKeycodeToKeysym( _pdDisplay, KeyCode( _ui32Code ), 0, 0 );
+			if ( ksKey == NoSymbol ) { return std::string(); }
+			const char * pcName = ::XKeysymToString( ksKey );
+			if ( !pcName ) { return std::string(); }
+			std::string sRet = pcName;
+			if ( sRet.size() == 1 ) {
+				sRet[0] = char( std::toupper( static_cast<unsigned char>(sRet[0]) ) );
+				return sRet;
+			}
+			static const struct { const char * pcFrom; const char * pcTo; } sNames[] = {
+				{ "semicolon", ";" }, { "apostrophe", "'" }, { "comma", "," }, { "period", "." }, { "slash", "/" }, { "backslash", "\\" },
+				{ "minus", "-" }, { "equal", "=" }, { "grave", "`" }, { "bracketleft", "[" }, { "bracketright", "]" }, { "space", "Space" },
+				{ "Return", "Enter" }, { "Escape", "Esc" }, { "Prior", "Page Up" }, { "Next", "Page Down" }, { "Up", "Up Arrow" },
+				{ "Down", "Down Arrow" }, { "Left", "Left Arrow" }, { "Right", "Right Arrow" }, { "Shift_L", "Left Shift" }, { "Shift_R", "Right Shift" },
+				{ "Control_L", "Left Ctrl" }, { "Control_R", "Right Ctrl" }, { "Alt_L", "Left Alt" }, { "Alt_R", "Right Alt" },
+			};
+			for ( const auto & sThis : sNames ) {
+				if ( sRet == sThis.pcFrom ) { return sThis.pcTo; }
+			}
+			for ( auto & cThis : sRet ) {
+				if ( cThis == '_' ) { cThis = ' '; }
+			}
+			return sRet;
 		}
 
 		/**

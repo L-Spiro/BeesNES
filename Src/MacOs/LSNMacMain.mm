@@ -3,7 +3,7 @@
  *
  * Written by: Shawn (L. Spiro) Wilcoxen
  *
- * Description: The macOS (Cocoa) front end.  Software rendering through the software filters, OpenAL audio, no input yet.
+ * Description: The macOS (Cocoa) front end.  Software rendering through the software filters, OpenAL audio, keyboard and USB controller input.
  *
  * Usage: open BeesNES.app (File > Open... or a ROM or ZIP passed as the first argument).
  */
@@ -13,11 +13,15 @@
 #import <Cocoa/Cocoa.h>
 #import <QuartzCore/QuartzCore.h>
 
+#include "../Input/LSNControllerManager.h"
+#include "../Input/LSNKeyboardState.h"
 #include "../Portable/LSNPortableEmulator.h"
+#include "../Portable/LSNPortableInputModels.h"
 #include "../Portable/LSNPortableSettings.h"
 #include "../Portable/LSNPortableStrings.h"
 #include "../Utilities/LSNUtilities.h"
 #include "LSNMacAboutWindow.h"
+#include "LSNMacInputWindows.h"
 
 #include <algorithm>
 #include <cmath>
@@ -96,8 +100,20 @@
 - ( BOOL )												acceptsFirstResponder { return YES; }
 
 - ( void )												keyDown:( NSEvent * )_peEvent {
-	if ( _peEvent.keyCode == 53 ) {
+	if ( !(_peEvent.modifierFlags & NSEventModifierFlagCommand) ) { lsn::CKeyboardState::SetKey( lsn::CKeyboardState::FromNative( _peEvent.keyCode ), true ); }
+	if ( _peEvent.keyCode == 53 && !_peEvent.isARepeat ) {
 		[self.window toggleFullScreen:nil];
+	}
+}
+
+- ( void )												keyUp:( NSEvent * )_peEvent {
+	lsn::CKeyboardState::SetKey( lsn::CKeyboardState::FromNative( _peEvent.keyCode ), false );
+}
+
+- ( void )												flagsChanged:( NSEvent * )_peEvent {
+	const uint32_t ui32Mask = lsn::CMacInputDialogs::ModifierMask( _peEvent.keyCode );
+	if ( ui32Mask ) {
+		lsn::CKeyboardState::SetKey( lsn::CKeyboardState::FromNative( _peEvent.keyCode ), (uint32_t( _peEvent.modifierFlags ) & ui32Mask) != 0 );
 	}
 }
 
@@ -241,6 +257,8 @@
 	uint64_t											m_ui64StatusShown;
 	std::u16string										m_u16LastRom;
 	CGSize												m_sMetalSize;
+	lsn::CControllerManager								m_cmControllers;
+	uint64_t											m_ui64ControllerGen;
 }
 /** Keeps App Nap and timer coalescing off while the application runs. */
 @property ( strong ) id<NSObject>						activity;
@@ -420,6 +438,14 @@ namespace {
 	[pmiVulkan setSubmenu:pmVulkan];
 #endif
 	[pmiFilter setSubmenu:pmFilter];
+	NSMenuItem * pmiRegion = [pmOptions addItemWithTitle:ToNs( lsn::CPortableStrings::m_pcRegion ) action:nil keyEquivalent:@""];
+	NSMenu * pmRegion = [[NSMenu alloc] initWithTitle:ToNs( lsn::CPortableStrings::m_pcRegion )];
+	for ( size_t I = 0; I < std::size( lsn::CPortableStrings::m_riRegions ); ++I ) {
+		[self addItem:pmRegion title:lsn::CPortableStrings::m_riRegions[I].pcText action:@selector( setRegion: ) tag:NSInteger( I )];
+	}
+	[pmiRegion setSubmenu:pmRegion];
+	[pmOptions addItem:[NSMenuItem separatorItem]];
+	[self addItem:pmOptions title:lsn::CPortableStrings::m_pcInput action:@selector( showInput: ) tag:0];
 	[pmiOptions setSubmenu:pmOptions];
 
 	NSMenuItem * pmiHelp = [[NSMenuItem alloc] init];
@@ -446,6 +472,13 @@ namespace {
 	::fprintf( stderr, "BeesNES: audio %s.\n", m_bAudioStarted ? "started" : "failed to start" );
 	m_ppeEmu = std::make_unique<lsn::CPortableEmulator>();
 	m_ppeEmu->SetAudioOptions( m_psSettings.aoAudio );
+	m_ppeEmu->Options().pmRegion = m_psSettings.pmRegion;
+	m_ppeEmu->SetInputFolders( [self dataFolder] / "Turbo", [self dataFolder] / "GameSettings" );
+	lsn::CPortableSettings::LoadInput( [self dataFolder] / "Input.bin", m_ppeEmu->Options().ioGlobalInputOptions );
+	lsn::CStdControllerModel::m_fKeyName = []( uint32_t _ui32Code ) { return lsn::CMacInputDialogs::KeyName( _ui32Code ); };
+	m_cmControllers.Start();
+	m_ui64ControllerGen = m_cmControllers.Generation();
+	m_ppeEmu->UpdatePeripherals( m_cmControllers.Controllers() );
 	m_ui64Frame = ~0ULL;
 	m_ui32SrcHeight = 240;
 	m_dRatio = 256.0 * 8.0 / 7.0 / 240.0;
@@ -616,6 +649,11 @@ namespace {
 	else if ( _pmiItem.action == @selector( reloadRom: ) ) {
 		return m_u16LastRom.size() != 0;
 	}
+	else if ( _pmiItem.action == @selector( setRegion: ) ) {
+		const size_t sIdx = size_t( _pmiItem.tag );
+		_pmiItem.state = (sIdx < std::size( lsn::CPortableStrings::m_riRegions ) && m_psSettings.pmRegion == lsn::CPortableStrings::m_riRegions[sIdx].pmRegion) ?
+			NSControlStateValueOn : NSControlStateValueOff;
+	}
 	else if ( _pmiItem.action == @selector( toggleFull: ) ) {
 		_pmiItem.state = m_bFullScreen ? NSControlStateValueOn : NSControlStateValueOff;
 	}
@@ -650,6 +688,30 @@ namespace {
 	m_ppeEmu->SetFilter( fFilter );
 	m_psSettings.fFilter = fFilter;
 	m_psSettings.Save( [self settingsFile] );
+}
+
+- ( void )												setRegion:( NSMenuItem * )_pmiItem {
+	const size_t sIdx = size_t( _pmiItem.tag );
+	if ( sIdx >= std::size( lsn::CPortableStrings::m_riRegions ) ) { return; }
+	m_psSettings.pmRegion = lsn::CPortableStrings::m_riRegions[sIdx].pmRegion;
+	if ( m_ppeEmu ) { m_ppeEmu->Options().pmRegion = m_psSettings.pmRegion; }
+	m_psSettings.Save( [self settingsFile] );
+}
+
+- ( void )												showInput:( id )_pSender {
+	if ( !m_ppeEmu ) { return; }
+	lsn::LSN_INPUT_OPTIONS ioGlobal = m_ppeEmu->Options().ioGlobalInputOptions;
+	lsn::LSN_INPUT_OPTIONS ioGame = m_ppeEmu->Options().ioThisGameInputOptions;
+	if ( lsn::CMacInputDialogs::ShowInput( &m_cmControllers, &m_ppeEmu->TurboPatterns(), ioGlobal, ioGame ) ) {
+		m_ppeEmu->SetInputOptions( ioGlobal, ioGame );
+		lsn::CPortableSettings::SaveInput( [self dataFolder] / "Input.bin", ioGlobal );
+		m_ppeEmu->SavePerGameInput();
+	}
+	else {
+		m_ppeEmu->UpdatePeripherals( m_cmControllers.Controllers() );
+	}
+	[self.window makeKeyAndOrderFront:nil];
+	[self.window makeFirstResponder:self.view];
 }
 
 - ( void )												togglePause:( id )_pSender {
@@ -856,6 +918,7 @@ namespace {
  * \param _nNotification The notification.
  */
 - ( void )												windowDidResignKey:( NSNotification * )_nNotification {
+	lsn::CKeyboardState::Clear();
 	if ( m_ppeEmu ) { m_ppeEmu->SetInBackground( true ); }
 }
 
@@ -866,6 +929,10 @@ namespace {
  */
 - ( void )												pollFrame:( NSTimer * )_tTimer {
 	if ( !m_ppeEmu || !self.view ) { return; }
+	if ( m_cmControllers.Generation() != m_ui64ControllerGen ) {
+		m_ui64ControllerGen = m_cmControllers.Generation();
+		m_ppeEmu->UpdatePeripherals( m_cmControllers.Controllers() );
+	}
 	const NSRect rPixels = [self.view convertRectToBacking:[self.view frameRect]];
 	const uint32_t ui32W = uint32_t( std::max( std::lround( rPixels.size.width ), 1L ) );
 	const uint32_t ui32H = uint32_t( std::max( std::lround( rPixels.size.height ), 1L ) );
@@ -936,6 +1003,7 @@ namespace {
 		m_ppeEmu->Stop();
 		m_ppeEmu.reset();
 	}
+	m_cmControllers.Stop();
 	lsn::CPortableEmulator::ShutdownAudio();
 	m_psSettings.Save( [self settingsFile] );
 	if ( self.activity ) {

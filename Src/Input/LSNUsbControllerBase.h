@@ -164,6 +164,10 @@ namespace lsn {
 		 * \return Returns the product GUID for the controller.
 		 **/
 		virtual const GUID *									ProductId() const { return nullptr; }
+#else
+		virtual const uint8_t *									UniqueId() const { return m_ui8NoId; }
+
+		virtual const uint8_t *									ProductId() const { return m_ui8NoId; }
 #endif	// #ifdef _WIN32
 
 	protected :
@@ -187,6 +191,9 @@ namespace lsn {
 		LSN_THREAD												m_tThreadData;
 		/** Tells the thread to stop. */
 		std::atomic<bool>										m_bStopThread{ true };
+#ifndef _WIN32
+		static inline const uint8_t								m_ui8NoId[16] = {};
+#endif
 
 
 
