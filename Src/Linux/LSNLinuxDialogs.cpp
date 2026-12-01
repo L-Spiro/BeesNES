@@ -1137,7 +1137,14 @@ namespace lsn {
 			aAdd( CLinuxDialog::LSN_T_LABEL, 0, spLayout.rTurboSpeedLabel, CPortableStrings::m_pcTurboSpeed );
 			auto & cSpeed = aAdd( CLinuxDialog::LSN_T_EDIT, LSN_SP_TURBO_SPEED, spLayout.rTurboSpeed, csmModel.sSpeed );
 			cSpeed.sMaxLen = 2;
-			aAdd( CLinuxDialog::LSN_T_LABEL, 0, spLayout.rTurboHint, CPortableStrings::m_pcTurboSpeedHint );
+			const std::vector<std::string> vHint = Wrap( (*_cContext.pfFont), CPortableStrings::m_pcTurboSpeedHint, spLayout.rTurboHint.iW );
+			const int iHintLineH = spLayout.rTurboHint.iH / 2;
+			for ( size_t I = 0; I < vHint.size() && I < 2; ++I ) {
+				LSN_UI_RECT rLine = spLayout.rTurboHint;
+				rLine.iY += int( I ) * iHintLineH;
+				rLine.iH = iHintLineH;
+				aAdd( CLinuxDialog::LSN_T_LABEL, 0, rLine, vHint[I] );
+			}
 		}
 		const int iW = spLayout.iW + iM * 2;
 		const int iButtonsY = iM + iTabsH + spLayout.iH + iM;

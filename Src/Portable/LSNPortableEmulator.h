@@ -30,6 +30,7 @@
 #endif
 #include "../Input/LSNInputPoller.h"
 #include "../Input/LSNTurboPattern.h"
+#include "../Utilities/LSNCpuTemperatureReader.h"
 #include "../Peripherals/LSNPeripheralBase.h"
 #include "../Options/LSNOptions.h"
 #include "../System/LSNSystemBase.h"
@@ -311,6 +312,7 @@ namespace lsn {
 
 
 		CPoller											m_pPoller;
+		CCpuTemperatureReader							m_trTemperatureReader;
 		std::mutex										m_mInput;
 		std::vector<std::unique_ptr<IPeripheralBase>>	m_vPeripherals;
 		std::vector<CUsbControllerBase *>				m_vControllers;

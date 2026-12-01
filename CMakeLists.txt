@@ -132,6 +132,7 @@ set( LSN_CORE_SOURCES
 	Src/Portable/LSNPortablePalNSystem.cpp
 	Src/Portable/LSNPortablePalSystem.cpp
 	Src/Portable/LSNPortableSettings.cpp
+	Src/Portable/LSNPortableStrings.cpp
 	Src/Roms/LSNRom.cpp
 	Src/Roms/LSNRomInfo.cpp
 	Src/System/LSNSystem.cpp
@@ -139,6 +140,7 @@ set( LSN_CORE_SOURCES
 	Src/Time/LSNClock.cpp
 	Src/Utilities/LSNTextureAddressing.cpp
 	Src/Utilities/LSNThreadPool.cpp
+	Src/Utilities/LSNCpuTemperatureReader.cpp
 	Src/Utilities/LSNUtilities.cpp
 	Src/Video/LSNVideoFormat.cpp
 	Src/Wav/LSNWavFile.cpp
@@ -195,6 +197,10 @@ if ( APPLE )
 endif ()
 if ( CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU" )
 	target_compile_options( BeesNESCore PUBLIC $<$<COMPILE_LANGUAGE:CXX,OBJCXX>:-Wno-deprecated-declarations> )
+endif ()
+target_compile_definitions( BeesNESCore PUBLIC LSN_EN_US )
+if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" )
+	target_compile_options( BeesNESCore PUBLIC $<$<COMPILE_LANGUAGE:CXX>:-fno-extended-identifiers> )
 endif ()
 find_package( Threads REQUIRED )
 target_link_libraries( BeesNESCore PUBLIC Threads::Threads )

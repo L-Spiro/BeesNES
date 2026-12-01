@@ -132,6 +132,8 @@
 		DA7EA2E0CD5ECB6679684AB0 /* LSNMacControllers.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3C927984416779DBD7B128F9 /* LSNMacControllers.cpp */; };
 		3B78EC7383C263013B205850 /* LSNMacInputWindows.mm in Sources */ = {isa = PBXBuildFile; fileRef = 633501405EC44C656C0D95E3 /* LSNMacInputWindows.mm */; };
 		4D13660594E7D082D432CADC /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7F813A0E220DEE84038A716E /* IOKit.framework */; };
+		3DF00F01CC1DB2F5AE9E4FB7 /* LSNPortableStrings.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 129DFA6FB600E81E808CBC1E /* LSNPortableStrings.cpp */; };
+		0A761A94873C7C2AF38C6773 /* LSNCpuTemperatureReader.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 53AEDD59E43459E2123A4B28 /* LSNCpuTemperatureReader.cpp */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -636,6 +638,8 @@
 		677637D36E8ED3C69A7C6495 /* LSNMacInputWindows.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMacInputWindows.h; sourceTree = "<group>"; };
 		633501405EC44C656C0D95E3 /* LSNMacInputWindows.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = LSNMacInputWindows.mm; sourceTree = "<group>"; };
 		7F813A0E220DEE84038A716E /* IOKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOKit.framework; path = System/Library/Frameworks/IOKit.framework; sourceTree = SDKROOT; };
+		129DFA6FB600E81E808CBC1E /* LSNPortableStrings.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNPortableStrings.cpp; sourceTree = "<group>"; };
+		53AEDD59E43459E2123A4B28 /* LSNCpuTemperatureReader.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNCpuTemperatureReader.cpp; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -836,6 +840,7 @@
 				67AE579531F049FE53ACAD64 /* LSNPortablePalSystem.cpp */,
 				B0B74B9B2F1DFD57CC045130 /* LSNPortableSettings.cpp */,
 				CEE119D20F80219B39C41CEE /* LSNPortableSettings.h */,
+				129DFA6FB600E81E808CBC1E /* LSNPortableStrings.cpp */,
 				29C31DB81A212A3C3174BE53 /* LSNPortableStrings.h */,
 				044B1FE3EB3EAE4D062DFA87 /* LSNPortableSystems.h */,
 			);
@@ -947,6 +952,7 @@
 			isa = PBXGroup;
 			children = (
 				85C28D2286341F6883CAF9CD /* LSNAlignmentAllocator.h */,
+				53AEDD59E43459E2123A4B28 /* LSNCpuTemperatureReader.cpp */,
 				C93F8DB9C4B977F37C045330 /* LSNCpuTemperatureReader.h */,
 				1471EE02F36DCDA260B936EE /* LSNDelayedValue.h */,
 				B8ADEEDAD66BB2A44D2AB718 /* LSNHotkeyManager.h */,
@@ -1585,6 +1591,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0A761A94873C7C2AF38C6773 /* LSNCpuTemperatureReader.cpp in Sources */,
+				3DF00F01CC1DB2F5AE9E4FB7 /* LSNPortableStrings.cpp in Sources */,
 				3B78EC7383C263013B205850 /* LSNMacInputWindows.mm in Sources */,
 				DA7EA2E0CD5ECB6679684AB0 /* LSNMacControllers.cpp in Sources */,
 				6F10921B4D732CF2E6C4EE23 /* LSNPortableInputModels.cpp in Sources */,

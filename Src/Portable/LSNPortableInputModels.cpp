@@ -279,7 +279,11 @@ namespace lsn {
 			std::string sRet = m_fKeyName( CKeyboardState::ToNative( _ui16Key ) );
 			if ( sRet.size() ) { return sRet; }
 		}
-		return std::format( "Key {}", CKeyboardState::ToNative( _ui16Key ) );
+		try {
+			const uint32_t ui32Native = CKeyboardState::ToNative( _ui16Key );
+			return std::vformat( std::string_view( CPortableStrings::m_pcKeyN ), std::make_format_args( ui32Native ) );
+		}
+		catch ( ... ) { return std::string(); }
 	}
 
 	std::string CStdControllerModel::EventText( const LSN_INPUT_EVENT &_ieEvent ) {

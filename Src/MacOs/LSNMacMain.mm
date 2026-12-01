@@ -442,6 +442,7 @@ namespace {
 	NSMenu * pmRegion = [[NSMenu alloc] initWithTitle:ToNs( lsn::CPortableStrings::m_pcRegion )];
 	for ( size_t I = 0; I < std::size( lsn::CPortableStrings::m_riRegions ); ++I ) {
 		[self addItem:pmRegion title:lsn::CPortableStrings::m_riRegions[I].pcText action:@selector( setRegion: ) tag:NSInteger( I )];
+		if ( I == 0 ) { [pmRegion addItem:[NSMenuItem separatorItem]]; }
 	}
 	[pmiRegion setSubmenu:pmRegion];
 	[pmOptions addItem:[NSMenuItem separatorItem]];
@@ -490,7 +491,7 @@ namespace {
 	self.window = [[NSWindow alloc] initWithContentRect:rFrame
 		styleMask:(NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable)
 		backing:NSBackingStoreBuffered defer:NO];
-	self.window.title = @"BeesNES";
+	self.window.title = ToNs( lsn::CPortableStrings::m_pcBeesNes );
 	self.window.delegate = self;
 	self.window.collectionBehavior = NSWindowCollectionBehaviorFullScreenPrimary;
 	self.window.contentMinSize = [self contentSizeForScale:1.0 / lsn::CPortableSettings::LSN_PORTABLE_SCALE_STEPS];
@@ -562,7 +563,7 @@ namespace {
  */
 - ( void )												openDocument:( id )_pSender {
 	NSOpenPanel * popPanel = [NSOpenPanel openPanel];
-	popPanel.title = @"Open ROM";
+	popPanel.title = ToNs( lsn::CPortableStrings::m_pcOpenRom );
 	popPanel.allowedFileTypes = @[ @"nes", @"NES", @"zip", @"ZIP" ];
 	popPanel.allowsMultipleSelection = NO;
 	if ( m_psSettings.u16DefaultRomPath.size() ) {
@@ -742,7 +743,7 @@ namespace {
 	m_ui64Frame = ~0ULL;
 	[self.view clearPixels];
 	self.metalView.hidden = YES;
-	self.window.title = @"BeesNES";
+	self.window.title = ToNs( lsn::CPortableStrings::m_pcBeesNes );
 }
 
 /**
@@ -771,10 +772,10 @@ namespace {
  */
 - ( NSString * )										askForZipEntry:( const std::vector<std::u16string> & )_vRoms {
 	NSAlert * paAlert = [[NSAlert alloc] init];
-	paAlert.messageText = @"Select ROM";
-	paAlert.informativeText = @"The ZIP file contains more than 1 ROM.";
-	[paAlert addButtonWithTitle:@"Open"];
-	[paAlert addButtonWithTitle:@"Cancel"];
+	paAlert.messageText = ToNs( lsn::CPortableStrings::m_pcSelectRom );
+	paAlert.informativeText = ToNs( lsn::CPortableStrings::m_pcZipMultipleRoms );
+	[paAlert addButtonWithTitle:ToNs( lsn::CPortableStrings::m_pcOpen )];
+	[paAlert addButtonWithTitle:ToNs( lsn::CPortableStrings::m_pcCancel )];
 	NSPopUpButton * ppbList = [[NSPopUpButton alloc] initWithFrame:NSMakeRect( 0, 0, 360, 26 ) pullsDown:NO];
 	for ( const auto & aThis : _vRoms ) {
 		[ppbList addItemWithTitle:ToNs( aThis )];
@@ -801,8 +802,8 @@ namespace {
 		std::vector<std::u16string> vRoms;
 		if ( !lsn::CPortableEmulator::GatherZipRoms( pRom, vRoms ) || vRoms.empty() ) {
 			NSAlert * paAlert = [[NSAlert alloc] init];
-			paAlert.messageText = @"Unable to load the ROM.";
-			paAlert.informativeText = @"The ZIP file contains no .NES ROMs.";
+			paAlert.messageText = ToNs( lsn::CPortableStrings::m_pcUnableToLoadRom );
+			paAlert.informativeText = ToNs( lsn::CPortableStrings::m_pcZipNoRoms );
 			[paAlert runModal];
 			return NO;
 		}
@@ -819,7 +820,7 @@ namespace {
 	}
 	if ( !m_ppeEmu->LoadRomFile( pRom, u16Entry, pRes, [self dataFolder] / "Saves", sError ) ) {
 		NSAlert * paAlert = [[NSAlert alloc] init];
-		paAlert.messageText = @"Unable to load the ROM.";
+		paAlert.messageText = ToNs( lsn::CPortableStrings::m_pcUnableToLoadRom );
 		paAlert.informativeText = [NSString stringWithUTF8String:sError.c_str()];
 		[paAlert runModal];
 		return NO;
@@ -834,7 +835,7 @@ namespace {
 	m_ui32SrcHeight = std::max( m_ppeEmu->Height(), 1U );
 	m_dRatio = m_ppeEmu->Ratio();
 	if ( self.window ) {
-		self.window.title = [NSString stringWithFormat:@"BeesNES: %@", psName ? psName : @""];
+		self.window.title = [NSString stringWithFormat:@"%@: %@", ToNs( lsn::CPortableStrings::m_pcBeesNes ), psName ? psName : @""];
 		self.view.ratio = m_dRatio;
 		self.window.contentMinSize = [self contentSizeForScale:1.0 / lsn::CPortableSettings::LSN_PORTABLE_SCALE_STEPS];
 		if ( !m_bFullScreen ) { [self.window setContentSize:[self contentSizeForScale:m_psSettings.dScale]]; }

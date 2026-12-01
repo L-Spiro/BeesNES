@@ -94,7 +94,7 @@ namespace lsn {
 			::XkbSetDetectableAutoRepeat( m_pdDisplay, True, nullptr );
 			m_aDeleteWindow = ::XInternAtom( m_pdDisplay, "WM_DELETE_WINDOW", False );
 			::XSetWMProtocols( m_pdDisplay, m_wWindow, &m_aDeleteWindow, 1 );
-			SetTitle( "BeesNES" );
+			SetTitle( CPortableStrings::m_pcBeesNes );
 			m_gcGc = DefaultGC( m_pdDisplay, iScreen );
 			m_mbBar.Create( m_pdDisplay, m_wWindow, &m_fFont, { CPortableStrings::m_pcFile, CPortableStrings::m_pcGame, CPortableStrings::m_pcOptions, CPortableStrings::m_pcHelp } );
 			// The window holds the bar above the frame.
@@ -631,7 +631,8 @@ namespace lsn {
 			std::fprintf( stderr, "Install zenity to open ROMs from the menu, or pass a ROM on the command line.\n" );
 			return std::string();
 		}
-		std::string sCmd = "zenity --file-selection --title=\"Open ROM\" --file-filter=\"NES ROMs | *.nes *.NES *.zip *.ZIP\"";
+		std::string sCmd = "zenity --file-selection --title=" + ShellQuote( CPortableStrings::m_pcOpenRom ) +
+			" --file-filter=" + ShellQuote( std::string( CPortableStrings::m_pcNesRoms ) + " | *.nes *.NES *.zip *.ZIP" );
 		if ( !_pStartFolder.empty() ) {
 			sCmd += " --filename=" + ShellQuote( (_pStartFolder / "").string() );
 		}
@@ -646,7 +647,8 @@ namespace lsn {
 	 */
 	static std::u16string								AskForZipEntry( const std::vector<std::u16string> &_vRoms ) {
 		if ( _vRoms.size() == 1 ) { return _vRoms[0]; }
-		std::string sCmd = "zenity --list --title=\"Select ROM\" --text=\"The ZIP file contains more than 1 ROM.\" --column=ROM --hide-header";
+		std::string sCmd = "zenity --list --title=" + ShellQuote( CPortableStrings::m_pcSelectRom ) + " --text=" + ShellQuote( CPortableStrings::m_pcZipMultipleRoms ) +
+			" --column=ROM --hide-header";
 		for ( const auto & aThis : _vRoms ) {
 			sCmd += " " + ShellQuote( ToUtf8( aThis ) );
 		}
@@ -1012,6 +1014,7 @@ namespace lsn {
 					for ( size_t I = 0; I < std::size( CPortableStrings::m_riRegions ); ++I ) {
 						miRegion.vSub.push_back( aItem( CPortableStrings::m_riRegions[I].pcText, uint32_t( LSN_C_REGION_BASE + I ),
 							m_psSettings.pmRegion == CPortableStrings::m_riRegions[I].pmRegion ) );
+						if ( I == 0 ) { miRegion.vSub.push_back( miSep ); }
 					}
 					vRet.push_back( miRegion );
 					vRet.push_back( miSep );
@@ -1115,7 +1118,7 @@ namespace lsn {
 					m_bRunning = false;
 					m_vFrame.clear();
 					m_ui64Frame = ~0ULL;
-					m_lwWindow.SetTitle( "BeesNES" );
+					m_lwWindow.SetTitle( CPortableStrings::m_pcBeesNes );
 					m_lwWindow.Draw( nullptr, 0, 0 );
 					break;
 				}
@@ -1154,28 +1157,46 @@ namespace lsn {
 		}
 
 		static std::string								KeyName( Display * _pdDisplay, uint32_t _ui32Code ) {
+			using KW = CPortableStrings::LSN_KEY_WORDS;
 			const KeySym ksKey = ::XkbKeycodeToKeysym( _pdDisplay, KeyCode( _ui32Code ), 0, 0 );
 			if ( ksKey == NoSymbol ) { return std::string(); }
+			static const struct { KeySym ksKey; int32_t i32Word; const char * pcSymbol; } sNames[] = {
+				{ XK_semicolon, -1, ";" }, { XK_apostrophe, -1, "'" }, { XK_comma, -1, "," }, { XK_period, -1, "." }, { XK_slash, -1, "/" }, { XK_backslash, -1, "\\" },
+				{ XK_minus, -1, "-" }, { XK_equal, -1, "=" }, { XK_grave, -1, "`" }, { XK_bracketleft, -1, "[" }, { XK_bracketright, -1, "]" },
+				{ XK_space, KW::LSN_KW_SPACE, nullptr }, { XK_Return, KW::LSN_KW_ENTER, nullptr }, { XK_Tab, KW::LSN_KW_TAB, nullptr }, { XK_BackSpace, KW::LSN_KW_DELETE, nullptr },
+				{ XK_Delete, KW::LSN_KW_FORWARD_DELETE, nullptr }, { XK_Escape, KW::LSN_KW_ESC, nullptr }, { XK_Insert, KW::LSN_KW_INSERT, nullptr },
+				{ XK_Home, KW::LSN_KW_HOME, nullptr }, { XK_End, KW::LSN_KW_END, nullptr }, { XK_Prior, KW::LSN_KW_PAGE_UP, nullptr }, { XK_Next, KW::LSN_KW_PAGE_DOWN, nullptr },
+				{ XK_Up, KW::LSN_KW_UP_ARROW, nullptr }, { XK_Down, KW::LSN_KW_DOWN_ARROW, nullptr }, { XK_Left, KW::LSN_KW_LEFT_ARROW, nullptr },
+				{ XK_Right, KW::LSN_KW_RIGHT_ARROW, nullptr }, { XK_Shift_L, KW::LSN_KW_LEFT_SHIFT, nullptr }, { XK_Shift_R, KW::LSN_KW_RIGHT_SHIFT, nullptr },
+				{ XK_Control_L, KW::LSN_KW_LEFT_CONTROL, nullptr }, { XK_Control_R, KW::LSN_KW_RIGHT_CONTROL, nullptr }, { XK_Alt_L, KW::LSN_KW_LEFT_ALT, nullptr },
+				{ XK_Alt_R, KW::LSN_KW_RIGHT_ALT, nullptr }, { XK_Super_L, KW::LSN_KW_LEFT_SUPER, nullptr }, { XK_Super_R, KW::LSN_KW_RIGHT_SUPER, nullptr },
+				{ XK_Caps_Lock, KW::LSN_KW_CAPS_LOCK, nullptr }, { XK_Num_Lock, KW::LSN_KW_NUM_LOCK, nullptr }, { XK_Scroll_Lock, KW::LSN_KW_SCROLL_LOCK, nullptr },
+				{ XK_Pause, KW::LSN_KW_PAUSE, nullptr }, { XK_Print, KW::LSN_KW_PRINT_SCREEN, nullptr }, { XK_Menu, KW::LSN_KW_MENU, nullptr },
+				{ XK_KP_Enter, KW::LSN_KW_KEYPAD, "" }, { XK_KP_Add, KW::LSN_KW_KEYPAD, "+" }, { XK_KP_Subtract, KW::LSN_KW_KEYPAD, "-" },
+				{ XK_KP_Multiply, KW::LSN_KW_KEYPAD, "*" }, { XK_KP_Divide, KW::LSN_KW_KEYPAD, "/" }, { XK_KP_Decimal, KW::LSN_KW_KEYPAD, "." },
+				{ XK_KP_Delete, KW::LSN_KW_KEYPAD, "." }, { XK_KP_0, KW::LSN_KW_KEYPAD, "0" }, { XK_KP_1, KW::LSN_KW_KEYPAD, "1" }, { XK_KP_2, KW::LSN_KW_KEYPAD, "2" },
+				{ XK_KP_3, KW::LSN_KW_KEYPAD, "3" }, { XK_KP_4, KW::LSN_KW_KEYPAD, "4" }, { XK_KP_5, KW::LSN_KW_KEYPAD, "5" }, { XK_KP_6, KW::LSN_KW_KEYPAD, "6" },
+				{ XK_KP_7, KW::LSN_KW_KEYPAD, "7" }, { XK_KP_8, KW::LSN_KW_KEYPAD, "8" }, { XK_KP_9, KW::LSN_KW_KEYPAD, "9" }, { XK_KP_Insert, KW::LSN_KW_KEYPAD, "0" },
+				{ XK_KP_End, KW::LSN_KW_KEYPAD, "1" }, { XK_KP_Down, KW::LSN_KW_KEYPAD, "2" }, { XK_KP_Next, KW::LSN_KW_KEYPAD, "3" }, { XK_KP_Left, KW::LSN_KW_KEYPAD, "4" },
+				{ XK_KP_Begin, KW::LSN_KW_KEYPAD, "5" }, { XK_KP_Right, KW::LSN_KW_KEYPAD, "6" }, { XK_KP_Home, KW::LSN_KW_KEYPAD, "7" }, { XK_KP_Up, KW::LSN_KW_KEYPAD, "8" },
+				{ XK_KP_Prior, KW::LSN_KW_KEYPAD, "9" },
+			};
+			for ( const auto & sThis : sNames ) {
+				if ( sThis.ksKey != ksKey ) { continue; }
+				if ( sThis.i32Word < 0 ) { return sThis.pcSymbol; }
+				if ( sThis.i32Word == KW::LSN_KW_KEYPAD ) {
+					try {
+						std::string sSuffix = (sThis.pcSymbol && sThis.pcSymbol[0]) ? std::string( sThis.pcSymbol ) : std::string( CPortableStrings::m_pcKeyWords[KW::LSN_KW_ENTER] );
+						return std::vformat( std::string_view( CPortableStrings::m_pcKeyWords[KW::LSN_KW_KEYPAD] ), std::make_format_args( sSuffix ) );
+					}
+					catch ( ... ) { return std::string(); }
+				}
+				return CPortableStrings::m_pcKeyWords[sThis.i32Word];
+			}
 			const char * pcName = ::XKeysymToString( ksKey );
 			if ( !pcName ) { return std::string(); }
 			std::string sRet = pcName;
-			if ( sRet.size() == 1 ) {
-				sRet[0] = char( std::toupper( static_cast<unsigned char>(sRet[0]) ) );
-				return sRet;
-			}
-			static const struct { const char * pcFrom; const char * pcTo; } sNames[] = {
-				{ "semicolon", ";" }, { "apostrophe", "'" }, { "comma", "," }, { "period", "." }, { "slash", "/" }, { "backslash", "\\" },
-				{ "minus", "-" }, { "equal", "=" }, { "grave", "`" }, { "bracketleft", "[" }, { "bracketright", "]" }, { "space", "Space" },
-				{ "Return", "Enter" }, { "Escape", "Esc" }, { "Prior", "Page Up" }, { "Next", "Page Down" }, { "Up", "Up Arrow" },
-				{ "Down", "Down Arrow" }, { "Left", "Left Arrow" }, { "Right", "Right Arrow" }, { "Shift_L", "Left Shift" }, { "Shift_R", "Right Shift" },
-				{ "Control_L", "Left Ctrl" }, { "Control_R", "Right Ctrl" }, { "Alt_L", "Left Alt" }, { "Alt_R", "Right Alt" },
-			};
-			for ( const auto & sThis : sNames ) {
-				if ( sRet == sThis.pcFrom ) { return sThis.pcTo; }
-			}
-			for ( auto & cThis : sRet ) {
-				if ( cThis == '_' ) { cThis = ' '; }
-			}
+			if ( sRet.size() == 1 ) { sRet[0] = char( std::toupper( static_cast<unsigned char>(sRet[0]) ) ); }
 			return sRet;
 		}
 
@@ -1219,7 +1240,7 @@ namespace lsn {
 			}
 			m_psSettings.Save( m_pSettingsFile );
 
-			m_lwWindow.SetTitle( "BeesNES: " + ToUtf8( CUtilities::NoExtension( m_ppeEmu->RomName() ) ) );
+			m_lwWindow.SetTitle( std::string( CPortableStrings::m_pcBeesNes ) + ": " + ToUtf8( CUtilities::NoExtension( m_ppeEmu->RomName() ) ) );
 			m_lwWindow.SetSource( m_ppeEmu->Height(), m_ppeEmu->Ratio() );
 			m_ui64Frame = ~0ULL;
 			m_vFrame.clear();

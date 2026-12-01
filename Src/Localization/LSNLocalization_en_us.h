@@ -1361,5 +1361,60 @@
 #define LSN_CONTINUE														Continue?
 #define LSN_INVALID_JSON_FILE												Invalid JSON file.
 
+#define LSN_STR_YES															Yes
+#define LSN_STR_NO															No
+#define LSN_STR_CLEAR_MENU													Clear Menu
+#define LSN_STR_QUIT_BEESNES												Quit BeesNES
+#define LSN_STR_OPEN														Open
+#define LSN_STR_NES_ROMS													NES ROMs
+#define LSN_STR_UNABLE_TO_LOAD_ROM											Unable to load the ROM.
+#define LSN_STR_ZIP_MULTIPLE_ROMS											The ZIP file contains more than 1 ROM.
+#define LSN_STR_ZIP_SELECT_ONE												The ZIP file contains more than 1 ROM; select one.
+#define LSN_STR_ZIP_NO_ROMS													The ZIP file contains no .NES ROMs.
+#define LSN_STR_ZIP_CANT_OPEN												Unable to open the ZIP file.
+#define LSN_STR_ZIP_CANT_EXTRACT											Unable to extract the ROM from the ZIP file.
+#define LSN_STR_ROM_CANT_OPEN												Unable to open the ROM file.
+#define LSN_STR_ROM_INVALID													Not a valid .NES ROM.
+#define LSN_STR_SYSTEM_CREATE_FAILED										Unable to create the system.
+#define LSN_STR_SYSTEM_LOAD_FAILED											The system could not load the ROM.
+#define LSN_STR_KEY_N														Key {}
+#define LSN_STR_KEY_RETURN													Return
+#define LSN_STR_KEY_ENTER													Enter
+#define LSN_STR_KEY_TAB														Tab
+#define LSN_STR_KEY_SPACE													Space
+#define LSN_STR_KEY_DELETE													Delete
+#define LSN_STR_KEY_FORWARD_DELETE											Forward Delete
+#define LSN_STR_KEY_ESC														Esc
+#define LSN_STR_KEY_LEFT_COMMAND											Left Command
+#define LSN_STR_KEY_RIGHT_COMMAND											Right Command
+#define LSN_STR_KEY_LEFT_SHIFT												Left Shift
+#define LSN_STR_KEY_RIGHT_SHIFT												Right Shift
+#define LSN_STR_KEY_LEFT_OPTION												Left Option
+#define LSN_STR_KEY_RIGHT_OPTION											Right Option
+#define LSN_STR_KEY_LEFT_CONTROL											Left Control
+#define LSN_STR_KEY_RIGHT_CONTROL											Right Control
+#define LSN_STR_KEY_LEFT_ALT												Left Alt
+#define LSN_STR_KEY_RIGHT_ALT												Right Alt
+#define LSN_STR_KEY_CAPS_LOCK												Caps Lock
+#define LSN_STR_KEY_FN														Fn
+#define LSN_STR_KEY_KEYPAD													Keypad {}
+#define LSN_STR_KEY_CLEAR													Clear
+#define LSN_STR_KEY_HELP													Help
+#define LSN_STR_KEY_HOME													Home
+#define LSN_STR_KEY_END														End
+#define LSN_STR_KEY_PAGE_UP													Page Up
+#define LSN_STR_KEY_PAGE_DOWN												Page Down
+#define LSN_STR_KEY_LEFT_ARROW												Left Arrow
+#define LSN_STR_KEY_RIGHT_ARROW												Right Arrow
+#define LSN_STR_KEY_UP_ARROW												Up Arrow
+#define LSN_STR_KEY_DOWN_ARROW												Down Arrow
+#define LSN_STR_KEY_INSERT													Insert
+#define LSN_STR_KEY_PAUSE													Pause
+#define LSN_STR_KEY_PRINT_SCREEN											Print Screen
+#define LSN_STR_KEY_SCROLL_LOCK												Scroll Lock
+#define LSN_STR_KEY_NUM_LOCK												Num Lock
+#define LSN_STR_KEY_MENU													Menu
+#define LSN_STR_KEY_LEFT_SUPER												Left Super
+#define LSN_STR_KEY_RIGHT_SUPER												Right Super
 
 

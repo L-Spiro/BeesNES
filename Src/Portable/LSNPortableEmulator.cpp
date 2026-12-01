@@ -14,6 +14,7 @@
 #include "../File/LSNZipFile.h"
 #include "../Utilities/LSNUtilities.h"
 #include "LSNPortableSettings.h"
+#include "LSNPortableStrings.h"
 #include "LSNPortableSystems.h"
 #include "../Peripherals/LSNStdController.h"
 #include "../Utilities/LSNScopedNoSubnormals.h"
@@ -163,18 +164,18 @@ namespace lsn {
 			if ( u16Entry.empty() ) {
 				std::vector<std::u16string> vRoms;
 				if ( !GatherZipRoms( _pRomPath, vRoms ) ) {
-					_sError = "Unable to open the ZIP file.";
+					_sError = CPortableStrings::m_pcZipCantOpen;
 					return false;
 				}
 				if ( vRoms.size() != 1 ) {
-					_sError = vRoms.empty() ? "The ZIP file contains no .NES ROMs." : "The ZIP file contains more than 1 ROM; select one.";
+					_sError = vRoms.empty() ? CPortableStrings::m_pcZipNoRoms : CPortableStrings::m_pcZipSelectOne;
 					return false;
 				}
 				u16Entry = vRoms[0];
 			}
 			CZipFile zfFile;
 			if ( !zfFile.Open( _pRomPath ) || !zfFile.ExtractToMemory( u16Entry, vFile ) ) {
-				_sError = "Unable to extract the ROM from the ZIP file.";
+				_sError = CPortableStrings::m_pcZipCantExtract;
 				return false;
 			}
 			u16Path += u"{";
@@ -184,7 +185,7 @@ namespace lsn {
 		else {
 			std::ifstream ifFile( _pRomPath, std::ios::binary );
 			if ( !ifFile ) {
-				_sError = "Unable to open the ROM file.";
+				_sError = CPortableStrings::m_pcRomCantOpen;
 				return false;
 			}
 			vFile.assign( std::istreambuf_iterator<char>( ifFile ), std::istreambuf_iterator<char>() );
@@ -192,7 +193,7 @@ namespace lsn {
 
 		LSN_ROM rRom;
 		if ( !CSystemBase::LoadRom( vFile, rRom, u16Path ) ) {
-			_sError = "Not a valid .NES ROM.";
+			_sError = CPortableStrings::m_pcRomInvalid;
 			return false;
 		}
 
@@ -221,7 +222,7 @@ namespace lsn {
 		}
 		m_psbSystem = CreateSystem( pmRegion );
 		if ( !m_psbSystem || !m_psbSystem->GetDisplayClient() ) {
-			_sError = "Unable to create the system.";
+			_sError = CPortableStrings::m_pcSystemCreateFailed;
 			m_psbSystem.reset();
 			return false;
 		}
@@ -269,7 +270,7 @@ namespace lsn {
 		m_psbSystem->SetInputPoller( &m_pPoller );
 
 		if ( !m_psbSystem->LoadRom( rRom ) ) {
-			_sError = "The system could not load the ROM.";
+			_sError = CPortableStrings::m_pcSystemLoadFailed;
 			m_psbSystem.reset();
 			return false;
 		}
@@ -297,6 +298,7 @@ namespace lsn {
 			}
 			RebuildPeripherals();
 		}
+		m_trTemperatureReader.StartThread();
 		return true;
 	}
 
@@ -616,6 +618,7 @@ namespace lsn {
 
 	void CPortableEmulator::PowerOff() {
 		Stop();
+		m_trTemperatureReader.StopThread();
 		std::lock_guard<std::mutex> lgFilter( m_mFilter );
 		std::lock_guard<std::mutex> lgLock( m_mRender );
 		if ( m_psbSystem ) {
@@ -1185,14 +1188,36 @@ namespace lsn {
 		const LSN_PPU_METRICS pmRegion = Region();
 		const LSN_PPU_METRICS pmNtsc = (pmRegion == LSN_PM_NTSC_J) ? LSN_PM_NTSC_J : LSN_PM_NTSC_M;
 		const CFilterBase * pfbFilter = m_pfbFilterTable[m_oOptions.fFilter][pmRegion];
-		LSN_PPU_METRICS pmOptions;
-		if ( pfbFilter == &m_nbfLSpiroNtscFilter ) { pmOptions = pmNtsc; }
-		else if ( pfbFilter == &m_nbfLSpiroPalFilter ) { pmOptions = LSN_PM_PAL; }
-		else if ( pfbFilter == &m_nbfLSpiroDendyFilter ) { pmOptions = LSN_PM_DENDY; }
-		else if ( pfbFilter == &m_nbfLSpiroPalMFilter ) { pmOptions = LSN_PM_PALM; }
-		else if ( pfbFilter == &m_nbfLSpiroPalNFilter ) { pmOptions = LSN_PM_PALN; }
-		else { return; }
-		const LSN_LSPIRO_OPTIONS & lsoOptions = m_oOptions.vfoGlobalFilters.froRegions[pmOptions].lsoLSpiroCpu;
+		struct LSN_FILTER_REGION {
+			const CFilterBase *							pfbFilter;
+			LSN_PPU_METRICS								pmRegion;
+			bool										bGpu;
+		};
+		const LSN_FILTER_REGION frFilters[] = {
+			{ &m_nbfLSpiroNtscFilter, pmNtsc, false },
+			{ &m_nbfLSpiroPalFilter, LSN_PM_PAL, false },
+			{ &m_nbfLSpiroDendyFilter, LSN_PM_DENDY, false },
+			{ &m_nbfLSpiroPalMFilter, LSN_PM_PALM, false },
+			{ &m_nbfLSpiroPalNFilter, LSN_PM_PALN, false },
+#ifdef LSN_VULKAN1
+			{ &m_vnlsfVulkanLSpiroNtsc, LSN_PM_NTSC_M, true },
+			{ &m_vnlsfVulkanLSpiroNtscJ, LSN_PM_NTSC_J, true },
+			{ &m_vplsfVulkanLSpiroPal, LSN_PM_PAL, true },
+			{ &m_vplsfVulkanLSpiroDendy, LSN_PM_DENDY, true },
+			{ &m_vplsfVulkanLSpiroPalM, LSN_PM_PALM, true },
+			{ &m_vplsfVulkanLSpiroPalN, LSN_PM_PALN, true },
+#endif
+		};
+		const LSN_LSPIRO_OPTIONS * plsoFound = nullptr;
+		for ( const auto & frThis : frFilters ) {
+			if ( frThis.pfbFilter == pfbFilter ) {
+				const auto & froRegion = m_oOptions.vfoGlobalFilters.froRegions[frThis.pmRegion];
+				plsoFound = frThis.bGpu ? &froRegion.lsoLSpiroGpu : &froRegion.lsoLSpiroCpu;
+				break;
+			}
+		}
+		if ( !plsoFound ) { return; }
+		const LSN_LSPIRO_OPTIONS & lsoOptions = (*plsoFound);
 		switch ( lsoOptions.ntNoiseType ) {
 			case LSN_NT_CUSTOM : {
 				if ( lsoOptions.fNoiseAmount > 0.0f ) { CUtilities::GenGaussianNoise( lsoOptions.fNoiseAmount ); }
@@ -1200,8 +1225,7 @@ namespace lsn {
 				break;
 			}
 			case LSN_NT_PHYSICAL : {
-				// No CPU-temperature reader here; room temperature.
-				CUtilities::GenThermalNoise();
+				CUtilities::GenThermalNoise( m_trTemperatureReader.FilteredTemperature() );
 				break;
 			}
 			default : {

@@ -125,56 +125,68 @@ namespace lsn {
 
 		static LSN_STD_PAGE										StdPage() {
 			LSN_STD_PAGE spRet;
-			const int iGroupW = LSN_M + LSN_SMALL_W + LSN_M;
+			const int iSmallW = 170;
+			const int iGroupW = LSN_M + iSmallW + LSN_M;
 			const int iGroupH = LSN_TITLE + LSN_CTRL * 3 + LSN_TRACK + 3 * 3 + LSN_M;
-			const int iColW = LSN_M + iGroupW * 2 + LSN_M + LSN_M;
 			auto aButton = [&]( LSN_BUTTON_GROUP &_bgGroup, int _iX, int _iY ) {
 				_bgGroup.rGroup = { _iX, _iY, iGroupW, iGroupH };
 				int iY = _iY + LSN_TITLE;
 				_bgGroup.rButtonLabel = { _iX + LSN_M, iY + 4, LSN_SMALL_LABEL, LSN_LABEL };
-				_bgGroup.rButton = { _iX + LSN_M + LSN_SMALL_LABEL, iY, LSN_SMALL_W - LSN_SMALL_LABEL, LSN_CTRL };
+				_bgGroup.rButton = { _iX + LSN_M + LSN_SMALL_LABEL, iY, iSmallW - LSN_SMALL_LABEL, LSN_CTRL };
 				iY += LSN_CTRL + 3;
 				_bgGroup.rTurboLabel = { _iX + LSN_M, iY + 4, LSN_SMALL_LABEL, LSN_LABEL };
-				_bgGroup.rTurbo = { _iX + LSN_M + LSN_SMALL_LABEL, iY, LSN_SMALL_W - LSN_SMALL_LABEL, LSN_CTRL };
+				_bgGroup.rTurbo = { _iX + LSN_M + LSN_SMALL_LABEL, iY, iSmallW - LSN_SMALL_LABEL, LSN_CTRL };
 				iY += LSN_CTRL + 3;
-				_bgGroup.rCombo = { _iX + LSN_M, iY, LSN_SMALL_W, LSN_CTRL };
+				_bgGroup.rCombo = { _iX + LSN_M, iY, iSmallW, LSN_CTRL };
 				iY += LSN_CTRL + 3;
 				_bgGroup.rDeadLabel = { _iX + LSN_M, iY + 2, LSN_SMALL_LABEL, LSN_LABEL };
-				_bgGroup.rDead = { _iX + LSN_M + LSN_SMALL_LABEL, iY, LSN_SMALL_W - LSN_SMALL_LABEL, LSN_TRACK };
+				_bgGroup.rDead = { _iX + LSN_M + LSN_SMALL_LABEL, iY, iSmallW - LSN_SMALL_LABEL, LSN_TRACK };
 			};
-			spRet.rDpadGroup = { LSN_M, LSN_M, iColW, LSN_TITLE + iGroupH * 3 + LSN_M * 3 };
-			const int iDpadInner = spRet.rDpadGroup.iX + LSN_M;
-			aButton( spRet.bgButtons[0], spRet.rDpadGroup.iX + (iColW - iGroupW) / 2, spRet.rDpadGroup.iY + LSN_TITLE );
-			aButton( spRet.bgButtons[1], iDpadInner, spRet.rDpadGroup.iY + LSN_TITLE + iGroupH + LSN_M );
-			aButton( spRet.bgButtons[2], iDpadInner + iGroupW + LSN_M, spRet.rDpadGroup.iY + LSN_TITLE + iGroupH + LSN_M );
-			aButton( spRet.bgButtons[3], spRet.rDpadGroup.iX + (iColW - iGroupW) / 2, spRet.rDpadGroup.iY + LSN_TITLE + (iGroupH + LSN_M) * 2 );
-			const int iRightX = spRet.rDpadGroup.iX + iColW + LSN_M;
-			spRet.rSsGroup = { iRightX, LSN_M, iColW, LSN_TITLE + iGroupH + LSN_M };
-			aButton( spRet.bgButtons[4], iRightX + LSN_M, spRet.rSsGroup.iY + LSN_TITLE );
-			aButton( spRet.bgButtons[5], iRightX + LSN_M + iGroupW + LSN_M, spRet.rSsGroup.iY + LSN_TITLE );
-			spRet.rButtonsGroup = { iRightX, spRet.rSsGroup.iY + spRet.rSsGroup.iH + LSN_M, iColW, spRet.rSsGroup.iH };
-			aButton( spRet.bgButtons[6], iRightX + LSN_M, spRet.rButtonsGroup.iY + LSN_TITLE );
-			aButton( spRet.bgButtons[7], iRightX + LSN_M + iGroupW + LSN_M, spRet.rButtonsGroup.iY + LSN_TITLE );
+			const int iCrossGap = 64;
+			const int iDpadInnerW = iGroupW * 2 + 40;
+			const int iDpadX = LSN_M, iDpadY = LSN_M;
+			spRet.rDpadGroup = { iDpadX, iDpadY, iDpadInnerW + LSN_M * 2, LSN_TITLE + iGroupH * 3 + iCrossGap * 2 + LSN_M };
+			const int iDpadInner = iDpadX + LSN_M;
+			const int iDpadBottom = spRet.rDpadGroup.iY + spRet.rDpadGroup.iH;
+			aButton( spRet.bgButtons[0], iDpadInner + (iDpadInnerW - iGroupW) / 2, iDpadY + LSN_TITLE );
+			aButton( spRet.bgButtons[1], iDpadInner, iDpadY + LSN_TITLE + iGroupH + iCrossGap );
+			aButton( spRet.bgButtons[2], iDpadInner + iDpadInnerW - iGroupW, iDpadY + LSN_TITLE + iGroupH + iCrossGap );
+			aButton( spRet.bgButtons[3], iDpadInner + (iDpadInnerW - iGroupW) / 2, iDpadY + LSN_TITLE + (iGroupH + iCrossGap) * 2 );
 
-			const int iTurboY = spRet.rButtonsGroup.iY + spRet.rButtonsGroup.iH + LSN_M;
-			spRet.rTurboGroup = { iRightX, iTurboY, iColW, LSN_TITLE + LSN_CTRL * 2 + LSN_LABEL + 3 * 2 + LSN_M };
-			spRet.rTurboConfigure = { iRightX + LSN_M, iTurboY + LSN_TITLE, 210, LSN_CTRL };
-			spRet.rTurboSpeedLabel = { iRightX + LSN_M, iTurboY + LSN_TITLE + LSN_CTRL + 3 + 4, iColW - LSN_M * 3 - 50, LSN_LABEL };
-			spRet.rTurboSpeed = { iRightX + iColW - LSN_M - 50, iTurboY + LSN_TITLE + LSN_CTRL + 3, 50, LSN_CTRL };
-			spRet.rTurboHint = { iRightX + LSN_M, iTurboY + LSN_TITLE + LSN_CTRL * 2 + 3 * 2, iColW - LSN_M * 2, LSN_LABEL };
+			const int iPairW = LSN_M + iGroupW + LSN_M + iGroupW + LSN_M;
+			const int iPairH = LSN_TITLE + iGroupH + LSN_M;
+			const int iSsX = spRet.rDpadGroup.iX + spRet.rDpadGroup.iW + LSN_M;
+			spRet.rSsGroup = { iSsX, iDpadBottom - iPairH, iPairW, iPairH };
+			aButton( spRet.bgButtons[4], iSsX + LSN_M, spRet.rSsGroup.iY + LSN_TITLE );
+			aButton( spRet.bgButtons[5], iSsX + LSN_M * 2 + iGroupW, spRet.rSsGroup.iY + LSN_TITLE );
+			spRet.rDevicesGroup = { iSsX, iDpadY, iPairW, spRet.rSsGroup.iY - LSN_M - iDpadY };
+			spRet.rDevicesList = { iSsX + LSN_M, iDpadY + LSN_TITLE, iPairW - LSN_M * 2, spRet.rDevicesGroup.iH - LSN_TITLE - LSN_M };
 
-			const int iBottomY = std::max( spRet.rDpadGroup.iY + spRet.rDpadGroup.iH, spRet.rTurboGroup.iY + spRet.rTurboGroup.iH ) + LSN_M;
-			spRet.rDevicesGroup = { LSN_M, iBottomY, iColW, LSN_TITLE + 120 + LSN_M };
-			spRet.rDevicesList = { LSN_M * 2, iBottomY + LSN_TITLE, iColW - LSN_M * 2, 120 };
-			spRet.rQuickGroup = { iRightX, iBottomY, iColW, LSN_TITLE + LSN_CTRL + LSN_M };
-			const int iQuickW = (iColW - LSN_M * 4) / 3;
-			spRet.rSetNormal = { iRightX + LSN_M, iBottomY + LSN_TITLE, iQuickW, LSN_CTRL };
-			spRet.rSetTurbo = { iRightX + LSN_M * 2 + iQuickW, iBottomY + LSN_TITLE, iQuickW, LSN_CTRL };
-			spRet.rClearAll = { iRightX + LSN_M * 3 + iQuickW * 2, iBottomY + LSN_TITLE, iQuickW, LSN_CTRL };
-			spRet.rPresetGroup = { iRightX, spRet.rQuickGroup.iY + spRet.rQuickGroup.iH + LSN_M, iColW, LSN_TITLE + LSN_CTRL + LSN_M };
-			spRet.rPresetCombo = { iRightX + LSN_M, spRet.rPresetGroup.iY + LSN_TITLE, iColW - LSN_M * 2, LSN_CTRL };
-			spRet.iW = iRightX + iColW + LSN_M;
-			spRet.iH = std::max( spRet.rDevicesGroup.iY + spRet.rDevicesGroup.iH, spRet.rPresetGroup.iY + spRet.rPresetGroup.iH ) + LSN_M;
+			const int iButX = iSsX + iPairW + LSN_M;
+			spRet.rButtonsGroup = { iButX, iDpadY + spRet.rDpadGroup.iH / 2 - iPairH / 2, iPairW, iPairH };
+			aButton( spRet.bgButtons[6], iButX + LSN_M, spRet.rButtonsGroup.iY + LSN_TITLE );
+			aButton( spRet.bgButtons[7], iButX + LSN_M * 2 + iGroupW, spRet.rButtonsGroup.iY + LSN_TITLE );
+
+			const int iInnerW = iPairW - LSN_M * 2;
+			spRet.rQuickGroup = { iButX, iDpadY, iPairW, spRet.rButtonsGroup.iY - LSN_M - iDpadY };
+			spRet.rSetNormal = { iButX + LSN_M, iDpadY + LSN_TITLE, iInnerW, LSN_CTRL };
+			spRet.rSetTurbo = { iButX + LSN_M, spRet.rSetNormal.iY + LSN_CTRL + LSN_M, iInnerW, LSN_CTRL };
+			spRet.rClearAll = { iButX + LSN_M, spRet.rQuickGroup.iY + spRet.rQuickGroup.iH - LSN_M - LSN_CTRL, iInnerW, LSN_CTRL };
+
+			spRet.rPresetGroup = { iButX, spRet.rButtonsGroup.iY + spRet.rButtonsGroup.iH + LSN_M, iPairW, LSN_TITLE + LSN_CTRL + LSN_M };
+			spRet.rPresetCombo = { iButX + LSN_M, spRet.rPresetGroup.iY + LSN_TITLE, iInnerW, LSN_CTRL };
+
+			const int iTurboY = spRet.rPresetGroup.iY + spRet.rPresetGroup.iH + LSN_M;
+			spRet.rTurboGroup = { iButX, iTurboY, iPairW, iDpadBottom - iTurboY };
+			const int iTurboGap = std::max( 3, (spRet.rTurboGroup.iH - LSN_TITLE - LSN_M - LSN_CTRL * 2 - LSN_LABEL * 2) / 2 );
+			spRet.rTurboConfigure = { iButX + LSN_M, iTurboY + LSN_TITLE, 210, LSN_CTRL };
+			const int iSpeedY = spRet.rTurboConfigure.iY + LSN_CTRL + iTurboGap;
+			spRet.rTurboSpeedLabel = { iButX + LSN_M, iSpeedY + 4, iInnerW - LSN_M - 60, LSN_LABEL };
+			spRet.rTurboSpeed = { iButX + iPairW - LSN_M - 60, iSpeedY, 60, LSN_CTRL };
+			spRet.rTurboHint = { iButX + LSN_M, iSpeedY + LSN_CTRL + iTurboGap, iInnerW, LSN_LABEL * 2 + 2 };
+
+			spRet.iW = iButX + iPairW + LSN_M;
+			spRet.iH = iDpadBottom + LSN_M;
 			return spRet;
 		}
 
@@ -182,7 +194,7 @@ namespace lsn {
 			LSN_TURBO_WINDOW twRet;
 			const int iColW = 20;
 			const int iPatternW = LSN_M * 2 + iColW * 32;
-			const int iListW = 220;
+			const int iListW = 330;
 			twRet.rPresetsGroup = { LSN_M, LSN_M, iListW, 0 };
 			const int iPatX = LSN_M + iListW + LSN_M;
 			int iY = LSN_M + LSN_TITLE;
@@ -202,10 +214,10 @@ namespace lsn {
 				twRet.rCheck[I] = { iPatX + LSN_M + iCol * iColW + (iColW - 16) / 2, iRowY + LSN_LABEL + 2, 16, 18 };
 			}
 			iY += (LSN_LABEL + 20 + 6) * 2 + 4;
-			const int iBtnW = 150;
+			const int iBtnW = (iPatternW - LSN_M * 4) / 3;
 			twRet.rAllOff = { iPatX + LSN_M, iY, iBtnW, LSN_CTRL };
 			twRet.rAllOn = { iPatX + LSN_M * 2 + iBtnW, iY, iBtnW, LSN_CTRL };
-			twRet.rAlternate = { iPatX + LSN_M * 3 + iBtnW * 2, iY, iBtnW, LSN_CTRL };
+			twRet.rAlternate = { iPatX + LSN_M * 3 + iBtnW * 2, iY, iPatternW - LSN_M * 4 - iBtnW * 2, LSN_CTRL };
 			iY += LSN_CTRL + LSN_M;
 			twRet.rPatternGroup = { iPatX, LSN_M, iPatternW, iY - LSN_M };
 
@@ -230,7 +242,7 @@ namespace lsn {
 			twRet.rPresetsGroup.iH = iBottom - LSN_M;
 			twRet.rNew = { LSN_M * 2, iBottom - LSN_M - LSN_CTRL, (iListW - LSN_M * 4) / 3, LSN_CTRL };
 			twRet.rDuplicate = { LSN_M * 3 + twRet.rNew.iW, twRet.rNew.iY, twRet.rNew.iW, LSN_CTRL };
-			twRet.rDelete = { LSN_M * 4 + twRet.rNew.iW * 2, twRet.rNew.iY, twRet.rNew.iW, LSN_CTRL };
+			twRet.rDelete = { LSN_M * 4 + twRet.rNew.iW * 2, twRet.rNew.iY, iListW - LSN_M * 4 - twRet.rNew.iW * 2, LSN_CTRL };
 			twRet.rList = { LSN_M * 2, LSN_M + LSN_TITLE, iListW - LSN_M * 2, twRet.rNew.iY - LSN_M - (LSN_M + LSN_TITLE) };
 
 			twRet.iW = iPatX + iPatternW + LSN_M;
