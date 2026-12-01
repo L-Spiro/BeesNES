@@ -139,6 +139,10 @@ namespace lsn {
 		size_t												m_stWorkerThreadCount = 3;							/**< Total number of worker threads. */
 		std::vector<uint8_t>								m_vRgbBuffer;										/**< The output created by calling FilterFrame(). */
 		LSN_JOB												m_jJob;												/**< The current job. */
+		std::atomic<uint32_t>								m_ui32NextLine = 0;									/**< The next scanline of the current job to hand out. */
+
+		/** The number of scanlines handed out at a time. */
+		static constexpr uint32_t							LSN_CHUNK_LINES = 4;
 		bool												m_bThreadsStarted = false;							/**< True if the worker threads have been created. */
 		bool												m_bStopThreads = false;								/**< True if worker threads should exit. */
 		
@@ -151,6 +155,15 @@ namespace lsn {
 		 * \param _ui64RenderStartCycle The PPU cycle at the start of the block being rendered.
 		 **/
 		void												FilterFrame( const uint8_t * _pui8Pixels, uint64_t _ui64RenderStartCycle );
+
+		/**
+		 * Renders chunks of scanlines of the current job until none are left (chunks are handed out dynamically, so faster cores do more).
+		 * 
+		 * \param _rpPhase The part of the render to perform.
+		 * \param _pui8Pixels The input array of 9-bit PPU outputs.
+		 * \param _ui64RenderStartCycle The PPU cycle at the start of the block being rendered.
+		 **/
+		void												RenderChunks( LSN_RENDER_PHASE _rpPhase, const uint8_t * _pui8Pixels, uint64_t _ui64RenderStartCycle );
 
 		/**
 		 * Runs one phase of a frame render on the calling thread and the worker threads, returning when all of them have finished.

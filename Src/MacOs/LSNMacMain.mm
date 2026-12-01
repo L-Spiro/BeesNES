@@ -11,6 +11,7 @@
 #ifdef __APPLE__
 
 #import <Cocoa/Cocoa.h>
+#import <QuartzCore/QuartzCore.h>
 
 #include "../Portable/LSNPortableEmulator.h"
 #include "../Portable/LSNPortableSettings.h"
@@ -137,21 +138,24 @@
 		kCGBitmapByteOrder32Little | kCGImageAlphaNoneSkipFirst, dpProvider, nullptr, false, kCGRenderingIntentDefault );
 	::CGColorSpaceRelease( csSpace );
 	::CGDataProviderRelease( dpProvider );
-	[self setNeedsDisplay:YES];
+	self.layer.contents = (__bridge id)m_iImage;
 }
 
 /**
- * Draws the frame.
+ * Indicates that the view draws by setting its layer's contents (Core Animation scales and composites the frame on the GPU).
  *
- * \param _rDirty The area to draw.
+ * \return Returns YES.
  */
-- ( void )												drawRect:( NSRect )_rDirty {
-	CGContextRef cContext = [[NSGraphicsContext currentContext] CGContext];
-	::CGContextSetRGBFillColor( cContext, 0.0, 0.0, 0.0, 1.0 );
-	::CGContextFillRect( cContext, NSRectToCGRect( [self bounds] ) );
-	if ( !m_iImage ) { return; }
-	::CGContextSetInterpolationQuality( cContext, kCGInterpolationNone );
-	::CGContextDrawImage( cContext, NSRectToCGRect( [self frameRect] ), m_iImage );
+- ( BOOL )												wantsUpdateLayer { return YES; }
+
+/**
+ * Sets up the layer (black, letterboxed, nearest-neighbor).
+ */
+- ( void )												updateLayer {
+	self.layer.backgroundColor = [NSColor blackColor].CGColor;
+	self.layer.contentsGravity = kCAGravityResizeAspect;
+	self.layer.magnificationFilter = kCAFilterNearest;
+	self.layer.contents = (__bridge id)m_iImage;
 }
 
 @end
@@ -193,6 +197,14 @@
 	CFAbsoluteTime										m_atLastStatus;
 	/** The frame number at the last status line. */
 	uint64_t											m_ui64StatusFrame;
+	/** The render time at the last status line, in microseconds. */
+	uint64_t											m_ui64StatusRenderUs;
+	/** The rendered-frame count at the last status line. */
+	uint64_t											m_ui64StatusRendered;
+	/** The number of frames shown. */
+	uint64_t											m_ui64Shown;
+	/** The number of frames shown at the last status line. */
+	uint64_t											m_ui64StatusShown;
 }
 /** Keeps App Nap and timer coalescing off while the application runs. */
 @property ( strong ) id<NSObject>						activity;
@@ -387,6 +399,8 @@ namespace {
 	self.window.collectionBehavior = NSWindowCollectionBehaviorFullScreenPrimary;
 	self.window.contentMinSize = [self contentSizeForScale:1.0 / lsn::CPortableSettings::LSN_PORTABLE_SCALE_STEPS];
 	self.view = [[LSNFrameView alloc] initWithFrame:rFrame];
+	self.view.wantsLayer = YES;
+	self.view.layerContentsRedrawPolicy = NSViewLayerContentsRedrawOnSetNeedsDisplay;
 	self.view.ratio = m_dRatio;
 	self.window.contentView = self.view;
 	[self.window center];
@@ -636,6 +650,8 @@ namespace {
 	}
 	m_ui64Frame = ~0ULL;
 	m_ui64StatusFrame = 0;
+	m_ui64StatusRenderUs = m_ui64StatusRendered = 0;
+	m_ui64Shown = m_ui64StatusShown = 0;
 	m_atLastStatus = ::CFAbsoluteTimeGetCurrent();
 	m_ppeEmu->SetInBackground( !self.window.keyWindow );
 	m_ppeEmu->Start();
@@ -726,16 +742,25 @@ namespace {
 	const uint32_t ui32H = uint32_t( std::max( std::lround( rPixels.size.height ), 1L ) );
 	if ( m_ppeEmu->Render( ui32W, ui32H, m_vFrame, m_ui32FrameW, m_ui32FrameH, m_ui64Frame ) && m_vFrame.size() ) {
 		[self.view showPixels:m_vFrame.data() width:m_ui32FrameW height:m_ui32FrameH];
+		++m_ui64Shown;
 	}
 #ifdef DEBUG
 	const CFAbsoluteTime atNow = ::CFAbsoluteTimeGetCurrent();
 	if ( atNow - m_atLastStatus >= 1.0 && m_ui64Frame != ~0ULL ) {
-		::fprintf( stderr, "BeesNES: %.1f FPS, %llu long gaps, longest gap %.1f ms, audio %s.\n",
-			double( m_ui64Frame - m_ui64StatusFrame ) / (atNow - m_atLastStatus),
+		const double dSecs = atNow - m_atLastStatus;
+		uint64_t ui64Us, ui64Rendered;
+		m_ppeEmu->RenderStats( ui64Us, ui64Rendered );
+		const uint64_t ui64Count = ui64Rendered - m_ui64StatusRendered;
+		::fprintf( stderr, "BeesNES: %.1f FPS emulated, %.1f shown, filter+scale %.2f ms (%ux%u), %llu long gaps, longest gap %.1f ms, audio %s.\n",
+			double( m_ui64Frame - m_ui64StatusFrame ) / dSecs, double( m_ui64Shown - m_ui64StatusShown ) / dSecs,
+			ui64Count ? double( ui64Us - m_ui64StatusRenderUs ) / 1000.0 / double( ui64Count ) : 0.0, m_ui32FrameW, m_ui32FrameH,
 			static_cast<unsigned long long>(m_ppeEmu->LongGaps()), m_ppeEmu->MaxGapMicros() / 1000.0,
 			m_bAudioStarted ? "on" : "off" );
 		m_atLastStatus = atNow;
 		m_ui64StatusFrame = m_ui64Frame;
+		m_ui64StatusRenderUs = ui64Us;
+		m_ui64StatusRendered = ui64Rendered;
+		m_ui64StatusShown = m_ui64Shown;
 	}
 #endif	// #ifdef DEBUG
 }

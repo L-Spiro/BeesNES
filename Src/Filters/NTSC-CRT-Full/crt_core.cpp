@@ -9,6 +9,8 @@
  */
 /*****************************************************************************/
 #include "crt_core.h"
+#include "../../Utilities/LSNSse4Neon.h"
+#include "../../Utilities/LSNThreadPool.h"
 #include "../../Utilities/LSNUtilities.h"
 
 #if defined( __i386__ ) || defined( __x86_64__ ) || defined( _M_IX86 ) || defined( _M_X64 )
@@ -17,6 +19,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <cmath>
+#include <vector>
 
 /* ensure negative values for x get properly modulo'd */
 #define POSMOD(x, n)     (((x) % (n) + (n)) % (n))
@@ -317,6 +320,72 @@ EqLines(int * _piYiq, const short * const * _ppsSig, const int (* _piWave)[CRT_C
 		return;
 	}
 #endif	// #if defined( __AVX2__ ) && (CRT_EQ_LANES == 8) && !USE_CONVOLUTION
+#if defined( LSN_SSE4_1_OR_NEON ) && (CRT_EQ_LANES == 8) && !USE_CONVOLUTION
+	{
+		/** The state of 4 equalizers. */
+		struct LSN_EQ4 {
+			__m128i							mLf, mHf, mG[3];		/**< Coefficients and gains. */
+			__m128i							mL[4], mH[4];			/**< Filter stages. */
+			__m128i							mHist[HISTLEN];			/**< Input history (ring buffer). */
+		};
+		LSN_EQ4 e4[2][3];
+		const struct EQF * pEq[3] = { &eqY, &eqI, &eqQ };
+		for (int H = 0; H < 2; H++) {
+			for (int C = 0; C < 3; C++) {
+				LSN_EQ4 & eThis = e4[H][C];
+				eThis.mLf = _mm_set1_epi32(pEq[C]->lf);
+				eThis.mHf = _mm_set1_epi32(pEq[C]->hf);
+				for (int K = 0; K < 3; K++) { eThis.mG[K] = _mm_set1_epi32(pEq[C]->g[K]); }
+				for (int K = 0; K < 4; K++) { eThis.mL[K] = eThis.mH[K] = _mm_setzero_si128(); }
+				for (int K = 0; K < HISTLEN; K++) { eThis.mHist[K] = _mm_setzero_si128(); }
+			}
+		}
+		const __m128i mR = _mm_set1_epi32(EQ_R);
+		int iHist = 0;
+		auto Eq4 = [&](LSN_EQ4 &_e, __m128i _mS) -> __m128i {
+			_e.mL[0] = _mm_add_epi32(_e.mL[0], _mm_srai_epi32(_mm_add_epi32(_mm_mullo_epi32(_e.mLf, _mm_sub_epi32(_mS, _e.mL[0])), mR), EQ_P));
+			_e.mH[0] = _mm_add_epi32(_e.mH[0], _mm_srai_epi32(_mm_add_epi32(_mm_mullo_epi32(_e.mHf, _mm_sub_epi32(_mS, _e.mH[0])), mR), EQ_P));
+			for (int K = 1; K < 4; K++) {
+				_e.mL[K] = _mm_add_epi32(_e.mL[K], _mm_srai_epi32(_mm_add_epi32(_mm_mullo_epi32(_e.mLf, _mm_sub_epi32(_e.mL[K-1], _e.mL[K])), mR), EQ_P));
+				_e.mH[K] = _mm_add_epi32(_e.mH[K], _mm_srai_epi32(_mm_add_epi32(_mm_mullo_epi32(_e.mHf, _mm_sub_epi32(_e.mH[K-1], _e.mH[K])), mR), EQ_P));
+			}
+			__m128i mR0 = _e.mL[3];
+			__m128i mR1 = _mm_sub_epi32(_e.mH[3], _e.mL[3]);
+			__m128i mR2 = _mm_sub_epi32(_e.mHist[iHist], _e.mH[3]);
+			_e.mHist[iHist] = _mS;
+			return _mm_add_epi32(_mm_add_epi32(_mm_srai_epi32(_mm_mullo_epi32(mR0, _e.mG[0]), EQ_P),
+				_mm_srai_epi32(_mm_mullo_epi32(mR1, _e.mG[1]), EQ_P)), _mm_srai_epi32(_mm_mullo_epi32(mR2, _e.mG[2]), EQ_P));
+		};
+
+		/* (sig * wave) >> iShift exactly in 32 bits, as in the AVX 2 path */
+		__m128i mWaveHi[2][CRT_CB_FREQ], mWaveLo[2][CRT_CB_FREQ];
+		for (int H = 0; H < 2; H++) {
+			for (int K = 0; K < CRT_CB_FREQ; K++) {
+				__m128i mW = _mm_setr_epi32(_piWave[H*4+0][K], _piWave[H*4+1][K], _piWave[H*4+2][K], _piWave[H*4+3][K]);
+				mWaveHi[H][K] = _mm_srai_epi32(mW, iShift - 2);
+				mWaveLo[H][K] = _mm_and_si128(mW, _mm_set1_epi32((1 << (iShift - 2)) - 1));
+			}
+		}
+		const __m128i mBright = _mm_set1_epi32(_iBright);
+		int iW = 0, iWq = 3 * (CRT_CB_FREQ / 4);
+		for (int I = 0; I < _iLen; I++) {
+			int * piDst = _piYiq + I * iStride;
+			for (int H = 0; H < 2; H++) {
+				const short * const * ppsSig = _ppsSig + H * 4;
+				__m128i mSig = _mm_setr_epi32(ppsSig[0][I], ppsSig[1][I], ppsSig[2][I], ppsSig[3][I]);
+				__m128i mI = _mm_srai_epi32(_mm_add_epi32(_mm_mullo_epi32(mSig, mWaveHi[H][iW]), _mm_srai_epi32(_mm_mullo_epi32(mSig, mWaveLo[H][iW]), iShift - 2)), 2);
+				__m128i mQ = _mm_srai_epi32(_mm_add_epi32(_mm_mullo_epi32(mSig, mWaveHi[H][iWq]), _mm_srai_epi32(_mm_mullo_epi32(mSig, mWaveLo[H][iWq]), iShift - 2)), 2);
+				_mm_storeu_si128(reinterpret_cast<__m128i *>(piDst + H * 4), _mm_slli_epi32(Eq4(e4[H][0], _mm_add_epi32(mSig, mBright)), 4 - CRT_SIG_SHIFT));
+				_mm_storeu_si128(reinterpret_cast<__m128i *>(piDst + CRT_EQ_LANES + H * 4), _mm_srai_epi32(Eq4(e4[H][1], mI), 3));
+				_mm_storeu_si128(reinterpret_cast<__m128i *>(piDst + 2 * CRT_EQ_LANES + H * 4), _mm_srai_epi32(Eq4(e4[H][2], mQ), 3));
+			}
+			if (++iHist == HISTLEN) { iHist = 0; }
+			if (++iW == CRT_CB_FREQ) { iW = 0; }
+			if (++iWq == CRT_CB_FREQ) { iWq = 0; }
+		}
+		return;
+	}
+#endif	// #if defined( LSN_SSE4_1_OR_NEON ) && (CRT_EQ_LANES == 8) && !USE_CONVOLUTION
 	for (int J = 0; J < CRT_EQ_LANES; J++) {
 		struct EQF eY = eqY, eI = eqI, eQ = eqQ;
 		const short * psSig = _ppsSig[J];
@@ -401,12 +470,33 @@ struct LSN_CARRIER_TABLE {
 #define HSYNC_WINDOW (6 * CRT_CB_FREQ / 4)
 #define VSYNC_WINDOW 6
 
+/**
+ * Steps the noise generator (rn = 214019 * rn + 140327895) a number of times at once.
+ * 
+ * \param _iRn The generator state.
+ * \param _uSteps The number of steps.
+ * \return Returns the state after the steps.
+ **/
+static inline int
+LsnRnJump(int _iRn, unsigned _uSteps)
+{
+	unsigned uMul = 1, uAdd = 0, uStepMul = 214019u, uStepAdd = 140327895u;
+	while (_uSteps) {
+		if (_uSteps & 1) {
+			uMul *= uStepMul;
+			uAdd = uAdd * uStepMul + uStepAdd;
+		}
+		uStepAdd *= uStepMul + 1;
+		uStepMul *= uStepMul;
+		_uSteps >>= 1;
+	}
+	return (int)(uMul * (unsigned)_iRn + uAdd);
+}
+
 extern void
 crt_demodulate_full(struct CRT *v, int noise)
 {
-	int i, j = 0, line = 0, rn;
-	const int * pYiq; /* this line's decoded Y, I, Q in v->yiq */
-	const int * pA, * pB;
+	int i, j = 0, line = 0;
 	/* the lines to decode and how to decode them, filled in order (the sync and carrier state run from line to line) and then
 	 * decoded CRT_EQ_LANES at a time
 	 */
@@ -445,51 +535,55 @@ crt_demodulate_full(struct CRT *v, int noise)
 	 *	by the square root of the sample-rate increase so that the same amount of it lands in the video band at any CRT_CB_FREQ
 	 */
 	const int iNoiseK = (CRT_CB_FREQ == 4) ? (noise * 256) : (int)(noise * 256.0 * std::sqrt(CRT_CB_FREQ / 4.0) + 0.5);
-	rn = v->rn;
-	i = 0;
+	/* the noise is added in parallel chunks; each starts the generator with a jump-ahead, so the result is the same as 1 pass */
+	lsn::CThreadPool::Shared().For(CRT_INPUT_SIZE, 16 * 1024, [&](size_t _sStart, size_t _sEnd, size_t) {
+	int rn = LsnRnJump(v->rn, unsigned(_sStart));
+	int i = int(_sStart), j, s;
+	const int iEnd = int(_sEnd);
 #if defined( __AVX2__ )
-	if LSN_LIKELY( lsn::CUtilities::IsAvx2Supported() ) {
-		/* 16 samples at a time; the noise generator is stepped with jump-ahead constants, so the result is identical to the loop below */
-		unsigned uMul[17], uAdd[17];
-		uMul[0] = 1;
-		uAdd[0] = 0;
-		for (j = 1; j <= 16; j++) {
-			uMul[j] = uMul[j - 1] * 214019u;
-			uAdd[j] = uAdd[j - 1] * 214019u + 140327895u;
+		if LSN_LIKELY( lsn::CUtilities::IsAvx2Supported() ) {
+			/* 16 samples at a time; the noise generator is stepped with jump-ahead constants, so the result is identical to the loop below */
+			unsigned uMul[17], uAdd[17];
+			uMul[0] = 1;
+			uAdd[0] = 0;
+			for (j = 1; j <= 16; j++) {
+				uMul[j] = uMul[j - 1] * 214019u;
+				uAdd[j] = uAdd[j - 1] * 214019u + 140327895u;
+			}
+			LSN_ALN unsigned uLanes[16];
+			for (j = 0; j < 16; j++) {
+				uLanes[j] = uMul[j + 1] * (unsigned)rn + uAdd[j + 1];
+			}
+			__m256i vRn0 = _mm256_load_si256(reinterpret_cast<const __m256i *>(uLanes));
+			__m256i vRn1 = _mm256_load_si256(reinterpret_cast<const __m256i *>(uLanes + 8));
+			const __m256i vMul16 = _mm256_set1_epi32((int)uMul[16]), vAdd16 = _mm256_set1_epi32((int)uAdd[16]);
+			const __m256i vFf = _mm256_set1_epi32(0xff), v7f = _mm256_set1_epi32(0x7f), vNoise = _mm256_set1_epi32(iNoiseK);
+			const __m256i vMax = _mm256_set1_epi32(127 << CRT_SIG_SHIFT), vMin = _mm256_set1_epi32(-(127 << CRT_SIG_SHIFT));
+			for (; i + 16 <= iEnd; i += 16) {
+				__m256i vN0 = _mm256_slli_epi32(_mm256_srai_epi32(_mm256_mullo_epi32(_mm256_sub_epi32(_mm256_and_si256(_mm256_srli_epi32(vRn0, 16), vFf), v7f), vNoise), 16), CRT_SIG_SHIFT);
+				__m256i vN1 = _mm256_slli_epi32(_mm256_srai_epi32(_mm256_mullo_epi32(_mm256_sub_epi32(_mm256_and_si256(_mm256_srli_epi32(vRn1, 16), vFf), v7f), vNoise), 16), CRT_SIG_SHIFT);
+				__m256i vS0 = _mm256_add_epi32(_mm256_cvtepi16_epi32(_mm_loadu_si128(reinterpret_cast<const __m128i *>(v->analog + i))), vN0);
+				__m256i vS1 = _mm256_add_epi32(_mm256_cvtepi16_epi32(_mm_loadu_si128(reinterpret_cast<const __m128i *>(v->analog + i + 8))), vN1);
+				vS0 = _mm256_max_epi32(_mm256_min_epi32(vS0, vMax), vMin);
+				vS1 = _mm256_max_epi32(_mm256_min_epi32(vS1, vMax), vMin);
+				_mm256_storeu_si256(reinterpret_cast<__m256i *>(v->inp + i), _mm256_permute4x64_epi64(_mm256_packs_epi32(vS0, vS1), 0xD8));
+				vRn0 = _mm256_add_epi32(_mm256_mullo_epi32(vRn0, vMul16), vAdd16);
+				vRn1 = _mm256_add_epi32(_mm256_mullo_epi32(vRn1, vMul16), vAdd16);
+				rn = (int)(uMul[16] * (unsigned)rn + uAdd[16]);
+			}
 		}
-		LSN_ALN unsigned uLanes[16];
-		for (j = 0; j < 16; j++) {
-			uLanes[j] = uMul[j + 1] * (unsigned)rn + uAdd[j + 1];
-		}
-		__m256i vRn0 = _mm256_load_si256(reinterpret_cast<const __m256i *>(uLanes));
-		__m256i vRn1 = _mm256_load_si256(reinterpret_cast<const __m256i *>(uLanes + 8));
-		const __m256i vMul16 = _mm256_set1_epi32((int)uMul[16]), vAdd16 = _mm256_set1_epi32((int)uAdd[16]);
-		const __m256i vFf = _mm256_set1_epi32(0xff), v7f = _mm256_set1_epi32(0x7f), vNoise = _mm256_set1_epi32(iNoiseK);
-		const __m256i vMax = _mm256_set1_epi32(127 << CRT_SIG_SHIFT), vMin = _mm256_set1_epi32(-(127 << CRT_SIG_SHIFT));
-		for (; i + 16 <= CRT_INPUT_SIZE; i += 16) {
-			__m256i vN0 = _mm256_slli_epi32(_mm256_srai_epi32(_mm256_mullo_epi32(_mm256_sub_epi32(_mm256_and_si256(_mm256_srli_epi32(vRn0, 16), vFf), v7f), vNoise), 16), CRT_SIG_SHIFT);
-			__m256i vN1 = _mm256_slli_epi32(_mm256_srai_epi32(_mm256_mullo_epi32(_mm256_sub_epi32(_mm256_and_si256(_mm256_srli_epi32(vRn1, 16), vFf), v7f), vNoise), 16), CRT_SIG_SHIFT);
-			__m256i vS0 = _mm256_add_epi32(_mm256_cvtepi16_epi32(_mm_loadu_si128(reinterpret_cast<const __m128i *>(v->analog + i))), vN0);
-			__m256i vS1 = _mm256_add_epi32(_mm256_cvtepi16_epi32(_mm_loadu_si128(reinterpret_cast<const __m128i *>(v->analog + i + 8))), vN1);
-			vS0 = _mm256_max_epi32(_mm256_min_epi32(vS0, vMax), vMin);
-			vS1 = _mm256_max_epi32(_mm256_min_epi32(vS1, vMax), vMin);
-			_mm256_storeu_si256(reinterpret_cast<__m256i *>(v->inp + i), _mm256_permute4x64_epi64(_mm256_packs_epi32(vS0, vS1), 0xD8));
-			vRn0 = _mm256_add_epi32(_mm256_mullo_epi32(vRn0, vMul16), vAdd16);
-			vRn1 = _mm256_add_epi32(_mm256_mullo_epi32(vRn1, vMul16), vAdd16);
-			rn = (int)(uMul[16] * (unsigned)rn + uAdd[16]);
-		}
-	}
 #endif	// #if defined( __AVX2__ )
-	for (; i < CRT_INPUT_SIZE; i++) {
-		rn = (214019 * rn + 140327895);
+		for (; i < iEnd; i++) {
+			rn = (214019 * rn + 140327895);
 
-		/* signal + noise */
-		s = v->analog[i] + (((((rn >> 16) & 0xff) - 0x7f) * iNoiseK) >> 16) * (1 << CRT_SIG_SHIFT);
-		if LSN_UNLIKELY(s >  (127 << CRT_SIG_SHIFT)) { s =  (127 << CRT_SIG_SHIFT); }
-		if LSN_UNLIKELY(s < -(127 << CRT_SIG_SHIFT)) { s = -(127 << CRT_SIG_SHIFT); }
-		v->inp[i] = (short)s;
-	}
-	v->rn = rn;
+			/* signal + noise */
+			s = v->analog[i] + (((((rn >> 16) & 0xff) - 0x7f) * iNoiseK) >> 16) * (1 << CRT_SIG_SHIFT);
+			if LSN_UNLIKELY(s >  (127 << CRT_SIG_SHIFT)) { s =  (127 << CRT_SIG_SHIFT); }
+			if LSN_UNLIKELY(s < -(127 << CRT_SIG_SHIFT)) { s = -(127 << CRT_SIG_SHIFT); }
+			v->inp[i] = (short)s;
+		}
+	});
+	v->rn = LsnRnJump(v->rn, unsigned(CRT_INPUT_SIZE));
 
     /* Look for vertical sync.
      * 
@@ -652,7 +746,15 @@ vsync_found:
 		iLines++;
 	}
 
-	for (int iGroup = 0; iGroup < iLines; iGroup += CRT_EQ_LANES) {
+	/* the groups are decoded in parallel, each thread with its own Y/I/Q buffer */
+	lsn::CThreadPool::Shared().For(size_t((iLines + CRT_EQ_LANES - 1) / CRT_EQ_LANES), 1, [&](size_t _sStart, size_t _sEnd, size_t) {
+	thread_local std::vector<int> vYiq;
+	if (vYiq.size() < std::size(v->yiq)) { vYiq.resize(std::size(v->yiq)); }
+	int * piYiq = vYiq.data();
+	const int * pYiq;
+	const int * pA, * pB;
+	int s;
+	for (int iGroup = int(_sStart) * CRT_EQ_LANES; iGroup < iLines && iGroup < int(_sEnd) * CRT_EQ_LANES; iGroup += CRT_EQ_LANES) {
 		const short * psSigs[CRT_EQ_LANES];
 		int iWaves[CRT_EQ_LANES][CRT_CB_FREQ];
 		for (int J = 0; J < CRT_EQ_LANES; J++) {
@@ -661,8 +763,8 @@ vsync_found:
 			psSigs[J] = lThis.psSig;
 			memcpy(iWaves[J], lThis.iWave, sizeof(iWaves[J]));
 		}
-		EqLines(v->yiq, psSigs, iWaves, bright * (1 << CRT_SIG_SHIFT), AV_LEN);
-		memset(v->yiq + AV_LEN * 3 * CRT_EQ_LANES, 0, sizeof(int) * 3 * CRT_EQ_LANES);
+		EqLines(piYiq, psSigs, iWaves, bright * (1 << CRT_SIG_SHIFT), AV_LEN);
+		memset(piYiq + AV_LEN * 3 * CRT_EQ_LANES, 0, sizeof(int) * 3 * CRT_EQ_LANES);
 
 	for (int iLane = 0; iLane < CRT_EQ_LANES && iGroup + iLane < iLines; iLane++) {
 		unsigned pos;
@@ -678,7 +780,7 @@ vsync_found:
 			scanR = lThis.iScanR;
 			pos = lThis.iScanL;
 		}
-		pYiq = v->yiq + iLane;
+		pYiq = piYiq + iLane;
 
 		cL = v->out + (beg * pitch);
 		cR = cL + pitch;
@@ -933,6 +1035,63 @@ vsync_found:
 		}
 #endif	// #if defined( __AVX2__ )
 
+#if defined( LSN_SSE4_1_OR_NEON )
+		if ( bpp == 4 ) {
+			const __m128i vContrast = _mm_set1_epi32(v->contrast);
+			const __m128i vMax255 = _mm_set1_epi32(255);
+			const __m128i vZero = _mm_setzero_si128();
+			const __m128i vFf = _mm_set1_epi32(0xff);
+			const __m128i v6 = _mm_set1_epi32(6), v10 = _mm_set1_epi32(10);
+			const __m128i vAlpha = _mm_set1_epi32(int(0xff000000));
+			const bool bBlend = v->blend != 0;
+			// 4 pixels at a time, only where all 4 pass the scalar loop's tests.
+			while ((int)(pos + 3 * dx) < scanR && cL + 3 * bpp < cR) {
+				LSN_ALN int iAy[4], iAi[4], iAq[4], iBy[4], iBi[4], iBq[4], iR[4];
+				for (int K = 0; K < 4; K++) {
+					const unsigned uPos = pos + K * dx;
+					const int * piA = pYiq + (uPos >> 12) * (3 * CRT_EQ_LANES);
+					iAy[K] = piA[0];
+					iAi[K] = piA[CRT_EQ_LANES];
+					iAq[K] = piA[2 * CRT_EQ_LANES];
+					iBy[K] = piA[3 * CRT_EQ_LANES];
+					iBi[K] = piA[4 * CRT_EQ_LANES];
+					iBq[K] = piA[5 * CRT_EQ_LANES];
+					iR[K] = int(uPos & 0xfff);
+				}
+				const __m128i vR = _mm_loadu_si128(reinterpret_cast<const __m128i *>(iR));
+				const __m128i vL = _mm_sub_epi32(_mm_set1_epi32(0xfff), vR);
+				auto Lerp = [&](const int * _piA, const int * _piB, int _iShift) {
+					return _mm_add_epi32(_mm_srai_epi32(_mm_mullo_epi32(_mm_loadu_si128(reinterpret_cast<const __m128i *>(_piA)), vL), _iShift),
+						_mm_srai_epi32(_mm_mullo_epi32(_mm_loadu_si128(reinterpret_cast<const __m128i *>(_piB)), vR), _iShift));
+				};
+				const __m128i vY = Lerp(iAy, iBy, 2);
+				const __m128i vI = Lerp(iAi, iBi, 14);
+				const __m128i vQ = Lerp(iAq, iBq, 14);
+				auto Chan = [&](__m128i _vTerm) {
+					return _mm_max_epi32(_mm_srai_epi32(_mm_mullo_epi32(_mm_srai_epi32(_vTerm, 12), vContrast), 8), vZero);
+				};
+				__m128i vRed = Chan(_mm_add_epi32(vY, _mm_add_epi32(_mm_mullo_epi32(vI, _mm_set1_epi32(3879)), _mm_mullo_epi32(vQ, _mm_set1_epi32(2556)))));
+				__m128i vGreen = Chan(_mm_sub_epi32(vY, _mm_add_epi32(_mm_mullo_epi32(vI, _mm_set1_epi32(1126)), _mm_mullo_epi32(vQ, _mm_set1_epi32(2605)))));
+				__m128i vBlue = Chan(_mm_add_epi32(_mm_sub_epi32(vY, _mm_mullo_epi32(vI, _mm_set1_epi32(4530))), _mm_mullo_epi32(vQ, _mm_set1_epi32(7021))));
+
+				const __m128i vOld = _mm_loadu_si128(reinterpret_cast<const __m128i *>(cL));
+				if LSN_LIKELY( bBlend ) {
+					vBlue = _mm_srai_epi32(_mm_add_epi32(_mm_mullo_epi32(_mm_and_si128(vOld, vFf), v6), _mm_mullo_epi32(vBlue, v10)), 4);
+					vGreen = _mm_srai_epi32(_mm_add_epi32(_mm_mullo_epi32(_mm_and_si128(_mm_srli_epi32(vOld, 8), vFf), v6), _mm_mullo_epi32(vGreen, v10)), 4);
+					vRed = _mm_srai_epi32(_mm_add_epi32(_mm_mullo_epi32(_mm_and_si128(_mm_srli_epi32(vOld, 16), vFf), v6), _mm_mullo_epi32(vRed, v10)), 4);
+				}
+				vRed = _mm_min_epi32(vRed, vMax255);
+				vGreen = _mm_min_epi32(vGreen, vMax255);
+				vBlue = _mm_min_epi32(vBlue, vMax255);
+				_mm_storeu_si128(reinterpret_cast<__m128i *>(cL), _mm_or_si128(_mm_and_si128(vOld, vAlpha),
+					_mm_or_si128(vBlue, _mm_or_si128(_mm_slli_epi32(vGreen, 8), _mm_slli_epi32(vRed, 16)))));
+
+				pos += dx * 4;
+				cL += 4 * bpp;
+			}
+		}
+#endif	// #if defined( LSN_SSE4_1_OR_NEON )
+
 #if defined( __AVX512F__ )
 	Finish :
 #endif	// #if defined( __AVX512F__ )
@@ -1066,4 +1225,5 @@ vsync_found:
 		}
 	}
 	}
+	});
 }

@@ -15,6 +15,7 @@
 #include "../Utilities/LSNUtilities.h"
 #include "LSNPortableSystems.h"
 #include "../Utilities/LSNScopedNoSubnormals.h"
+#include "../Utilities/LSNThreadPool.h"
 
 #include <algorithm>
 #include <chrono>
@@ -45,6 +46,8 @@ namespace lsn {
 		m_abInBackground( false ),
 		m_aui64LongGaps( 0 ),
 		m_aui64MaxGapUs( 0 ),
+		m_aui64RenderUs( 0 ),
+		m_aui64RenderFrames( 0 ),
 		m_ui32Width( 256 ),
 		m_ui32Height( 240 ),
 		m_dRatio( 4.0 / 3.0 ) {
@@ -73,6 +76,10 @@ namespace lsn {
 		m_nbfLSpiroDendyFilter.SetFps( 50.006978908188585607940446650124f );
 		m_nbfLSpiroPalMFilter.SetFps( 60.032435273083568398202053145976f );
 		m_nbfLSpiroPalNFilter.SetFps( 50.502710495150011279043537108053f );
+		for ( auto * pnfbThis : { &m_nbfLSpiroPalFilter, &m_nbfLSpiroDendyFilter, &m_nbfLSpiroPalMFilter, &m_nbfLSpiroPalNFilter } ) {
+			pnfbThis->SetWorkerThreadCount( CThreadPool::DefaultWorkers() );
+		}
+		m_nbfLSpiroNtscFilter.SetWorkerThreadCount( CThreadPool::DefaultWorkers() );
 		if ( !IsSoftwareFilter( m_oOptions.fFilter ) ) { m_oOptions.fFilter = CFilterBase::LSN_F_AUTO_LSPIRO; }
 		ApplyFilterOptions( LSN_PM_NTSC_M );
 	}
@@ -175,6 +182,7 @@ namespace lsn {
 		m_dRatio = pdcClient->DisplayRatio();
 		{
 			// As CBeesNes::UpdateCurrentSystem().
+			std::lock_guard<std::mutex> lgFilter( m_mFilter );
 			std::lock_guard<std::mutex> lgLock( m_mRender );
 			ApplyFilterOptions( pmRegion );
 			if ( m_ui32FiltersW != m_ui32Width || m_ui32FiltersH != m_ui32Height ) {
@@ -195,6 +203,7 @@ namespace lsn {
 			m_pui8LastTarget = nullptr;
 			m_pui8Filtered = nullptr;
 			m_bDirty = false;
+			m_bPubNew = false;
 			m_ui64Frame = 0;
 			m_pfbCurFilter->Swap();
 			pdcClient->SetDisplayHost( this );
@@ -327,7 +336,14 @@ namespace lsn {
 		m_abStop = false;
 		m_aui64LongGaps = 0;
 		m_aui64MaxGapUs = 0;
+		m_aui64RenderUs = 0;
+		m_aui64RenderFrames = 0;
 		m_psbSystem->ResetState( false );		// Resets the real-time base so the time spent loading is not "caught up."
+		{
+			std::lock_guard<std::mutex> lgLock( m_mRender );
+			m_bRenderStop = false;
+		}
+		m_tRenderThread = std::thread( &CPortableEmulator::RenderThread, this );
 		m_tThread = std::thread( &CPortableEmulator::EmuThread, this );
 	}
 
@@ -337,72 +353,41 @@ namespace lsn {
 	void CPortableEmulator::Stop() {
 		m_abStop = true;
 		if ( m_tThread.joinable() ) { m_tThread.join(); }
+		{
+			std::lock_guard<std::mutex> lgLock( m_mRender );
+			m_bRenderStop = true;
+		}
+		m_cvRender.notify_all();
+		if ( m_tRenderThread.joinable() ) { m_tRenderThread.join(); }
 	}
 
 	/**
-	 * Filters the most recent frame (if it is newer than the given frame number or the size changed) and scales it to the given size
-	 *	(as CBeesNes::Render()).  Call on the UI thread.
+	 * Gets the most recent frame, filtered and scaled on the render thread, and sets the size at which later frames are scaled.  Call
+	 *	on the UI thread.
 	 *
 	 * \param _ui32FinalW The width at which the frame will be shown, in pixels.
 	 * \param _ui32FinalH The height at which the frame will be shown, in pixels.
-	 * \param _vDst Receives _ui32W * _ui32H BGRA pixels (0xAARRGGBB in native endianness), top row first.
+	 * \param _vDst Receives _ui32W * _ui32H BGRA pixels (0xAARRGGBB in native endianness), top row first.  Its buffer is exchanged
+	 *	with the emulator's.
 	 * \param _ui32W Receives the width of the result.
 	 * \param _ui32H Receives the height of the result.
-	 * \param _ui64Frame On input, the last frame the caller received.  On output, the frame number rendered.
+	 * \param _ui64Frame Receives the frame number of the result.
 	 * \return Returns true if _vDst was updated.
 	 */
 	bool CPortableEmulator::Render( uint32_t _ui32FinalW, uint32_t _ui32FinalH, std::vector<uint32_t> &_vDst, uint32_t &_ui32W, uint32_t &_ui32H, uint64_t &_ui64Frame ) {
-		std::lock_guard<std::mutex> lgLock( m_mRender );
-		if LSN_UNLIKELY( !m_pfbPrevFilter || !m_pui8LastTarget || !_ui32FinalW || !_ui32FinalH ) { return false; }
-		if ( m_bDirty ) {
-			// Filter the new frame (once; some filters blend with the previous frame).
-			m_bDirty = false;
-			m_ui32FilteredW = m_ui32TargetW;
-			m_ui32FilteredH = m_ui32TargetH;
-			m_ui32FilteredStride = m_ui32TargetStride;
-			m_ui16FilteredBits = m_ui16TargetBits;
-			m_pui8Filtered = m_pfbPrevFilter->ApplyFilter( m_pui8LastTarget, m_ui32FilteredW, m_ui32FilteredH, m_ui16FilteredBits, m_ui32FilteredStride,
-				m_ui64TargetPpuFrame, m_ui64TargetStartCycle );
+		std::unique_lock<std::mutex> ulLock( m_mRender );
+		if LSN_UNLIKELY( m_ui32OutW != _ui32FinalW || m_ui32OutH != _ui32FinalH ) {
+			m_ui32OutW = _ui32FinalW;
+			m_ui32OutH = _ui32FinalH;
+			m_bResized = true;
+			m_cvRender.notify_one();
 		}
-		else if ( m_ui64Frame == _ui64Frame && _ui32W == _ui32FinalW && _ui32H == _ui32FinalH && _vDst.size() == size_t( _ui32W ) * _ui32H ) {
-			return false;
-		}
-		if LSN_UNLIKELY( !m_pui8Filtered ) { return false; }
-
-		uint32_t ui32W = m_ui32FilteredW, ui32H = m_ui32FilteredH, ui32Stride = m_ui32FilteredStride;
-		uint16_t ui16Bits = m_ui16FilteredBits;
-		bool bMirrored = m_bMirrored;
-		const uint8_t * pui8Src = m_pui8Filtered;
-		if LSN_LIKELY( ui16Bits == 32 ) {
-			// The bi-linear post-process (as on Windows) scales to the final size.
-			pui8Src = m_blppBiLinearPost.ApplyFilter( m_pui8Filtered, _ui32FinalW, _ui32FinalH, bMirrored, ui32W, ui32H, ui16Bits, ui32Stride,
-				m_ui64TargetPpuFrame, m_ui64TargetStartCycle );
-			ui32W = _ui32FinalW;
-			ui32H = _ui32FinalH;
-			ui32Stride = CFilterBase::RowStride( ui32W, 32 );
-		}
-
-		try {
-			_vDst.resize( size_t( ui32W ) * ui32H );
-		}
-		catch ( ... ) { return false; }
-		for ( uint32_t Y = 0; Y < ui32H; ++Y ) {
-			const uint8_t * pui8Row = pui8Src + size_t( bMirrored ? (ui32H - 1 - Y) : Y ) * ui32Stride;
-			uint32_t * pui32Dst = _vDst.data() + size_t( Y ) * ui32W;
-			if LSN_LIKELY( ui16Bits == 32 ) {
-				std::memcpy( pui32Dst, pui8Row, size_t( ui32W ) * sizeof( uint32_t ) );
-			}
-			else {
-				// 24-bit BGR.
-				for ( uint32_t X = 0; X < ui32W; ++X ) {
-					const uint8_t * pui8Pix = pui8Row + X * 3;
-					pui32Dst[X] = 0xFF000000 | (uint32_t( pui8Pix[2] ) << 16) | (uint32_t( pui8Pix[1] ) << 8) | uint32_t( pui8Pix[0] );
-				}
-			}
-		}
-		_ui32W = ui32W;
-		_ui32H = ui32H;
-		_ui64Frame = m_ui64Frame;
+		if ( !m_bPubNew ) { return false; }
+		m_bPubNew = false;
+		_vDst.swap( m_vPublished );
+		_ui32W = m_ui32PubW;
+		_ui32H = m_ui32PubH;
+		_ui64Frame = m_ui64PubFrame;
 		return true;
 	}
 
@@ -414,6 +399,7 @@ namespace lsn {
 	 */
 	void CPortableEmulator::SetFilter( CFilterBase::LSN_FILTERS _fFilter ) {
 		if ( !IsSoftwareFilter( _fFilter ) ) { return; }
+		std::lock_guard<std::mutex> lgFilter( m_mFilter );
 		std::lock_guard<std::mutex> lgLock( m_mRender );
 		m_oOptions.fFilter = _fFilter;
 		CFilterBase * pfbNew = m_pfbFilterTable[_fFilter][Region()];
@@ -446,8 +432,119 @@ namespace lsn {
 		++m_ui64Frame;
 
 		m_pfbCurFilter = m_pfbNextFilter;
-		m_pfbCurFilter->Swap();
+		// Skip the buffer being filtered and the one waiting to be (3 buffers leave 1 free).
+		for ( size_t I = 0; I < 3; ++I ) {
+			m_pfbCurFilter->Swap();
+			const uint8_t * pui8Next = m_pfbCurFilter->CurTarget();
+			if LSN_LIKELY( pui8Next != m_pui8Busy && pui8Next != m_pui8LastTarget ) { break; }
+		}
 		pdcClient->SetRenderTarget( m_pfbCurFilter->CurTarget(), m_pfbCurFilter->OutputStride(), m_pfbCurFilter->InputFormat(), m_pfbCurFilter->FlipInput() );
+		m_cvRender.notify_one();
+	}
+
+	/**
+	 * The render thread:  filters each finished frame and scales it to the output size.
+	 */
+	void CPortableEmulator::RenderThread() {
+#ifdef __APPLE__
+		::pthread_set_qos_class_self_np( QOS_CLASS_USER_INTERACTIVE, 0 );
+#endif	// #ifdef __APPLE__
+		lsn::CScopedNoSubnormals snsNoSubnormals;
+		std::unique_lock<std::mutex> ulLock( m_mRender );
+		for ( ;; ) {
+			m_cvRender.wait( ulLock, [this]() { return m_bRenderStop || ((m_bDirty || m_bResized) && m_ui32OutW && m_ui32OutH); } );
+			if LSN_UNLIKELY( m_bRenderStop ) { break; }
+			const bool bFilter = m_bDirty && m_pfbPrevFilter && m_pui8LastTarget;
+			CFilterBase * pfbFilter = m_pfbPrevFilter;
+			uint8_t * pui8Src = m_pui8LastTarget;
+			uint32_t ui32W = m_ui32TargetW, ui32H = m_ui32TargetH, ui32Stride = m_ui32TargetStride;
+			uint16_t ui16Bits = m_ui16TargetBits;
+			const bool bMirrored = m_bMirrored;
+			const uint64_t ui64PpuFrame = m_ui64TargetPpuFrame, ui64StartCycle = m_ui64TargetStartCycle, ui64Frame = m_ui64Frame;
+			const uint32_t ui32OutW = m_ui32OutW, ui32OutH = m_ui32OutH;
+			m_bDirty = false;
+			m_bResized = false;
+			if ( bFilter ) { m_pui8Busy = pui8Src; }
+			ulLock.unlock();
+
+			const auto aStart = std::chrono::steady_clock::now();
+			bool bDone = false;
+			{
+				std::lock_guard<std::mutex> lgFilter( m_mFilter );
+				if ( bFilter ) {
+					m_pui8Filtered = pfbFilter->ApplyFilter( pui8Src, ui32W, ui32H, ui16Bits, ui32Stride, ui64PpuFrame, ui64StartCycle );
+					m_ui32FilteredW = ui32W;
+					m_ui32FilteredH = ui32H;
+					m_ui32FilteredStride = ui32Stride;
+					m_ui16FilteredBits = ui16Bits;
+					m_bFilteredMirrored = bMirrored;
+				}
+				if LSN_LIKELY( m_pui8Filtered ) {
+					bDone = Scale( ui32OutW, ui32OutH, ui32W, ui32H, ui64PpuFrame, ui64StartCycle );
+				}
+			}
+			m_aui64RenderUs += uint64_t( std::chrono::duration_cast<std::chrono::microseconds>( std::chrono::steady_clock::now() - aStart ).count() );
+			++m_aui64RenderFrames;
+
+			ulLock.lock();
+			m_pui8Busy = nullptr;
+			if LSN_LIKELY( bDone ) {
+				m_vWork.swap( m_vPublished );
+				m_ui32PubW = ui32W;
+				m_ui32PubH = ui32H;
+				m_ui64PubFrame = ui64Frame;
+				m_bPubNew = true;
+			}
+		}
+	}
+
+	/**
+	 * Scales m_pui8Filtered to the given size into m_vWork.  Call on the render thread with m_mFilter locked.
+	 *
+	 * \param _ui32FinalW The final width.
+	 * \param _ui32FinalH The final height.
+	 * \param _ui32W Receives the width of the result.
+	 * \param _ui32H Receives the height of the result.
+	 * \param _ui64PpuFrame The PPU frame.
+	 * \param _ui64StartCycle The render-start cycle.
+	 * \return Returns true if m_vWork was filled.
+	 */
+	bool CPortableEmulator::Scale( uint32_t _ui32FinalW, uint32_t _ui32FinalH, uint32_t &_ui32W, uint32_t &_ui32H,
+		uint64_t _ui64PpuFrame, uint64_t _ui64StartCycle ) {
+		uint32_t ui32W = m_ui32FilteredW, ui32H = m_ui32FilteredH, ui32Stride = m_ui32FilteredStride;
+		uint16_t ui16Bits = m_ui16FilteredBits;
+		bool bMirrored = m_bFilteredMirrored;
+		const uint8_t * pui8Src = m_pui8Filtered;
+		if LSN_LIKELY( ui16Bits == 32 ) {
+			// The bi-linear post-process (as on Windows) scales to the final size.
+			pui8Src = m_blppBiLinearPost.ApplyFilter( m_pui8Filtered, _ui32FinalW, _ui32FinalH, bMirrored, ui32W, ui32H, ui16Bits, ui32Stride,
+				_ui64PpuFrame, _ui64StartCycle );
+			ui32W = _ui32FinalW;
+			ui32H = _ui32FinalH;
+			ui32Stride = CFilterBase::RowStride( ui32W, 32 );
+		}
+
+		try {
+			m_vWork.resize( size_t( ui32W ) * ui32H );
+		}
+		catch ( ... ) { return false; }
+		for ( uint32_t Y = 0; Y < ui32H; ++Y ) {
+			const uint8_t * pui8Row = pui8Src + size_t( bMirrored ? (ui32H - 1 - Y) : Y ) * ui32Stride;
+			uint32_t * pui32Dst = m_vWork.data() + size_t( Y ) * ui32W;
+			if LSN_LIKELY( ui16Bits == 32 ) {
+				std::memcpy( pui32Dst, pui8Row, size_t( ui32W ) * sizeof( uint32_t ) );
+			}
+			else {
+				// 24-bit BGR.
+				for ( uint32_t X = 0; X < ui32W; ++X ) {
+					const uint8_t * pui8Pix = pui8Row + X * 3;
+					pui32Dst[X] = 0xFF000000 | (uint32_t( pui8Pix[2] ) << 16) | (uint32_t( pui8Pix[1] ) << 8) | uint32_t( pui8Pix[0] );
+				}
+			}
+		}
+		_ui32W = ui32W;
+		_ui32H = ui32H;
+		return true;
 	}
 
 	/**
@@ -620,7 +717,7 @@ namespace lsn {
 	}
 
 	/**
-	 * Fills the signal-noise buffers according to the selected filter (as CBeesNes::UpdateNoise()).  Call with m_mRender locked.
+	 * Fills the signal-noise buffers according to the selected filter (as CBeesNes::UpdateNoise()).  Call with m_mFilter and m_mRender locked.
 	 */
 	void CPortableEmulator::UpdateNoise() {
 		const LSN_PPU_METRICS pmRegion = Region();

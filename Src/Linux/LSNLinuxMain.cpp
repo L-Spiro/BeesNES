@@ -775,6 +775,10 @@ namespace lsn {
 		std::chrono::steady_clock::time_point			m_aFpsTime;
 		/** The frame number when the frame rate was last printed. */
 		uint64_t										m_ui64FpsFrame = 0;
+		/** The render time when the frame rate was last printed, in microseconds. */
+		uint64_t										m_ui64FpsRenderUs = 0;
+		/** The rendered-frame count when the frame rate was last printed. */
+		uint64_t										m_ui64FpsRendered = 0;
 
 
 		// == Functions.
@@ -789,10 +793,17 @@ namespace lsn {
 				const auto aNow = std::chrono::steady_clock::now();
 				const double dSecs = std::chrono::duration<double>( aNow - m_aFpsTime ).count();
 				if ( dSecs >= 1.0 ) {
-					std::fprintf( stderr, "FPS: %.2f, %llu long gaps, longest gap %.1f ms\n", double( m_ui64Frame - m_ui64FpsFrame ) / dSecs,
+					uint64_t ui64Us, ui64Rendered;
+					m_ppeEmu->RenderStats( ui64Us, ui64Rendered );
+					const uint64_t ui64Count = ui64Rendered - m_ui64FpsRendered;
+					std::fprintf( stderr, "FPS: %.2f, rendered %.2f, filter+scale %.2f ms, %llu long gaps, longest gap %.1f ms\n",
+						double( m_ui64Frame - m_ui64FpsFrame ) / dSecs, double( ui64Count ) / dSecs,
+						ui64Count ? double( ui64Us - m_ui64FpsRenderUs ) / 1000.0 / double( ui64Count ) : 0.0,
 						static_cast<unsigned long long>(m_ppeEmu->LongGaps()), m_ppeEmu->MaxGapMicros() / 1000.0 );
 					m_aFpsTime = aNow;
 					m_ui64FpsFrame = m_ui64Frame;
+					m_ui64FpsRenderUs = ui64Us;
+					m_ui64FpsRendered = ui64Rendered;
 				}
 			}
 			if ( bNew || m_lwWindow.Dirty() ) {

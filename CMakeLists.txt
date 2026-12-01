@@ -100,6 +100,7 @@ set( LSN_CORE_SOURCES
 	Src/System/LSNSystem.cpp
 	Src/System/LSNSystemBase.cpp
 	Src/Time/LSNClock.cpp
+	Src/Utilities/LSNThreadPool.cpp
 	Src/Utilities/LSNUtilities.cpp
 	Src/Video/LSNVideoFormat.cpp
 	Src/Wav/LSNWavFile.cpp
@@ -160,7 +161,7 @@ if ( APPLE )
 		MACOSX_BUNDLE_BUNDLE_NAME "BeesNES"
 		MACOSX_BUNDLE_SHORT_VERSION_STRING "0.1"
 	)
-	target_link_libraries( BeesNES PRIVATE BeesNESCore "-framework Cocoa" "-framework CoreFoundation" )
+	target_link_libraries( BeesNES PRIVATE BeesNESCore "-framework Cocoa" "-framework CoreFoundation" "-framework QuartzCore" )
 	# Palettes and the ROM database go into the bundle's Resources folder.
 	add_custom_command( TARGET BeesNES POST_BUILD
 		COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_CONTENT_DIR:BeesNES>/Resources/Palettes"

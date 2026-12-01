@@ -1890,6 +1890,7 @@ xcopy "$(ProjectDir)Cheats" "$(SolutionDir)$(Platform)\$(Configuration)\Cheats" 
     <ClInclude Include="Src\Filters\LSNFilterBase.h" />
     <ClInclude Include="Src\Filters\LSNGpuFilterBase.h" />
     <ClInclude Include="Src\Filters\LSNLSpiroNtscFilterBase.h" />
+    <ClInclude Include="Src\Filters\LSNLSpiroConvolve4.h" />
     <ClInclude Include="Src\Filters\LSNLSpiroPalFilterBase.h" />
     <ClInclude Include="Src\Filters\LSNLmp88959Settings.h" />
     <ClInclude Include="Src\Filters\LSNNesPalette.h" />
@@ -2141,6 +2142,8 @@ xcopy "$(ProjectDir)Cheats" "$(SolutionDir)$(Platform)\$(Configuration)\Cheats" 
     <ClInclude Include="Src\Utilities\LSNStreamBase.h" />
     <ClInclude Include="Src\Utilities\LSNTextureAddressing.h" />
     <ClInclude Include="Src\Utilities\LSNUtilities.h" />
+    <ClInclude Include="Src\Utilities\LSNSse4Neon.h" />
+    <ClInclude Include="Src\Utilities\LSNThreadPool.h" />
     <ClInclude Include="Src\Utilities\LSNVector4.h" />
     <ClInclude Include="Src\Wav\LSNWavEditor.h" />
     <ClInclude Include="Src\Wav\LSNWavFile.h" />
@@ -2355,6 +2358,7 @@ xcopy "$(ProjectDir)Cheats" "$(SolutionDir)$(Platform)\$(Configuration)\Cheats" 
     <ClCompile Include="Src\Utilities\LSNHotkeyManager.cpp" />
     <ClCompile Include="Src\Utilities\LSNTextureAddressing.cpp" />
     <ClCompile Include="Src\Utilities\LSNUtilities.cpp" />
+    <ClCompile Include="Src\Utilities\LSNThreadPool.cpp" />
     <ClCompile Include="Src\Video\LSNFfmpegProcess.cpp" />
     <ClCompile Include="Src\Video\LSNVideoExporter.cpp" />
     <ClCompile Include="Src\Video\LSNVideoFormat.cpp" />

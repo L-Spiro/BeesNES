@@ -131,18 +131,32 @@ namespace lsn {
 			m_jJob.rpPhase = _rpPhase;
 			++m_ui64JobId;
 			m_ui32WorkersRemaining.store( uint32_t( m_vThreads.size() ) );
+			m_ui32NextLine.store( 0 );
 		}
 		m_cvGo.notify_all();
 
-		// Render the calling thread's portion.
-		const uint16_t ui16Lines = m_ui16Height;
-		const uint16_t ui16Start = 0;
-		const uint16_t ui16End = uint16_t( (uint32_t( ui16Lines ) * 1U) / uint32_t( stThreads ) );
-		RenderScanlinePhaseSoftware( _rpPhase, _pui8Pixels, ui16Start, ui16End, _ui64RenderStartCycle, m_vRgbBuffer.data(), m_ui16ScaledWidth * 4 );
+		RenderChunks( _rpPhase, _pui8Pixels, _ui64RenderStartCycle );
 
 		// Wait for all worker threads.
 		std::unique_lock<std::mutex> ulLock( m_mThreadMutex );
 		m_cvDone.wait( ulLock, [&]() { return m_ui32WorkersRemaining.load() == 0; } );
+	}
+
+	/**
+	 * Renders chunks of scanlines of the current job until none are left (chunks are handed out dynamically, so faster cores do more).
+	 * 
+	 * \param _rpPhase The part of the render to perform.
+	 * \param _pui8Pixels The input array of 9-bit PPU outputs.
+	 * \param _ui64RenderStartCycle The PPU cycle at the start of the block being rendered.
+	 **/
+	void CPalLSpiroFilter::RenderChunks( LSN_RENDER_PHASE _rpPhase, const uint8_t * _pui8Pixels, uint64_t _ui64RenderStartCycle ) {
+		const uint32_t ui32Lines = m_ui16Height;
+		for ( ;; ) {
+			const uint32_t ui32Start = m_ui32NextLine.fetch_add( LSN_CHUNK_LINES );
+			if ( ui32Start >= ui32Lines ) { break; }
+			const uint32_t ui32End = std::min( ui32Start + LSN_CHUNK_LINES, ui32Lines );
+			RenderScanlinePhaseSoftware( _rpPhase, _pui8Pixels, uint16_t( ui32Start ), uint16_t( ui32End ), _ui64RenderStartCycle, m_vRgbBuffer.data(), m_ui16ScaledWidth * 4 );
+		}
 	}
 
 	/**
@@ -250,12 +264,7 @@ namespace lsn {
 				jJob = m_jJob;
 			}
 
-			const uint16_t ui16Lines = m_ui16Height;
-			const uint16_t ui16Start = uint16_t( (uint32_t( ui16Lines ) * uint32_t( _stThreadIdx )) / uint32_t( jJob.stThreads ) );
-			const uint16_t ui16End = uint16_t( (uint32_t( ui16Lines ) * uint32_t( _stThreadIdx + 1 )) / uint32_t( jJob.stThreads ) );
-			if ( ui16End > ui16Start ) {
-				RenderScanlinePhaseSoftware( jJob.rpPhase, jJob.pui8Pixels, ui16Start, ui16End, jJob.ui64RenderStartCycle, m_vRgbBuffer.data(), m_ui16ScaledWidth * 4 );
-			}
+			RenderChunks( jJob.rpPhase, jJob.pui8Pixels, jJob.ui64RenderStartCycle );
 
 			if ( m_ui32WorkersRemaining.fetch_sub( 1 ) == 1 ) {
 				std::lock_guard<std::mutex> lgLock( m_mThreadMutex );

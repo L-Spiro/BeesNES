@@ -166,6 +166,143 @@ static inline __m128i								_mm_packus_epi32( __m128i _mA, __m128i _mB ) {
 static inline void									_mm_store_si128( __m128i * _pmDst, __m128i _mVal ) { vst1q_s32( reinterpret_cast<int32_t *>(_pmDst), _mVal ); }
 
 /**
+ * Adds 4 int32 values.
+ *
+ * \param _mA The left operand.
+ * \param _mB The right operand.
+ * \return Returns _mA + _mB.
+ */
+static inline __m128i								_mm_add_epi32( __m128i _mA, __m128i _mB ) { return vaddq_s32( _mA, _mB ); }
+
+/**
+ * Subtracts 4 int32 values.
+ *
+ * \param _mA The left operand.
+ * \param _mB The right operand.
+ * \return Returns _mA - _mB.
+ */
+static inline __m128i								_mm_sub_epi32( __m128i _mA, __m128i _mB ) { return vsubq_s32( _mA, _mB ); }
+
+/**
+ * Multiplies 4 int32 values, keeping the low 32 bits.
+ *
+ * \param _mA The left operand.
+ * \param _mB The right operand.
+ * \return Returns _mA * _mB.
+ */
+static inline __m128i								_mm_mullo_epi32( __m128i _mA, __m128i _mB ) { return vmulq_s32( _mA, _mB ); }
+
+/**
+ * Shifts 4 int32 values right arithmetically.
+ *
+ * \param _mA The values.
+ * \param _iBits The shift (0-31).
+ * \return Returns _mA >> _iBits.
+ */
+static inline __m128i								_mm_srai_epi32( __m128i _mA, int _iBits ) { return vshlq_s32( _mA, vdupq_n_s32( -_iBits ) ); }
+
+/**
+ * Shifts 4 int32 values right logically.
+ *
+ * \param _mA The values.
+ * \param _iBits The shift (0-31).
+ * \return Returns _mA >> _iBits.
+ */
+static inline __m128i								_mm_srli_epi32( __m128i _mA, int _iBits ) {
+	return vreinterpretq_s32_u32( vshlq_u32( vreinterpretq_u32_s32( _mA ), vdupq_n_s32( -_iBits ) ) );
+}
+
+/**
+ * Shifts 4 int32 values left.
+ *
+ * \param _mA The values.
+ * \param _iBits The shift (0-31).
+ * \return Returns _mA << _iBits.
+ */
+static inline __m128i								_mm_slli_epi32( __m128i _mA, int _iBits ) { return vshlq_s32( _mA, vdupq_n_s32( _iBits ) ); }
+
+/**
+ * Bitwise AND.
+ *
+ * \param _mA The left operand.
+ * \param _mB The right operand.
+ * \return Returns _mA & _mB.
+ */
+static inline __m128i								_mm_and_si128( __m128i _mA, __m128i _mB ) { return vandq_s32( _mA, _mB ); }
+
+/**
+ * Bitwise OR.
+ *
+ * \param _mA The left operand.
+ * \param _mB The right operand.
+ * \return Returns _mA | _mB.
+ */
+static inline __m128i								_mm_or_si128( __m128i _mA, __m128i _mB ) { return vorrq_s32( _mA, _mB ); }
+
+/**
+ * Gets the per-lane maximum of 4 int32 values.
+ *
+ * \param _mA The left operand.
+ * \param _mB The right operand.
+ * \return Returns max( _mA, _mB ).
+ */
+static inline __m128i								_mm_max_epi32( __m128i _mA, __m128i _mB ) { return vmaxq_s32( _mA, _mB ); }
+
+/**
+ * Gets the per-lane minimum of 4 int32 values.
+ *
+ * \param _mA The left operand.
+ * \param _mB The right operand.
+ * \return Returns min( _mA, _mB ).
+ */
+static inline __m128i								_mm_min_epi32( __m128i _mA, __m128i _mB ) { return vminq_s32( _mA, _mB ); }
+
+/**
+ * Sets all 4 int32 lanes to a value.
+ *
+ * \param _iVal The value.
+ * \return Returns the vector.
+ */
+static inline __m128i								_mm_set1_epi32( int _iVal ) { return vdupq_n_s32( _iVal ); }
+
+/**
+ * Gets a vector of 0's.
+ *
+ * \return Returns 0's.
+ */
+static inline __m128i								_mm_setzero_si128() { return vdupq_n_s32( 0 ); }
+
+/**
+ * Sets 4 int32 lanes, lowest first.
+ *
+ * \param _i0 Lane 0.
+ * \param _i1 Lane 1.
+ * \param _i2 Lane 2.
+ * \param _i3 Lane 3.
+ * \return Returns the vector.
+ */
+static inline __m128i								_mm_setr_epi32( int _i0, int _i1, int _i2, int _i3 ) {
+	const int32_t i32Tmp[4] = { _i0, _i1, _i2, _i3 };
+	return vld1q_s32( i32Tmp );
+}
+
+/**
+ * Loads 128 bits (no alignment needed).
+ *
+ * \param _pmSrc The source.
+ * \return Returns the loaded value.
+ */
+static inline __m128i								_mm_loadu_si128( const __m128i * _pmSrc ) { return vld1q_s32( reinterpret_cast<const int32_t *>(_pmSrc) ); }
+
+/**
+ * Stores 128 bits (no alignment needed).
+ *
+ * \param _pmDst The destination.
+ * \param _mVal The value to store.
+ */
+static inline void									_mm_storeu_si128( __m128i * _pmDst, __m128i _mVal ) { vst1q_s32( reinterpret_cast<int32_t *>(_pmDst), _mVal ); }
+
+/**
  * Shuffles 2 vectors as _mm_shuffle_ps() does (lanes 0-1 from _mA, lanes 2-3 from _mB).
  *
  * \param _mA The first vector.

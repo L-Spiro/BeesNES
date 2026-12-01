@@ -11,6 +11,8 @@
 /*****************************************************************************/
 
 #include "pal_core.h"
+#include "../../Utilities/LSNSse4Neon.h"
+#include "../../Utilities/LSNThreadPool.h"
 #include "../../Utilities/LSNUtilities.h"
 
 #if defined( __i386__ ) || defined( __x86_64__ ) || defined( _M_IX86 ) || defined( _M_X64 )
@@ -18,6 +20,7 @@
 #endif	// #if defined( __i386__ ) || defined( __x86_64__ ) || defined( _M_IX86 ) || defined( _M_X64 )
 #include <stdlib.h>
 #include <string.h>
+#include <vector>
 
 /* ensure negative values for x get properly modulo'd */
 #define POSMOD(x, n)     (((x) % (n) + (n)) % (n))
@@ -282,12 +285,49 @@ pal_init(struct PAL_CRT *v, int w, int h, int f, unsigned char *out)
 #define HSYNC_WINDOW 6
 #define VSYNC_WINDOW 6
 
+/**
+ * Steps the noise generator (rn = 214019 * rn + 140327895) a number of times at once.
+ * 
+ * \param _iRn The generator state.
+ * \param _uSteps The number of steps.
+ * \return Returns the state after the steps.
+ **/
+static inline int
+PalRnJump(int _iRn, unsigned _uSteps)
+{
+    unsigned uMul = 1, uAdd = 0, uStepMul = 214019u, uStepAdd = 140327895u;
+    while (_uSteps) {
+        if (_uSteps & 1) {
+            uMul *= uStepMul;
+            uAdd = uAdd * uStepMul + uStepAdd;
+        }
+        uStepAdd *= uStepMul + 1;
+        uStepMul *= uStepMul;
+        _uSteps >>= 1;
+    }
+    return (int)(uMul * (unsigned)_iRn + uAdd);
+}
+
+/** A decoded Y, U, V sample. */
+struct LSN_PAL_YUV {
+    int y, u, v;
+};
+/** A demodulated U, V sample (the delay line). */
+struct LSN_PAL_UV {
+    int u, v;
+};
+/** A line to decode (filled in order, since the sync and carrier state run from line to line, then decoded in parallel). */
+struct LSN_PAL_LINE {
+    const short *psSig;
+    int iWave[4];
+    int iOdd, iBeg, iEnd, iDx, iScanL, iScanR, iL, iR;
+};
+
 extern void
 pal_demodulate(struct PAL_CRT *c, int noise)
 {
-    struct {
-        int y, u, v;
-    } outbuf[AV_LEN + 16], *out = outbuf + 8, *yuvA, *yuvB;
+    LSN_PAL_LINE plLines[PAL_LINES];
+    int iLines = 0;
     int i, j, line, rn;
     short *sig;
     int s = 0;
@@ -329,16 +369,20 @@ found_field:
     field = (j > (PAL_HRES / 2));
     c->vsync = -3;
 #endif
-    for (i = 0; i < PAL_INPUT_SIZE; i++) {
-        rn = (214019 * rn + 140327895);
+    /* the noise is added in parallel chunks; each starts the generator with a jump-ahead, so the result is the same as 1 pass */
+    lsn::CThreadPool::Shared().For(PAL_INPUT_SIZE, 16 * 1024, [&](size_t _sStart, size_t _sEnd, size_t) {
+        int iRn = PalRnJump(rn, unsigned(_sStart));
+        for (int I = int(_sStart); I < int(_sEnd); I++) {
+            iRn = (214019 * iRn + 140327895);
 
-        /* signal + noise */
-        s = c->analog[i] + ((((((rn >> 16) & 0xff) - 0x7f) * noise) >> 8) * (1 << PAL_SIG_SHIFT));
-        if LSN_UNLIKELY(s >  (127 << PAL_SIG_SHIFT)) { s =  (127 << PAL_SIG_SHIFT); }
-        if LSN_UNLIKELY(s < -(127 << PAL_SIG_SHIFT)) { s = -(127 << PAL_SIG_SHIFT); }
-        c->inp[i] = (short)s;
-    }
-    c->rn = rn;
+            /* signal + noise */
+            int iS = c->analog[I] + ((((((iRn >> 16) & 0xff) - 0x7f) * noise) >> 8) * (1 << PAL_SIG_SHIFT));
+            if LSN_UNLIKELY(iS >  (127 << PAL_SIG_SHIFT)) { iS =  (127 << PAL_SIG_SHIFT); }
+            if LSN_UNLIKELY(iS < -(127 << PAL_SIG_SHIFT)) { iS = -(127 << PAL_SIG_SHIFT); }
+            c->inp[I] = (short)iS;
+        }
+    });
+    c->rn = PalRnJump(rn, unsigned(PAL_INPUT_SIZE));
 #if PAL_DO_VSYNC
     /* Look for vertical sync.
      *
@@ -485,24 +529,58 @@ vsync_found:
         L = 0;
         R = AV_LEN;
 #endif
+        plLines[iLines++] = { sig, { wave[0], wave[1], wave[2], wave[3] }, odd, beg, end, dx, scanL, (int)scanR, L, R };
+    }
+
+    /* the lines are decoded in parallel; the delay line (chroma correction) of each line is the previous line's chroma, and the last
+     * line of the frame is kept for the first line of the next
+     */
+    static_assert(!PAL_DO_BLOOM, "The delay line assumes every line decodes [0, AV_LEN).");
+    static LSN_PAL_UV delay_line[AV_LEN + 1];
+    auto aDemod = [&](const LSN_PAL_LINE &_plLine, int _iIdx, int &_iU, int &_iV) {
+        _iU = (int)(((long long)_plLine.psSig[_iIdx] * _plLine.iWave[(_iIdx + 0) & 3]) >> PAL_SIG_SHIFT);
+        _iV = (int)(((long long)_plLine.psSig[_iIdx] * _plLine.iWave[(_iIdx + 3) & 3]) >> PAL_SIG_SHIFT) * _plLine.iOdd;
+    };
+    lsn::CThreadPool::Shared().For(size_t(iLines), 4, [&](size_t _sStart, size_t _sEnd, size_t) {
+    thread_local std::vector<LSN_PAL_YUV> vOut;
+    thread_local std::vector<LSN_PAL_UV> vDelay;
+    if (vOut.size() < AV_LEN + 16) { vOut.resize(AV_LEN + 16); }
+    if (vDelay.size() < AV_LEN + 1) { vDelay.resize(AV_LEN + 1); }
+    LSN_PAL_YUV *out = vOut.data() + 8, *yuvA, *yuvB;
+    LSN_PAL_UV *pdDelay = vDelay.data();
+    for (size_t K = _sStart; K < _sEnd; K++) {
+        const LSN_PAL_LINE &plLine = plLines[K];
+        const short *sig = plLine.psSig;
+        const int *wave = plLine.iWave;
+        const int odd = plLine.iOdd;
+        const int beg = plLine.iBeg, end = plLine.iEnd, dx = plLine.iDx, scanL = plLine.iScanL;
+        int L = plLine.iL, R = plLine.iR;
+        const unsigned scanR = (unsigned)plLine.iScanR;
+        unsigned pos;
+        unsigned char *cL, *cR;
+        int i, s;
+        struct EQF eqY = ::eqY, eqU = ::eqU, eqV = ::eqV;
+        if (c->chroma_correction) {
+            if (K == 0) {
+                memcpy(pdDelay, delay_line, sizeof(delay_line));
+            }
+            else {
+                const LSN_PAL_LINE &plPrev = plLines[K - 1];
+                for (int I = plPrev.iL; I < plPrev.iR; I++) { aDemod(plPrev, I, pdDelay[I].u, pdDelay[I].v); }
+            }
+        }
         reset_eq(&eqY);
         reset_eq(&eqU);
         reset_eq(&eqV);
 
         for (i = L; i < R; i++) {
             int dmU, dmV;
-            int ou, ov;
 
             dmU = (int)(((long long)sig[i] * wave[(i + 0) & 3]) >> PAL_SIG_SHIFT);
             dmV = (int)(((long long)sig[i] * wave[(i + 3) & 3]) >> PAL_SIG_SHIFT) * odd;
             if LSN_LIKELY(c->chroma_correction) {
-                static struct { int u, v; } delay_line[AV_LEN + 1];
-                ou = dmU;
-                ov = dmV;
-                dmU = (delay_line[i].u + dmU) / 2;
-                dmV = (delay_line[i].v + dmV) / 2;
-                delay_line[i].u = ou;
-                delay_line[i].v = ov;
+                dmU = (pdDelay[i].u + dmU) / 2;
+                dmV = (pdDelay[i].v + dmV) / 2;
             }
             out[i].y = eqf(&eqY, sig[i] + (bright * (1 << PAL_SIG_SHIFT))) << (4 - PAL_SIG_SHIFT);
             out[i + c->chroma_lag].u = eqf(&eqU, dmU >> 9) >> 3;
@@ -794,6 +872,56 @@ vsync_found:
 		}
 #endif  // #if defined( __AVX2__ )
 
+#if defined( LSN_SSE4_1_OR_NEON )
+		if ( bpp == 4 && c->out_format == PAL_PIX_FORMAT_BGRA ) {
+			const __m128i vContrast = _mm_set1_epi32(c->contrast);
+			const __m128i vMax255 = _mm_set1_epi32(255);
+			const __m128i vZero = _mm_setzero_si128();
+			const __m128i vMask = _mm_set1_epi32(0xfefeff);
+			const __m128i vAlpha = _mm_set1_epi32(int(0xff000000));
+			const bool bBlend = c->blend != 0;
+			// 4 pixels at a time, only where all 4 pass the scalar loop's tests.
+			while ((int)(pos + 3 * dx) < (int)scanR && cL + 3 * bpp < cR) {
+				LSN_ALN int iAy[4], iAu[4], iAv[4], iBy[4], iBu[4], iBv[4], iR[4];
+				for (int K = 0; K < 4; K++) {
+					const unsigned uPos = pos + K * dx;
+					const LSN_PAL_YUV * pyA = out + (uPos >> 12);
+					iAy[K] = pyA[0].y;
+					iAu[K] = pyA[0].u;
+					iAv[K] = pyA[0].v;
+					iBy[K] = pyA[1].y;
+					iBu[K] = pyA[1].u;
+					iBv[K] = pyA[1].v;
+					iR[K] = int(uPos & 0xfff);
+				}
+				const __m128i vR = _mm_loadu_si128(reinterpret_cast<const __m128i *>(iR));
+				const __m128i vL = _mm_sub_epi32(_mm_set1_epi32(0xfff), vR);
+				auto Lerp = [&](const int * _piA, const int * _piB, int _iShift) {
+					return _mm_add_epi32(_mm_srai_epi32(_mm_mullo_epi32(_mm_loadu_si128(reinterpret_cast<const __m128i *>(_piA)), vL), _iShift),
+						_mm_srai_epi32(_mm_mullo_epi32(_mm_loadu_si128(reinterpret_cast<const __m128i *>(_piB)), vR), _iShift));
+				};
+				const __m128i vY = Lerp(iAy, iBy, 2);
+				const __m128i vU = Lerp(iAu, iBu, 14);
+				const __m128i vV = Lerp(iAv, iBv, 14);
+				auto Chan = [&](__m128i _vTerm) {
+					return _mm_min_epi32(_mm_max_epi32(_mm_srai_epi32(_mm_mullo_epi32(_mm_srai_epi32(_vTerm, 12), vContrast), 8), vZero), vMax255);
+				};
+				const __m128i vRed = Chan(_mm_add_epi32(vY, _mm_mullo_epi32(vV, _mm_set1_epi32(4669))));
+				const __m128i vGreen = Chan(_mm_sub_epi32(vY, _mm_add_epi32(_mm_mullo_epi32(vU, _mm_set1_epi32(1622)), _mm_mullo_epi32(vV, _mm_set1_epi32(2380)))));
+				const __m128i vBlue = Chan(_mm_add_epi32(vY, _mm_mullo_epi32(vU, _mm_set1_epi32(8311))));
+				__m128i vNew = _mm_or_si128(vBlue, _mm_or_si128(_mm_slli_epi32(vGreen, 8), _mm_slli_epi32(vRed, 16)));
+				const __m128i vOld = _mm_loadu_si128(reinterpret_cast<const __m128i *>(cL));
+				if LSN_LIKELY( bBlend ) {
+					// Blend with the previous color there.
+					vNew = _mm_add_epi32(_mm_srli_epi32(_mm_and_si128(vNew, vMask), 1), _mm_srli_epi32(_mm_and_si128(vOld, vMask), 1));
+				}
+				_mm_storeu_si128(reinterpret_cast<__m128i *>(cL), _mm_or_si128(_mm_and_si128(vOld, vAlpha), vNew));
+
+				pos += dx * 4;
+				cL += 4 * bpp;
+			}
+		}
+#endif	// #if defined( LSN_SSE4_1_OR_NEON )
 
         for (; (int)pos < scanR && cL < cR; pos += dx) {
             int y, u, v;
@@ -898,5 +1026,10 @@ vsync_found:
         for (s = beg + 1; s < (end - c->scanlines); s++) {
             memcpy(c->out + s * pitch, c->out + (s - 1) * pitch, pitch);
         }
+    }
+    });
+    if (c->chroma_correction && iLines) {
+        const LSN_PAL_LINE &plLast = plLines[iLines - 1];
+        for (int I = plLast.iL; I < plLast.iR; I++) { aDemod(plLast, I, delay_line[I].u, delay_line[I].v); }
     }
 }

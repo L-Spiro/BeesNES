@@ -26,6 +26,7 @@
 #include "../System/LSNSystemBase.h"
 
 #include <atomic>
+#include <condition_variable>
 #include <filesystem>
 #include <memory>
 #include <mutex>
@@ -124,6 +125,17 @@ namespace lsn {
 		inline uint64_t									MaxGapMicros() const { return m_aui64MaxGapUs; }
 
 		/**
+		 * Gets the render thread's timing (filtering and scaling) since Start().  Diagnostic.
+		 *
+		 * \param _ui64Micros Receives the total time spent, in microseconds.
+		 * \param _ui64Frames Receives the number of frames rendered.
+		 */
+		inline void										RenderStats( uint64_t &_ui64Micros, uint64_t &_ui64Frames ) const {
+			_ui64Micros = m_aui64RenderUs;
+			_ui64Frames = m_aui64RenderFrames;
+		}
+
+		/**
 		 * Starts the audio device (call once at start-up).
 		 *
 		 * \return Returns true if audio was started.
@@ -155,15 +167,16 @@ namespace lsn {
 		void											Stop();
 
 		/**
-		 * Filters the most recent frame (if it is newer than the given frame number or the size changed) and scales it to the given size
-		 *	(as CBeesNes::Render()).  Call on the UI thread.
+		 * Gets the most recent frame, filtered and scaled on the render thread, and sets the size at which later frames are scaled.  Call
+		 *	on the UI thread.
 		 *
 		 * \param _ui32FinalW The width at which the frame will be shown, in pixels.
 		 * \param _ui32FinalH The height at which the frame will be shown, in pixels.
-		 * \param _vDst Receives _ui32W * _ui32H BGRA pixels (0xAARRGGBB in native endianness), top row first.
+		 * \param _vDst Receives _ui32W * _ui32H BGRA pixels (0xAARRGGBB in native endianness), top row first.  Its buffer is exchanged
+		 *	with the emulator's.
 		 * \param _ui32W Receives the width of the result.
 		 * \param _ui32H Receives the height of the result.
-		 * \param _ui64Frame On input, the last frame the caller received.  On output, the frame number rendered.
+		 * \param _ui64Frame Receives the frame number of the result.
 		 * \return Returns true if _vDst was updated.
 		 */
 		bool											Render( uint32_t _ui32FinalW, uint32_t _ui32FinalH, std::vector<uint32_t> &_vDst, uint32_t &_ui32W, uint32_t &_ui32H, uint64_t &_ui64Frame );
@@ -289,6 +302,8 @@ namespace lsn {
 		uint32_t										m_ui32FilteredStride = 0;
 		/** The bit depth of m_pui8Filtered. */
 		uint16_t										m_ui16FilteredBits = 0;
+		/** Set if m_pui8Filtered is stored bottom-up. */
+		bool											m_bFilteredMirrored = false;
 		/** The PPU frame of the last finished frame. */
 		uint64_t										m_ui64TargetPpuFrame = 0;
 		/** The render-start cycle of the last finished frame. */
@@ -303,8 +318,40 @@ namespace lsn {
 		uint32_t										m_ui32FiltersH = 0;
 		/** The loaded palette. */
 		CNesPalette										m_npPalette;
-		/** Guards the filters, the render targets, and m_ui64Frame (as the render critical section on Windows). */
+		/** Guards the render targets, the frame hand-offs, and m_ui64Frame. */
 		std::mutex										m_mRender;
+		/** Held while filtering (the filters and the filtered result).  Lock before m_mRender. */
+		std::mutex										m_mFilter;
+		/** Wakes the render thread. */
+		std::condition_variable							m_cvRender;
+		/** The render thread. */
+		std::thread										m_tRenderThread;
+		/** Tells the render thread to stop. */
+		bool											m_bRenderStop = false;
+		/** The input buffer the render thread is filtering. */
+		const uint8_t *									m_pui8Busy = nullptr;
+		/** The width at which to scale frames. */
+		uint32_t										m_ui32OutW = 0;
+		/** The height at which to scale frames. */
+		uint32_t										m_ui32OutH = 0;
+		/** Set when the output size changed. */
+		bool											m_bResized = false;
+		/** The scaled frame being built (render thread). */
+		std::vector<uint32_t>							m_vWork;
+		/** The last finished scaled frame. */
+		std::vector<uint32_t>							m_vPublished;
+		/** The width of m_vPublished. */
+		uint32_t										m_ui32PubW = 0;
+		/** The height of m_vPublished. */
+		uint32_t										m_ui32PubH = 0;
+		/** The frame number of m_vPublished. */
+		uint64_t										m_ui64PubFrame = 0;
+		/** Set when m_vPublished has not been taken yet. */
+		bool											m_bPubNew = false;
+		/** The time spent rendering since Start(), in microseconds (diagnostic). */
+		std::atomic<uint64_t>							m_aui64RenderUs;
+		/** The number of frames rendered since Start() (diagnostic). */
+		std::atomic<uint64_t>							m_aui64RenderFrames;
 		/** The number of frames finished so far. */
 		uint64_t										m_ui64Frame;
 		/** The emulation thread. */
@@ -336,6 +383,25 @@ namespace lsn {
 		 * The emulation thread.
 		 */
 		void											EmuThread();
+
+		/**
+		 * The render thread:  filters each finished frame and scales it to the output size.
+		 */
+		void											RenderThread();
+
+		/**
+		 * Scales m_pui8Filtered to the given size into m_vWork.  Call on the render thread with m_mFilter locked.
+		 *
+		 * \param _ui32FinalW The final width.
+		 * \param _ui32FinalH The final height.
+		 * \param _ui32W Receives the width of the result.
+		 * \param _ui32H Receives the height of the result.
+		 * \param _ui64PpuFrame The PPU frame.
+		 * \param _ui64StartCycle The render-start cycle.
+		 * \return Returns true if m_vWork was filled.
+		 */
+		bool											Scale( uint32_t _ui32FinalW, uint32_t _ui32FinalH, uint32_t &_ui32W, uint32_t &_ui32H,
+			uint64_t _ui64PpuFrame, uint64_t _ui64StartCycle );
 
 		/**
 		 * Loads the palette for a region (2C02G_wiki.fpal or 2C07_wiki.fpal, as on Windows) and bakes it into the system's palette (as
@@ -370,7 +436,7 @@ namespace lsn {
 		static void										ApplyLSpiroOptions( CLSpiroPalFilterBase &_lspfbFilter, const LSN_LSPIRO_OPTIONS &_lsoOptions );
 
 		/**
-		 * Fills the signal-noise buffers according to the selected filter (as CBeesNes::UpdateNoise()).  Call with m_mRender locked.
+		 * Fills the signal-noise buffers according to the selected filter (as CBeesNes::UpdateNoise()).  Call with m_mFilter and m_mRender locked.
 		 */
 		void											UpdateNoise();
 

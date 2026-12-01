@@ -8,6 +8,7 @@
 
 #include "LSNLSpiroNtscFilterBase.h"
 
+#include "LSNLSpiroConvolve4.h"
 #include "../Utilities/LSNScopedNoSubnormals.h"
 
 #include <algorithm>
@@ -449,6 +450,27 @@ namespace lsn {
 	 * \param _pfChroma The signals from which the I and Q values are demodulated (the first signal of the scanline, with padding on both sides).
 	 **/
 	void CLSpiroNtscFilterBase::ConvolveScanline( float * _pfDstY, float * _pfDstI, float * _pfDstQ, uint16_t _ui16Cycle, float * _pfLuma, float * _pfChroma ) {
+#ifdef LSN_LSPIRO_CONVOLVE4
+		{
+			CLSpiroConvolve4::LSN_PARMS pParms;
+			pParms.pfLuma = _pfLuma;
+			pParms.pfChroma = _pfChroma;
+			pParms.pfFilterY = m_fFilterY;
+			pParms.pfFilter = m_fFilter;
+			pParms.pfCos = m_fPhaseCosTable;
+			pParms.pfSin = m_fPhaseSinTable;
+			pParms.ui32KernelY = m_ui32FilterKernelSizeY;
+			pParms.ui32Kernel = m_ui32FilterKernelSize;
+			pParms.i32CosOffset = pParms.i32SinOffset = int32_t( _ui16Cycle ) + 12 * 16;
+			pParms.i32PixelToSignal = 8;
+			pParms.ui16Width = m_ui16ScaledWidth;
+			pParms.ui16WidthScale = m_ui16WidthScale;
+			pParms.fContrast = m_fContrastSetting;
+			pParms.fBrightness = m_fBrightnessSetting;
+			CLSpiroConvolve4::Decode( _pfDstY, _pfDstI, _pfDstQ, pParms );
+			return;
+		}
+#endif	// #ifdef LSN_LSPIRO_CONVOLVE4
 		// As on a television:  contrast is a gain from black (applied to chroma too, in GenPhaseTables()) and brightness is a black-level
 		//	offset:  Y' = Y * Contrast + Brightness.
 		const float fContrast = m_fContrastSetting;

@@ -14,6 +14,7 @@
 #include "crt_core.h"
 
 #if (CRT_SYSTEM == CRT_SYSTEM_NES)
+#include "../../Utilities/LSNThreadPool.h"
 #include "../../Utilities/LSNUtilities.h"
 
 #if defined( __i386__ ) || defined( __x86_64__ ) || defined( _M_IX86 ) || defined( _M_X64 )
@@ -303,7 +304,6 @@ crt_modulate_full(struct CRT *v, struct NTSC_SETTINGS *s)
          * so that the filter for consecutive samples reads consecutive values */
         constexpr int planelen = (pre + phases + post) / decim + 8;
         static_assert((pre % decim) == 0, "The filter must start on a sample.");
-        int plane[decim][planelen];
         const int black = BLACK_LEVEL + v->black_point;
         
         if (v->pix_w != s->w) {
@@ -313,9 +313,12 @@ crt_modulate_full(struct CRT *v, struct NTSC_SETTINGS *s)
             }
             v->pix_w = s->w;
         }
-        /* outside of the active video the signal is blank */
+        /* the lines are generated in parallel; outside of the active video the signal is blank */
+        lsn::CThreadPool::Shared().For(size_t(desth), 8, [&](size_t _sStart, size_t _sEnd, size_t) {
+        int plane[decim][planelen];
+        int x, phase;
         memset(plane, 0, sizeof(plane));
-        for (y = 0; y < desth; y++) {
+        for (int y = int(_sStart); y < int(_sEnd); y++) {
             int sy = (y * s->h) / desth;
             short *dst = &v->analog[xo + (y + yo) * CRT_HRES];
             
@@ -371,6 +374,7 @@ crt_modulate_full(struct CRT *v, struct NTSC_SETTINGS *s)
             }
 #undef LSN_NES_LEVEL
         }
+        });
     }
     
     for (x = 0; x < CRT_CB_FREQ; x++) {

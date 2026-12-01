@@ -13,6 +13,7 @@
 #include "pal_core.h"
 
 #if (PAL_SYSTEM == PAL_SYSTEM_NES)
+#include "../../Utilities/LSNThreadPool.h"
 #include "../../Utilities/LSNUtilities.h"
 
 #if defined( __i386__ ) || defined( __x86_64__ ) || defined( _M_IX86 ) || defined( _M_X64 )
@@ -301,7 +302,6 @@ pal_modulate(struct PAL_CRT *v, struct PAL_SETTINGS *s)
     int iccf[6][4];
     int ccburst[6][4]; /* color phase for burst */
     int sn, cs;
-    int alter = 0;
         
     if (!s->field_initialized) {
         setup_field(v, s);
@@ -346,7 +346,6 @@ pal_modulate(struct PAL_CRT *v, struct PAL_SETTINGS *s)
      * the filter for consecutive samples reads consecutive values */
     constexpr int planelen = (pre + phases + post) / 3 + 8;
     static_assert((pre % 3) == 0, "The filter must start on a sample.");
-    int plane[3][planelen];
     const int black = BLACK_LEVEL + v->black_point;
 
     if (v->pix_w != s->w) {
@@ -356,9 +355,12 @@ pal_modulate(struct PAL_CRT *v, struct PAL_SETTINGS *s)
         }
         v->pix_w = s->w;
     }
-    /* outside of the active video the signal is blank */
+    /* the lines are generated in parallel; outside of the active video the signal is blank */
+    lsn::CThreadPool::Shared().For(size_t(desth), 8, [&](size_t _sStart, size_t _sEnd, size_t) {
+    int plane[3][planelen];
+    int x, n, phase, alter;
     memset(plane, 0, sizeof(plane));
-    for (y = 0; y < desth; y++) {
+    for (int y = int(_sStart); y < int(_sEnd); y++) {
         int nm6;
         int sy = (y * s->h) / desth;
         short *dst;
@@ -439,6 +441,7 @@ pal_modulate(struct PAL_CRT *v, struct PAL_SETTINGS *s)
             phase += 3;
         }*/
     }
+    });
    
     for (x = 0; x < 4; x++) {
         for (n = 0; n < 6; n++) {
