@@ -200,7 +200,7 @@ namespace lsn {
 			LSN_FILES_BUTTONS_H,							// dwHeight
 			LSN_BUTTONSTYLE,								// dwStyle
 			WS_EX_LEFT | WS_EX_LTRREADING | WS_EX_RIGHTSCROLLBAR | WS_EX_NOPARENTNOTIFY,													// dwStyleEx
-			LSN_LSTR( LSN_WE_ADD_WAV ),						// pwcText
+			LSN_LSTR( LSN_WE_ADD_WAV_A ),						// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_WEWI_FILES,					// dwParentId
 
@@ -221,7 +221,7 @@ namespace lsn {
 			LSN_FILES_BUTTONS_H,							// dwHeight
 			LSN_BUTTONSTYLE,								// dwStyle
 			WS_EX_LEFT | WS_EX_LTRREADING | WS_EX_RIGHTSCROLLBAR | WS_EX_NOPARENTNOTIFY,													// dwStyleEx
-			LSN_LSTR( LSN_WE_ADD_METADATA ),				// pwcText
+			LSN_LSTR( LSN_WE_ADD_METADATA_M ),				// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_WEWI_FILES,					// dwParentId
 
@@ -242,7 +242,7 @@ namespace lsn {
 			LSN_FILES_BUTTONS_H,							// dwHeight
 			LSN_BUTTONSTYLE,								// dwStyle
 			WS_EX_LEFT | WS_EX_LTRREADING | WS_EX_RIGHTSCROLLBAR | WS_EX_NOPARENTNOTIFY,																							// dwStyleEx
-			LSN_LSTR( LSN_WE_REMOVE ),						// pwcText
+			LSN_LSTR( LSN_WE_REMOVE_R ),						// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_WEWI_FILES,					// dwParentId
 
@@ -263,7 +263,7 @@ namespace lsn {
 			LSN_FILES_BUTTONS_H,							// dwHeight
 			LSN_BUTTONSTYLE,								// dwStyle
 			WS_EX_LEFT | WS_EX_LTRREADING | WS_EX_RIGHTSCROLLBAR | WS_EX_NOPARENTNOTIFY,																							// dwStyleEx
-			LSN_LSTR( LSN_WE_MOVE_UP ),						// pwcText
+			LSN_LSTR( LSN_WE_MOVE_UP_U ),						// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_WEWI_FILES,					// dwParentId
 
@@ -284,7 +284,7 @@ namespace lsn {
 			LSN_FILES_BUTTONS_H,							// dwHeight
 			LSN_BUTTONSTYLE,								// dwStyle
 			WS_EX_LEFT | WS_EX_LTRREADING | WS_EX_RIGHTSCROLLBAR | WS_EX_NOPARENTNOTIFY,																							// dwStyleEx
-			LSN_LSTR( LSN_WE_MOVE_DOWN ),					// pwcText
+			LSN_LSTR( LSN_WE_MOVE_DOWN_D ),					// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_WEWI_FILES,					// dwParentId
 
@@ -592,7 +592,7 @@ namespace lsn {
 			LSN_DEF_BUTTON_HEIGHT,							// dwHeight
 			LSN_BUTTONSTYLE,								// dwStyle
 			WS_EX_LEFT | WS_EX_LTRREADING | WS_EX_RIGHTSCROLLBAR | WS_EX_NOPARENTNOTIFY,																																		// dwStyleEx
-			LSN_LSTR( LSN_WE_SAVE ),						// pwcText
+			LSN_LSTR( LSN_WE_SAVE_V ),						// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_WEWI_SEQ,					// dwParentId
 
@@ -694,7 +694,7 @@ namespace lsn {
 			LSN_DEF_CHECK_HEIGHT,							// dwHeight
 			LSN_AUTOCHECKSTYLE,								// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_INVERT ),			// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_INVERT_N ),			// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_WEWI_SEQ,					// dwParentId
 
@@ -717,7 +717,7 @@ namespace lsn {
 			LSN_DEF_CHECK_HEIGHT,							// dwHeight
 			LSN_AUTOCHECKSTYLE,								// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_LPF_HZ ),			// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_LPF_HZ_Z ),			// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_WEWI_SEQ,					// dwParentId
 
@@ -1710,7 +1710,7 @@ namespace lsn {
 			LSN_DEF_BUTTON_HEIGHT,							// dwHeight
 			LSN_BUTTONSTYLE,								// dwStyle
 			WS_EX_LEFT | WS_EX_LTRREADING | WS_EX_RIGHTSCROLLBAR | WS_EX_NOPARENTNOTIFY,																							// dwStyleEx
-			LSN_LSTR( LSN_WE_FIND_LOOPS ),					// pwcText
+			LSN_LSTR( LSN_WE_FIND_LOOPS_F ),					// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_WEWI_SEQ,					// dwParentId
 

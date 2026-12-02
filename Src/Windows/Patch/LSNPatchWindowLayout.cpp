@@ -222,7 +222,7 @@ namespace lsn {
 			LSN_DEF_BUTTON_HEIGHT,								// dwHeight
 			LSN_BUTTONSTYLE,									// dwStyle
 			WS_EX_LEFT | WS_EX_LTRREADING | WS_EX_RIGHTSCROLLBAR | WS_EX_NOPARENTNOTIFY,													// dwStyleEx
-			LSN_LSTR( LSN_PATCH_BROWSE ),						// pwcText
+			LSN_LSTR( LSN_PATCH_BROWSE_W ),						// pwcText
 			0,													// sTextLen
 			CWinUtilities::LSN_PWI_TOP_PAGE,					// dwParentId
 

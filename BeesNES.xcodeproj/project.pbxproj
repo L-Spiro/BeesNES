@@ -138,6 +138,10 @@
 		C091B349ECEDFFB893636582 /* LSNMacAudioWindow.mm in Sources */ = {isa = PBXBuildFile; fileRef = 0D962FF5B82359791607E171 /* LSNMacAudioWindow.mm */; };
 		CFEDC0057C80A03F90253F7D /* LSNPortablePatchModel.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A25D20428710BD9082C83131 /* LSNPortablePatchModel.cpp */; };
 		36624A0BA481DE94A9FAE373 /* LSNMacPatchWindow.mm in Sources */ = {isa = PBXBuildFile; fileRef = 9FDB18B9A2C01C73565F2FED /* LSNMacPatchWindow.mm */; };
+		0E35A2DBC0AC74A355FD485A /* LSNVideoOptionsFields.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B0C3275920C8F544176FBA78 /* LSNVideoOptionsFields.cpp */; };
+		67C78043265B9FD1CBAD9351 /* LSNVideoSettingsIo.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4D459B8A1DC68ABA8BEEADF9 /* LSNVideoSettingsIo.cpp */; };
+		ABAFA0D69027CBF4B4C39404 /* LSNPortableVideoModel.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D67F11FE4F3C72E5AEA8E0C8 /* LSNPortableVideoModel.cpp */; };
+		9D023CF36BBEEBBD083ADCB4 /* LSNMacVideoWindow.mm in Sources */ = {isa = PBXBuildFile; fileRef = 4033D8B4DC72226AB7A64D73 /* LSNMacVideoWindow.mm */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -655,6 +659,15 @@
 		A960993243B4E6532A17E7F1 /* LSNPortablePatchLayout.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNPortablePatchLayout.h; sourceTree = "<group>"; };
 		9FDB18B9A2C01C73565F2FED /* LSNMacPatchWindow.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = LSNMacPatchWindow.mm; sourceTree = "<group>"; };
 		4243B349EF1EA3E7E16BC50F /* LSNMacPatchWindow.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMacPatchWindow.h; sourceTree = "<group>"; };
+		B0C3275920C8F544176FBA78 /* LSNVideoOptionsFields.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNVideoOptionsFields.cpp; sourceTree = "<group>"; };
+		92E90E3668764E7CFC72BC50 /* LSNVideoOptionsFields.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNVideoOptionsFields.h; sourceTree = "<group>"; };
+		4D459B8A1DC68ABA8BEEADF9 /* LSNVideoSettingsIo.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNVideoSettingsIo.cpp; sourceTree = "<group>"; };
+		AC965825A3B3B863963D9EEB /* LSNVideoSettingsIo.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNVideoSettingsIo.h; sourceTree = "<group>"; };
+		D67F11FE4F3C72E5AEA8E0C8 /* LSNPortableVideoModel.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNPortableVideoModel.cpp; sourceTree = "<group>"; };
+		4F4DFE4758DE7141F10CBEE3 /* LSNPortableVideoModel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNPortableVideoModel.h; sourceTree = "<group>"; };
+		849637BC96FF182AB3117FA2 /* LSNPortableVideoLayout.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNPortableVideoLayout.h; sourceTree = "<group>"; };
+		4033D8B4DC72226AB7A64D73 /* LSNMacVideoWindow.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = LSNMacVideoWindow.mm; sourceTree = "<group>"; };
+		9DE28A2A2243D7450B08734A /* LSNMacVideoWindow.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMacVideoWindow.h; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -864,6 +877,9 @@
 				129DFA6FB600E81E808CBC1E /* LSNPortableStrings.cpp */,
 				29C31DB81A212A3C3174BE53 /* LSNPortableStrings.h */,
 				044B1FE3EB3EAE4D062DFA87 /* LSNPortableSystems.h */,
+				849637BC96FF182AB3117FA2 /* LSNPortableVideoLayout.h */,
+				D67F11FE4F3C72E5AEA8E0C8 /* LSNPortableVideoModel.cpp */,
+				4F4DFE4758DE7141F10CBEE3 /* LSNPortableVideoModel.h */,
 			);
 			path = Portable;
 			sourceTree = "<group>";
@@ -1038,6 +1054,8 @@
 				4243B349EF1EA3E7E16BC50F /* LSNMacPatchWindow.h */,
 				9FDB18B9A2C01C73565F2FED /* LSNMacPatchWindow.mm */,
 				93137F78F193DB5CEF01F008 /* LSNMacUi.h */,
+				9DE28A2A2243D7450B08734A /* LSNMacVideoWindow.h */,
+				4033D8B4DC72226AB7A64D73 /* LSNMacVideoWindow.mm */,
 			);
 			path = MacOs;
 			sourceTree = "<group>";
@@ -1087,6 +1105,7 @@
 				7122A363EF7E8CAA30B47B91 /* MacOs */,
 				099EC2A2923A95814F8BBAB0 /* Mappers */,
 				54E4A5ECB1F24BD862226508 /* MiniZ */,
+				1E6764F992CD8B38E2A71192 /* Options */,
 				EF226E11C49C1501679A3FB1 /* OS */,
 				F2179A217A49C57DE48E0398 /* Peripherals */,
 				40BA2F13EC4FBD60FB98F504 /* Portable */,
@@ -1559,6 +1578,17 @@
 			path = Peripherals;
 			sourceTree = "<group>";
 		};
+		1E6764F992CD8B38E2A71192 /* Options */ = {
+			isa = PBXGroup;
+			children = (
+				B0C3275920C8F544176FBA78 /* LSNVideoOptionsFields.cpp */,
+				92E90E3668764E7CFC72BC50 /* LSNVideoOptionsFields.h */,
+				4D459B8A1DC68ABA8BEEADF9 /* LSNVideoSettingsIo.cpp */,
+				AC965825A3B3B863963D9EEB /* LSNVideoSettingsIo.h */,
+			);
+			path = Options;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -1617,6 +1647,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				9D023CF36BBEEBBD083ADCB4 /* LSNMacVideoWindow.mm in Sources */,
+				ABAFA0D69027CBF4B4C39404 /* LSNPortableVideoModel.cpp in Sources */,
+				67C78043265B9FD1CBAD9351 /* LSNVideoSettingsIo.cpp in Sources */,
+				0E35A2DBC0AC74A355FD485A /* LSNVideoOptionsFields.cpp in Sources */,
 				36624A0BA481DE94A9FAE373 /* LSNMacPatchWindow.mm in Sources */,
 				CFEDC0057C80A03F90253F7D /* LSNPortablePatchModel.cpp in Sources */,
 				C091B349ECEDFFB893636582 /* LSNMacAudioWindow.mm in Sources */,

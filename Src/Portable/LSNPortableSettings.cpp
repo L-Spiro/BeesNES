@@ -7,6 +7,8 @@
  */
 
 #include "LSNPortableSettings.h"
+#include "../Options/LSNVideoSettingsIo.h"
+#include "../Utilities/LSNStream.h"
 #include "../Utilities/LSNUtilities.h"
 
 #include <LSONJson.h>
@@ -419,6 +421,7 @@ namespace lsn {
 	 * \return Returns true if the file was loaded and parsed.
 	 */
 	bool CPortableSettings::Load( const std::filesystem::path &_pPath ) {
+		LoadVideo( VideoPath( _pPath ), poPalettes, vfoFilters, &hdoHost );
 		try {
 			std::vector<char> vText;
 			{
@@ -545,7 +548,8 @@ namespace lsn {
 				if ( !ofFile ) { return false; }
 			}
 			std::filesystem::rename( pTmp, _pPath, ecError );
-			return !ecError;
+			const bool bVideo = SaveVideo( VideoPath( _pPath ), poPalettes, vfoFilters, &hdoHost );
+			return !ecError && bVideo;
 		}
 		catch ( ... ) { return false; }
 	}
@@ -698,6 +702,9 @@ namespace lsn {
 		_oOptions.wsInRomInitPath = wsPatchRomFolder;
 		_oOptions.wsPatchInitPath = wsPatchFolder;
 		_oOptions.wsPatchOutFolder = wsPatchOutFolder;
+		for ( size_t I = 0; I < LSN_PM_CONSOLE_TOTAL; ++I ) { _oOptions.poGlobalPalettes[I] = poPalettes[I]; }
+		_oOptions.vfoGlobalFilters = vfoFilters;
+		_oOptions.hdoHostDisplay = hdoHost;
 	}
 
 	void CPortableSettings::FromOptions( const LSN_OPTIONS &_oOptions ) {
@@ -713,6 +720,67 @@ namespace lsn {
 		wsPatchRomFolder = _oOptions.wsInRomInitPath;
 		wsPatchFolder = _oOptions.wsPatchInitPath;
 		wsPatchOutFolder = _oOptions.wsPatchOutFolder;
+		for ( size_t I = 0; I < LSN_PM_CONSOLE_TOTAL; ++I ) { poPalettes[I] = _oOptions.poGlobalPalettes[I]; }
+		vfoFilters = _oOptions.vfoGlobalFilters;
+		hdoHost = _oOptions.hdoHostDisplay;
+	}
+
+	std::filesystem::path CPortableSettings::VideoPath( const std::filesystem::path &_pSettings ) {
+		std::filesystem::path pRet = _pSettings;
+		pRet.replace_extension( ".bnvideo" );
+		return pRet;
+	}
+
+	bool CPortableSettings::LoadVideo( const std::filesystem::path &_pPath, LSN_PALETTE_OPTIONS * _ppoPalettes, LSN_VIDEO_FILTER_OPTIONS &_vfoFilters, LSN_HOST_DISPLAY_OPTIONS * _phdoHost ) {
+		try {
+			std::vector<uint8_t> vFile;
+			{
+				std::ifstream ifFile( _pPath, std::ios::binary );
+				if ( !ifFile ) { return false; }
+				vFile.assign( std::istreambuf_iterator<char>( ifFile ), std::istreambuf_iterator<char>() );
+			}
+			CStream sStream( vFile );
+			uint32_t ui32Magic = 0, ui32Version = 0;
+			if ( !sStream.ReadUi32( ui32Magic ) || ui32Magic != LSN_VIDEO_MAGIC ) { return false; }
+			if ( !sStream.ReadUi32( ui32Version ) || ui32Version > LSN_BEESNES_SETTINGS_VERSION ) { return false; }
+			std::unique_ptr<LSN_PALETTE_OPTIONS[]> ppoTmp = std::make_unique<LSN_PALETTE_OPTIONS[]>( LSN_PM_CONSOLE_TOTAL );
+			if ( !CVideoSettingsIo::LoadRegionPaletteSettings( ui32Version, sStream, ppoTmp.get(), nullptr ) ) { return false; }
+			std::unique_ptr<LSN_VIDEO_FILTER_OPTIONS> pvfoTmp = std::make_unique<LSN_VIDEO_FILTER_OPTIONS>( _vfoFilters );
+			if ( !CVideoSettingsIo::LoadVideoFilterSettings( ui32Version, sStream, (*pvfoTmp) ) ) { return false; }
+			LSN_HOST_DISPLAY_OPTIONS hdoTmp = _phdoHost ? (*_phdoHost) : LSN_HOST_DISPLAY_OPTIONS();
+			if ( _phdoHost && !CVideoSettingsIo::LoadHostDisplaySettings( ui32Version, sStream, hdoTmp ) ) { return false; }
+			for ( size_t I = 0; I < LSN_PM_CONSOLE_TOTAL; ++I ) { _ppoPalettes[I] = ppoTmp[I]; }
+			_vfoFilters = (*pvfoTmp);
+			if ( _phdoHost ) { (*_phdoHost) = hdoTmp; }
+			return true;
+		}
+		catch ( ... ) { return false; }
+	}
+
+	bool CPortableSettings::SaveVideo( const std::filesystem::path &_pPath, const LSN_PALETTE_OPTIONS * _ppoPalettes, const LSN_VIDEO_FILTER_OPTIONS &_vfoFilters, const LSN_HOST_DISPLAY_OPTIONS * _phdoHost ) {
+		try {
+			std::vector<uint8_t> vFile;
+			CStream sStream( vFile );
+			if ( !sStream.WriteUi32( LSN_VIDEO_MAGIC ) || !sStream.WriteUi32( LSN_BEESNES_SETTINGS_VERSION ) ) { return false; }
+			for ( size_t I = 0; I < LSN_PM_CONSOLE_TOTAL; ++I ) {
+				if ( !CVideoSettingsIo::SavePaletteSettings( sStream, _ppoPalettes[I] ) ) { return false; }
+			}
+			if ( !CVideoSettingsIo::SaveVideoFilterSettings( sStream, _vfoFilters ) ) { return false; }
+			if ( _phdoHost && !CVideoSettingsIo::SaveHostDisplaySettings( sStream, (*_phdoHost) ) ) { return false; }
+			std::error_code ecError;
+			std::filesystem::create_directories( _pPath.parent_path(), ecError );
+			std::filesystem::path pTmp = _pPath;
+			pTmp += ".tmp";
+			{
+				std::ofstream ofFile( pTmp, std::ios::binary | std::ios::trunc );
+				if ( !ofFile ) { return false; }
+				ofFile.write( reinterpret_cast<const char *>(vFile.data()), std::streamsize( vFile.size() ) );
+				if ( !ofFile ) { return false; }
+			}
+			std::filesystem::rename( pTmp, _pPath, ecError );
+			return !ecError;
+		}
+		catch ( ... ) { return false; }
 	}
 
 }

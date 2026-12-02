@@ -13,6 +13,7 @@
 #include "Helpers/LSWHelpers.h"
 
 #include <wrl/client.h>
+#include <cstring>
 
 namespace lsn {
 
@@ -93,6 +94,58 @@ namespace lsn {
 		if ( !m_vDisplayDevices.size() ) {
 			EnumerateDisplayDevices( _pd3d9Dx9, m_vDisplayDevices );
 		}
+	}
+
+	bool CDirectX9::CompileHlsl( const char * _pcszSource, const char * _pcszEntry, const char * _pcszProfile, std::vector<DWORD> &_vOutByteCode, ID3DXInclude * _piInclude ) {
+		typedef HRESULT (WINAPI * PFN_D3DXCOMPILESHADER)( LPCSTR, UINT, CONST D3DXMACRO *, LPD3DXINCLUDE, LPCSTR, LPCSTR, DWORD, LPD3DXBUFFER *, LPD3DXBUFFER *, LPD3DXCONSTANTTABLE * );
+		typedef HRESULT (WINAPI * PFN_D3DCOMPILE)( LPCVOID, SIZE_T, LPCSTR, CONST D3DXMACRO *, LPD3DXINCLUDE, LPCSTR, LPCSTR, UINT, UINT, LPD3DXBUFFER *, LPD3DXBUFFER * );
+		static const wchar_t * pwcD3dx[] = {
+			L"d3dx9_43.dll", L"d3dx9_42.dll", L"d3dx9_41.dll", L"d3dx9_40.dll",
+			L"d3dx9_39.dll", L"d3dx9_38.dll", L"d3dx9_37.dll", L"d3dx9_36.dll",
+			L"d3dx9_35.dll", L"d3dx9_34.dll", L"d3dx9_33.dll", L"d3dx9_32.dll", L"d3dx9_31.dll",
+		};
+		static const wchar_t * pwcCompiler[] = {
+			L"d3dcompiler_47.dll", L"d3dcompiler_46.dll", L"d3dcompiler_43.dll",
+		};
+		const UINT uiLen = static_cast<UINT>(std::strlen( _pcszSource ));
+		auto aTake = [&]( ID3DXBuffer * _pbCode, ID3DXBuffer * _pbErrs ) {
+			if ( _pbErrs ) { _pbErrs->Release(); }
+			if ( !_pbCode ) { return false; }
+			const size_t stBytes = _pbCode->GetBufferSize();
+			_vOutByteCode.resize( stBytes / sizeof( DWORD ) );
+			std::memcpy( _vOutByteCode.data(), _pbCode->GetBufferPointer(), _vOutByteCode.size() * sizeof( DWORD ) );
+			_pbCode->Release();
+			return _vOutByteCode.size() != 0;
+		};
+
+		for ( size_t I = 0; I < std::size( pwcD3dx ); ++I ) {
+			lsw::LSW_HMODULE hModule( pwcD3dx[I] );
+			if ( !hModule.Valid() ) { continue; }
+			PFN_D3DXCOMPILESHADER pfnCompile = reinterpret_cast<PFN_D3DXCOMPILESHADER>(::GetProcAddress( hModule.hHandle, "D3DXCompileShader" ));
+			if ( !pfnCompile ) { continue; }
+			ID3DXBuffer * pbCode = nullptr;
+			ID3DXBuffer * pbErrs = nullptr;
+			const HRESULT hRes = pfnCompile( _pcszSource, uiLen, nullptr, _piInclude, _pcszEntry, _pcszProfile, 0, &pbCode, &pbErrs, nullptr );
+			if ( SUCCEEDED( hRes ) ) { return aTake( pbCode, pbErrs ); }
+			if ( pbCode ) { pbCode->Release(); }
+			if ( pbErrs ) { pbErrs->Release(); }
+			break;
+		}
+
+		for ( size_t I = 0; I < std::size( pwcCompiler ); ++I ) {
+			lsw::LSW_HMODULE hModule( pwcCompiler[I] );
+			if ( !hModule.Valid() ) { continue; }
+			PFN_D3DCOMPILE pfnCompile = reinterpret_cast<PFN_D3DCOMPILE>(::GetProcAddress( hModule.hHandle, "D3DCompile" ));
+			if ( !pfnCompile ) { continue; }
+			ID3DXBuffer * pbCode = nullptr;
+			ID3DXBuffer * pbErrs = nullptr;
+			const HRESULT hRes = pfnCompile( _pcszSource, uiLen, nullptr, nullptr, _piInclude, _pcszEntry, _pcszProfile, 0, 0, &pbCode, &pbErrs );
+			if ( SUCCEEDED( hRes ) ) { return aTake( pbCode, pbErrs ); }
+			if ( pbCode ) { pbCode->Release(); }
+			if ( pbErrs ) { pbErrs->Release(); }
+			return false;
+		}
+		return false;
 	}
 
 }	// namespace lsn

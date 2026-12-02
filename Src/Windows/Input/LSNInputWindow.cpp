@@ -99,6 +99,13 @@ namespace lsn {
 			::MoveWindow( Wnd(), rWindow.left, rWindow.top, rTab.Width(), rTab.Height(), FALSE );
 		}
 
+		static const WORD wTrailingButtons[] = { WORD( Layout::LSN_IWI_OK ), WORD( Layout::LSN_IWI_CANCEL ) };
+		for ( auto wId : wTrailingButtons ) {
+			CWidget * pwButton = FindChild( wId );
+			if ( pwButton ) {
+				::SetWindowPos( pwButton->Wnd(), HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE );
+			}
+		}
 		ForceSizeUpdate();
 		return CMainWindow::InitDialog();
 	}

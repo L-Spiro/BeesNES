@@ -143,6 +143,10 @@ namespace lsn {
 			{ "\xE2\x9C\x97", "x" },
 			{ "\xE2\x80\x9C", "\"" },
 			{ "\xE2\x80\x9D", "\"" },
+			{ "\xE2\x80\x98", "'" },
+			{ "\xE2\x80\x99", "'" },
+			{ "\xE2\x80\x93", "-" },
+			{ "\xE2\x80\x94", "-" },
 		};
 		for ( const auto & rThis : sReplace ) {
 			const size_t sLen = std::strlen( rThis.pcFrom );

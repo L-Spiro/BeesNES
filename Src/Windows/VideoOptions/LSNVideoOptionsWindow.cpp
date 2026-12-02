@@ -37,6 +37,7 @@ namespace lsn {
 	 */
 	CWidget::LSW_HANDLED CVideoOptionsWindow::InitDialog() {
 		Parent::InitDialog();
+		CVideoOptionsFields::SetPaletteFolder( CBeesNes::DefaultPaletteFolder() );
 
 		SetIcons( reinterpret_cast<HICON>(::LoadImageW( CBase::GetModuleHandleW( nullptr ), MAKEINTRESOURCEW( IDI_VIDEO_SETTINGS_16 ), IMAGE_ICON, 0, 0, LR_LOADTRANSPARENT )),
 			reinterpret_cast<HICON>(::LoadImageW( CBase::GetModuleHandleW( nullptr ), MAKEINTRESOURCEW( IDI_VIDEO_SETTINGS_32 ), IMAGE_ICON, 0, 0, LR_LOADTRANSPARENT )) );
@@ -118,6 +119,13 @@ namespace lsn {
 		::AdjustWindowRectEx( &rTabWindow, GetStyle(), FALSE, GetStyleEx() );
 		LSW_RECT rWindow = WindowRect();
 		::MoveWindow( Wnd(), rWindow.left, rWindow.top, rTabWindow.Width(), rTabWindow.Height() + lBottomSpace, FALSE );
+		static const WORD wTrailingButtons[] = { WORD( CWinUtilities::LSN_VOWI_OK ), WORD( CWinUtilities::LSN_VOWI_CANCEL ) };
+		for ( auto wId : wTrailingButtons ) {
+			CWidget * pwButton = FindChild( wId );
+			if ( pwButton ) {
+				::SetWindowPos( pwButton->Wnd(), HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE );
+			}
+		}
 		return LSW_H_CONTINUE;
 	}
 

@@ -285,6 +285,25 @@ namespace lsn {
 
 		inline bool										HasPerGameInput() const { return !m_pPerGameInput.empty(); }
 
+		void											SetResourceFolder( const std::filesystem::path &_pResFolder );
+
+		const LSN_FILTER_REGION_OPTIONS &				FilterOptions( LSN_PPU_METRICS _pmRegion ) const;
+
+		const LSN_PALETTE_OPTIONS &						PaletteOptions( LSN_PPU_METRICS _pmRegion ) const;
+
+		void											ApplyVideoOptions();
+
+		bool											SavePerGameVideo();
+
+		inline bool										HasPerGameVideo() const { return !m_pPerGameVideo.empty(); }
+
+		inline LSN_PPU_METRICS							ActiveRegion() const { return Region(); }
+
+		bool											LoadPaletteFile( CNesPalette &_npPalette, const LSN_PALETTE_OPTIONS &_poOptions, LSN_PPU_METRICS _pmRegion ) const;
+
+		static CNesPalette::PaletteF64					BakePalette( CNesPalette &_npPalette, CNesPalette::LSN_GAMMA _gCrtGamma, const LSN_GPU_FILTER_OPTIONS &_gfoPalette,
+			const CColorSpace::LSN_DISPLAY_SETTINGS &_dsDisplay, bool _bEncode );
+
 		/**
 		 * Informs the host that a frame has been rendered.  Swaps the render targets and switches to the next filter (as
 		 *	CBeesNes::Swap()).  Called on the emulation thread.
@@ -320,6 +339,8 @@ namespace lsn {
 		CTurboPatterns									m_tpTurboPatterns;
 		std::filesystem::path							m_pGameSettingsFolder;
 		std::filesystem::path							m_pPerGameInput;
+		std::filesystem::path							m_pPerGameVideo;
+		std::filesystem::path							m_pResFolder;
 		LSN_PPU_METRICS									m_pmSystem = LSN_PM_NTSC_M;
 		/** The options (the filter settings and palettes; defaults, as on Windows). */
 		LSN_OPTIONS										m_oOptions;

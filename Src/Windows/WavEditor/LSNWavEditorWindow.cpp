@@ -189,6 +189,14 @@ namespace lsn {
 			::MoveWindow( Wnd(), aWindowRect.left, aWindowRect.top, aAdjusted.Width() + aGroupRect.left * 2, aAdjusted.Height() + aGroupRect.left, TRUE );
 		}
 
+		static const WORD wTrailingButtons[] = { WORD( Layout::LSN_WEWI_CANCEL ), WORD( Layout::LSN_WEWI_OK ) };
+		for ( auto wId : wTrailingButtons ) {
+			CWidget * pwButton = FindChild( wId );
+			if ( pwButton ) {
+				::SetWindowPos( pwButton->Wnd(), HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE );
+			}
+		}
+
 		UpdateRects();
 		m_bInit = true;
 		return LSW_H_CONTINUE;

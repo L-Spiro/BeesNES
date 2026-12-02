@@ -231,6 +231,18 @@ namespace lsn {
 		static const char * const							m_pcKeyN;
 		static const char * const							m_pcAudio;
 		static const char * const							m_pcAudioOptions;
+		static const char * const							m_pcVideo;
+		static const char * const							m_pcVideoOptions;
+		static const char * const							m_pcVoHost;
+		static const char * const							m_pcVoGlobal;
+		static const char * const							m_pcVoPerGame;
+		static const char * const							m_pcVoRegionalPreset;
+		static const char * const							m_pcVoRestoreDefaults;
+		static const char * const							m_pcVoPalTypes;
+		static const char * const							m_pcVoTtRegionalPreset;
+		static const char * const							m_pcVoTtRestoreDefaults;
+		static const char * const							m_pcVoTtRestoreHostDefaults;
+		static const char * const							m_pcVoTtRestoreConvDefaults;
 		static const char * const							m_pcAoGlobal;
 		static const char * const							m_pcAoPerGame;
 		static const char * const							m_pcAoStreamToFile;

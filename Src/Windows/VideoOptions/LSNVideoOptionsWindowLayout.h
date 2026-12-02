@@ -13,7 +13,7 @@
 #include "../../LSNLSpiroNes.h"
 #include "../../Options/LSNOptions.h"
 #include "../WinUtilities/LSNWinUtilities.h"
-#include "LSNVideoOptionsFields.h"
+#include "../../Options/LSNVideoOptionsFields.h"
 
 #include <Layout/LSWWidgetLayout.h>
 #include <Widget/LSWWidget.h>

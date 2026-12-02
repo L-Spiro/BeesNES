@@ -10,6 +10,7 @@
 
 #include "LSNVideoOptionsSettingsPage.h"
 #include "LSNVideoOptionsPage.h"
+#include "../../BeesNES/LSNBeesNes.h"
 
 #include <Tab/LSWTab.h>
 
@@ -93,7 +94,7 @@ namespace lsn {
 			// Start on the tab of the current filter.
 			int iStartTab = 0;
 			if ( m_ppdData->pvodData ) {
-				const auto vpkActive = CVideoOptionsFields::PageForFilter( m_ppdData->pvodData->fActiveFilter, m_ppdData->pvodData->pmActiveRegion );
+				const auto vpkActive = CVideoOptionsFields::PageForFilter( CBeesNes::MetalFilterToSoftware( CBeesNes::Vulkan1FilterToSoftware( CBeesNes::Direct3D12FilterToSoftware( CBeesNes::Direct3D9FilterToSoftware( m_ppdData->pvodData->fActiveFilter ) ) ) ), m_ppdData->pvodData->pmActiveRegion );
 				for ( size_t I = 0; I < m_vPageData.size(); ++I ) {
 					if ( m_vPageData[I]->vpkKind == vpkActive ) {
 						iStartTab = int( I );

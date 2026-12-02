@@ -71,6 +71,8 @@ namespace lsn {
 		template <typename _tnType>
 		static inline void										SafeRelease( _tnType &_tObj );
 
+		static bool												CompileHlsl( const char * _pcszSource, const char * _pcszEntry, const char * _pcszProfile, std::vector<DWORD> &_vOutByteCode, ID3DXInclude * _piInclude = nullptr );
+
 
 	protected :
 		// == Members.

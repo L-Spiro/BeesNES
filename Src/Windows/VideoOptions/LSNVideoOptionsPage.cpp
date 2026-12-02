@@ -185,7 +185,12 @@ namespace lsn {
 				case CVideoOptionsFields::LSN_VFT_COMBO : {
 					lsw::CComboBox * pcbCombo = static_cast<lsw::CComboBox *>(pwCtrl);
 					// Lists are refilled because some depend on the settings (the palette list shows the loaded file).
-					CVideoOptionsFields::FillCombo( vfField, ftTarget, pcbCombo );
+					pcbCombo->ResetContent();
+					for ( const auto & cChoice : CVideoOptionsFields::ComboEntries( vfField, ftTarget ) ) {
+						INT iIdx = pcbCombo->AddString( cChoice.wsName.c_str() );
+						if ( iIdx >= 0 ) { pcbCombo->SetItemData( iIdx, LPARAM( cChoice.i64Data ) ); }
+					}
+					pcbCombo->AutoSetMinListWidth();
 					if ( bHasValue ) { pcbCombo->SetCurSelByItemData( LPARAM( dValue ) ); }
 					break;
 				}
@@ -303,7 +308,7 @@ namespace lsn {
 			wsFileName.resize( 0xFFFF + 2 );
 			std::wstring wsInitialDir;
 			try {
-				wsInitialDir = ftTarget.ppoPalette->wsPath.empty() ? CBeesNes::DefaultPaletteFolder() :
+				wsInitialDir = ftTarget.ppoPalette->wsPath.empty() ? CVideoOptionsFields::PaletteFolder() :
 					std::filesystem::path( ftTarget.ppoPalette->wsPath ).parent_path().wstring();
 			}
 			catch ( ... ) {}

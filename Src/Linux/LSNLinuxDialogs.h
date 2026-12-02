@@ -7,6 +7,7 @@
 #include "../Portable/LSNPortableAudioLayouts.h"
 #include "../Portable/LSNPortableInputLayouts.h"
 #include "../Portable/LSNPortableInputModels.h"
+#include "../Portable/LSNPortableEmulator.h"
 #include "LSNLinuxGui.h"
 
 #include <functional>
@@ -32,6 +33,7 @@ namespace lsn {
 			LSN_T_GROUP,
 			LSN_T_TABS,
 			LSN_T_TRACK,
+			LSN_T_SWATCHES,
 		};
 
 		enum LSN_EVENT {
@@ -71,6 +73,7 @@ namespace lsn {
 			bool												bSelectAll = false;
 			bool												bHot = false;
 			bool												bCenter = false;
+			bool												bWrap = false;
 		};
 
 		LSN_CONTROL &											Add( LSN_TYPE _tType, int _iId, const LSN_UI_RECT &_rRect, const std::string &_sText = std::string(), int _iPage = -1, int _iTabs = 0 );
@@ -204,6 +207,8 @@ namespace lsn {
 		static bool												ShowAudio( const LSN_CONTEXT &_cContext, LSN_OPTIONS &_oOptions, double _dApuHz );
 
 		static void												ShowPatch( const LSN_CONTEXT &_cContext, LSN_OPTIONS &_oOptions );
+
+		static bool												ShowVideo( const LSN_CONTEXT &_cContext, CPortableEmulator &_peEmu );
 	};
 
 }

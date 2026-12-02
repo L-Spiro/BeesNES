@@ -483,7 +483,7 @@ namespace lsn {
 				iRows += (CVideoOptionsFields::Info( fgGroup.pvfFields[J] ).vftType == CVideoOptionsFields::LSN_VFT_DISPLAY) ? (LSN_VO_DISPLAY_H + LSN_TOP_JUST) : LSN_VO_ROW_H;
 			}
 			// The group's own Restore Defaults button.
-			if ( fgGroup.wDefaultsId ) { iRows += LSN_DEF_BUTTON_HEIGHT + LSN_TOP_JUST; }
+			if ( fgGroup.bDefaults ) { iRows += LSN_DEF_BUTTON_HEIGHT + LSN_TOP_JUST; }
 			LSW_WIDGET_LAYOUT wlGroup = {};
 			wlGroup.ltType = LSW_LT_GROUPBOX;
 			wlGroup.wId = WORD( _wFirstGroupId + I );
@@ -575,8 +575,8 @@ namespace lsn {
 					}
 				}
 			}
-			if ( fgGroup.wDefaultsId ) {
-				_vLayout.push_back( DefaultsButton( fgGroup.wDefaultsId, _iLeft + _iWidth - LSN_GROUP_LEFT - LSN_VO_DEFAULTS_W, iRowTop + LSN_TOP_JUST,
+			if ( fgGroup.bDefaults ) {
+				_vLayout.push_back( DefaultsButton( CWinUtilities::LSN_VOWI_CONV_DEFAULTS, _iLeft + _iWidth - LSN_GROUP_LEFT - LSN_VO_DEFAULTS_W, iRowTop + LSN_TOP_JUST,
 					reinterpret_cast<const char *>(LSN_U8STR( LSN_STR_VO_TT_RESTORE_CONV_DEFAULTS )) ) );
 			}
 			iTop += INT( wlGroup.dwHeight );

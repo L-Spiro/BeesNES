@@ -150,7 +150,7 @@ namespace lsn {
 			LSN_DEF_CHECK_HEIGHT,							// dwHeight
 			LSN_CHECKSTYLE,									// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_ENABLED ),			// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_ENABLED_E ),			// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_GLOBAL,			// dwParentId
 		},
@@ -168,7 +168,7 @@ namespace lsn {
 			LSN_DEF_STATIC_HEIGHT,							// dwHeight
 			LSN_STATICSTYLE,								// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_FORMAT ),			// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_FORMAT_F ),			// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_GLOBAL,			// dwParentId
 		},
@@ -200,7 +200,7 @@ namespace lsn {
 			LSN_DEF_CHECK_HEIGHT,							// dwHeight
 			LSN_CHECKSTYLE,									// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_DITHER ),			// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_DITHER_H ),			// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_GLOBAL,			// dwParentId
 		},
@@ -218,7 +218,7 @@ namespace lsn {
 			LSN_DEF_STATIC_HEIGHT,							// dwHeight
 			LSN_STATICSTYLE,								// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_VOLUME ),			// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_VOLUME_V ),			// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_GLOBAL,			// dwParentId
 		},
@@ -569,7 +569,7 @@ namespace lsn {
 			LSN_DEF_STATIC_HEIGHT,							// dwHeight
 			LSN_STATICSTYLE,								// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_VOLUME ),			// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_VOLUME_U ),			// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_GLOBAL,			// dwParentId
 		},
@@ -989,7 +989,7 @@ namespace lsn {
 			LSN_DEF_CHECK_HEIGHT,							// dwHeight
 			LSN_CHECKSTYLE,									// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_ENABLED ),			// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_ENABLED_E ),			// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_PERGAME,			// dwParentId
 		},
@@ -1007,7 +1007,7 @@ namespace lsn {
 			LSN_DEF_STATIC_HEIGHT,							// dwHeight
 			LSN_STATICSTYLE,								// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_FORMAT ),			// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_FORMAT_F ),			// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_PERGAME,			// dwParentId
 		},
@@ -1039,7 +1039,7 @@ namespace lsn {
 			LSN_DEF_CHECK_HEIGHT,							// dwHeight
 			LSN_CHECKSTYLE,									// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_DITHER ),			// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_DITHER_H ),			// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_PERGAME,			// dwParentId
 		},
@@ -1057,7 +1057,7 @@ namespace lsn {
 			LSN_DEF_STATIC_HEIGHT,							// dwHeight
 			LSN_STATICSTYLE,								// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_VOLUME ),			// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_VOLUME_V ),			// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_PERGAME,			// dwParentId
 		},
@@ -1408,7 +1408,7 @@ namespace lsn {
 			LSN_DEF_STATIC_HEIGHT,							// dwHeight
 			LSN_STATICSTYLE,								// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_VOLUME ),			// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_VOLUME_U ),			// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_PERGAME,			// dwParentId
 		},
@@ -1796,7 +1796,7 @@ namespace lsn {
 			LSN_DEF_STATIC_HEIGHT,							// dwHeight
 			LSN_STATICSTYLE,								// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_PATH_ ),			// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_PATH_P ),			// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_RECORDING,		// dwParentId
 		},
@@ -1828,7 +1828,7 @@ namespace lsn {
 			LSN_DEF_BUTTON_HEIGHT,							// dwHeight
 			LSN_DEFBUTTONSTYLE,								// dwStyle
 			WS_EX_LEFT | WS_EX_LTRREADING | WS_EX_RIGHTSCROLLBAR | WS_EX_NOPARENTNOTIFY,	// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_BROWSE ),			// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_BROWSE_B ),			// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_RECORDING,		// dwParentId
 		},
@@ -1878,7 +1878,7 @@ namespace lsn {
 			LSN_DEF_CHECK_HEIGHT,							// dwHeight
 			LSN_CHECKSTYLE,									// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_ENABLED ),			// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_ENABLED_E ),			// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_RECORDING,		// dwParentId
 		},
@@ -1896,7 +1896,7 @@ namespace lsn {
 			LSN_DEF_STATIC_HEIGHT,							// dwHeight
 			LSN_STATICSTYLE,								// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_FORMAT ),			// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_FORMAT_F ),			// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_RECORDING,		// dwParentId
 		},
@@ -1930,7 +1930,7 @@ namespace lsn {
 			LSN_DEF_STATIC_HEIGHT,							// dwHeight
 			LSN_STATICSTYLE,								// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_BITS_ ),			// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_BITS_I ),			// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_RECORDING,		// dwParentId
 		},
@@ -1962,7 +1962,7 @@ namespace lsn {
 			LSN_DEF_CHECK_HEIGHT,							// dwHeight
 			LSN_CHECKSTYLE,									// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_DITHER ),			// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_DITHER_H ),			// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_RECORDING,		// dwParentId
 		},
@@ -1980,7 +1980,7 @@ namespace lsn {
 			LSN_DEF_STATIC_HEIGHT,							// dwHeight
 			LSN_STATICSTYLE,								// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_START_CONDITION_ ),	// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_START_CONDITION_S ),	// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_RECORDING,		// dwParentId
 		},
@@ -2000,6 +2000,22 @@ namespace lsn {
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_RECORDING,		// dwParentId
 		},
+		{
+			LSW_LT_COMBOBOX,								// ltType
+			CWinUtilities::LSN_AOWI_PAGE_RAW_START_COMBO,					// wId
+			WC_COMBOBOXW,									// lpwcClass
+			TRUE,											// bEnabled
+			FALSE,											// bActive
+			LSN_CONDITION_L( 0 ),							// iLeft
+			LSN_AUDIO_OPTIONS_RAW_GROUP_TOP + LSN_GROUP_TOP + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) * 2 + (LSN_DEF_COMBO_HEIGHT + LSN_TOP_JUST) * 3,																				// iTop
+			LSN_CONDITION2_W( 0 ),							// dwWidth
+			LSN_DEF_COMBO_HEIGHT,							// dwHeight
+			LSN_COMBOSTYLE,									// dwStyle
+			0,												// dwStyleEx
+			nullptr,										// pwcText
+			0,												// sTextLen
+			CWinUtilities::LSN_AOWI_PAGE_RECORDING,		// dwParentId
+		},
 
 		// End Condition.
 		{
@@ -2014,7 +2030,7 @@ namespace lsn {
 			LSN_DEF_STATIC_HEIGHT,							// dwHeight
 			LSN_STATICSTYLE,								// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_END_CONDITION_ ),	// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_END_CONDITION_C ),	// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_RECORDING,		// dwParentId
 		},
@@ -2030,22 +2046,6 @@ namespace lsn {
 			LSN_DEF_COMBO_HEIGHT,							// dwHeight
 			LSN_COMBOSTYLE_LIST,							// dwStyle
 			LSN_COMBOSTYLEEX_LIST,							// dwStyleEx
-			nullptr,										// pwcText
-			0,												// sTextLen
-			CWinUtilities::LSN_AOWI_PAGE_RECORDING,		// dwParentId
-		},
-		{
-			LSW_LT_COMBOBOX,								// ltType
-			CWinUtilities::LSN_AOWI_PAGE_RAW_START_COMBO,					// wId
-			WC_COMBOBOXW,									// lpwcClass
-			TRUE,											// bEnabled
-			FALSE,											// bActive
-			LSN_CONDITION_L( 0 ),							// iLeft
-			LSN_AUDIO_OPTIONS_RAW_GROUP_TOP + LSN_GROUP_TOP + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) * 2 + (LSN_DEF_COMBO_HEIGHT + LSN_TOP_JUST) * 3,																				// iTop
-			LSN_CONDITION2_W( 0 ),							// dwWidth
-			LSN_DEF_COMBO_HEIGHT,							// dwHeight
-			LSN_COMBOSTYLE,									// dwStyle
-			0,												// dwStyleEx
 			nullptr,										// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_RECORDING,		// dwParentId
@@ -2112,7 +2112,7 @@ namespace lsn {
 			LSN_DEF_CHECK_HEIGHT,							// dwHeight
 			LSN_CHECKSTYLE,									// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_ENABLED ),			// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_ENABLED_L ),			// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_RECORDING,		// dwParentId
 		},
@@ -2396,7 +2396,7 @@ namespace lsn {
 			LSN_DEF_CHECK_HEIGHT,							// dwHeight
 			LSN_CHECKSTYLE,									// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_ENABLED ),			// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_ENABLED_D ),			// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_RECORDING,		// dwParentId
 		},
@@ -2518,6 +2518,22 @@ namespace lsn {
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_RECORDING,		// dwParentId
 		},
+		{
+			LSW_LT_COMBOBOX,								// ltType
+			CWinUtilities::LSN_AOWI_PAGE_OUT_START_COMBO,					// wId
+			WC_COMBOBOXW,									// lpwcClass
+			TRUE,											// bEnabled
+			FALSE,											// bActive
+			LSN_CONDITION_L( 0 ),							// iLeft
+			LSN_AUDIO_OPTIONS_OUT_GROUP_TOP + LSN_GROUP_TOP + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) * 2 + (LSN_DEF_COMBO_HEIGHT + LSN_TOP_JUST) * 3,																				// iTop
+			LSN_CONDITION2_W( 0 ),							// dwWidth
+			LSN_DEF_COMBO_HEIGHT,							// dwHeight
+			LSN_COMBOSTYLE,									// dwStyle
+			0,												// dwStyleEx
+			nullptr,										// pwcText
+			0,												// sTextLen
+			CWinUtilities::LSN_AOWI_PAGE_RECORDING,		// dwParentId
+		},
 
 		// End Condition.
 		{
@@ -2548,22 +2564,6 @@ namespace lsn {
 			LSN_DEF_COMBO_HEIGHT,							// dwHeight
 			LSN_COMBOSTYLE_LIST,							// dwStyle
 			LSN_COMBOSTYLEEX_LIST,							// dwStyleEx
-			nullptr,										// pwcText
-			0,												// sTextLen
-			CWinUtilities::LSN_AOWI_PAGE_RECORDING,		// dwParentId
-		},
-		{
-			LSW_LT_COMBOBOX,								// ltType
-			CWinUtilities::LSN_AOWI_PAGE_OUT_START_COMBO,					// wId
-			WC_COMBOBOXW,									// lpwcClass
-			TRUE,											// bEnabled
-			FALSE,											// bActive
-			LSN_CONDITION_L( 0 ),							// iLeft
-			LSN_AUDIO_OPTIONS_OUT_GROUP_TOP + LSN_GROUP_TOP + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) * 2 + (LSN_DEF_COMBO_HEIGHT + LSN_TOP_JUST) * 3,																				// iTop
-			LSN_CONDITION2_W( 0 ),							// dwWidth
-			LSN_DEF_COMBO_HEIGHT,							// dwHeight
-			LSN_COMBOSTYLE,									// dwStyle
-			0,												// dwStyleEx
 			nullptr,										// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_RECORDING,		// dwParentId

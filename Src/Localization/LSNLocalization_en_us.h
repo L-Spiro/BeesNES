@@ -169,7 +169,7 @@
 // Main menu.
 #define LSN_SELECT_ROM														Select ROM
 #define LSN_FILE_LISTING													File Listing
-#define LSN_SEARCH_															Search:
+#define LSN_SEARCH_															&Search:
 #define LSN_OK																OK
 #define LSN_CANCEL															Cancel
 #define LSN_CLOSE															Close
@@ -179,17 +179,17 @@
 #define LSN_INPUT_PER_GAME_SETTINGS											Per-Game Settings
 #define LSN_INPUT_DIALOG													Input Configuration
 #define LSN_INPUT_GENERAL													General
-#define LSN_INPUT_CONSOLE_TYPE_												Console Type:
+#define LSN_INPUT_CONSOLE_TYPE_												&Console Type:
 #define LSN_INPUT_USE_GLOBAL												Use Global
 #define LSN_INPUT_SETTINGS													Settings
-#define LSN_INPUT_PLAYER_1_													Player 1:
-#define LSN_INPUT_PLAYER_2_													Player 2:
-#define LSN_INPUT_PLAYER_3_													Player 3:
-#define LSN_INPUT_PLAYER_4_													Player 4:
+#define LSN_INPUT_PLAYER_1_													Player &1:
+#define LSN_INPUT_PLAYER_2_													Player &2:
+#define LSN_INPUT_PLAYER_3_													Player &3:
+#define LSN_INPUT_PLAYER_4_													Player &4:
 #define LSN_INPUT_CONFIGURATION												Configuration
 #define LSN_INPUT_CONFIGURE													Configure
-#define LSN_INPUT_EXPANSION_PORT											Expansion Port:
-#define LSN_INPUT_USE_4_SCORE												Use Four Score\u2122									// Use Four Score(TM)
+#define LSN_INPUT_EXPANSION_PORT											&Expansion Port:
+#define LSN_INPUT_USE_4_SCORE												&Use Four Score\u2122									// Use Four Score(TM)
 #define LSN_INPUT_NONE														None
 #define LSN_INPUT_STANDARD_CONTROLLER										Standard Controller
 #define LSN_INPUT_SNES_MOUSE												LSN_SNES Mouse
@@ -240,9 +240,9 @@
 #define LSN_BALLOT_CHECK													\U0001F5F9
 
 #define LSN_QUICK_SET														Quick Set
-#define LSN_CLEAR_ALL														Clear All
-#define LSN_SET_NORMAL_BUTTONS												Set Normal Buttons
-#define LSN_SET_TURBO_BUTTONS												Set Turbo Buttons
+#define LSN_CLEAR_ALL														&Clear All
+#define LSN_SET_NORMAL_BUTTONS												Set &Normal Buttons
+#define LSN_SET_TURBO_BUTTONS												Set &Turbo Buttons
 #define LSN_DASH_LINE														\n- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 
 #define LSN_PRESET															Presets
@@ -261,15 +261,22 @@
 #define LSN_AUDIO_OPTIONS_STREAM_TO_FILE									Stream to File
 #define LSN_AUDIO_OPTIONS_GENERAL											Output Settings
 #define LSN_AUDIO_OPTIONS_USE_GLOBAL										Use Global
-#define LSN_AUDIO_OPTIONS_DEVICE											Device:
+#define LSN_AUDIO_OPTIONS_DEVICE											&Device:
 #define LSN_AUDIO_OPTIONS_ENABLED											Enabled
+#define LSN_AUDIO_OPTIONS_ENABLED_E											&Enabled
+#define LSN_AUDIO_OPTIONS_ENABLED_L											Enab&led
+#define LSN_AUDIO_OPTIONS_ENABLED_D											Enable&d
 #define LSN_AUDIO_OPTIONS_FORMAT											Format:
+#define LSN_AUDIO_OPTIONS_FORMAT_F											&Format:
 #define LSN_AUDIO_OPTIONS_DITHER											Dither
+#define LSN_AUDIO_OPTIONS_DITHER_H											Dit&her
 #define LSN_AUDIO_OPTIONS_VOLUME											Volume:
-#define LSN_AUDIO_OPTIONS_BG_VOL											BG Vol:
+#define LSN_AUDIO_OPTIONS_VOLUME_V											&Volume:
+#define LSN_AUDIO_OPTIONS_VOLUME_U											Vol&ume:
+#define LSN_AUDIO_OPTIONS_BG_VOL											&BG Vol:
 
 #define LSN_AUDIO_OPTIONS_AUDIO_CHARACTERISTICS								Audio Characteristics
-#define LSN_AUDIO_OPTIONS_PRESET											Preset:
+#define LSN_AUDIO_OPTIONS_PRESET											&Preset:
 #define LSN_AUDIO_OPTIONS_NES_FL_N0260073									LSN_NES Front-Loading N0260073
 #define LSN_AUDIO_OPTIONS_NES_FL_N1151667									LSN_NES Front-Loading N1151667
 
@@ -291,19 +298,21 @@
 #define LSN_AUDIO_OPTIONS_NES_PAL_V7										PAL LSN_NES Front-Loading NESE-001 (GBR) PM608755
 
 #define LSN_AUDIO_OPTIONS_CUSTOM											Custom
-#define LSN_AUDIO_OPTIONS_LPF_HZ											LPF Hz:
-#define LSN_AUDIO_OPTIONS_HPF_1_HZ											HPF 1 Hz:
-#define LSN_AUDIO_OPTIONS_HPF_2_HZ											HPF 2 Hz:
-#define LSN_AUDIO_OPTIONS_HPF_3_HZ											HPF 3 Hz:
-#define LSN_AUDIO_OPTIONS_P1_VOLUME											Pulse 1 Vol:
-#define LSN_AUDIO_OPTIONS_P2_VOLUME											Pulse 2 Vol:
-#define LSN_AUDIO_OPTIONS_TRI_VOLUME										Triangle Vol:
-#define LSN_AUDIO_OPTIONS_NOISE_VOLUME										Noise Vol:
-#define LSN_AUDIO_OPTIONS_DMC_VOLUME										DMC Vol:
-#define LSN_AUDIO_OPTIONS_LOCK_VOL											Lock Volume
-#define LSN_AUDIO_OPTIONS_INVERT											Invert
-#define LSN_AUDIO_OPTIONS_NOISE_MAINS_HUM									Noise/Mains Hum
-#define LSN_AUDIO_OPTIONS_RP2A03_4B2_40										RP2A03 (Original Console)
+#define LSN_AUDIO_OPTIONS_LPF_HZ											&LPF Hz:
+#define LSN_AUDIO_OPTIONS_LPF_HZ_Z											LPF H&z:
+#define LSN_AUDIO_OPTIONS_HPF_1_HZ											HPF &1 Hz:
+#define LSN_AUDIO_OPTIONS_HPF_2_HZ											HPF &2 Hz:
+#define LSN_AUDIO_OPTIONS_HPF_3_HZ											HPF &3 Hz:
+#define LSN_AUDIO_OPTIONS_P1_VOLUME											Pul&se 1 Vol:
+#define LSN_AUDIO_OPTIONS_P2_VOLUME											Pulse 2 V&ol:
+#define LSN_AUDIO_OPTIONS_TRI_VOLUME										&Triangle Vol:
+#define LSN_AUDIO_OPTIONS_NOISE_VOLUME										&Noise Vol:
+#define LSN_AUDIO_OPTIONS_DMC_VOLUME										D&MC Vol:
+#define LSN_AUDIO_OPTIONS_LOCK_VOL											Loc&k Volume
+#define LSN_AUDIO_OPTIONS_INVERT											&Invert
+#define LSN_AUDIO_OPTIONS_INVERT_N											I&nvert
+#define LSN_AUDIO_OPTIONS_NOISE_MAINS_HUM									Noise/M&ains Hum
+#define LSN_AUDIO_OPTIONS_RP2A03_4B2_40										&RP2A03 (Original Console)
 
 #define LSN_AUDIO_OPTIONS_INTERNAL											Internal
 #define LSN_AUDIO_OPTIONS_BUFFER_SIZE										Buffer Size:
@@ -314,9 +323,12 @@
 #define LSN_AUDIO_OPTIONS_RAW												Raw Audio Signal
 #define LSN_AUDIO_OPTIONS_CAPTURE_OUTPUT									Capture Output
 #define LSN_AUDIO_OPTIONS_PATH_												Path:
-#define LSN_AUDIO_OPTIONS_BROWSE											Browse
+#define LSN_AUDIO_OPTIONS_PATH_P											&Path:
+#define LSN_AUDIO_OPTIONS_BROWSE											Bro&wse
+#define LSN_AUDIO_OPTIONS_BROWSE_B											&Browse
 #define LSN_AUDIO_OPTIONS_HZ_												Hz:
 #define LSN_AUDIO_OPTIONS_BITS_												Bits:
+#define LSN_AUDIO_OPTIONS_BITS_I											B&its:
 #define LSN_AUDIO_OPTIONS_PCM												PCM
 #define LSN_AUDIO_OPTIONS_F32												32-Bit Float
 #define LSN_AUDIO_OPTIONS_ADPCM												ADPCM
@@ -324,7 +336,9 @@
 #define LSN_AUDIO_OPTIONS_RAW_DESC											The raw unfiltered {}-Hz audio signal will be captured to a WAV file set to {} Hz.
 #define LSN_AUDIO_OPTIONS_OUT_DESC											Audio will be captuerd after filters, anti-aliasing, and down-sampling have been applied, but while still in 32-bit float format.
 #define LSN_AUDIO_OPTIONS_START_CONDITION_									Start Condition:
+#define LSN_AUDIO_OPTIONS_START_CONDITION_S									&Start Condition:
 #define LSN_AUDIO_OPTIONS_END_CONDITION_									End Condition:
+#define LSN_AUDIO_OPTIONS_END_CONDITION_C									End &Condition:
 #define LSN_AUDIO_OPTIONS_START_SAMPLE										Start at Sample\u2026									// Start at Sample...
 #define LSN_AUDIO_OPTIONS_END_SAMPLE										End at Sample\u2026										// End at Sample...
 #define LSN_AUDIO_OPTIONS_NONE												None
@@ -334,19 +348,19 @@
 #define LSN_AUDIO_OPTIONS_WAV_TYPES											WAV Files (*.wav)\0*.wav\0\0
 #define LSN_AUDIO_OPTIONS_TXT_TYPES											TXT Files (*.txt)\0*.txt\0\0
 #define LSN_AUDIO_OPTIONS_METADATA											Metadata
-#define LSN_AUDIO_OPTIONS_METADATA_ALL										All
-#define LSN_AUDIO_OPTIONS_METADATA_NONE										None
-#define LSN_AUDIO_OPTIONS_METADATA_PULSE1									Pulse 1 ($4000-$4003)
-#define LSN_AUDIO_OPTIONS_METADATA_PULSE2									Pulse 2 ($4004-$4007)
-#define LSN_AUDIO_OPTIONS_METADATA_TRIANGLE									Triangle ($4008-$400B)
-#define LSN_AUDIO_OPTIONS_METADATA_NOISE									Noise ($400C-$400F)
-#define LSN_AUDIO_OPTIONS_METADATA_DMC										DMC ($4010-$4013)
-#define LSN_AUDIO_OPTIONS_METADATA_STATUS									Status ($4015)
-#define LSN_AUDIO_OPTIONS_METADATA_FRAME_COUNTER							Frame Counter ($4017)
+#define LSN_AUDIO_OPTIONS_METADATA_ALL										&All
+#define LSN_AUDIO_OPTIONS_METADATA_NONE										&None
+#define LSN_AUDIO_OPTIONS_METADATA_PULSE1									Pulse &1 ($4000-$4003)
+#define LSN_AUDIO_OPTIONS_METADATA_PULSE2									Pulse &2 ($4004-$4007)
+#define LSN_AUDIO_OPTIONS_METADATA_TRIANGLE									&Triangle ($4008-$400B)
+#define LSN_AUDIO_OPTIONS_METADATA_NOISE									N&oise ($400C-$400F)
+#define LSN_AUDIO_OPTIONS_METADATA_DMC										D&MC ($4010-$4013)
+#define LSN_AUDIO_OPTIONS_METADATA_STATUS									Stat&us ($4015)
+#define LSN_AUDIO_OPTIONS_METADATA_FRAME_COUNTER							F&rame Counter ($4017)
 
 #define LSN_AUDIO_OPTIONS_METADATA_DMC_SET									DMC Written
 
-#define LSN_AUDIO_OPTIONS_CAPTUE_ALL										Log Redundant Writes (Even When Nothing Changes)
+#define LSN_AUDIO_OPTIONS_CAPTUE_ALL										Lo&g Redundant Writes (Even When Nothing Changes)
 
 #define LSN_AUDIO_OPTIONS_ERR_INVALID_PATH									A valid path must be supplied.
 #define LSN_AUDIO_OPTIONS_ERR_SAME_PATHS									Cannot output 2 streams to the same path at once.
@@ -358,11 +372,12 @@
 // Patcher.
 #define LSN_PATCH_PATCH_ROM													iPatch: Patch a ROM
 #define LSN_PATCH_FILE														File
-#define LSN_PATCH_ROM_TO_PATCH												ROM to Patch:
-#define LSN_PATCH_PATCH_FILE												Patch File(s):
+#define LSN_PATCH_ROM_TO_PATCH												&ROM to Patch:
+#define LSN_PATCH_PATCH_FILE												Patch &File(s):
 #define LSN_PATCH_OUTPUT_FILE												Output File:
-#define LSN_PATCH_BROWSE													Browse
-#define LSN_PATCH_QUICK_PATCH												Quick Patch
+#define LSN_PATCH_BROWSE													&Browse
+#define LSN_PATCH_BROWSE_W													Bro&wse
+#define LSN_PATCH_QUICK_PATCH												&Quick Patch
 #define LSN_PATCH_FILE_TYPES												Patch Files (*.ips, *.bps, *.zip)\0*.ips;*.bps;*.zip\0All Files (*.*)\0*.*\0\0
 #define LSN_PATCH_SRC_INFO													Source ROM Information
 #define LSN_PATCH_PATCH														Patch
@@ -396,19 +411,24 @@
 #define LSN_WE_SEQUENCING_ALL												Per-File Sequencing (All Files)
 #define LSN_WE_OUTPUT														Output
 #define LSN_WE_ADD_WAV														Add .WAV Files
+#define LSN_WE_ADD_WAV_A													&Add .WAV Files
 #define LSN_WE_ADD_METADATA													Add Metadata
-#define LSN_WE_ADD_OPERATION												Add Operation
+#define LSN_WE_ADD_METADATA_M												Add &Metadata
+#define LSN_WE_ADD_OPERATION												Add &Operation
 #define LSN_WE_REMOVE														Remove
+#define LSN_WE_REMOVE_R														&Remove
 #define LSN_WE_MOVE_UP														Move Up
+#define LSN_WE_MOVE_UP_U													Move &Up
 #define LSN_WE_MOVE_DOWN													Move Down
+#define LSN_WE_MOVE_DOWN_D													Move &Down
 #define LSN_WE_SELECT_ALL													Select &All
 #define LSN_WE_RANGE														Track Start
 #define LSN_WE_RANGES														Track Starts
 #define LSN_WE_LOOPS														Looping/One-Shot
-#define LSN_WE_START_TIME													Start Time:
+#define LSN_WE_START_TIME													&Start Time:
 #define LSN_WE_END_TIME														End Time:
-#define LSN_WE_STOP_TIME													Stop Time:
-#define LSN_WE_OPENING_SIL													Opening Silence:
+#define LSN_WE_STOP_TIME													Sto&p Time:
+#define LSN_WE_OPENING_SIL													Openin&g Silence:
 #define LSN_WE_TRAIL														Trailing Silence:
 #define LSN_WE_SECONDS														Seconds
 #define LSN_WE_EXACT_TIME													Exact Time
@@ -419,15 +439,16 @@
 #define LSN_WE_LOOP															Loop
 #define LSN_WE_ONE_SHOT														One-Shot
 #define LSN_WE_FIND_LOOPS													Find Loop Points
+#define LSN_WE_FIND_LOOPS_F													&Find Loop Points
 #define LSN_WE_FL_SEARCH													Search
-#define LSN_WE_FL_START														Approximate Loop Start:
-#define LSN_WE_FL_LOOP														Approximate First Loop Point:
-#define LSN_WE_FL_LOOPS														Loops:
-#define LSN_WE_FL_RANGE														Search Range (\u00B1 Seconds):
-#define LSN_WE_FL_MISMATCH													Mismatches (%):
-#define LSN_WE_FL_FIND														Find
+#define LSN_WE_FL_START														Approximate Loop &Start:
+#define LSN_WE_FL_LOOP														Approximate First Loop &Point:
+#define LSN_WE_FL_LOOPS														&Loops:
+#define LSN_WE_FL_RANGE														Search &Range (\u00B1 Seconds):
+#define LSN_WE_FL_MISMATCH													&Mismatches (%):
+#define LSN_WE_FL_FIND														&Find
 #define LSN_WE_FL_RESULTS													Possible Loop Ranges
-#define LSN_WE_FL_APPLY														Apply
+#define LSN_WE_FL_APPLY														&Apply
 #define LSN_WE_FL_SECONDS													= {:.7f} seconds
 #define LSN_WE_FL_INVALID													(Invalid Expression)
 #define LSN_WE_FL_ITEM_START												Start:
@@ -454,22 +475,23 @@
 #define LSN_WE_PARMS														Parameters
 #define LSN_WE_DESC															Description
 #define LSN_WE_FILE_DATA													File Data
-#define LSN_WE_TRACK_TITLE													Track Title:
-#define LSN_WE_FILE_NAME_PREFIX												File Name Prefix:
+#define LSN_WE_TRACK_TITLE													&Track Title:
+#define LSN_WE_FILE_NAME_PREFIX												File Name Prefi&x:
 #define LSN_WE_FILE_NAME_POSTFIX											File Name Postfix:
-#define LSN_WE_ACTUAL_HZ													Actual Hz:
+#define LSN_WE_ACTUAL_HZ													Actual &Hz:
 #define LSN_WE_CHARACTERISTICS												Characteristics
 #define LSN_WE_PRESETS														Presets:
 #define LSN_WE_SAVE															Save
+#define LSN_WE_SAVE_V														Sa&ve
 #define LSN_WE_LOAD															Load
 #define LSN_WE_EXIT															Exit
 #define LSN_WE_FALLOFF														Falloff:
 #define LSN_WE_DB_PER_OCTAVE												dB/Octave
 #define LSN_WE_METADATA														Metadata
-#define LSN_WE_ARTIST														Artist:
-#define LSN_WE_ALBUM														Album:
-#define LSN_WE_YEAR															Year:
-#define LSN_WE_COMMENTS														Comments:
+#define LSN_WE_ARTIST														Art&ist:
+#define LSN_WE_ALBUM														A&lbum:
+#define LSN_WE_YEAR															&Year:
+#define LSN_WE_COMMENTS														&Comments:
 #define LSN_WE_APPLY_TO_ALL													Apply to All
 #define LSN_WE_OUTPUT														Output
 #define LSN_WE_NOISE														Noise (PPU Interference/White Noise)
@@ -480,10 +502,10 @@
 #define LSN_WE_FORMAT														Format
 #define LSN_WE_OUTPUT_FOLDER												Output Folder
 #define LSN_WE_NUMBERED														Numbered
-#define LSN_WE_EXPORT_ALL													Export All
-#define LSN_WE_RF1															RF Cables 1
+#define LSN_WE_EXPORT_ALL													&Export All
+#define LSN_WE_RF1															RF Ca&bles 1
 #define LSN_WE_RF2															RF Cables 2
-#define LSN_WE_SUNSOFT_5B													Apply Sunsoft 5B volume curve.
+#define LSN_WE_SUNSOFT_5B													Apply Sunsoft &5B volume curve.
 
 #define LSN_WE_LOOP_DESC_1_TRACK											Track will start at {:.5g} seconds, play for {:.5g} seconds, continue for another {:.5g} seconds, and then fade out for {:.5g} seconds.  Total duration: {:.7g} seconds.
 #define LSN_WE_ONE_SHOT_DESC_1_TRACK										Track will start at {:.5g} seconds and play for {:.7g} seconds.
@@ -751,8 +773,8 @@
 #define LSN_STR_CHEATS_OTHER_ROM_CONFLICTS									{} cheat(s) could not be kept because they use the same addresses as other enabled cheats.  They were disabled.
 #define LSN_STR_CHEATS_CUSTOM_TAG											[Custom]
 #define LSN_STR_TURBO_GROUP													Turbo
-#define LSN_STR_TURBO_CONFIGURE												Configure Turbo Patterns\u2026
-#define LSN_STR_TURBO_SPEED													Global Turbo Pattern Speed Multiplier:
+#define LSN_STR_TURBO_CONFIGURE												Configure Turbo &Patterns\u2026
+#define LSN_STR_TURBO_SPEED													Global Turbo Pattern &Speed Multiplier:
 #define LSN_STR_TURBO_SPEED_HINT											Higher Is Slower: IE 2 Makes Every State Last Twice as Long, Etc.
 #define LSN_STR_TURBO_STANDARD												Standard: 10 Repeating
 #define LSN_STR_TT_TURBO_CONFIGURE											Opens the Turbo Button Configuration dialog to create and edit and delete turbo patterns.  Patterns can also be macros that press a button in a timed sequence.

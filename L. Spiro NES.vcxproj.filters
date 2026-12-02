@@ -951,8 +951,11 @@
     <ClInclude Include="Src\System\LSNBussable.h">
       <Filter>Header Files\System</Filter>
     </ClInclude>
-    <ClInclude Include="Src\Windows\VideoOptions\LSNVideoOptionsFields.h">
-      <Filter>Header Files\Windows\VideoOptions</Filter>
+    <ClInclude Include="Src\Options\LSNVideoOptionsFields.h">
+      <Filter>Header Files\Options</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Options\LSNVideoSettingsIo.h">
+      <Filter>Header Files\Options</Filter>
     </ClInclude>
     <ClInclude Include="Src\Windows\VideoOptions\LSNPaletteDisplay.h">
       <Filter>Header Files\Windows\VideoOptions</Filter>
@@ -1811,8 +1814,11 @@
     <ClCompile Include="Src\Windows\Patch\LSNPatchWindow.cpp">
       <Filter>Source Files\Windows\Patch</Filter>
     </ClCompile>
-    <ClCompile Include="Src\Windows\VideoOptions\LSNVideoOptionsFields.cpp">
-      <Filter>Source Files\Windows\VideoOptions</Filter>
+    <ClCompile Include="Src\Options\LSNVideoOptionsFields.cpp">
+      <Filter>Source Files\Options</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Options\LSNVideoSettingsIo.cpp">
+      <Filter>Source Files\Options</Filter>
     </ClCompile>
     <ClCompile Include="Src\Windows\VideoOptions\LSNPaletteDisplay.cpp">
       <Filter>Source Files\Windows\VideoOptions</Filter>

@@ -3,12 +3,14 @@
 #include "../Portable/LSNPortablePatchLayout.h"
 #include "../Portable/LSNPortablePatchModel.h"
 #include "../Portable/LSNPortableStrings.h"
+#include "../Portable/LSNPortableVideoLayout.h"
 #include "LSNLinuxDialogs.h"
 
 #include <X11/Xatom.h>
 #include <X11/keysym.h>
 
 #include <algorithm>
+#include <cstdio>
 #include <cstring>
 #include <filesystem>
 
@@ -296,7 +298,7 @@ namespace lsn {
 		if ( !_cControl.bVisible ) { return false; }
 		if ( _cControl.iPage >= 0 ) {
 			LSN_CONTROL * pcTabs = Find( _cControl.iTabs );
-			if ( pcTabs && pcTabs->iSel != _cControl.iPage ) { return false; }
+			if ( pcTabs && (pcTabs->iSel != _cControl.iPage || !Visible( (*pcTabs) )) ) { return false; }
 		}
 		return true;
 	}
@@ -304,7 +306,7 @@ namespace lsn {
 	CLinuxDialog::LSN_CONTROL * CLinuxDialog::Hit( int _iX, int _iY ) {
 		for ( auto I = m_vControls.size(); I--; ) {
 			LSN_CONTROL & cThis = (*m_vControls[I]);
-			if ( cThis.tType == LSN_T_LABEL || cThis.tType == LSN_T_GROUP || (cThis.tType == LSN_T_TRACK && !cThis.iId) ) { continue; }
+			if ( cThis.tType == LSN_T_LABEL || cThis.tType == LSN_T_GROUP || cThis.tType == LSN_T_SWATCHES || (cThis.tType == LSN_T_TRACK && !cThis.iId) ) { continue; }
 			if ( !Visible( cThis ) ) { continue; }
 			if ( cThis.tType == LSN_T_TABS ) {
 				if ( _iY >= cThis.iY && _iY < TabsBottom( cThis ) && _iX >= cThis.iX && _iX < cThis.iX + cThis.iW ) { return &cThis; }
@@ -372,7 +374,52 @@ namespace lsn {
 		const bool bFocus = m_iFocus && m_iFocus == _cControl.iId;
 		switch ( _cControl.tType ) {
 			case LSN_T_LABEL : {
-				DrawText( _cControl.iX, _cControl.iY, _cControl.iW, _cControl.iH, _cControl.sText, ui32Text, _cControl.bCenter );
+				if ( !_cControl.bWrap ) {
+					DrawText( _cControl.iX, _cControl.iY, _cControl.iW, _cControl.iH, _cControl.sText, ui32Text, _cControl.bCenter );
+					break;
+				}
+				const int iLineH = m_fFont.Height();
+				int iY = _cControl.iY;
+				std::string sLine;
+				size_t sPos = 0;
+				while ( sPos <= _cControl.sText.size() ) {
+					size_t sEnd = _cControl.sText.find( ' ', sPos );
+					if ( sEnd == std::string::npos ) { sEnd = _cControl.sText.size(); }
+					const std::string sWord = _cControl.sText.substr( sPos, sEnd - sPos );
+					const std::string sTry = sLine.empty() ? sWord : sLine + " " + sWord;
+					if ( !sLine.empty() && m_fFont.TextWidth( sTry ) > _cControl.iW ) {
+						DrawText( _cControl.iX, iY, _cControl.iW, iLineH, sLine, ui32Text, false );
+						iY += iLineH;
+						sLine = sWord;
+					}
+					else { sLine = sTry; }
+					sPos = sEnd + 1;
+				}
+				if ( !sLine.empty() && iY + iLineH <= _cControl.iY + _cControl.iH + iLineH / 2 ) { DrawText( _cControl.iX, iY, _cControl.iW, iLineH, sLine, ui32Text, false ); }
+				break;
+			}
+			case LSN_T_SWATCHES : {
+				Frame( _cControl.iX, _cControl.iY, _cControl.iW, _cControl.iH, CLinuxGui::LSN_C_LIGHT, LSN_C_BUTTON_BORDER );
+				const size_t sTotal = _cControl.vRowColors.size();
+				if ( !sTotal ) { break; }
+				const int iCols = sTotal <= 64 ? 16 : 32;
+				const int iRows = int( (sTotal + size_t( iCols ) - 1) / size_t( iCols ) );
+				for ( size_t I = 0; I < sTotal; ++I ) {
+					const int iCol = int( I % size_t( iCols ) ), iRow = int( I / size_t( iCols ) );
+					const int iCx = _cControl.iX + 1 + iCol * (_cControl.iW - 2) / iCols;
+					const int iCy = _cControl.iY + 1 + iRow * (_cControl.iH - 2) / iRows;
+					const int iCellW = std::max( 1, _cControl.iX + 1 + (iCol + 1) * (_cControl.iW - 2) / iCols - iCx );
+					const int iCellH = std::max( 1, _cControl.iY + 1 + (iRow + 1) * (_cControl.iH - 2) / iRows - iCy );
+					const uint32_t ui32Color = _cControl.vRowColors[I];
+					CLinuxGui::SetColor( m_pdDisplay, m_gcGc, ui32Color );
+					::XFillRectangle( m_pdDisplay, m_pBack, m_gcGc, iCx, iCy, unsigned( iCellW ), unsigned( iCellH ) );
+					if ( _cControl.bChecked && iCellH >= m_fFont.Height() ) {
+						const uint32_t ui32Luma = ((ui32Color >> 16) & 0xFF) * 299 + ((ui32Color >> 8) & 0xFF) * 587 + (ui32Color & 0xFF) * 114;
+						char szIdx[8];
+						std::snprintf( szIdx, sizeof( szIdx ), "%02X", unsigned( I ) );
+						DrawText( iCx, iCy, iCellW, iCellH, szIdx, ui32Luma > 128000 ? 0x000000 : 0xFFFFFF, true );
+					}
+				}
 				break;
 			}
 			case LSN_T_GROUP : {
@@ -2066,6 +2113,240 @@ namespace lsn {
 		aRefresh();
 		dDlg.Create( _cContext.wParent, CPortableStrings::m_pcPatchTitle, pwLayout.iW, pwLayout.iH );
 		dDlg.Run();
+	}
+
+
+	bool CLinuxInputDialogs::ShowVideo( const LSN_CONTEXT &_cContext, CPortableEmulator &_peEmu ) {
+		enum LSN_VIDEO_IDS : int {
+			LSN_VI_OK											= 1,
+			LSN_VI_CANCEL,
+			LSN_VI_TABS,
+			LSN_VI_SUB_GLOBAL,
+			LSN_VI_SUB_PER_GAME,
+			LSN_VI_PAGE_BASE									= 1000,
+			LSN_VI_PAGE_STRIDE									= 1000,
+			LSN_VI_PRESET_LABEL									= 1,
+			LSN_VI_PRESET,
+			LSN_VI_DEFAULTS,
+			LSN_VI_CONV_DEFAULTS,
+			LSN_VI_GROUP										= 10,
+			LSN_VI_FIELD										= 100,
+			LSN_VI_FIELD_STRIDE									= 4,
+		};
+		CLinuxDialog dDlg( _cContext.pdDisplay, (*_cContext.pfFont) );
+		CVideoOptionsModel vomModel;
+		vomModel.Init( &_peEmu );
+		const int iM = CPortableInputLayouts::LSN_M;
+		const int iCtrl = CPortableInputLayouts::LSN_CTRL;
+		std::vector<CPortableVideoLayout::LSN_PAGE_RECTS> vRects;
+		int iSettingsW = 0, iSettingsH = 0;
+		for ( size_t P = 0; P < vomModel.PageCount(); ++P ) {
+			vRects.push_back( CPortableVideoLayout::Page( vomModel.Page( P ) ) );
+			if ( P ) {
+				iSettingsW = std::max( iSettingsW, vRects[P].iW );
+				iSettingsH = std::max( iSettingsH, vRects[P].iH );
+			}
+		}
+		std::vector<std::string> vKinds;
+		for ( size_t K = 0; K < CVideoOptionsModel::KindCount(); ++K ) { vKinds.push_back( vomModel.Page( CVideoOptionsModel::SettingsPage( true, K ) ).sName ); }
+		const std::vector<std::string> vTabs = { CPortableStrings::m_pcVoHost, CPortableStrings::m_pcVoGlobal, CPortableStrings::m_pcVoPerGame };
+		const int iSubW = iSettingsW;
+		const int iSubTabsH = TabsHeight( (*_cContext.pfFont), vKinds, iSubW, -1 );
+		const int iInnerW = std::max( vRects[0].iW, iSubW + iM * 2 );
+		const int iInnerH = std::max( vRects[0].iH, iM + iSubTabsH + iSettingsH + iM );
+		const int iTabsH = TabsHeight( (*_cContext.pfFont), vTabs, iInnerW, 2 );
+		const int iPageY = iM + iTabsH;
+		auto & cTabs = dDlg.Add( CLinuxDialog::LSN_T_TABS, LSN_VI_TABS, { iM, iM, iInnerW, iTabsH + iInnerH } );
+		cTabs.vItems = vTabs;
+		cTabs.iCheckTab = vomModel.PerGameAvailable() ? 2 : -1;
+		cTabs.bTabChecked = vomModel.PerGameInUse();
+		cTabs.iSel = cTabs.bTabChecked ? 2 : 1;
+		for ( int G = 0; G < 2; ++G ) {
+			auto & cSub = dDlg.Add( CLinuxDialog::LSN_T_TABS, G == 0 ? LSN_VI_SUB_GLOBAL : LSN_VI_SUB_PER_GAME, { iM * 2, iPageY + iM, iSubW, iSubTabsH + iSettingsH }, "", G + 1, LSN_VI_TABS );
+			cSub.vItems = vKinds;
+			cSub.iSel = int( vomModel.StartKind() );
+		}
+		auto aPageOf = [&]( size_t _sPage, int &_iPage, int &_iTabs, int &_iX, int &_iY ) {
+			if ( _sPage == 0 ) {
+				_iPage = 0;
+				_iTabs = LSN_VI_TABS;
+				_iX = iM;
+				_iY = iPageY;
+				return;
+			}
+			const bool bGlobal = _sPage <= CVideoOptionsModel::KindCount();
+			_iPage = int( (_sPage - 1) % CVideoOptionsModel::KindCount() );
+			_iTabs = bGlobal ? LSN_VI_SUB_GLOBAL : LSN_VI_SUB_PER_GAME;
+			_iX = iM * 2;
+			_iY = iPageY + iM + iSubTabsH;
+		};
+		for ( size_t P = 0; P < vomModel.PageCount(); ++P ) {
+			int iPage, iTabsId, iX, iY;
+			aPageOf( P, iPage, iTabsId, iX, iY );
+			const int iBase = LSN_VI_PAGE_BASE + int( P ) * LSN_VI_PAGE_STRIDE;
+			const auto & prPage = vRects[P];
+			auto aAdd = [&]( CLinuxDialog::LSN_TYPE _tType, int _iId, const LSN_UI_RECT &_rRect, const std::string &_sText ) -> CLinuxDialog::LSN_CONTROL & {
+				return dDlg.Add( _tType, _iId ? iBase + _iId : 0, Offset( _rRect, iX, iY ), _sText, iPage, iTabsId );
+			};
+			if ( prPage.bPresets ) {
+				aAdd( CLinuxDialog::LSN_T_LABEL, LSN_VI_PRESET_LABEL, prPage.rPresetLabel, CPortableStrings::m_pcVoRegionalPreset );
+				aAdd( CLinuxDialog::LSN_T_COMBO, LSN_VI_PRESET, prPage.rPreset, "" );
+			}
+			for ( size_t I = 0; I < prPage.vGroups.size(); ++I ) {
+				const auto & grGroup = prPage.vGroups[I];
+				aAdd( CLinuxDialog::LSN_T_GROUP, LSN_VI_GROUP + int( I ), grGroup.rGroup, grGroup.sLabel );
+				for ( const auto & rrRow : grGroup.vRows ) {
+					const int iField = LSN_VI_FIELD + int( rrRow.vfField ) * LSN_VI_FIELD_STRIDE;
+					switch ( CVideoOptionsFields::Info( rrRow.vfField ).vftType ) {
+						case CVideoOptionsFields::LSN_VFT_COMBO : {
+							aAdd( CLinuxDialog::LSN_T_LABEL, iField + 1, rrRow.rLabel, "" );
+							aAdd( CLinuxDialog::LSN_T_COMBO, iField, rrRow.rControl, "" );
+							break;
+						}
+						case CVideoOptionsFields::LSN_VFT_CHECK : {
+							aAdd( CLinuxDialog::LSN_T_CHECK, iField, rrRow.rControl, "" );
+							break;
+						}
+						case CVideoOptionsFields::LSN_VFT_DISPLAY : {
+							aAdd( CLinuxDialog::LSN_T_SWATCHES, iField, rrRow.rControl, "" );
+							break;
+						}
+						default : {
+							aAdd( CLinuxDialog::LSN_T_LABEL, iField + 1, rrRow.rLabel, "" );
+							aAdd( CLinuxDialog::LSN_T_EDIT, iField, rrRow.rControl, "" );
+						}
+					}
+					if ( rrRow.bDesc ) {
+						aAdd( CLinuxDialog::LSN_T_LABEL, iField + 2, rrRow.rDesc, CVideoOptionsModel::ToolTip( rrRow.vfField ) ).bWrap = true;
+					}
+				}
+				if ( grGroup.bDefaults ) { aAdd( CLinuxDialog::LSN_T_BUTTON, LSN_VI_CONV_DEFAULTS, grGroup.rDefaults, CPortableStrings::m_pcVoRestoreDefaults ); }
+			}
+			aAdd( CLinuxDialog::LSN_T_BUTTON, LSN_VI_DEFAULTS, prPage.rDefaults, CPortableStrings::m_pcVoRestoreDefaults );
+		}
+		const int iW = iInnerW + iM * 2;
+		const int iButtonsY = iM + iTabsH + iInnerH + iM;
+		const int iBtnW = CPortableInputLayouts::LSN_BUTTON_W;
+		dDlg.Add( CLinuxDialog::LSN_T_BUTTON, LSN_VI_OK, { iW - iM - iBtnW * 2 - iM, iButtonsY, iBtnW, iCtrl }, CPortableStrings::m_pcOk );
+		dDlg.Add( CLinuxDialog::LSN_T_BUTTON, LSN_VI_CANCEL, { iW - iM - iBtnW, iButtonsY, iBtnW, iCtrl }, CPortableStrings::m_pcCancel );
+		dDlg.iDefault = LSN_VI_OK;
+		dDlg.iCancel = LSN_VI_CANCEL;
+
+		auto aCurPage = [&]() -> size_t {
+			const auto * pcTabs = dDlg.Find( LSN_VI_TABS );
+			if ( !pcTabs || pcTabs->iSel <= 0 ) { return 0; }
+			const auto * pcSub = dDlg.Find( pcTabs->iSel == 1 ? LSN_VI_SUB_GLOBAL : LSN_VI_SUB_PER_GAME );
+			const size_t sKind = pcSub && pcSub->iSel >= 0 ? size_t( pcSub->iSel ) : 0;
+			return CVideoOptionsModel::SettingsPage( pcTabs->iSel == 1, sKind );
+		};
+		auto aRefreshPage = [&]( size_t _sPage ) {
+			const int iBase = LSN_VI_PAGE_BASE + int( _sPage ) * LSN_VI_PAGE_STRIDE;
+			const bool bCanEdit = vomModel.CanEdit( _sPage );
+			const auto & prPage = vRects[_sPage];
+			if ( prPage.bPresets ) { dDlg.SetItems( iBase + LSN_VI_PRESET, vomModel.RegionNames( _sPage ), vomModel.RegionIndex( _sPage ) ); }
+			dDlg.SetEnabled( iBase + LSN_VI_DEFAULTS, bCanEdit );
+			dDlg.SetEnabled( iBase + LSN_VI_CONV_DEFAULTS, bCanEdit );
+			for ( const auto & grGroup : prPage.vGroups ) {
+				for ( const auto & rrRow : grGroup.vRows ) {
+					const int iField = iBase + LSN_VI_FIELD + int( rrRow.vfField ) * LSN_VI_FIELD_STRIDE;
+					const bool bEnabled = vomModel.Editable( _sPage, rrRow.vfField );
+					switch ( CVideoOptionsFields::Info( rrRow.vfField ).vftType ) {
+						case CVideoOptionsFields::LSN_VFT_COMBO : {
+							dDlg.SetItems( iField, vomModel.Choices( _sPage, rrRow.vfField ), vomModel.ChoiceIndex( _sPage, rrRow.vfField ) );
+							dDlg.SetText( iField + 1, vomModel.Label( _sPage, rrRow.vfField ) );
+							break;
+						}
+						case CVideoOptionsFields::LSN_VFT_CHECK : {
+							dDlg.SetText( iField, vomModel.Label( _sPage, rrRow.vfField ) );
+							dDlg.SetChecked( iField, vomModel.Checked( _sPage, rrRow.vfField ) );
+							break;
+						}
+						case CVideoOptionsFields::LSN_VFT_DISPLAY : {
+							if ( auto * pcDisplay = dDlg.Find( iField ) ) {
+								pcDisplay->vRowColors = vomModel.PaletteColors( _sPage );
+								pcDisplay->bChecked = vomModel.ShowIndices( _sPage );
+								dDlg.Dirty();
+							}
+							break;
+						}
+						default : {
+							dDlg.SetText( iField + 1, vomModel.Label( _sPage, rrRow.vfField ) );
+							if ( dDlg.Focus() != iField ) { dDlg.SetText( iField, vomModel.Text( _sPage, rrRow.vfField ) ); }
+						}
+					}
+					dDlg.SetEnabled( iField, bEnabled );
+					dDlg.SetEnabled( iField + 1, bEnabled );
+					dDlg.SetEnabled( iField + 2, bEnabled );
+				}
+			}
+		};
+		bool bOk = false;
+		int iLastFocus = 0;
+		dDlg.fAppIdle = _cContext.fAppIdle;
+		dDlg.fOther = _cContext.fOther;
+		dDlg.fClose = [&]() { dDlg.End( 0 ); };
+		dDlg.fIdle = [&]() {
+			if ( dDlg.Focus() != iLastFocus ) {
+				iLastFocus = dDlg.Focus();
+				aRefreshPage( aCurPage() );
+			}
+		};
+		dDlg.fCommand = [&]( int _iId, CLinuxDialog::LSN_EVENT _eEvent ) {
+			if ( _iId == LSN_VI_OK ) {
+				bOk = true;
+				dDlg.End( 1 );
+				return;
+			}
+			if ( _iId == LSN_VI_CANCEL ) {
+				dDlg.End( 0 );
+				return;
+			}
+			if ( _iId == LSN_VI_TABS || _iId == LSN_VI_SUB_GLOBAL || _iId == LSN_VI_SUB_PER_GAME ) {
+				auto * pcTabs = dDlg.Find( LSN_VI_TABS );
+				if ( _iId == LSN_VI_TABS && _eEvent == CLinuxDialog::LSN_E_CHECK && pcTabs ) {
+					vomModel.SetPerGame( pcTabs->bTabChecked );
+					pcTabs->iSel = pcTabs->bTabChecked ? 2 : 1;
+				}
+				aRefreshPage( aCurPage() );
+				return;
+			}
+			if ( _iId < LSN_VI_PAGE_BASE ) { return; }
+			const size_t sPage = size_t( (_iId - LSN_VI_PAGE_BASE) / LSN_VI_PAGE_STRIDE );
+			const int iLocal = (_iId - LSN_VI_PAGE_BASE) % LSN_VI_PAGE_STRIDE;
+			auto * pcCtrl = dDlg.Find( _iId );
+			if ( !pcCtrl || sPage >= vomModel.PageCount() ) { return; }
+			if ( iLocal == LSN_VI_PRESET ) { vomModel.SetRegion( sPage, pcCtrl->iSel ); }
+			else if ( iLocal == LSN_VI_DEFAULTS ) { vomModel.RestoreDefaults( sPage ); }
+			else if ( iLocal == LSN_VI_CONV_DEFAULTS ) { vomModel.RestoreConvolutionDefaults( sPage ); }
+			else if ( iLocal >= LSN_VI_FIELD && (iLocal - LSN_VI_FIELD) % LSN_VI_FIELD_STRIDE == 0 ) {
+				const auto vfField = CVideoOptionsFields::LSN_VIDEO_FIELD( (iLocal - LSN_VI_FIELD) / LSN_VI_FIELD_STRIDE );
+				switch ( CVideoOptionsFields::Info( vfField ).vftType ) {
+					case CVideoOptionsFields::LSN_VFT_COMBO : {
+						if ( vomModel.SetChoice( sPage, vfField, pcCtrl->iSel ) == CVideoOptionsModel::LSN_CR_FROM_FILE && _cContext.fOpenFile ) {
+							const std::string sFile = _cContext.fOpenFile( CPortableStrings::m_pcVideoOptions, CPortableStrings::m_pcVoPalTypes, "*.pal *.PAL *.fpal *.FPAL", vomModel.PaletteFolder( sPage ) );
+							if ( sFile.size() ) { vomModel.SetPaletteFile( sPage, sFile ); }
+						}
+						break;
+					}
+					case CVideoOptionsFields::LSN_VFT_CHECK : {
+						vomModel.SetChecked( sPage, vfField, pcCtrl->bChecked );
+						break;
+					}
+					case CVideoOptionsFields::LSN_VFT_FLOAT : {}	LSN_FALLTHROUGH
+					case CVideoOptionsFields::LSN_VFT_INT : {
+						vomModel.SetText( sPage, vfField, pcCtrl->sText );
+						break;
+					}
+					default : {}
+				}
+			}
+			aRefreshPage( sPage );
+		};
+		for ( size_t P = 0; P < vomModel.PageCount(); ++P ) { aRefreshPage( P ); }
+		dDlg.Create( _cContext.wParent, CPortableStrings::m_pcVideoOptions, iW, iButtonsY + iCtrl + iM );
+		dDlg.Run();
+		if ( !bOk ) { vomModel.Cancel(); }
+		return bOk;
 	}
 
 }

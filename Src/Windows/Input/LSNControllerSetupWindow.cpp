@@ -94,6 +94,13 @@ namespace lsn {
 			LSW_RECT rClient = ptTab->ClientRect();
 			//::MoveWindow( ptTab->Wnd(), rWindow.left, rWindow.top, rPanelClient.Width(), rPanelClient.Height(), FALSE );
 		}
+		static const WORD wTrailingButtons[] = { WORD( Layout::LSN_CSW_OK ), WORD( Layout::LSN_CSW_CANCEL ) };
+		for ( auto wId : wTrailingButtons ) {
+			CWidget * pwButton = FindChild( wId );
+			if ( pwButton ) {
+				::SetWindowPos( pwButton->Wnd(), HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE );
+			}
+		}
 		ForceSizeUpdate();
 		return CMainWindow::InitDialog();
 	}

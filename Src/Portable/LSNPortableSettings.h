@@ -53,6 +53,9 @@ namespace lsn {
 		std::wstring									wsPatchRomFolder;
 		std::wstring									wsPatchFolder;
 		std::wstring									wsPatchOutFolder;
+		LSN_PALETTE_OPTIONS								poPalettes[LSN_PM_CONSOLE_TOTAL];
+		LSN_VIDEO_FILTER_OPTIONS						vfoFilters;
+		LSN_HOST_DISPLAY_OPTIONS						hdoHost;
 
 
 		// == Functions.
@@ -64,12 +67,19 @@ namespace lsn {
 
 		static bool										SaveAudio( const std::filesystem::path &_pPath, const LSN_AUDIO_OPTIONS &_aoOptions );
 
+		static std::filesystem::path					VideoPath( const std::filesystem::path &_pSettings );
+
+		static bool										LoadVideo( const std::filesystem::path &_pPath, LSN_PALETTE_OPTIONS * _ppoPalettes, LSN_VIDEO_FILTER_OPTIONS &_vfoFilters, LSN_HOST_DISPLAY_OPTIONS * _phdoHost );
+
+		static bool										SaveVideo( const std::filesystem::path &_pPath, const LSN_PALETTE_OPTIONS * _ppoPalettes, const LSN_VIDEO_FILTER_OPTIONS &_vfoFilters, const LSN_HOST_DISPLAY_OPTIONS * _phdoHost );
+
 		void											ToOptions( LSN_OPTIONS &_oOptions ) const;
 
 		void											FromOptions( const LSN_OPTIONS &_oOptions );
 
 		static constexpr uint32_t						LSN_INPUT_MAGIC = 0x4E494E42;
 		static constexpr uint32_t						LSN_INPUT_VERSION = 1;
+		static constexpr uint32_t						LSN_VIDEO_MAGIC = 0x4F564E42;
 
 		/**
 		 * Loads settings from a JSON file.  Missing values keep their defaults.

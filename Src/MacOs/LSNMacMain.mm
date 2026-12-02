@@ -23,6 +23,7 @@
 #include "LSNMacAboutWindow.h"
 #include "LSNMacAudioWindow.h"
 #include "LSNMacPatchWindow.h"
+#include "LSNMacVideoWindow.h"
 #include "LSNMacInputWindows.h"
 
 #include <algorithm>
@@ -449,6 +450,7 @@ namespace {
 	[pmiRegion setSubmenu:pmRegion];
 	[pmOptions addItem:[NSMenuItem separatorItem]];
 	[self addItem:pmOptions title:lsn::CPortableStrings::m_pcInput action:@selector( showInput: ) tag:0];
+	[self addItem:pmOptions title:lsn::CPortableStrings::m_pcVideo action:@selector( showVideo: ) tag:0];
 	[self addItem:pmOptions title:lsn::CPortableStrings::m_pcAudio action:@selector( showAudio: ) tag:0];
 	[pmiOptions setSubmenu:pmOptions];
 
@@ -485,6 +487,7 @@ namespace {
 	m_ppeEmu->SetAudioOptions( m_psSettings.aoAudio );
 	m_ppeEmu->Options().pmRegion = m_psSettings.pmRegion;
 	m_ppeEmu->SetInputFolders( [self dataFolder] / "Turbo", [self dataFolder] / "GameSettings" );
+	m_ppeEmu->SetResourceFolder( std::filesystem::path( [[[NSBundle mainBundle] resourcePath] fileSystemRepresentation] ) );
 	lsn::CPortableSettings::LoadInput( [self dataFolder] / "Input.bin", m_ppeEmu->Options().ioGlobalInputOptions );
 	lsn::CStdControllerModel::m_fKeyName = []( uint32_t _ui32Code ) { return lsn::CMacInputDialogs::KeyName( _ui32Code ); };
 	m_cmControllers.Start();
@@ -734,6 +737,17 @@ namespace {
 		m_psSettings.FromOptions( oTmp );
 		m_psSettings.Save( [self settingsFile] );
 		m_ppeEmu->SavePerGameAudio();
+	}
+	[self.window makeKeyAndOrderFront:nil];
+	[self.window makeFirstResponder:self.view];
+}
+
+- ( void )												showVideo:( id )_pSender {
+	if ( !m_ppeEmu ) { return; }
+	if ( lsn::CMacVideoDialog::Show( (*m_ppeEmu) ) ) {
+		m_psSettings.FromOptions( m_ppeEmu->Options() );
+		m_psSettings.Save( [self settingsFile] );
+		m_ppeEmu->SavePerGameVideo();
 	}
 	[self.window makeKeyAndOrderFront:nil];
 	[self.window makeFirstResponder:self.view];

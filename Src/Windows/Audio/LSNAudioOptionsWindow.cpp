@@ -110,6 +110,13 @@ namespace lsn {
 		if ( m_vPages.size() >= 2 ) {
 			reinterpret_cast<CAudioOptionsGeneralPage<false> *>(m_vPages[1])->Update();
 		}
+		static const WORD wTrailingButtons[] = { WORD( Layout::LSN_AOWI_OK ), WORD( Layout::LSN_AOWI_CANCEL ) };
+		for ( auto wId : wTrailingButtons ) {
+			CWidget * pwButton = FindChild( wId );
+			if ( pwButton ) {
+				::SetWindowPos( pwButton->Wnd(), HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE );
+			}
+		}
 		
 		::SendMessageW( Wnd(), WM_COMMAND, CWinUtilities::LSN_UPDATE_HZ, CWinUtilities::LSN_UPDATE_HZ );
 		return LSW_H_CONTINUE;

@@ -711,6 +711,7 @@ namespace lsn {
 			LSN_C_POWER_OFF,
 			LSN_C_INPUT,
 			LSN_C_AUDIO,
+			LSN_C_VIDEO,
 			LSN_C_PATCH,
 			LSN_C_SIZE_BASE									= 100,								/**< Options > Video Size (+ the index into m_siSizes). */
 			LSN_C_FILTER_BASE								= 200,								/**< Options > Video Filter (+ the filter). */
@@ -743,6 +744,7 @@ namespace lsn {
 			m_ppeEmu->SetFilter( m_psSettings.fFilter );
 			m_ppeEmu->Options().pmRegion = m_psSettings.pmRegion;
 			m_ppeEmu->SetInputFolders( m_pData / "Turbo", m_pData / "GameSettings" );
+			m_ppeEmu->SetResourceFolder( m_pRes );
 			CPortableSettings::LoadInput( m_pData / "Input.bin", m_ppeEmu->Options().ioGlobalInputOptions );
 			m_cmControllers.Start();
 			m_ui64ControllerGen = m_cmControllers.Generation();
@@ -1046,6 +1048,7 @@ namespace lsn {
 					vRet.push_back( miRegion );
 					vRet.push_back( miSep );
 					vRet.push_back( aItem( CPortableStrings::m_pcInput, LSN_C_INPUT ) );
+					vRet.push_back( aItem( CPortableStrings::m_pcVideo, LSN_C_VIDEO ) );
 					vRet.push_back( aItem( CPortableStrings::m_pcAudio, LSN_C_AUDIO ) );
 					break;
 				}
@@ -1162,6 +1165,10 @@ namespace lsn {
 					ShowAudio();
 					break;
 				}
+				case LSN_C_VIDEO : {
+					ShowVideo();
+					break;
+				}
 				case LSN_C_PATCH : {
 					ShowPatch();
 					break;
@@ -1213,6 +1220,25 @@ namespace lsn {
 				m_psSettings.FromOptions( oTmp );
 				m_psSettings.Save( m_pSettingsFile );
 				m_ppeEmu->SavePerGameAudio();
+			}
+		}
+
+		void											ShowVideo() {
+			CLinuxInputDialogs::LSN_CONTEXT cContext;
+			cContext.pdDisplay = m_lwWindow.Disp();
+			cContext.wParent = m_lwWindow.Wnd();
+			cContext.pfFont = &m_lwWindow.Font();
+			cContext.pcmManager = &m_cmControllers;
+			cContext.ptpPatterns = &m_ppeEmu->TurboPatterns();
+			cContext.fAppIdle = [this]() { Idle(); };
+			cContext.fOther = [this]( XEvent &_eOther ) { OtherEvent( _eOther ); };
+			cContext.fOpenFile = []( const std::string &_sTitle, const std::string &_sFilter, const std::string &_sPatterns, const std::string &_sFolder ) {
+				return AskForFile( _sTitle, _sFilter, _sPatterns, _sFolder, std::string(), false );
+			};
+			if ( CLinuxInputDialogs::ShowVideo( cContext, (*m_ppeEmu) ) ) {
+				m_psSettings.FromOptions( m_ppeEmu->Options() );
+				m_psSettings.Save( m_pSettingsFile );
+				m_ppeEmu->SavePerGameVideo();
 			}
 		}
 

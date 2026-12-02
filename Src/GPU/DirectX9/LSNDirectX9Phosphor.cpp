@@ -252,44 +252,7 @@ namespace lsn {
 	 * \return Returns true if compilation succeeded.
 	 **/
 	bool CDirectX9Phosphor::CompileHlslPs( const char * _pcszSource, const char * _pcszEntry, const char * _pcszProfile, std::vector<DWORD> &_vOutByteCode ) {
-		static const wchar_t * kDlls[] = {
-			L"d3dx9_43.dll", L"d3dx9_42.dll", L"d3dx9_41.dll", L"d3dx9_40.dll",
-			L"d3dx9_39.dll", L"d3dx9_38.dll", L"d3dx9_37.dll", L"d3dx9_36.dll",
-			L"d3dx9_35.dll", L"d3dx9_34.dll", L"d3dx9_33.dll", L"d3dx9_32.dll", L"d3dx9_31.dll",
-		};
-		typedef HRESULT (WINAPI * PFN_D3DXCompileShaderA)(
-			LPCSTR, UINT, CONST D3DXMACRO*, LPD3DXINCLUDE,
-			LPCSTR, LPCSTR, DWORD,
-			LPD3DXBUFFER*, LPD3DXBUFFER*, LPD3DXCONSTANTTABLE * );
-
-		lsw::LSW_HMODULE hD3dx;
-		PFN_D3DXCompileShaderA pfnCompile = nullptr;
-		for ( size_t I = 0; I < std::size( kDlls ); ++I ) {
-			hD3dx = lsw::LSW_HMODULE( kDlls[I] );
-			if ( hD3dx.Valid() ) {
-				pfnCompile = reinterpret_cast<PFN_D3DXCompileShaderA>(::GetProcAddress( hD3dx.hHandle, "D3DXCompileShader" ));
-				if ( pfnCompile ) { break; }
-				hD3dx = lsw::LSW_HMODULE{};
-			}
-		}
-		if ( !pfnCompile ) { return false; }
-
-		ID3DXBuffer * pbCode = nullptr;
-		ID3DXBuffer * pbErrs = nullptr;
-		HRESULT hRes = pfnCompile( _pcszSource, static_cast<UINT>(std::strlen( _pcszSource )), nullptr, nullptr, _pcszEntry, _pcszProfile, 0, &pbCode, &pbErrs, nullptr );
-		if ( FAILED( hRes ) || !pbCode ) {
-			if ( pbErrs ) { pbErrs->Release(); }
-			return false;
-		}
-
-		const size_t stBytes = pbCode->GetBufferSize();
-		const size_t stDwords = stBytes / sizeof( DWORD );
-		_vOutByteCode.resize( stDwords );
-		std::memcpy( _vOutByteCode.data(), pbCode->GetBufferPointer(), stBytes );
-
-		pbCode->Release();
-		if ( pbErrs ) { pbErrs->Release(); }
-		return true;
+		return CDirectX9::CompileHlsl( _pcszSource, _pcszEntry, _pcszProfile, _vOutByteCode, nullptr );
 	}
 
 }	// namespace lsn

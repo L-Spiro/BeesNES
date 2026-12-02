@@ -1,0 +1,145 @@
+#pragma once
+
+#include "LSNPortableInputLayouts.h"
+#include "LSNPortableVideoModel.h"
+
+#include <algorithm>
+#include <vector>
+
+namespace lsn {
+
+	class CPortableVideoLayout {
+	public :
+		struct LSN_ROW_RECTS {
+			CVideoOptionsFields::LSN_VIDEO_FIELD				vfField = CVideoOptionsFields::LSN_VF_TOTAL;
+			LSN_UI_RECT											rLabel;
+			LSN_UI_RECT											rControl;
+			LSN_UI_RECT											rDesc;
+			bool												bDesc = false;
+		};
+
+		struct LSN_GROUP_RECTS {
+			LSN_UI_RECT											rGroup;
+			std::vector<LSN_ROW_RECTS>							vRows;
+			LSN_UI_RECT											rDefaults;
+			bool												bDefaults = false;
+			std::string											sLabel;
+		};
+
+		struct LSN_PAGE_RECTS {
+			LSN_UI_RECT											rPresetLabel;
+			LSN_UI_RECT											rPreset;
+			bool												bPresets = false;
+			std::vector<LSN_GROUP_RECTS>						vGroups;
+			LSN_UI_RECT											rDefaults;
+			int													iW = 0;
+			int													iH = 0;
+		};
+
+		static constexpr int									LSN_LABEL_W = 176;
+		static constexpr int									LSN_CONTROL_W = 208;
+		static constexpr int									LSN_DESC_W = 430;
+		static constexpr int									LSN_DISPLAY_W = 384;
+		static constexpr int									LSN_DISPLAY_H = 128;
+		static constexpr int									LSN_DEFAULTS_W = 150;
+
+		static int												ColumnW( bool _bHost ) {
+			const int iM = CPortableInputLayouts::LSN_M;
+			return iM + LSN_LABEL_W + iM + (_bHost ? 200 + iM + LSN_DESC_W : std::max( LSN_CONTROL_W, LSN_DISPLAY_W - LSN_LABEL_W - iM )) + iM;
+		}
+
+		static int												DescLines( const std::string &_sText ) {
+			const int iChars = std::max( 1, LSN_DESC_W / 6 );
+			int iLines = 0;
+			size_t sLineLen = 0;
+			size_t sWordLen = 0;
+			for ( size_t I = 0; I <= _sText.size(); ++I ) {
+				const bool bEnd = I == _sText.size() || _sText[I] == ' ';
+				if ( !bEnd ) {
+					if ( (static_cast<unsigned char>( _sText[I] ) & 0xC0) != 0x80 ) { ++sWordLen; }
+					continue;
+				}
+				if ( sLineLen && sLineLen + 1 + sWordLen > size_t( iChars ) ) {
+					++iLines;
+					sLineLen = sWordLen;
+				}
+				else { sLineLen += (sLineLen ? 1 : 0) + sWordLen; }
+				sWordLen = 0;
+			}
+			return iLines + (sLineLen ? 1 : 0);
+		}
+
+		static LSN_PAGE_RECTS									Page( const CVideoOptionsModel::LSN_PAGE &_pPage ) {
+			const int iM = CPortableInputLayouts::LSN_M;
+			const int iRow = CPortableInputLayouts::LSN_CTRL + 4;
+			const int iCtrl = CPortableInputLayouts::LSN_CTRL;
+			const int iLabel = CPortableInputLayouts::LSN_LABEL;
+			const int iTitle = CPortableInputLayouts::LSN_TITLE;
+			const bool bHost = _pPage.vpkKind == CVideoOptionsFields::LSN_VPK_HOST;
+			const int iColW = ColumnW( bHost );
+			LSN_PAGE_RECTS prRet;
+			int iTop = iM;
+			if ( _pPage.vPresets.size() ) {
+				prRet.bPresets = true;
+				prRet.rPresetLabel = { iM * 2, iTop + (iCtrl - iLabel) / 2, LSN_LABEL_W, iLabel };
+				prRet.rPreset = { iM * 3 + LSN_LABEL_W, iTop, LSN_CONTROL_W, iCtrl };
+				iTop += iRow;
+			}
+			int iBottom = iTop;
+			for ( int C = 0; C < 2; ++C ) {
+				const auto & vGroups = C == 0 ? _pPage.vLeft : _pPage.vRight;
+				const int iX = iM + C * (iColW + iM);
+				int iY = iTop;
+				for ( const auto & gThis : vGroups ) {
+					LSN_GROUP_RECTS grGroup;
+					grGroup.sLabel = gThis.sLabel;
+					int iRowY = iY + iTitle;
+					for ( auto vfField : gThis.vFields ) {
+						LSN_ROW_RECTS rrRow;
+						rrRow.vfField = vfField;
+						const auto vftType = CVideoOptionsFields::Info( vfField ).vftType;
+						const int iLabelX = iX + iM;
+						const int iCtrlX = iLabelX + LSN_LABEL_W + iM;
+						if ( vftType == CVideoOptionsFields::LSN_VFT_DISPLAY ) {
+							rrRow.rControl = { iLabelX, iRowY, LSN_DISPLAY_W, LSN_DISPLAY_H };
+							iRowY += LSN_DISPLAY_H + iM;
+						}
+						else if ( vftType == CVideoOptionsFields::LSN_VFT_CHECK ) {
+							rrRow.rControl = { iLabelX, iRowY + (iCtrl - iLabel) / 2, iColW - iM * 2, iLabel };
+							iRowY += iRow;
+						}
+						else {
+							const int iCtrlW = bHost ? 200 : LSN_CONTROL_W;
+							rrRow.rLabel = { iLabelX, iRowY + (iCtrl - iLabel) / 2, LSN_LABEL_W, iLabel };
+							rrRow.rControl = { iCtrlX, iRowY, iCtrlW, iCtrl };
+							int iH = iRow;
+							if ( bHost ) {
+								const int iLines = DescLines( CVideoOptionsModel::ToolTip( vfField ) );
+								rrRow.bDesc = true;
+								rrRow.rDesc = { iCtrlX + iCtrlW + iM, iRowY + (iCtrl - iLabel) / 2, LSN_DESC_W, iLines * iLabel };
+								iH = std::max( iRow, (iCtrl - iLabel) / 2 + iLines * iLabel + iM );
+							}
+							iRowY += iH;
+						}
+						grGroup.vRows.push_back( rrRow );
+					}
+					if ( gThis.bDefaults ) {
+						grGroup.bDefaults = true;
+						grGroup.rDefaults = { iX + iColW - iM - LSN_DEFAULTS_W, iRowY, LSN_DEFAULTS_W, iCtrl };
+						iRowY += iRow;
+					}
+					grGroup.rGroup = { iX, iY, iColW, iRowY - iY + iM };
+					iY = grGroup.rGroup.iY + grGroup.rGroup.iH + iM;
+					prRet.vGroups.push_back( grGroup );
+				}
+				iBottom = std::max( iBottom, iY );
+				if ( bHost ) { break; }
+			}
+			prRet.rDefaults = { iM, iBottom, LSN_DEFAULTS_W, iCtrl };
+			prRet.iW = iM + (bHost ? 1 : 2) * (iColW + iM);
+			prRet.iH = iBottom + iCtrl + iM;
+			return prRet;
+		}
+	};
+
+}

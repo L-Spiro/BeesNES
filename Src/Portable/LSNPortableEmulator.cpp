@@ -12,6 +12,7 @@
 #include "../Database/LSNDatabase.h"
 #include "../Display/LSNDisplayClient.h"
 #include "../File/LSNZipFile.h"
+#include "../Options/LSNVideoOptionsFields.h"
 #include "../Utilities/LSNUtilities.h"
 #include "LSNPortableSettings.h"
 #include "LSNPortableStrings.h"
@@ -233,6 +234,24 @@ namespace lsn {
 			_sError = CPortableStrings::m_pcSystemCreateFailed;
 			m_psbSystem.reset();
 			return false;
+		}
+		m_oOptions.vfoThisGameFilters = m_oOptions.vfoGlobalFilters;
+		for ( auto & froThis : m_oOptions.vfoThisGameFilters.froRegions ) { froThis.bUseGlobal = true; }
+		for ( size_t I = 0; I < LSN_PM_CONSOLE_TOTAL; ++I ) {
+			m_oOptions.poThisGamePalette[I] = m_oOptions.poGlobalPalettes[I];
+			m_oOptions.poThisGamePalette[I].bUseGlobal = true;
+		}
+		m_pPerGameVideo.clear();
+		if ( !m_pGameSettingsFolder.empty() ) {
+			try {
+				char szCrc[16];
+				std::snprintf( szCrc, sizeof( szCrc ), "%08X ", ui32RomCrc );
+				std::u16string u16File = CUtilities::Utf8ToUtf16( reinterpret_cast<const char8_t *>(szCrc) ) +
+					std::filesystem::path( m_u16RomName ).stem().u16string() + u".bnvideo";
+				m_pPerGameVideo = m_pGameSettingsFolder / std::filesystem::path( u16File );
+				CPortableSettings::LoadVideo( m_pPerGameVideo, m_oOptions.poThisGamePalette, m_oOptions.vfoThisGameFilters, nullptr );
+			}
+			catch ( ... ) { m_pPerGameVideo.clear(); }
 		}
 		LoadPalette( pmRegion, _pResFolder );
 
@@ -1064,32 +1083,20 @@ namespace lsn {
 	void CPortableEmulator::LoadPalette( LSN_PPU_METRICS _pmRegion, const std::filesystem::path &_pResFolder ) {
 		LSN_PALETTE * ppPal = m_psbSystem ? m_psbSystem->Palette() : nullptr;
 		if ( !ppPal ) { return; }
-		const bool bNtsc = _pmRegion == LSN_PM_NTSC_M || _pmRegion == LSN_PM_NTSC_J;
-		if ( m_npPalette.LoadFromFile( _pResFolder / "Palettes" / (bNtsc ? "2C02G_wiki.fpal" : "2C07_wiki.fpal") ) ) {
-			// As CBeesNes::BakePalette():  the CRT gamma curve, the CRT color space, and the monitor gamma curve are baked in.
-			const LSN_PALETTE_OPTIONS & poOptions = m_oOptions.poGlobalPalettes[_pmRegion];
-			const LSN_GPU_FILTER_OPTIONS & gfoPalette = m_oOptions.vfoGlobalFilters.froRegions[_pmRegion].gfoPalette;
-			const CColorSpace::LSN_DISPLAY_SETTINGS & dsDisplay = m_oOptions.hdoHostDisplay.dsDisplay;
-			const CNesPalette::PaletteF64 & pSrc = m_npPalette.Palette();
-			if ( pSrc.size() ) {
-				const CColorSpace::LSN_COLOR_MATRIX cmMatrix = CColorSpace::ConversionMatrix( gfoPalette.cspColorSpace, dsDisplay.cspColorSpace, dsDisplay.waWhiteAdaptation );
-				float fLuma[3];
-				CColorSpace::LuminanceCoefficients( dsDisplay.cspColorSpace, fLuma );
-				const CNesPalette::LSN_GAMMA gMonitor = CColorSpace::IsMonitorGamma( dsDisplay.gGamma ) ? dsDisplay.gGamma : CNesPalette::LSN_G_sRGB;
-				m_npPalette.SetCrt1Parms( gfoPalette.fCrt1White, gfoPalette.fCrt1Brightness );
+		if ( !_pResFolder.empty() ) { m_pResFolder = _pResFolder; }
+		const LSN_PALETTE_OPTIONS & poOptions = PaletteOptions( _pmRegion );
+		if ( LoadPaletteFile( m_npPalette, poOptions, _pmRegion ) ) {
+			const CNesPalette::PaletteF64 pBaked = BakePalette( m_npPalette, poOptions.gCrtGamma[_pmRegion], FilterOptions( _pmRegion ).gfoPalette, m_oOptions.hdoHostDisplay.dsDisplay, true );
+			if ( pBaked.size() == 512 ) {
 				for ( size_t I = 0; I < 512; ++I ) {
-					CNesPalette::Float64_3 fColor = m_npPalette.UpdateEntry( pSrc[I%pSrc.size()], poOptions.gCrtGamma[_pmRegion], CNesPalette::LSN_G_NONE );
-					CColorSpace::ConvertLinear( cmMatrix, fLuma, dsDisplay.gmGamutMapping, fColor.x );
-					for ( auto & dThis : fColor.x ) { dThis = std::clamp( dThis, 0.0, 1.0 ); }
-					fColor = m_npPalette.UpdateEntry( fColor, CNesPalette::LSN_G_NONE, gMonitor );
-					// Stored B, G, R (the PPU writes them in this order for 32-bit output).
-					ppPal->uVals[I].sRgb.ui8R = uint8_t( std::round( std::clamp( fColor.x[2], 0.0, 1.0 ) * 255.0 ) );
-					ppPal->uVals[I].sRgb.ui8G = uint8_t( std::round( std::clamp( fColor.x[1], 0.0, 1.0 ) * 255.0 ) );
-					ppPal->uVals[I].sRgb.ui8B = uint8_t( std::round( std::clamp( fColor.x[0], 0.0, 1.0 ) * 255.0 ) );
+					ppPal->uVals[I].sRgb.ui8R = uint8_t( std::round( std::clamp( pBaked[I].x[2], 0.0, 1.0 ) * 255.0 ) );
+					ppPal->uVals[I].sRgb.ui8G = uint8_t( std::round( std::clamp( pBaked[I].x[1], 0.0, 1.0 ) * 255.0 ) );
+					ppPal->uVals[I].sRgb.ui8B = uint8_t( std::round( std::clamp( pBaked[I].x[0], 0.0, 1.0 ) * 255.0 ) );
 				}
 				return;
 			}
 		}
+		m_npPalette = CNesPalette();
 		for ( size_t I = 0; I < 512; ++I ) {
 			const uint32_t ui32Color = g_ui32BuiltInPalette[I&0x3F];
 			ppPal->uVals[I].sRgb.ui8R = uint8_t( ui32Color );
@@ -1106,12 +1113,11 @@ namespace lsn {
 	void CPortableEmulator::ApplyFilterOptions( LSN_PPU_METRICS _pmActive ) {
 		if ( size_t( _pmActive ) >= LSN_PM_CONSOLE_TOTAL ) { _pmActive = LSN_PM_NTSC_M; }
 		const LSN_PPU_METRICS pmNtsc = (_pmActive == LSN_PM_NTSC_J) ? LSN_PM_NTSC_J : LSN_PM_NTSC_M;
-		const LSN_FILTER_REGION_OPTIONS * pfroRegions = m_oOptions.vfoGlobalFilters.froRegions;
-		const LSN_FILTER_REGION_OPTIONS & froNtsc = pfroRegions[pmNtsc];
-		const LSN_FILTER_REGION_OPTIONS & froPal = pfroRegions[LSN_PM_PAL];
-		const LSN_FILTER_REGION_OPTIONS & froDendy = pfroRegions[LSN_PM_DENDY];
-		const LSN_FILTER_REGION_OPTIONS & froPalM = pfroRegions[LSN_PM_PALM];
-		const LSN_FILTER_REGION_OPTIONS & froPalN = pfroRegions[LSN_PM_PALN];
+		const LSN_FILTER_REGION_OPTIONS & froNtsc = FilterOptions( pmNtsc );
+		const LSN_FILTER_REGION_OPTIONS & froPal = FilterOptions( LSN_PM_PAL );
+		const LSN_FILTER_REGION_OPTIONS & froDendy = FilterOptions( LSN_PM_DENDY );
+		const LSN_FILTER_REGION_OPTIONS & froPalM = FilterOptions( LSN_PM_PALM );
+		const LSN_FILTER_REGION_OPTIONS & froPalN = FilterOptions( LSN_PM_PALN );
 
 		m_nbfBlarggNtscFilter.SetSetup( froNtsc.boBlarggNtsc.ToSetup() );
 		m_ncfEmmirNtscFullFilter.SetSettings( froNtsc.lsLmpNtscCpu );
@@ -1134,14 +1140,13 @@ namespace lsn {
 
 	void CPortableEmulator::ApplyGpuOptions( LSN_PPU_METRICS _pmActive ) {
 #ifdef LSN_VULKAN1
-		const LSN_FILTER_REGION_OPTIONS * pfroRegions = m_oOptions.vfoGlobalFilters.froRegions;
-		const LSN_FILTER_REGION_OPTIONS & froActive = pfroRegions[_pmActive];
-		const LSN_FILTER_REGION_OPTIONS & froNtscM = pfroRegions[LSN_PM_NTSC_M];
-		const LSN_FILTER_REGION_OPTIONS & froNtscJ = pfroRegions[LSN_PM_NTSC_J];
-		const LSN_FILTER_REGION_OPTIONS & froPal = pfroRegions[LSN_PM_PAL];
-		const LSN_FILTER_REGION_OPTIONS & froDendy = pfroRegions[LSN_PM_DENDY];
-		const LSN_FILTER_REGION_OPTIONS & froPalM = pfroRegions[LSN_PM_PALM];
-		const LSN_FILTER_REGION_OPTIONS & froPalN = pfroRegions[LSN_PM_PALN];
+		const LSN_FILTER_REGION_OPTIONS & froActive = FilterOptions( _pmActive );
+		const LSN_FILTER_REGION_OPTIONS & froNtscM = FilterOptions( LSN_PM_NTSC_M );
+		const LSN_FILTER_REGION_OPTIONS & froNtscJ = FilterOptions( LSN_PM_NTSC_J );
+		const LSN_FILTER_REGION_OPTIONS & froPal = FilterOptions( LSN_PM_PAL );
+		const LSN_FILTER_REGION_OPTIONS & froDendy = FilterOptions( LSN_PM_DENDY );
+		const LSN_FILTER_REGION_OPTIONS & froPalM = FilterOptions( LSN_PM_PALM );
+		const LSN_FILTER_REGION_OPTIONS & froPalN = FilterOptions( LSN_PM_PALN );
 		const CColorSpace::LSN_DISPLAY_SETTINGS & dsDisplay = m_oOptions.hdoHostDisplay.dsDisplay;
 		auto aGpu = [&]( CGpuFilterBase &_gfbFilter, const LSN_GPU_FILTER_OPTIONS &_gfoOptions ) {
 			_gfbFilter.SetDisplaySettings( dsDisplay );
@@ -1198,8 +1203,8 @@ namespace lsn {
 		const CNesPalette::PaletteF64 & pSrc = m_npPalette.Palette();
 		std::vector<float> vLut( 512 * 4 );
 		if ( pSrc.size() ) {
-			const LSN_PALETTE_OPTIONS & poOptions = m_oOptions.poGlobalPalettes[pmRegion];
-			const LSN_GPU_FILTER_OPTIONS & gfoPalette = m_oOptions.vfoGlobalFilters.froRegions[pmRegion].gfoPalette;
+			const LSN_PALETTE_OPTIONS & poOptions = PaletteOptions( pmRegion );
+			const LSN_GPU_FILTER_OPTIONS & gfoPalette = FilterOptions( pmRegion ).gfoPalette;
 			const CColorSpace::LSN_DISPLAY_SETTINGS & dsDisplay = m_oOptions.hdoHostDisplay.dsDisplay;
 			const CColorSpace::LSN_COLOR_MATRIX cmMatrix = CColorSpace::ConversionMatrix( gfoPalette.cspColorSpace, dsDisplay.cspColorSpace, dsDisplay.waWhiteAdaptation );
 			float fLuma[3];
@@ -1324,7 +1329,7 @@ namespace lsn {
 		const LSN_LSPIRO_OPTIONS * plsoFound = nullptr;
 		for ( const auto & frThis : frFilters ) {
 			if ( frThis.pfbFilter == pfbFilter ) {
-				const auto & froRegion = m_oOptions.vfoGlobalFilters.froRegions[frThis.pmRegion];
+				const auto & froRegion = FilterOptions( frThis.pmRegion );
 				plsoFound = frThis.bGpu ? &froRegion.lsoLSpiroGpu : &froRegion.lsoLSpiroCpu;
 				break;
 			}
@@ -1403,6 +1408,85 @@ namespace lsn {
 		m_oOptions.ioGlobalInputOptions = _ioGlobal;
 		m_oOptions.ioThisGameInputOptions = _ioThisGame;
 		RebuildPeripherals();
+	}
+
+	void CPortableEmulator::SetResourceFolder( const std::filesystem::path &_pResFolder ) {
+		m_pResFolder = _pResFolder;
+		try {
+			CVideoOptionsFields::SetPaletteFolder( (_pResFolder / "Palettes" / "").wstring() );
+		}
+		catch ( ... ) {}
+	}
+
+	const LSN_FILTER_REGION_OPTIONS & CPortableEmulator::FilterOptions( LSN_PPU_METRICS _pmRegion ) const {
+		if ( size_t( _pmRegion ) >= LSN_PM_CONSOLE_TOTAL ) { _pmRegion = LSN_PM_NTSC_M; }
+		const LSN_FILTER_REGION_OPTIONS & froGame = m_oOptions.vfoThisGameFilters.froRegions[_pmRegion];
+		if ( !m_pPerGameVideo.empty() && !froGame.bUseGlobal ) { return froGame; }
+		return m_oOptions.vfoGlobalFilters.froRegions[_pmRegion];
+	}
+
+	const LSN_PALETTE_OPTIONS & CPortableEmulator::PaletteOptions( LSN_PPU_METRICS _pmRegion ) const {
+		if ( size_t( _pmRegion ) >= LSN_PM_CONSOLE_TOTAL ) { _pmRegion = LSN_PM_NTSC_M; }
+		const LSN_PALETTE_OPTIONS & poGame = m_oOptions.poThisGamePalette[_pmRegion];
+		if ( !m_pPerGameVideo.empty() && !poGame.bUseGlobal ) { return poGame; }
+		return m_oOptions.poGlobalPalettes[_pmRegion];
+	}
+
+	void CPortableEmulator::ApplyVideoOptions() {
+		std::lock_guard<std::mutex> lgFilter( m_mFilter );
+		std::lock_guard<std::mutex> lgLock( m_mRender );
+		const LSN_PPU_METRICS pmRegion = Region();
+		LoadPalette( pmRegion, m_pResFolder );
+		ApplyFilterOptions( pmRegion );
+#ifdef LSN_VULKAN1
+		UpdateGpuPalette();
+#endif
+		UpdateNoise();
+	}
+
+	bool CPortableEmulator::SavePerGameVideo() {
+		if ( m_pPerGameVideo.empty() ) { return false; }
+		return CPortableSettings::SaveVideo( m_pPerGameVideo, m_oOptions.poThisGamePalette, m_oOptions.vfoThisGameFilters, nullptr );
+	}
+
+	bool CPortableEmulator::LoadPaletteFile( CNesPalette &_npPalette, const LSN_PALETTE_OPTIONS &_poOptions, LSN_PPU_METRICS _pmRegion ) const {
+		try {
+			if ( !_poOptions.wsPath.empty() ) {
+				const std::filesystem::path pPath( _poOptions.wsPath );
+				if ( _npPalette.LoadFromFile( pPath ) ) { return true; }
+				if ( !m_pResFolder.empty() && _npPalette.LoadFromFile( m_pResFolder / "Palettes" / pPath.filename() ) ) { return true; }
+			}
+			if ( m_pResFolder.empty() ) { return false; }
+			const bool bNtsc = _pmRegion == LSN_PM_NTSC_M || _pmRegion == LSN_PM_NTSC_J;
+			return _npPalette.LoadFromFile( m_pResFolder / "Palettes" / (bNtsc ? "2C02G_wiki.fpal" : "2C07_wiki.fpal") );
+		}
+		catch ( ... ) { return false; }
+	}
+
+	CNesPalette::PaletteF64 CPortableEmulator::BakePalette( CNesPalette &_npPalette, CNesPalette::LSN_GAMMA _gCrtGamma, const LSN_GPU_FILTER_OPTIONS &_gfoPalette,
+		const CColorSpace::LSN_DISPLAY_SETTINGS &_dsDisplay, bool _bEncode ) {
+		const CNesPalette::PaletteF64 & pSrc = _npPalette.Palette();
+		if ( pSrc.empty() ) { return CNesPalette::PaletteF64(); }
+		const CColorSpace::LSN_COLOR_MATRIX cmMatrix = CColorSpace::ConversionMatrix( _gfoPalette.cspColorSpace, _dsDisplay.cspColorSpace, _dsDisplay.waWhiteAdaptation );
+		float fLuma[3];
+		CColorSpace::LuminanceCoefficients( _dsDisplay.cspColorSpace, fLuma );
+		const CNesPalette::LSN_GAMMA gMonitor = CColorSpace::IsMonitorGamma( _dsDisplay.gGamma ) ? _dsDisplay.gGamma : CNesPalette::LSN_G_sRGB;
+		_npPalette.SetCrt1Parms( _gfoPalette.fCrt1White, _gfoPalette.fCrt1Brightness );
+		CNesPalette::PaletteF64 vRet;
+		try {
+			vRet.resize( 512 );
+			for ( size_t I = 0; I < 512; ++I ) {
+				CNesPalette::Float64_3 fColor = _npPalette.UpdateEntry( pSrc[I%pSrc.size()], _gCrtGamma, CNesPalette::LSN_G_NONE );
+				CColorSpace::ConvertLinear( cmMatrix, fLuma, _dsDisplay.gmGamutMapping, fColor.x );
+				if ( _bEncode ) {
+					for ( auto & dThis : fColor.x ) { dThis = std::clamp( dThis, 0.0, 1.0 ); }
+					fColor = _npPalette.UpdateEntry( fColor, CNesPalette::LSN_G_NONE, gMonitor );
+				}
+				vRet[I] = fColor;
+			}
+		}
+		catch ( ... ) { return CNesPalette::PaletteF64(); }
+		return vRet;
 	}
 
 	bool CPortableEmulator::SavePerGameInput() {
