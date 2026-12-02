@@ -250,7 +250,7 @@ namespace {
 	using namespace lsn;
 	m_bUpdating = YES;
 	const NSInteger iBase = LSN_VT_PAGE_BASE + NSInteger( _sPage ) * LSN_VT_PAGE_STRIDE;
-	const BOOL bCanEdit = m_vomModel.CanEdit( _sPage );
+	const bool bCanEdit = m_vomModel.CanEdit( _sPage );
 	const auto & prPage = m_vRects[_sPage];
 	if ( prPage.bPresets ) { SetItems( (NSPopUpButton *)[self ctrl:iBase + LSN_VT_PRESET], m_vomModel.RegionNames( _sPage ), m_vomModel.RegionIndex( _sPage ) ); }
 	((NSControl *)[self ctrl:iBase + LSN_VT_DEFAULTS]).enabled = bCanEdit;
@@ -258,7 +258,7 @@ namespace {
 	for ( const auto & grGroup : prPage.vGroups ) {
 		for ( const auto & rrRow : grGroup.vRows ) {
 			const NSInteger iField = iBase + LSN_VT_FIELD + NSInteger( rrRow.vfField ) * LSN_VT_FIELD_STRIDE;
-			const BOOL bEnabled = m_vomModel.Editable( _sPage, rrRow.vfField );
+			const bool bEnabled = m_vomModel.Editable( _sPage, rrRow.vfField );
 			NSView * pvCtrl = [self ctrl:iField];
 			NSTextField * ptfLabel = (NSTextField *)[self ctrl:iField + 1];
 			if ( ptfLabel ) {
