@@ -64,6 +64,16 @@ namespace lsn {
 	public :
 		// == Functions.
 		// Creates a class based on its type.
+		/**
+		 * Creates a widget of the class given by its layout.
+		 *
+		 * \param _wlLayout The layout of the widget.
+		 * \param _pwParent The parent widget.
+		 * \param _bCreateWidget True to create the window of the widget.
+		 * \param _hMenu The menu of the widget.
+		 * \param _ui64Data Data passed to the widget.
+		 * \return Returns the widget.
+		 */
 		virtual CWidget *						CreateWidget( const LSW_WIDGET_LAYOUT &_wlLayout, CWidget * _pwParent, bool _bCreateWidget, HMENU _hMenu, uint64_t _ui64Data );
 	};
 

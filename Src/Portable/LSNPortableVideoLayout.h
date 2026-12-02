@@ -43,11 +43,23 @@ namespace lsn {
 		static constexpr int									LSN_DISPLAY_H = 128;
 		static constexpr int									LSN_DEFAULTS_W = 150;
 
+		/**
+		 * Gets the width of a column of groups.
+		 *
+		 * \param _bHost True for the Host Machine page, whose rows have a description beside each control.
+		 * \return Returns the width of a column, in points.
+		 */
 		static int												ColumnW( bool _bHost ) {
 			const int iM = CPortableInputLayouts::LSN_M;
 			return iM + LSN_LABEL_W + iM + (_bHost ? 200 + iM + LSN_DESC_W : std::max( LSN_CONTROL_W, LSN_DISPLAY_W - LSN_LABEL_W - iM )) + iM;
 		}
 
+		/**
+		 * Estimates the number of lines a description takes when it is wrapped to LSN_DESC_W.
+		 *
+		 * \param _sText The UTF-8 description.
+		 * \return Returns the number of lines.
+		 */
 		static int												DescLines( const std::string &_sText ) {
 			const int iChars = std::max( 1, LSN_DESC_W / 6 );
 			int iLines = 0;
@@ -69,6 +81,12 @@ namespace lsn {
 			return iLines + (sLineLen ? 1 : 0);
 		}
 
+		/**
+		 * Lays out a page of the Video window:  the preset row, the groups in one or two columns, and the Defaults button.
+		 *
+		 * \param _pPage The page to lay out.
+		 * \return Returns the rectangles of the page and its size.
+		 */
 		static LSN_PAGE_RECTS									Page( const CVideoOptionsModel::LSN_PAGE &_pPage ) {
 			const int iM = CPortableInputLayouts::LSN_M;
 			const int iRow = CPortableInputLayouts::LSN_CTRL + 4;

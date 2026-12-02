@@ -114,6 +114,12 @@ struct LSN_BUFFER {
     }
 
     // == Operators.
+    /**
+     * Moves another object into this one.  The other object is left empty but valid.
+     *
+     * \param _bOther The object to move.
+     * \return Returns this object after the move.
+     */
     LSN_BUFFER &                                        operator = ( LSN_BUFFER &&_bOther ) noexcept {
         if ( this != &_bOther ) {
             Reset();
@@ -129,6 +135,14 @@ struct LSN_BUFFER {
     };
 
     // == Functions.
+    /**
+     * Creates the buffer, destroying any buffer this object already holds.
+     *
+     * \param _dDevice The logical device that creates the buffer.
+     * \param _pbciCreateInfo A pointer to the VkBufferCreateInfo structure that controls the creation.
+     * \param _pacAllocator Controls host memory allocation.
+     * \return Returns true if vkCreateBuffer() returns VK_SUCCESS.
+     */
     inline bool                                         Create( VkDevice _dDevice, const VkBufferCreateInfo * _pbciCreateInfo, const VkAllocationCallbacks * _pacAllocator = nullptr ) {
         Reset();
         rRes = CVulkan::m_pfCreateBuffer( _dDevice, _pbciCreateInfo, _pacAllocator, &bBuffer );
@@ -137,8 +151,16 @@ struct LSN_BUFFER {
         return Valid();
     }
 
+    /**
+     * Determines whether the buffer is valid.
+     *
+     * \return Returns true if the buffer was created successfully.
+     */
     inline bool                                         Valid() const { return VK_SUCCESS == rRes; }
 
+    /**
+     * Destroys the buffer, if any, leaving the object reusable.
+     */
     inline void                                         Reset() {
         if ( Valid() ) {
             rRes = VK_ERROR_INITIALIZATION_FAILED;
@@ -148,6 +170,11 @@ struct LSN_BUFFER {
         }
     }
 
+    /**
+     * Gets the return code of the creation.
+     *
+     * \return Returns the result of the creation.
+     */
     inline VkResult                                     Result() const { return rRes; }
 
     // == Members.
@@ -180,6 +207,12 @@ struct LSN_COMMAND_BUFFER {
 	}
 
 	// == Operators.
+	/**
+	 * Moves another object into this one.  The other object is left empty but valid.
+	 *
+	 * \param _cbOther The object to move.
+	 * \return Returns this object after the move.
+	 */
 	inline LSN_COMMAND_BUFFER &							operator = ( LSN_COMMAND_BUFFER &&_cbOther ) noexcept {
 		if ( this != &_cbOther ) {
 			Reset();
@@ -197,6 +230,13 @@ struct LSN_COMMAND_BUFFER {
 	};
 
 	// == Functions.
+	/**
+	 * Creates the command buffer, destroying any command buffer this object already holds.
+	 *
+	 * \param _dDevice The logical device that creates the command buffer.
+	 * \param _pcbaiAllocInfo A pointer to the VkCommandBufferAllocateInfo structure that controls the creation.
+	 * \return Returns true if vkAllocateCommandBuffers() returns VK_SUCCESS.
+	 */
 	inline bool											Create( VkDevice _dDevice, const VkCommandBufferAllocateInfo * _pcbaiAllocInfo ) {
 		Reset();
 		if ( !_pcbaiAllocInfo ) { return false; }
@@ -206,8 +246,16 @@ struct LSN_COMMAND_BUFFER {
 		return Valid();
 	}
 
+	/**
+	 * Determines whether the command buffer is valid.
+	 *
+	 * \return Returns true if the command buffer was created successfully.
+	 */
 	inline bool											Valid() const { return VK_SUCCESS == rRes; }
 
+	/**
+	 * Destroys the command buffer, if any, leaving the object reusable.
+	 */
 	inline void											Reset() {
 		if ( Valid() || cbCommandBuffer != VK_NULL_HANDLE ) {
 			rRes = VK_ERROR_INITIALIZATION_FAILED;
@@ -220,6 +268,11 @@ struct LSN_COMMAND_BUFFER {
 		}
 	}
 
+	/**
+	 * Gets the return code of the creation.
+	 *
+	 * \return Returns the result of the creation.
+	 */
 	inline VkResult										Result() const { return rRes; }
 
 	// == Members.
@@ -252,6 +305,12 @@ struct LSN_COMMAND_POOL {
     }
 
     // == Operators.
+    /**
+     * Moves another object into this one.  The other object is left empty but valid.
+     *
+     * \param _cpOther The object to move.
+     * \return Returns this object after the move.
+     */
     LSN_COMMAND_POOL &                                  operator = ( LSN_COMMAND_POOL &&_cpOther ) noexcept {
         if ( this != &_cpOther ) {
             Reset();
@@ -267,6 +326,14 @@ struct LSN_COMMAND_POOL {
     };
 
     // == Functions.
+    /**
+     * Creates the command pool, destroying any command pool this object already holds.
+     *
+     * \param _dDevice The logical device that creates the command pool.
+     * \param _pcpciCreateInfo A pointer to the VkCommandPoolCreateInfo structure that controls the creation.
+     * \param _pacAllocator Controls host memory allocation.
+     * \return Returns true if vkCreateCommandPool() returns VK_SUCCESS.
+     */
     inline bool                                         Create( VkDevice _dDevice, const VkCommandPoolCreateInfo * _pcpciCreateInfo, const VkAllocationCallbacks * _pacAllocator = nullptr ) {
         Reset();
         rRes = CVulkan::m_pfCreateCommandPool( _dDevice, _pcpciCreateInfo, _pacAllocator, &cpCommandPool );
@@ -275,8 +342,16 @@ struct LSN_COMMAND_POOL {
         return Valid();
     }
 
+    /**
+     * Determines whether the command pool is valid.
+     *
+     * \return Returns true if the command pool was created successfully.
+     */
     inline bool Valid() const { return VK_SUCCESS == rRes; }
 
+    /**
+     * Destroys the command pool, if any, leaving the object reusable.
+     */
     inline void                                         Reset() {
         if ( Valid() ) {
             rRes = VK_ERROR_INITIALIZATION_FAILED;
@@ -286,6 +361,11 @@ struct LSN_COMMAND_POOL {
         }
     }
 
+    /**
+     * Gets the return code of the creation.
+     *
+     * \return Returns the result of the creation.
+     */
     inline VkResult                                     Result() const { return rRes; }
 
     // == Members.
@@ -318,6 +398,12 @@ struct LSN_DESCRIPTOR_POOL {
     }
 
     // == Operators.
+    /**
+     * Moves another object into this one.  The other object is left empty but valid.
+     *
+     * \param _dpOther The object to move.
+     * \return Returns this object after the move.
+     */
     LSN_DESCRIPTOR_POOL &                               operator = ( LSN_DESCRIPTOR_POOL &&_dpOther ) noexcept {
         if ( this != &_dpOther ) {
             Reset();
@@ -333,6 +419,14 @@ struct LSN_DESCRIPTOR_POOL {
     };
 
     // == Functions.
+    /**
+     * Creates the descriptor pool, destroying any descriptor pool this object already holds.
+     *
+     * \param _dDevice The logical device that creates the descriptor pool.
+     * \param _pdpciCreateInfo A pointer to the VkDescriptorPoolCreateInfo structure that controls the creation.
+     * \param _pacAllocator Controls host memory allocation.
+     * \return Returns true if vkCreateDescriptorPool() returns VK_SUCCESS.
+     */
     inline bool                                         Create( VkDevice _dDevice, const VkDescriptorPoolCreateInfo * _pdpciCreateInfo, const VkAllocationCallbacks * _pacAllocator = nullptr ) {
         Reset();
         rRes = CVulkan::m_pfCreateDescriptorPool( _dDevice, _pdpciCreateInfo, _pacAllocator, &dpDescriptorPool );
@@ -341,8 +435,16 @@ struct LSN_DESCRIPTOR_POOL {
         return Valid();
     }
 
+    /**
+     * Determines whether the descriptor pool is valid.
+     *
+     * \return Returns true if the descriptor pool was created successfully.
+     */
     inline bool                                         Valid() const { return VK_SUCCESS == rRes; }
 
+    /**
+     * Destroys the descriptor pool, if any, leaving the object reusable.
+     */
     inline void                                         Reset() {
         if ( Valid() ) {
             rRes = VK_ERROR_INITIALIZATION_FAILED;
@@ -352,6 +454,11 @@ struct LSN_DESCRIPTOR_POOL {
         }
     }
 
+    /**
+     * Gets the return code of the creation.
+     *
+     * \return Returns the result of the creation.
+     */
     inline VkResult                                     Result() const { return rRes; }
 
     // == Members.
@@ -384,6 +491,12 @@ struct LSN_DESCRIPTOR_SET {
 	}
 
 	// == Operators.
+	/**
+	 * Moves another object into this one.  The other object is left empty but valid.
+	 *
+	 * \param _dsOther The object to move.
+	 * \return Returns this object after the move.
+	 */
 	inline LSN_DESCRIPTOR_SET &							operator = ( LSN_DESCRIPTOR_SET &&_dsOther ) noexcept {
 		if ( this != &_dsOther ) {
 			Reset();
@@ -401,6 +514,13 @@ struct LSN_DESCRIPTOR_SET {
 	};
 
 	// == Functions.
+	/**
+	 * Creates the descriptor set, destroying any descriptor set this object already holds.
+	 *
+	 * \param _dDevice The logical device that creates the descriptor set.
+	 * \param _pdsaiAllocInfo A pointer to the VkDescriptorSetAllocateInfo structure that controls the creation.
+	 * \return Returns true if vkAllocateDescriptorSets() returns VK_SUCCESS.
+	 */
 	inline bool											Create( VkDevice _dDevice, const VkDescriptorSetAllocateInfo * _pdsaiAllocInfo ) {
 		Reset();
 		if ( !_pdsaiAllocInfo ) { return false; }
@@ -410,8 +530,16 @@ struct LSN_DESCRIPTOR_SET {
 		return Valid();
 	}
 
+	/**
+	 * Determines whether the descriptor set is valid.
+	 *
+	 * \return Returns true if the descriptor set was created successfully.
+	 */
 	inline bool											Valid() const { return VK_SUCCESS == rRes; }
 
+	/**
+	 * Destroys the descriptor set, if any, leaving the object reusable.
+	 */
 	inline void											Reset() {
 		if ( Valid() || dsDescriptorSet != VK_NULL_HANDLE ) {
 			rRes = VK_ERROR_INITIALIZATION_FAILED;
@@ -424,6 +552,11 @@ struct LSN_DESCRIPTOR_SET {
 		}
 	}
 
+	/**
+	 * Gets the return code of the creation.
+	 *
+	 * \return Returns the result of the creation.
+	 */
 	inline VkResult										Result() const { return rRes; }
 
 	// == Members.
@@ -456,6 +589,12 @@ struct LSN_DESCRIPTOR_SET_LAYOUT {
     }
 
     // == Operators.
+    /**
+     * Moves another object into this one.  The other object is left empty but valid.
+     *
+     * \param _dslOther The object to move.
+     * \return Returns this object after the move.
+     */
     LSN_DESCRIPTOR_SET_LAYOUT &                         operator = ( LSN_DESCRIPTOR_SET_LAYOUT &&_dslOther ) noexcept {
         if ( this != &_dslOther ) {
             Reset();
@@ -471,6 +610,14 @@ struct LSN_DESCRIPTOR_SET_LAYOUT {
     };
 
     // == Functions.
+    /**
+     * Creates the descriptor set layout, destroying any descriptor set layout this object already holds.
+     *
+     * \param _dDevice The logical device that creates the descriptor set layout.
+     * \param _pdslciCreateInfo A pointer to the VkDescriptorSetLayoutCreateInfo structure that controls the creation.
+     * \param _pacAllocator Controls host memory allocation.
+     * \return Returns true if vkCreateDescriptorSetLayout() returns VK_SUCCESS.
+     */
     inline bool                                         Create( VkDevice _dDevice, const VkDescriptorSetLayoutCreateInfo * _pdslciCreateInfo, const VkAllocationCallbacks * _pacAllocator = nullptr ) {
         Reset();
         rRes = CVulkan::m_pfCreateDescriptorSetLayout( _dDevice, _pdslciCreateInfo, _pacAllocator, &dslDescriptorSetLayout );
@@ -479,8 +626,16 @@ struct LSN_DESCRIPTOR_SET_LAYOUT {
         return Valid();
     }
 
+    /**
+     * Determines whether the descriptor set layout is valid.
+     *
+     * \return Returns true if the descriptor set layout was created successfully.
+     */
     inline bool                                         Valid() const { return VK_SUCCESS == rRes; }
 
+    /**
+     * Destroys the descriptor set layout, if any, leaving the object reusable.
+     */
     inline void                                         Reset() {
         if ( Valid() ) {
             rRes = VK_ERROR_INITIALIZATION_FAILED;
@@ -490,6 +645,11 @@ struct LSN_DESCRIPTOR_SET_LAYOUT {
         }
     }
 
+    /**
+     * Gets the return code of the creation.
+     *
+     * \return Returns the result of the creation.
+     */
     inline VkResult                                     Result() const { return rRes; }
 
     // == Members.
@@ -522,6 +682,12 @@ struct LSN_DEVICE_MEMORY {
     }
 
     // == Operators.
+    /**
+     * Moves another object into this one.  The other object is left empty but valid.
+     *
+     * \param _dmOther The object to move.
+     * \return Returns this object after the move.
+     */
     LSN_DEVICE_MEMORY &                                 operator = ( LSN_DEVICE_MEMORY &&_dmOther ) noexcept {
         if ( this != &_dmOther ) {
             Reset();
@@ -537,6 +703,14 @@ struct LSN_DEVICE_MEMORY {
     };
 
     // == Functions.
+    /**
+     * Creates the device memory, destroying any device memory this object already holds.
+     *
+     * \param _dDevice The logical device that creates the device memory.
+     * \param _pmaiAllocateInfo A pointer to the VkMemoryAllocateInfo structure that controls the creation.
+     * \param _pacAllocator Controls host memory allocation.
+     * \return Returns true if vkAllocateMemory() returns VK_SUCCESS.
+     */
     inline bool                                         Create( VkDevice _dDevice, const VkMemoryAllocateInfo * _pmaiAllocateInfo, const VkAllocationCallbacks * _pacAllocator = nullptr ) {
         Reset();
         rRes = CVulkan::m_pfAllocateMemory( _dDevice, _pmaiAllocateInfo, _pacAllocator, &dmDeviceMemory );
@@ -545,8 +719,16 @@ struct LSN_DEVICE_MEMORY {
         return Valid();
     }
 
+    /**
+     * Determines whether the device memory is valid.
+     *
+     * \return Returns true if the device memory was created successfully.
+     */
     inline bool                                         Valid() const { return VK_SUCCESS == rRes; }
 
+    /**
+     * Destroys the device memory, if any, leaving the object reusable.
+     */
     inline void                                         Reset() {
         if ( Valid() ) {
             rRes = VK_ERROR_INITIALIZATION_FAILED;
@@ -556,6 +738,11 @@ struct LSN_DEVICE_MEMORY {
         }
     }
 
+    /**
+     * Gets the return code of the creation.
+     *
+     * \return Returns the result of the creation.
+     */
     inline VkResult                                     Result() const { return rRes; }
 
     // == Members.
@@ -588,6 +775,12 @@ struct LSN_FENCE {
 	}
 
 	// == Operators.
+	/**
+	 * Moves another object into this one.  The other object is left empty but valid.
+	 *
+	 * \param _fOther The object to move.
+	 * \return Returns this object after the move.
+	 */
 	inline LSN_FENCE &									operator = ( LSN_FENCE &&_fOther ) noexcept {
 		if ( this != &_fOther ) {
 			Reset();
@@ -605,6 +798,14 @@ struct LSN_FENCE {
 	};
 
 	// == Functions.
+	/**
+	 * Creates the fence, destroying any fence this object already holds.
+	 *
+	 * \param _dDevice The logical device that creates the fence.
+	 * \param _pfciCreateInfo A pointer to the VkFenceCreateInfo structure that controls the creation.
+	 * \param _pacAllocator Controls host memory allocation.
+	 * \return Returns true if vkCreateFence() returns VK_SUCCESS.
+	 */
 	inline bool											Create( VkDevice _dDevice, const VkFenceCreateInfo * _pfciCreateInfo, const VkAllocationCallbacks * _pacAllocator = nullptr ) {
 		Reset();
 		rRes = CVulkan::m_pfCreateFence( _dDevice, _pfciCreateInfo, _pacAllocator, &fFence );
@@ -613,8 +814,16 @@ struct LSN_FENCE {
 		return Valid();
 	}
 
+	/**
+	 * Determines whether the fence is valid.
+	 *
+	 * \return Returns true if the fence was created successfully.
+	 */
 	inline bool											Valid() const { return VK_SUCCESS == rRes; }
 
+	/**
+	 * Destroys the fence, if any, leaving the object reusable.
+	 */
 	inline void											Reset() {
 		if ( Valid() || fFence != VK_NULL_HANDLE ) {
 			rRes = VK_ERROR_INITIALIZATION_FAILED;
@@ -627,16 +836,32 @@ struct LSN_FENCE {
 		}
 	}
 
+	/**
+	 * Waits for the fence to be signaled.
+	 *
+	 * \param _ui64Timeout The longest to wait, in nanoseconds.
+	 * \return Returns the result of vkWaitForFences().
+	 */
 	inline VkResult										Wait( uint64_t _ui64Timeout = UINT64_MAX ) const {
 		if ( !Valid() ) { return VK_ERROR_INITIALIZATION_FAILED; }
 		return CVulkan::m_pfWaitForFences( dDevice, 1, &fFence, VK_TRUE, _ui64Timeout );
 	}
 
+	/**
+	 * Sets the fence back to the unsignaled state.
+	 *
+	 * \return Returns the result of vkResetFences().
+	 */
 	inline VkResult										ResetFence() const {
 		if ( !Valid() ) { return VK_ERROR_INITIALIZATION_FAILED; }
 		return CVulkan::m_pfResetFences( dDevice, 1, &fFence );
 	}
 
+	/**
+	 * Gets the return code of the creation.
+	 *
+	 * \return Returns the result of the creation.
+	 */
 	inline VkResult										Result() const { return rRes; }
 
 	// == Members.
@@ -669,6 +894,12 @@ struct LSN_FRAMEBUFFER {
 	}
 
 	// == Operators.
+	/**
+	 * Moves another object into this one.  The other object is left empty but valid.
+	 *
+	 * \param _fbOther The object to move.
+	 * \return Returns this object after the move.
+	 */
 	inline LSN_FRAMEBUFFER &							operator = ( LSN_FRAMEBUFFER &&_fbOther ) noexcept {
 		if ( this != &_fbOther ) {
 			Reset();
@@ -686,6 +917,14 @@ struct LSN_FRAMEBUFFER {
 	};
 
 	// == Functions.
+	/**
+	 * Creates the framebuffer, destroying any framebuffer this object already holds.
+	 *
+	 * \param _dDevice The logical device that creates the framebuffer.
+	 * \param _pfbciCreateInfo A pointer to the VkFramebufferCreateInfo structure that controls the creation.
+	 * \param _pacAllocator Controls host memory allocation.
+	 * \return Returns true if vkCreateFramebuffer() returns VK_SUCCESS.
+	 */
 	inline bool											Create( VkDevice _dDevice, const VkFramebufferCreateInfo * _pfbciCreateInfo, const VkAllocationCallbacks * _pacAllocator = nullptr ) {
 		Reset();
 		if ( !_pfbciCreateInfo ) { return false; }
@@ -695,8 +934,16 @@ struct LSN_FRAMEBUFFER {
 		return Valid();
 	}
 
+	/**
+	 * Determines whether the framebuffer is valid.
+	 *
+	 * \return Returns true if the framebuffer was created successfully.
+	 */
 	inline bool											Valid() const { return VK_SUCCESS == rRes; }
 
+	/**
+	 * Destroys the framebuffer, if any, leaving the object reusable.
+	 */
 	inline void											Reset() {
 		if ( Valid() || fbFramebuffer != VK_NULL_HANDLE ) {
 			rRes = VK_ERROR_INITIALIZATION_FAILED;
@@ -709,6 +956,11 @@ struct LSN_FRAMEBUFFER {
 		}
 	}
 
+	/**
+	 * Gets the return code of the creation.
+	 *
+	 * \return Returns the result of the creation.
+	 */
 	inline VkResult										Result() const { return rRes; }
 
 	// == Members.
@@ -1022,6 +1274,12 @@ struct LSN_IMAGE_VIEW {
     }
 
     // == Operators.
+    /**
+     * Moves another object into this one.  The other object is left empty but valid.
+     *
+     * \param _ivOther The object to move.
+     * \return Returns this object after the move.
+     */
     LSN_IMAGE_VIEW &                                    operator = ( LSN_IMAGE_VIEW &&_ivOther ) noexcept {
         if ( this != &_ivOther ) {
             Reset();
@@ -1037,6 +1295,14 @@ struct LSN_IMAGE_VIEW {
     };
 
     // == Functions.
+    /**
+     * Creates the image view, destroying any image view this object already holds.
+     *
+     * \param _dDevice The logical device that creates the image view.
+     * \param _pivciCreateInfo A pointer to the VkImageViewCreateInfo structure that controls the creation.
+     * \param _pacAllocator Controls host memory allocation.
+     * \return Returns true if vkCreateImageView() returns VK_SUCCESS.
+     */
     inline bool                                         Create( VkDevice _dDevice, const VkImageViewCreateInfo * _pivciCreateInfo, const VkAllocationCallbacks * _pacAllocator = nullptr ) {
         Reset();
         rRes = CVulkan::m_pfCreateImageView( _dDevice, _pivciCreateInfo, _pacAllocator, &ivImageView );
@@ -1045,8 +1311,16 @@ struct LSN_IMAGE_VIEW {
         return Valid();
     }
 
+    /**
+     * Determines whether the image view is valid.
+     *
+     * \return Returns true if the image view was created successfully.
+     */
     inline bool                                         Valid() const { return VK_SUCCESS == rRes; }
 
+    /**
+     * Destroys the image view, if any, leaving the object reusable.
+     */
     inline void                                         Reset() {
         if ( Valid() ) {
             rRes = VK_ERROR_INITIALIZATION_FAILED;
@@ -1056,6 +1330,11 @@ struct LSN_IMAGE_VIEW {
         }
     }
 
+    /**
+     * Gets the return code of the creation.
+     *
+     * \return Returns the result of the creation.
+     */
     inline VkResult                                     Result() const { return rRes; }
 
     // == Members.
@@ -1088,6 +1367,12 @@ struct LSN_PIPELINE {
     }
 
     // == Operators.
+    /**
+     * Moves another object into this one.  The other object is left empty but valid.
+     *
+     * \param _pOther The object to move.
+     * \return Returns this object after the move.
+     */
     LSN_PIPELINE &                                      operator = ( LSN_PIPELINE &&_pOther ) noexcept {
         if ( this != &_pOther ) {
             Reset();
@@ -1103,6 +1388,14 @@ struct LSN_PIPELINE {
     };
 
     // == Functions.
+    /**
+     * Creates the pipeline, destroying any pipeline this object already holds.
+     *
+     * \param _dDevice The logical device that creates the pipeline.
+     * \param _pgpciCreateInfo A pointer to the VkGraphicsPipelineCreateInfo structure that controls the creation.
+     * \param _pacAllocator Controls host memory allocation.
+     * \return Returns true if vkCreateGraphicsPipelines() returns VK_SUCCESS.
+     */
     inline bool                                         Create( VkDevice _dDevice, const VkGraphicsPipelineCreateInfo * _pgpciCreateInfo, const VkAllocationCallbacks * _pacAllocator = nullptr ) {
         Reset();
         rRes = CVulkan::m_pfCreateGraphicsPipelines( _dDevice, VK_NULL_HANDLE, 1, _pgpciCreateInfo, _pacAllocator, &pPipeline );
@@ -1111,6 +1404,14 @@ struct LSN_PIPELINE {
         return Valid();
     }
 
+	/**
+	 * Creates the pipeline, destroying any pipeline this object already holds.
+	 *
+	 * \param _dDevice The logical device that creates the pipeline.
+	 * \param _pcpciCreateInfo A pointer to the VkComputePipelineCreateInfo structure that controls the creation.
+	 * \param _pacAllocator Controls host memory allocation.
+	 * \return Returns true if vkCreateComputePipelines() returns VK_SUCCESS.
+	 */
 	inline bool											Create( VkDevice _dDevice, const VkComputePipelineCreateInfo * _pcpciCreateInfo, const VkAllocationCallbacks * _pacAllocator = nullptr ) {
 		Reset();
 		rRes = CVulkan::m_pfCreateComputePipelines( _dDevice, VK_NULL_HANDLE, 1, _pcpciCreateInfo, _pacAllocator, &pPipeline );
@@ -1119,8 +1420,16 @@ struct LSN_PIPELINE {
 		return Valid();
 	}
 
+    /**
+     * Determines whether the pipeline is valid.
+     *
+     * \return Returns true if the pipeline was created successfully.
+     */
     inline bool                                         Valid() const { return VK_SUCCESS == rRes; }
 
+    /**
+     * Destroys the pipeline, if any, leaving the object reusable.
+     */
     inline void                                         Reset() {
         if ( Valid() ) {
             rRes = VK_ERROR_INITIALIZATION_FAILED;
@@ -1130,6 +1439,11 @@ struct LSN_PIPELINE {
         }
     }
 
+    /**
+     * Gets the return code of the creation.
+     *
+     * \return Returns the result of the creation.
+     */
     inline VkResult                                     Result() const { return rRes; }
 
     // == Members.
@@ -1162,6 +1476,12 @@ struct LSN_PIPELINE_LAYOUT {
     }
 
     // == Operators.
+    /**
+     * Moves another object into this one.  The other object is left empty but valid.
+     *
+     * \param _plOther The object to move.
+     * \return Returns this object after the move.
+     */
     LSN_PIPELINE_LAYOUT &                               operator = ( LSN_PIPELINE_LAYOUT &&_plOther ) noexcept {
         if ( this != &_plOther ) {
             Reset();
@@ -1177,6 +1497,14 @@ struct LSN_PIPELINE_LAYOUT {
     };
 
     // == Functions.
+    /**
+     * Creates the pipeline layout, destroying any pipeline layout this object already holds.
+     *
+     * \param _dDevice The logical device that creates the pipeline layout.
+     * \param _pplciCreateInfo A pointer to the VkPipelineLayoutCreateInfo structure that controls the creation.
+     * \param _pacAllocator Controls host memory allocation.
+     * \return Returns true if vkCreatePipelineLayout() returns VK_SUCCESS.
+     */
     inline bool                                         Create( VkDevice _dDevice, const VkPipelineLayoutCreateInfo * _pplciCreateInfo, const VkAllocationCallbacks * _pacAllocator = nullptr ) {
         Reset();
         rRes = CVulkan::m_pfCreatePipelineLayout( _dDevice, _pplciCreateInfo, _pacAllocator, &plPipelineLayout );
@@ -1185,8 +1513,16 @@ struct LSN_PIPELINE_LAYOUT {
         return Valid();
     }
 
+    /**
+     * Determines whether the pipeline layout is valid.
+     *
+     * \return Returns true if the pipeline layout was created successfully.
+     */
     inline bool                                         Valid() const { return VK_SUCCESS == rRes; }
 
+    /**
+     * Destroys the pipeline layout, if any, leaving the object reusable.
+     */
     inline void                                         Reset() {
         if ( Valid() ) {
             rRes = VK_ERROR_INITIALIZATION_FAILED;
@@ -1196,6 +1532,11 @@ struct LSN_PIPELINE_LAYOUT {
         }
     }
 
+    /**
+     * Gets the return code of the creation.
+     *
+     * \return Returns the result of the creation.
+     */
     inline VkResult                                     Result() const { return rRes; }
 
     // == Members.
@@ -1228,6 +1569,12 @@ struct LSN_QUERY_POOL {
 	}
 
 	// == Operators.
+	/**
+	 * Moves another object into this one.  The other object is left empty but valid.
+	 *
+	 * \param _qpOther The object to move.
+	 * \return Returns this object after the move.
+	 */
 	LSN_QUERY_POOL &									operator = ( LSN_QUERY_POOL &&_qpOther ) noexcept {
 		if ( this != &_qpOther ) {
 			Reset();
@@ -1245,6 +1592,14 @@ struct LSN_QUERY_POOL {
 	};
 
 	// == Functions.
+	/**
+	 * Creates the query pool, destroying any query pool this object already holds.
+	 *
+	 * \param _dDevice The logical device that creates the query pool.
+	 * \param _pqpciCreateInfo A pointer to the VkQueryPoolCreateInfo structure that controls the creation.
+	 * \param _pacAllocator Controls host memory allocation.
+	 * \return Returns true if vkCreateQueryPool() returns VK_SUCCESS.
+	 */
 	inline bool											Create( VkDevice _dDevice, const VkQueryPoolCreateInfo * _pqpciCreateInfo, const VkAllocationCallbacks * _pacAllocator = nullptr ) {
 		Reset();
 		rRes = CVulkan::m_pfCreateQueryPool( _dDevice, _pqpciCreateInfo, _pacAllocator, &qpQueryPool );
@@ -1253,8 +1608,16 @@ struct LSN_QUERY_POOL {
 		return Valid();
 	}
 
+	/**
+	 * Determines whether the query pool is valid.
+	 *
+	 * \return Returns true if the query pool was created successfully.
+	 */
 	inline bool											Valid() const { return VK_SUCCESS == rRes; }
 
+	/**
+	 * Destroys the query pool, if any, leaving the object reusable.
+	 */
 	inline void											Reset() {
 		if ( Valid() || qpQueryPool != VK_NULL_HANDLE ) {
 			rRes = VK_ERROR_INITIALIZATION_FAILED;
@@ -1267,6 +1630,11 @@ struct LSN_QUERY_POOL {
 		}
 	}
 
+	/**
+	 * Gets the return code of the creation.
+	 *
+	 * \return Returns the result of the creation.
+	 */
 	inline VkResult										Result() const { return rRes; }
 
 	// == Members.
@@ -1299,6 +1667,12 @@ struct LSN_RENDER_PASS {
 	}
 
 	// == Operators.
+	/**
+	 * Moves another object into this one.  The other object is left empty but valid.
+	 *
+	 * \param _rpOther The object to move.
+	 * \return Returns this object after the move.
+	 */
 	inline LSN_RENDER_PASS &							operator = ( LSN_RENDER_PASS &&_rpOther ) noexcept {
 		if ( this != &_rpOther ) {
 			Reset();
@@ -1316,6 +1690,14 @@ struct LSN_RENDER_PASS {
 	};
 
 	// == Functions.
+	/**
+	 * Creates the render pass, destroying any render pass this object already holds.
+	 *
+	 * \param _dDevice The logical device that creates the render pass.
+	 * \param _prpciCreateInfo A pointer to the VkRenderPassCreateInfo structure that controls the creation.
+	 * \param _pacAllocator Controls host memory allocation.
+	 * \return Returns true if vkCreateRenderPass() returns VK_SUCCESS.
+	 */
 	inline bool											Create( VkDevice _dDevice, const VkRenderPassCreateInfo * _prpciCreateInfo, const VkAllocationCallbacks * _pacAllocator = nullptr ) {
 		Reset();
 		if ( !_prpciCreateInfo ) { return false; }
@@ -1325,8 +1707,16 @@ struct LSN_RENDER_PASS {
 		return Valid();
 	}
 
+	/**
+	 * Determines whether the render pass is valid.
+	 *
+	 * \return Returns true if the render pass was created successfully.
+	 */
 	inline bool											Valid() const { return VK_SUCCESS == rRes; }
 
+	/**
+	 * Destroys the render pass, if any, leaving the object reusable.
+	 */
 	inline void											Reset() {
 		if ( Valid() || rpRenderPass != VK_NULL_HANDLE ) {
 			rRes = VK_ERROR_INITIALIZATION_FAILED;
@@ -1339,6 +1729,11 @@ struct LSN_RENDER_PASS {
 		}
 	}
 
+	/**
+	 * Gets the return code of the creation.
+	 *
+	 * \return Returns the result of the creation.
+	 */
 	inline VkResult										Result() const { return rRes; }
 
 	// == Members.
@@ -1371,6 +1766,12 @@ struct LSN_SAMPLER {
 	}
 
 	// == Operators.
+	/**
+	 * Moves another object into this one.  The other object is left empty but valid.
+	 *
+	 * \param _sOther The object to move.
+	 * \return Returns this object after the move.
+	 */
 	inline LSN_SAMPLER &								operator = ( LSN_SAMPLER &&_sOther ) noexcept {
 		if ( this != &_sOther ) {
 			Reset();
@@ -1388,6 +1789,14 @@ struct LSN_SAMPLER {
 	};
 
 	// == Functions.
+	/**
+	 * Creates the sampler, destroying any sampler this object already holds.
+	 *
+	 * \param _dDevice The logical device that creates the sampler.
+	 * \param _psciCreateInfo A pointer to the VkSamplerCreateInfo structure that controls the creation.
+	 * \param _pacAllocator Controls host memory allocation.
+	 * \return Returns true if vkCreateSampler() returns VK_SUCCESS.
+	 */
 	inline bool											Create( VkDevice _dDevice, const VkSamplerCreateInfo * _psciCreateInfo, const VkAllocationCallbacks * _pacAllocator = nullptr ) {
 		Reset();
 		if ( !_psciCreateInfo ) { return false; }
@@ -1397,8 +1806,16 @@ struct LSN_SAMPLER {
 		return Valid();
 	}
 
+	/**
+	 * Determines whether the sampler is valid.
+	 *
+	 * \return Returns true if the sampler was created successfully.
+	 */
 	inline bool											Valid() const { return VK_SUCCESS == rRes; }
 
+	/**
+	 * Destroys the sampler, if any, leaving the object reusable.
+	 */
 	inline void											Reset() {
 		if ( Valid() || sSampler != VK_NULL_HANDLE ) {
 			rRes = VK_ERROR_INITIALIZATION_FAILED;
@@ -1411,6 +1828,11 @@ struct LSN_SAMPLER {
 		}
 	}
 
+	/**
+	 * Gets the return code of the creation.
+	 *
+	 * \return Returns the result of the creation.
+	 */
 	inline VkResult										Result() const { return rRes; }
 
 	// == Members.
@@ -1443,6 +1865,12 @@ struct LSN_SEMAPHORE {
     }
 
     // == Operators.
+    /**
+     * Moves another object into this one.  The other object is left empty but valid.
+     *
+     * \param _sOther The object to move.
+     * \return Returns this object after the move.
+     */
     LSN_SEMAPHORE &                                     operator = ( LSN_SEMAPHORE &&_sOther ) noexcept {
         if ( this != &_sOther ) {
             Reset();
@@ -1458,6 +1886,14 @@ struct LSN_SEMAPHORE {
     };
 
     // == Functions.
+    /**
+     * Creates the semaphore, destroying any semaphore this object already holds.
+     *
+     * \param _dDevice The logical device that creates the semaphore.
+     * \param _psciCreateInfo A pointer to the VkSemaphoreCreateInfo structure that controls the creation.
+     * \param _pacAllocator Controls host memory allocation.
+     * \return Returns true if vkCreateSemaphore() returns VK_SUCCESS.
+     */
     inline bool                                         Create( VkDevice _dDevice, const VkSemaphoreCreateInfo * _psciCreateInfo, const VkAllocationCallbacks * _pacAllocator = nullptr ) {
         Reset();
         rRes = CVulkan::m_pfCreateSemaphore( _dDevice, _psciCreateInfo, _pacAllocator, &sSemaphore );
@@ -1466,8 +1902,16 @@ struct LSN_SEMAPHORE {
         return Valid();
     }
 
+    /**
+     * Determines whether the semaphore is valid.
+     *
+     * \return Returns true if the semaphore was created successfully.
+     */
     inline bool                                         Valid() const { return VK_SUCCESS == rRes; }
 
+    /**
+     * Destroys the semaphore, if any, leaving the object reusable.
+     */
     inline void                                         Reset() {
         if ( Valid() ) {
             rRes = VK_ERROR_INITIALIZATION_FAILED;
@@ -1477,6 +1921,11 @@ struct LSN_SEMAPHORE {
         }
     }
 
+    /**
+     * Gets the return code of the creation.
+     *
+     * \return Returns the result of the creation.
+     */
     inline VkResult                                     Result() const { return rRes; }
 
     // == Members.
@@ -1509,6 +1958,12 @@ struct LSN_SHADER_MODULE {
 	}
 
 	// == Operators.
+	/**
+	 * Moves another object into this one.  The other object is left empty but valid.
+	 *
+	 * \param _smOther The object to move.
+	 * \return Returns this object after the move.
+	 */
 	inline LSN_SHADER_MODULE &							operator = ( LSN_SHADER_MODULE &&_smOther ) noexcept {
 		if ( this != &_smOther ) {
 			Reset();
@@ -1526,6 +1981,14 @@ struct LSN_SHADER_MODULE {
 	};
 
 	// == Functions.
+	/**
+	 * Creates the shader module, destroying any shader module this object already holds.
+	 *
+	 * \param _dDevice The logical device that creates the shader module.
+	 * \param _psmciCreateInfo A pointer to the VkShaderModuleCreateInfo structure that controls the creation.
+	 * \param _pacAllocator Controls host memory allocation.
+	 * \return Returns true if vkCreateShaderModule() returns VK_SUCCESS.
+	 */
 	inline bool											Create( VkDevice _dDevice, const VkShaderModuleCreateInfo * _psmciCreateInfo, const VkAllocationCallbacks * _pacAllocator = nullptr ) {
 		Reset();
 		if ( !_psmciCreateInfo ) { return false; }
@@ -1535,8 +1998,16 @@ struct LSN_SHADER_MODULE {
 		return Valid();
 	}
 
+	/**
+	 * Determines whether the shader module is valid.
+	 *
+	 * \return Returns true if the shader module was created successfully.
+	 */
 	inline bool											Valid() const { return VK_SUCCESS == rRes; }
 
+	/**
+	 * Destroys the shader module, if any, leaving the object reusable.
+	 */
 	inline void											Reset() {
 		if ( Valid() || smShaderModule != VK_NULL_HANDLE ) {
 			rRes = VK_ERROR_INITIALIZATION_FAILED;
@@ -1549,6 +2020,11 @@ struct LSN_SHADER_MODULE {
 		}
 	}
 
+	/**
+	 * Gets the return code of the creation.
+	 *
+	 * \return Returns the result of the creation.
+	 */
 	inline VkResult										Result() const { return rRes; }
 
 	// == Members.

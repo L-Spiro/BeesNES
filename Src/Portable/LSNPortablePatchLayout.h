@@ -36,6 +36,11 @@ namespace lsn {
 			int													iH = 0;
 		};
 
+		/**
+		 * Lays out the Patch window.
+		 *
+		 * \return Returns the rectangles of the window.
+		 */
 		static LSN_PATCH_WINDOW									PatchWindow() {
 			LSN_PATCH_WINDOW pwRet;
 			pwRet.iW = LSN_W;

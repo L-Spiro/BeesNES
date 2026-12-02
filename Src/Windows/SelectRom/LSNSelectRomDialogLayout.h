@@ -21,6 +21,13 @@ namespace lsn {
 	public :
 		// == Functions.
 		// Creates the Select ROM dialog.
+		/**
+		 * Shows the dialog that chooses a ROM from several (in a ZIP file).
+		 *
+		 * \param _pwParent The parent window.
+		 * \param _pvFiles The ROMs to choose from.
+		 * \return Returns the index of the chosen ROM, or DWORD( -1 ) if none was chosen.
+		 */
 		static DWORD							CreateSelectRomDialog( CWidget * _pwParent, const std::vector<std::u16string> * _pvFiles );
 
 

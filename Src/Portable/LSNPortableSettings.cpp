@@ -249,6 +249,13 @@ namespace lsn {
 			}
 		};
 
+		/**
+		 * Reads audio options from a JSON object.
+		 *
+		 * \param _rRead The JSON reader.
+		 * \param _pjvAudio The JSON object, or nullptr.
+		 * \param _aoAudio Receives the options that are present.
+		 */
 		void											ReadAudio( const LSN_READER &_rRead, const lson::CJsonContainer::LSON_JSON_VALUE * _pjvAudio, LSN_AUDIO_OPTIONS &_aoAudio ) {
 			if ( !_pjvAudio ) { return; }
 			uint32_t ui32Format = uint32_t( _aoAudio.afFormat.sfFormat );
@@ -290,6 +297,12 @@ namespace lsn {
 			if ( _aoAudio.ui32OutputHz < 8000 || _aoAudio.ui32OutputHz > 384000 ) { _aoAudio.ui32OutputHz = LSN_AUDIO_OPTIONS().ui32OutputHz; }
 		}
 
+		/**
+		 * Writes audio options to a JSON object.
+		 *
+		 * \param _eAudio The JSON object.
+		 * \param _aoAudio The options to write.
+		 */
 		void											WriteAudio( lson::CJson::LSON_ELEMENT &_eAudio, const LSN_AUDIO_OPTIONS &_aoAudio ) {
 			AddNumber( _eAudio, "Format", double( _aoAudio.afFormat.sfFormat ) );
 			AddNumber( _eAudio, "OutputHz", _aoAudio.ui32OutputHz );
@@ -321,21 +334,47 @@ namespace lsn {
 			AddNumber( eChar, "FilterMode", double( apProf.fmFilterMode ) );
 		}
 
+		/**
+		 * Converts a wide string to UTF-16.
+		 *
+		 * \param _wsText The string to convert.
+		 * \return Returns the UTF-16 string, or an empty string on failure.
+		 */
 		std::u16string									WideToU16( const std::wstring &_wsText ) {
 			try { return std::filesystem::path( _wsText ).u16string(); }
 			catch ( ... ) { return std::u16string(); }
 		}
 
+		/**
+		 * Converts a UTF-16 string to a wide string.
+		 *
+		 * \param _u16Text The string to convert.
+		 * \return Returns the wide string, or an empty string on failure.
+		 */
 		std::wstring									U16ToWide( const std::u16string &_u16Text ) {
 			try { return std::filesystem::path( _u16Text ).wstring(); }
 			catch ( ... ) { return std::wstring(); }
 		}
 
+		/**
+		 * Reads a JSON string into a wide string, if the value is a string.
+		 *
+		 * \param _rRead The JSON reader.
+		 * \param _pjvVal The JSON value, or nullptr.
+		 * \param _wsValue Receives the string.
+		 */
 		void											ReadWide( const LSN_READER &_rRead, const lson::CJsonContainer::LSON_JSON_VALUE * _pjvVal, std::wstring &_wsValue ) {
 			std::u16string u16Tmp;
 			if ( _pjvVal && _rRead.String( (*_pjvVal), u16Tmp ) ) { _wsValue = U16ToWide( u16Tmp ); }
 		}
 
+		/**
+		 * Reads a JSON array of strings (up to 100) into a history list, if the value is an array.
+		 *
+		 * \param _rRead The JSON reader.
+		 * \param _pjvVal The JSON value, or nullptr.
+		 * \param _vValue Receives the strings.
+		 */
 		void											ReadHistory( const LSN_READER &_rRead, const lson::CJsonContainer::LSON_JSON_VALUE * _pjvVal, std::vector<std::wstring> &_vValue ) {
 			if ( !_pjvVal || _pjvVal->vtType != lson::CJsonContainer::LSON_VT_ARRAY ) { return; }
 			_vValue.clear();
@@ -345,6 +384,13 @@ namespace lsn {
 			}
 		}
 
+		/**
+		 * Writes a history list as a JSON array of strings.
+		 *
+		 * \param _eObj The JSON object to which to add the array.
+		 * \param _pcName The name of the array.
+		 * \param _vValue The strings to write.
+		 */
 		void											WriteHistory( lson::CJson::LSON_ELEMENT &_eObj, const char * _pcName, const std::vector<std::wstring> &_vValue ) {
 			auto aArray = std::make_unique<lson::CJson::LSON_ELEMENT>();
 			lson::CJson::CreateArrayElement( _pcName, (*aArray) );
@@ -352,6 +398,13 @@ namespace lsn {
 			_eObj.vObjectMembers.push_back( std::move( aArray ) );
 		}
 
+		/**
+		 * Reads stream-to-file options from a JSON object, keeping the current values of invalid or missing members.
+		 *
+		 * \param _rRead The JSON reader.
+		 * \param _pjvStream The JSON object, or nullptr.
+		 * \param _stfoStream Receives the options.
+		 */
 		void											ReadStream( const LSN_READER &_rRead, const lson::CJsonContainer::LSON_JSON_VALUE * _pjvStream, CWavFile::LSN_STREAM_TO_FILE_OPTIONS &_stfoStream ) {
 			if ( !_pjvStream ) { return; }
 			ReadWide( _rRead, _rRead.Get( _pjvStream, "Path" ), _stfoStream.wsPath );
@@ -377,6 +430,12 @@ namespace lsn {
 			_rRead.Bool( _pjvStream, "MetaEnabled", _stfoStream.bMetaEnabled );
 		}
 
+		/**
+		 * Writes stream-to-file options to a JSON object.
+		 *
+		 * \param _eStream The JSON object.
+		 * \param _stfoStream The options to write.
+		 */
 		void											WriteStream( lson::CJson::LSON_ELEMENT &_eStream, const CWavFile::LSN_STREAM_TO_FILE_OPTIONS &_stfoStream ) {
 			AddString( _eStream, "Path", WideToU16( _stfoStream.wsPath ) );
 			AddBool( _eStream, "Enabled", _stfoStream.bEnabled );
@@ -394,6 +453,13 @@ namespace lsn {
 			AddBool( _eStream, "MetaEnabled", _stfoStream.bMetaEnabled );
 		}
 
+		/**
+		 * Writes a JSON document to a file through a temporary file, creating its folder if needed.
+		 *
+		 * \param _pPath The path of the file.
+		 * \param _eRoot The root element of the document.
+		 * \return Returns true if the file was written.
+		 */
 		bool											WriteJson( const std::filesystem::path &_pPath, const lson::CJson::LSON_ELEMENT &_eRoot ) {
 			std::vector<uint8_t> vBuffer;
 			if ( !lson::CJson::WriteElement( _eRoot, vBuffer, 0 ) ) { return false; }
@@ -578,6 +644,13 @@ namespace lsn {
 		return std::clamp( dRet, 1.0 / LSN_PORTABLE_SCALE_STEPS, 64.0 );
 	}
 
+	/**
+	 * Loads input options from a binary file.
+	 *
+	 * \param _pPath The path of the file.
+	 * \param _ioOptions Receives the options.
+	 * \return Returns true if the file was read.
+	 */
 	bool CPortableSettings::LoadInput( const std::filesystem::path &_pPath, LSN_INPUT_OPTIONS &_ioOptions ) {
 		try {
 			std::vector<uint8_t> vFile;
@@ -614,6 +687,13 @@ namespace lsn {
 		catch ( ... ) { return false; }
 	}
 
+	/**
+	 * Saves input options to a binary file.
+	 *
+	 * \param _pPath The path of the file.
+	 * \param _ioOptions The options to save.
+	 * \return Returns true if the file was written.
+	 */
 	bool CPortableSettings::SaveInput( const std::filesystem::path &_pPath, const LSN_INPUT_OPTIONS &_ioOptions ) {
 		try {
 			std::vector<uint8_t> vFile;
@@ -655,6 +735,13 @@ namespace lsn {
 
 namespace lsn {
 
+	/**
+	 * Loads audio options from a JSON file.
+	 *
+	 * \param _pPath The path of the file.
+	 * \param _aoOptions Receives the options.
+	 * \return Returns true if the file was read.
+	 */
 	bool CPortableSettings::LoadAudio( const std::filesystem::path &_pPath, LSN_AUDIO_OPTIONS &_aoOptions ) {
 		try {
 			std::vector<char> vText;
@@ -677,6 +764,13 @@ namespace lsn {
 		catch ( ... ) { return false; }
 	}
 
+	/**
+	 * Saves audio options to a JSON file.
+	 *
+	 * \param _pPath The path of the file.
+	 * \param _aoOptions The options to save.
+	 * \return Returns true if the file was written.
+	 */
 	bool CPortableSettings::SaveAudio( const std::filesystem::path &_pPath, const LSN_AUDIO_OPTIONS &_aoOptions ) {
 		try {
 			lson::CJson::LSON_ELEMENT eRoot;
@@ -689,6 +783,11 @@ namespace lsn {
 		catch ( ... ) { return false; }
 	}
 
+	/**
+	 * Copies the settings that the emulator uses into its options.
+	 *
+	 * \param _oOptions The options to fill.
+	 */
 	void CPortableSettings::ToOptions( LSN_OPTIONS &_oOptions ) const {
 		_oOptions.aoGlobalAudioOptions = aoAudio;
 		_oOptions.stfStreamOptionsRaw = stfRaw;
@@ -707,6 +806,11 @@ namespace lsn {
 		_oOptions.hdoHostDisplay = hdoHost;
 	}
 
+	/**
+	 * Copies the settings that the emulator uses from its options.
+	 *
+	 * \param _oOptions The options from which to copy.
+	 */
 	void CPortableSettings::FromOptions( const LSN_OPTIONS &_oOptions ) {
 		aoAudio = _oOptions.aoGlobalAudioOptions;
 		stfRaw = _oOptions.stfStreamOptionsRaw;
@@ -725,12 +829,27 @@ namespace lsn {
 		hdoHost = _oOptions.hdoHostDisplay;
 	}
 
+	/**
+	 * Gets the path of the video settings file that goes with a settings file.
+	 *
+	 * \param _pSettings The path of the settings file.
+	 * \return Returns the path of the video settings file.
+	 */
 	std::filesystem::path CPortableSettings::VideoPath( const std::filesystem::path &_pSettings ) {
 		std::filesystem::path pRet = _pSettings;
 		pRet.replace_extension( ".bnvideo" );
 		return pRet;
 	}
 
+	/**
+	 * Loads video options (palettes, filters, and optionally the host display) from a JSON file.
+	 *
+	 * \param _pPath The path of the file.
+	 * \param _ppoPalettes Receives the palette options, one per region.
+	 * \param _vfoFilters Receives the filter options.
+	 * \param _phdoHost Receives the host display options, or nullptr for per-game files, which have none.
+	 * \return Returns true if the file was read.
+	 */
 	bool CPortableSettings::LoadVideo( const std::filesystem::path &_pPath, LSN_PALETTE_OPTIONS * _ppoPalettes, LSN_VIDEO_FILTER_OPTIONS &_vfoFilters, LSN_HOST_DISPLAY_OPTIONS * _phdoHost ) {
 		try {
 			std::vector<uint8_t> vFile;
@@ -757,6 +876,15 @@ namespace lsn {
 		catch ( ... ) { return false; }
 	}
 
+	/**
+	 * Saves video options (palettes, filters, and optionally the host display) to a JSON file.
+	 *
+	 * \param _pPath The path of the file.
+	 * \param _ppoPalettes The palette options, one per region.
+	 * \param _vfoFilters The filter options.
+	 * \param _phdoHost The host display options, or nullptr for per-game files, which have none.
+	 * \return Returns true if the file was written.
+	 */
 	bool CPortableSettings::SaveVideo( const std::filesystem::path &_pPath, const LSN_PALETTE_OPTIONS * _ppoPalettes, const LSN_VIDEO_FILTER_OPTIONS &_vfoFilters, const LSN_HOST_DISPLAY_OPTIONS * _phdoHost ) {
 		try {
 			std::vector<uint8_t> vFile;

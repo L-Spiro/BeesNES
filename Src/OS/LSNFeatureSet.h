@@ -71,7 +71,17 @@ namespace lsn {
 
     public:
         // == Functions.
+        /**
+         * Gets the CPU vendor string.
+         *
+         * \return Returns the vendor.
+         */
         static std::string              Vendor() { return m_iiCpuRep.m_sVendor; }
+        /**
+         * Gets the CPU brand string.
+         *
+         * \return Returns the brand.
+         */
         static std::string              Brand() { return m_iiCpuRep.m_sBrand; }
 
         static inline bool              SSE3() { return m_iiCpuRep.m_bEcx1[0]; }
@@ -124,6 +134,11 @@ namespace lsn {
         static inline bool              LAHF() { return m_iiCpuRep.m_bEcx81[0]; }
         static inline bool              LZCNT() { return m_iiCpuRep.m_bIsIntel && m_iiCpuRep.m_bEcx81[5]; }
         static inline bool              ABM() { return m_iiCpuRep.m_bIsAmd && m_iiCpuRep.m_bEcx81[5]; }
+        /**
+         * Determines whether the CPU supports SSE4a (AMD only).
+         *
+         * \return Returns true if SSE4a is supported.
+         */
         static inline bool              SSE4a() { return m_iiCpuRep.m_bIsAmd && m_iiCpuRep.m_bEcx81[6]; }
         static inline bool              XOP() { return m_iiCpuRep.m_bIsAmd && m_iiCpuRep.m_bEcx81[11]; }
         static inline bool              TBM() { return m_iiCpuRep.m_bIsAmd && m_iiCpuRep.m_bEcx81[21]; }

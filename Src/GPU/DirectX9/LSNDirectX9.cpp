@@ -96,6 +96,16 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Compiles HLSL with the newest D3DX9 or D3DCompiler library available.
+	 *
+	 * \param _pcszSource The source code.
+	 * \param _pcszEntry The name of the entry point.
+	 * \param _pcszProfile The shader profile (for example ps_3_0).
+	 * \param _vOutByteCode Receives the byte code.
+	 * \param _piInclude The handler for #include, or nullptr.
+	 * \return Returns true if the shader was compiled.
+	 */
 	bool CDirectX9::CompileHlsl( const char * _pcszSource, const char * _pcszEntry, const char * _pcszProfile, std::vector<DWORD> &_vOutByteCode, ID3DXInclude * _piInclude ) {
 		typedef HRESULT (WINAPI * PFN_D3DXCOMPILESHADER)( LPCSTR, UINT, CONST D3DXMACRO *, LPD3DXINCLUDE, LPCSTR, LPCSTR, DWORD, LPD3DXBUFFER *, LPD3DXBUFFER *, LPD3DXCONSTANTTABLE * );
 		typedef HRESULT (WINAPI * PFN_D3DCOMPILE)( LPCVOID, SIZE_T, LPCSTR, CONST D3DXMACRO *, LPD3DXINCLUDE, LPCSTR, LPCSTR, UINT, UINT, LPD3DXBUFFER *, LPD3DXBUFFER * );

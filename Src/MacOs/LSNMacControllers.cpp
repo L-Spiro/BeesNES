@@ -49,6 +49,13 @@ namespace lsn {
 		IOHIDManagerRef										hmrManager = nullptr;
 		std::map<IOHIDDeviceRef, LSN_DEVICE>				mDevices;
 
+		/**
+		 * Creates an IOHIDManager matching dictionary for a usage.
+		 *
+		 * \param _ui32Page The usage page.
+		 * \param _ui32Usage The usage.
+		 * \return Returns the dictionary (owned by the caller), or nullptr.
+		 */
 		static CFMutableDictionaryRef						Matching( uint32_t _ui32Page, uint32_t _ui32Usage ) {
 			CFMutableDictionaryRef mdRet = ::CFDictionaryCreateMutable( kCFAllocatorDefault, 0, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks );
 			if ( !mdRet ) { return nullptr; }
@@ -66,6 +73,13 @@ namespace lsn {
 			return mdRet;
 		}
 
+		/**
+		 * Gets an integer property of a HID device.
+		 *
+		 * \param _hdrDevice The device.
+		 * \param _sKey The property key.
+		 * \return Returns the value, or 0 if the property is missing or not a number.
+		 */
 		static long											IntProperty( IOHIDDeviceRef _hdrDevice, CFStringRef _sKey ) {
 			CFTypeRef trRef = ::IOHIDDeviceGetProperty( _hdrDevice, _sKey );
 			long lRet = 0;
@@ -75,6 +89,13 @@ namespace lsn {
 			return lRet;
 		}
 
+		/**
+		 * Gets a string property of a HID device.
+		 *
+		 * \param _hdrDevice The device.
+		 * \param _sKey The property key.
+		 * \return Returns the UTF-8 value, or an empty string if the property is missing or not a string.
+		 */
 		static std::string									StringProperty( IOHIDDeviceRef _hdrDevice, CFStringRef _sKey ) {
 			CFTypeRef trRef = ::IOHIDDeviceGetProperty( _hdrDevice, _sKey );
 			if ( !trRef || ::CFGetTypeID( trRef ) != ::CFStringGetTypeID() ) { return std::string(); }
@@ -83,18 +104,41 @@ namespace lsn {
 			return std::string( szBuffer );
 		}
 
+		/**
+		 * Called by the HID manager when a device is connected.
+		 *
+		 * \param _pvContext The LSN_IMPL.
+		 * \param _hdrDevice The device.
+		 */
 		static void											DeviceMatched( void * _pvContext, IOReturn, void *, IOHIDDeviceRef _hdrDevice ) {
 			static_cast<LSN_IMPL *>(_pvContext)->Added( _hdrDevice );
 		}
 
+		/**
+		 * Called by the HID manager when a device is disconnected.
+		 *
+		 * \param _pvContext The LSN_IMPL.
+		 * \param _hdrDevice The device.
+		 */
 		static void											DeviceRemoved( void * _pvContext, IOReturn, void *, IOHIDDeviceRef _hdrDevice ) {
 			static_cast<LSN_IMPL *>(_pvContext)->Removed( _hdrDevice );
 		}
 
+		/**
+		 * Called by the HID manager when an element of a device changes.
+		 *
+		 * \param _pvContext The LSN_IMPL.
+		 * \param _hvrValue The new value.
+		 */
 		static void											InputValue( void * _pvContext, IOReturn, void *, IOHIDValueRef _hvrValue ) {
 			static_cast<LSN_IMPL *>(_pvContext)->Value( _hvrValue );
 		}
 
+		/**
+		 * Connects a device as a controller and maps its buttons, axes, hats, and D-pad.
+		 *
+		 * \param _hdrDevice The device.
+		 */
 		void												Added( IOHIDDeviceRef _hdrDevice ) {
 			if ( !_hdrDevice || mDevices.find( _hdrDevice ) != mDevices.end() ) { return; }
 			LSN_DEVICE dDevice;
@@ -169,6 +213,11 @@ namespace lsn {
 			}
 		}
 
+		/**
+		 * Disconnects the controller of a device.
+		 *
+		 * \param _hdrDevice The device.
+		 */
 		void												Removed( IOHIDDeviceRef _hdrDevice ) {
 			auto aDev = mDevices.find( _hdrDevice );
 			if ( aDev == mDevices.end() ) { return; }
@@ -176,6 +225,11 @@ namespace lsn {
 			mDevices.erase( aDev );
 		}
 
+		/**
+		 * Applies a changed value to the controller of its device.
+		 *
+		 * \param _hvrValue The value.
+		 */
 		void												Value( IOHIDValueRef _hvrValue ) {
 			if ( !_hvrValue ) { return; }
 			IOHIDElementRef herElement = ::IOHIDValueGetElement( _hvrValue );
@@ -187,6 +241,13 @@ namespace lsn {
 			Apply( aDev->second, aElement->second, long( ::IOHIDValueGetIntegerValue( _hvrValue ) ) );
 		}
 
+		/**
+		 * Applies the value of an element to the controller of a device.
+		 *
+		 * \param _dDevice The device.
+		 * \param _eElement The element.
+		 * \param _lVal The value.
+		 */
 		void												Apply( LSN_DEVICE &_dDevice, const LSN_ELEMENT &_eElement, long _lVal ) {
 			switch ( _eElement.kKind ) {
 				case LSN_K_BUTTON : {
@@ -217,6 +278,11 @@ namespace lsn {
 		Stop();
 	}
 
+	/**
+	 * Starts watching for controllers with an IOHIDManager on the main run loop.
+	 *
+	 * \return Returns true if the manager was opened.
+	 */
 	bool CControllerManager::Start() {
 		if ( m_piImpl ) { return true; }
 		try {
@@ -250,6 +316,9 @@ namespace lsn {
 		return true;
 	}
 
+	/**
+	 * Stops watching for controllers and disconnects every controller.
+	 */
 	void CControllerManager::Stop() {
 		if ( !m_piImpl ) { return; }
 		StopListening();

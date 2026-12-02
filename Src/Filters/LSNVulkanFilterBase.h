@@ -113,6 +113,14 @@ namespace lsn {
 			return true;
 		}
 #else
+		/**
+		 * Sets the target (the CAMetalLayer on macOS) into which the Vulkan filters render.  It cannot change while the device is in use.
+		 *
+		 * \param _pvTarget The target, or nullptr.
+		 * \param _ui32W The width of the target, in pixels.
+		 * \param _ui32H The height of the target, in pixels.
+		 * \return Returns true if the target was set.
+		 */
 		static bool												SetRenderTarget( void * _pvTarget, uint32_t _ui32W, uint32_t _ui32H ) {
 			if ( s_vgsState.vkDevice.GetDevice() ) {
 				CVulkan::m_pfDeviceWaitIdle( s_vgsState.vkDevice.GetDevice() );
@@ -123,13 +131,29 @@ namespace lsn {
 			return true;
 		}
 
+		/**
+		 * Sets the size of the render target.
+		 *
+		 * \param _ui32W The width, in pixels.
+		 * \param _ui32H The height, in pixels.
+		 */
 		static void												SetRenderTargetSize( uint32_t _ui32W, uint32_t _ui32H ) {
 			s_vgsState.rScreenRect = lsw::LSW_RECT( 0, 0, LONG( _ui32W ), LONG( _ui32H ) );
 			s_vgsState.vkDevice.SetTargetSize( _ui32W, _ui32H );
 		}
 
+		/**
+		 * Determines whether the shared Vulkan device exists.
+		 *
+		 * \return Returns true if the device exists.
+		 */
 		static bool												HasDevice() { return s_vgsState.vkDevice.GetDevice() != VK_NULL_HANDLE; }
 
+		/**
+		 * Determines whether a render target has been set.
+		 *
+		 * \return Returns true if a target is set.
+		 */
 		static bool												HasTarget() { return s_vgsState.pvTarget != nullptr; }
 #endif
 

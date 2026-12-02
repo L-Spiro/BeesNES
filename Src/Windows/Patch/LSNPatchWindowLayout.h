@@ -49,6 +49,13 @@ namespace lsn {
 
 		// == Functions.
 		// Creates the window.
+		/**
+		 * Creates the Patch window.
+		 *
+		 * \param _pwParent The parent window.
+		 * \param _oOptions The options holding the folders used by the window.
+		 * \return Returns the window.
+		 */
 		static CWidget *						CreatePatchWindow( CWidget * _pwParent, LSN_OPTIONS &_oOptions );
 
 		/**

@@ -105,12 +105,34 @@ namespace lsn {
 		 */
 		static void										SplitRomPath( const std::u16string &_u16Path, std::filesystem::path &_pFile, std::u16string &_u16Entry );
 
+		/**
+		 * Sets the global audio options.  They are applied at once if the emulation thread is not running, otherwise by the thread before
+		 *	its next frame.
+		 *
+		 * \param _aoGlobal The global audio options.
+		 */
 		void											SetAudioOptions( const LSN_AUDIO_OPTIONS &_aoGlobal );
 
+		/**
+		 * Sets the global and per-game audio options and the stream-to-file options and histories.  They are applied at once if the
+		 *	emulation thread is not running, otherwise by the thread before its next frame.
+		 *
+		 * \param _oAudio The options from which to copy the audio settings.
+		 */
 		void											SetAudioOptions( const LSN_OPTIONS &_oAudio );
 
+		/**
+		 * Saves the per-game audio options of the loaded ROM.
+		 *
+		 * \return Returns true if a ROM is loaded and its audio options were saved.
+		 */
 		bool											SavePerGameAudio();
 
+		/**
+		 * Gets the APU clock rate of the loaded system.
+		 *
+		 * \return Returns the APU clock rate, in Hz.
+		 */
 		double											ApuHz();
 
 		/**
@@ -215,22 +237,79 @@ namespace lsn {
 		 */
 		static inline bool								IsSoftwareFilter( CFilterBase::LSN_FILTERS _fFilter ) { return size_t( _fFilter ) < LSN_SOFTWARE_FILTERS; }
 
+		/**
+		 * Determines whether a filter is one of the Vulkan (GPU) filters.
+		 *
+		 * \param _fFilter The filter to check.
+		 * \return Returns true if the filter renders with Vulkan.
+		 */
 		static bool										IsVulkanFilter( CFilterBase::LSN_FILTERS _fFilter );
 
+		/**
+		 * Gets the software filter that produces the same image as a Vulkan filter (used when Vulkan is not available).
+		 *
+		 * \param _fFilter The filter.
+		 * \return Returns the software equivalent of a Vulkan filter, or _fFilter itself if it is not a Vulkan filter.
+		 */
 		static CFilterBase::LSN_FILTERS					SoftwareEquivalent( CFilterBase::LSN_FILTERS _fFilter );
 
+		/**
+		 * Determines whether the Vulkan filters can be used:  a render target has been set and Vulkan is supported.
+		 *
+		 * \return Returns true if the Vulkan filters can be used.
+		 */
 		static bool										VulkanAvailable();
 
+		/**
+		 * Sets the target (the CAMetalLayer on macOS) into which the Vulkan filters render.  Pass nullptr to clear it once no Vulkan filter
+		 *	uses it.
+		 *
+		 * \param _pvLayer The target, or nullptr.
+		 * \param _ui32W The width of the target, in pixels.
+		 * \param _ui32H The height of the target, in pixels.
+		 * \return Returns true if the target was set.
+		 */
 		static bool										SetVulkanTarget( void * _pvLayer, uint32_t _ui32W, uint32_t _ui32H );
 
+		/**
+		 * Sets the size of the GPU render target and the rectangle within it in which the image is drawn.  The render thread applies a
+		 *	change before its next frame.
+		 *
+		 * \param _ui32TargetW The width of the render target, in pixels.
+		 * \param _ui32TargetH The height of the render target, in pixels.
+		 * \param _i32Left The left of the image rectangle, in pixels.
+		 * \param _i32Top The top of the image rectangle, in pixels.
+		 * \param _ui32W The width of the image rectangle, in pixels.
+		 * \param _ui32H The height of the image rectangle, in pixels.
+		 */
 		void											SetGpuViewport( uint32_t _ui32TargetW, uint32_t _ui32TargetH, int32_t _i32Left, int32_t _i32Top, uint32_t _ui32W, uint32_t _ui32H );
 
+		/**
+		 * Determines whether the current filter renders with the GPU.
+		 *
+		 * \return Returns true if the current filter is a GPU filter.
+		 */
 		bool											UsingGpuFilter() const;
 
+		/**
+		 * Determines whether a ROM is loaded.
+		 *
+		 * \return Returns true if a ROM is loaded.
+		 */
 		inline bool										IsRomLoaded() const { return m_psbSystem && m_psbSystem->IsRomLoaded(); }
 
+		/**
+		 * Determines whether the emulation thread is running.
+		 *
+		 * \return Returns true if the emulation thread is running.
+		 */
 		inline bool										IsRunning() const { return m_tThread.joinable(); }
 
+		/**
+		 * Gets the number of the last frame finished by the emulator.
+		 *
+		 * \return Returns the frame number.
+		 */
 		uint64_t										FrameCount();
 
 		/**
@@ -245,10 +324,19 @@ namespace lsn {
 		 */
 		bool											IsPaused() const;
 
+		/**
+		 * Resets the loaded ROM (the console's Reset button).
+		 */
 		void											Reset();
 
+		/**
+		 * Turns the console off and on again (a hard reset), keeping the loaded ROM.
+		 */
 		void											PowerCycle();
 
+		/**
+		 * Stops emulation and closes the loaded ROM, saving its battery-backed RAM.
+		 */
 		void											PowerOff();
 
 		/**
@@ -279,36 +367,130 @@ namespace lsn {
 		 */
 		inline const std::u16string &					RomName() const { return m_u16RomName; }
 
+		/**
+		 * Gets the options.
+		 *
+		 * \return Returns a reference to the options.
+		 */
 		inline LSN_OPTIONS &							Options() { return m_oOptions; }
 
+		/**
+		 * Gets the turbo patterns.
+		 *
+		 * \return Returns a reference to the turbo patterns.
+		 */
 		inline CTurboPatterns &							TurboPatterns() { return m_tpTurboPatterns; }
 
+		/**
+		 * Sets the folders in which turbo patterns and per-game settings are stored.
+		 *
+		 * \param _pTurboFolder The folder holding the turbo patterns.
+		 * \param _pGameSettingsFolder The folder holding the per-game input, audio, and video settings.
+		 */
 		void											SetInputFolders( const std::filesystem::path &_pTurboFolder, const std::filesystem::path &_pGameSettingsFolder );
 
+		/**
+		 * Sets the USB controllers that are connected and re-applies the input configuration to them.
+		 *
+		 * \param _vControllers The connected controllers.
+		 */
 		void											UpdatePeripherals( const std::vector<CUsbControllerBase *> &_vControllers );
 
+		/**
+		 * Sets the global and per-game input options and applies them to the peripherals.
+		 *
+		 * \param _ioGlobal The global input options.
+		 * \param _ioThisGame The input options of the loaded ROM.
+		 */
 		void											SetInputOptions( const LSN_INPUT_OPTIONS &_ioGlobal, const LSN_INPUT_OPTIONS &_ioThisGame );
 
+		/**
+		 * Saves the per-game input options of the loaded ROM.
+		 *
+		 * \return Returns true if a ROM is loaded and its input options were saved.
+		 */
 		bool											SavePerGameInput();
 
+		/**
+		 * Determines whether the loaded ROM has a file for per-game input options.
+		 *
+		 * \return Returns true if per-game input options can be saved.
+		 */
 		inline bool										HasPerGameInput() const { return !m_pPerGameInput.empty(); }
 
+		/**
+		 * Sets the folder holding the bundled resources (palettes and so on).
+		 *
+		 * \param _pResFolder The resource folder.
+		 */
 		void											SetResourceFolder( const std::filesystem::path &_pResFolder );
 
+		/**
+		 * Gets the filter options in effect for a region:  the per-game options, or the global ones if the per-game options use the global
+		 *	ones.
+		 *
+		 * \param _pmRegion The region.
+		 * \return Returns the filter options of the region.
+		 */
 		const LSN_FILTER_REGION_OPTIONS &				FilterOptions( LSN_PPU_METRICS _pmRegion ) const;
 
+		/**
+		 * Gets the palette options in effect for a region:  the per-game options, or the global ones if the per-game options use the global
+		 *	ones.
+		 *
+		 * \param _pmRegion The region.
+		 * \return Returns the palette options of the region.
+		 */
 		const LSN_PALETTE_OPTIONS &						PaletteOptions( LSN_PPU_METRICS _pmRegion ) const;
 
+		/**
+		 * Applies the video options (palette, filter settings, and host display) and redraws the current frame.
+		 */
 		void											ApplyVideoOptions();
 
+		/**
+		 * Saves the per-game video options of the loaded ROM.
+		 *
+		 * \return Returns true if a ROM is loaded and its video options were saved.
+		 */
 		bool											SavePerGameVideo();
 
+		/**
+		 * Determines whether the loaded ROM has a file for per-game video options.
+		 *
+		 * \return Returns true if per-game video options can be saved.
+		 */
 		inline bool										HasPerGameVideo() const { return !m_pPerGameVideo.empty(); }
 
+		/**
+		 * Gets the region of the loaded system.
+		 *
+		 * \return Returns the region of the loaded system.
+		 */
 		inline LSN_PPU_METRICS							ActiveRegion() const { return Region(); }
 
+		/**
+		 * Loads the palette selected in palette options:  the selected file, then a file with the same name in the resource folder, then
+		 *	the default palette of the region.
+		 *
+		 * \param _npPalette The palette into which to load the file.
+		 * \param _poOptions The palette options.
+		 * \param _pmRegion The region, which selects the default palette.
+		 * \return Returns true if a palette was loaded.
+		 */
 		bool											LoadPaletteFile( CNesPalette &_npPalette, const LSN_PALETTE_OPTIONS &_poOptions, LSN_PPU_METRICS _pmRegion ) const;
 
+		/**
+		 * Converts a palette to 512 colors for the host display:  each entry is decoded with the CRT gamma, converted from the color space
+		 *	of the palette to that of the display, and optionally encoded with the gamma curve of the display.
+		 *
+		 * \param _npPalette The palette.
+		 * \param _gCrtGamma The CRT gamma curve with which to decode the palette.
+		 * \param _gfoPalette The palette filter options (color space and CRT parameters).
+		 * \param _dsDisplay The host display settings.
+		 * \param _bEncode If true, the colors are encoded with the gamma curve of the display, otherwise they are left linear.
+		 * \return Returns the 512 converted colors, or an empty palette on failure.
+		 */
 		static CNesPalette::PaletteF64					BakePalette( CNesPalette &_npPalette, CNesPalette::LSN_GAMMA _gCrtGamma, const LSN_GPU_FILTER_OPTIONS &_gfoPalette,
 			const CColorSpace::LSN_DISPLAY_SETTINGS &_dsDisplay, bool _bEncode );
 
@@ -330,8 +512,19 @@ namespace lsn {
 		std::unique_ptr<CSystemBase>					m_psbSystem;
 		class CPoller : public CInputPoller {
 		public :
+			/**
+			 * Polls the controllers and latches their buttons (a write to $4016).
+			 *
+			 * \param _ui8Value The value written to $4016.
+			 */
 			virtual void								PollPort( uint8_t _ui8Value ) override { m_ppeEmu->PollPort( _ui8Value ); }
 
+			/**
+			 * Reads a controller port.
+			 *
+			 * \param _ui16Address The address being read ($4016 or $4017).
+			 * \return Returns the value read from the port.
+			 */
 			virtual uint8_t								Read( uint16_t _ui16Address ) override { return m_ppeEmu->ReadPort( _ui16Address ); }
 
 
@@ -533,15 +726,53 @@ namespace lsn {
 		 */
 		void											RenderThread();
 
+		/**
+		 * Gets every filter object.
+		 *
+		 * \return Returns pointers to all of the filters.
+		 */
 		std::vector<CFilterBase *>						AllFilters();
 
+		/**
+		 * Applies the filter, palette, and host display options to the GPU filters.
+		 *
+		 * \param _pmActive The region of the loaded system.
+		 */
 		void											ApplyGpuOptions( LSN_PPU_METRICS _pmActive );
 
+		/**
+		 * Uploads the current palette, converted for the host display, to the GPU filters.
+		 */
 		void											UpdateGpuPalette();
 
+		/**
+		 * Scales a 32-bit image with bilinear filtering (or copies it if the sizes match), using the shared thread pool.
+		 *
+		 * \param _pui8Src The source image.
+		 * \param _ui32SrcW The width of the source image.
+		 * \param _ui32SrcH The height of the source image.
+		 * \param _ui32SrcStride The number of bytes between rows of the source image.
+		 * \param _bMirrored If true, the source image is stored bottom-up.
+		 * \param _ui32DstW The width of the destination image.
+		 * \param _ui32DstH The height of the destination image.
+		 * \param _pui32Dst The destination image, _ui32DstW by _ui32DstH 32-bit pixels.
+		 */
 		void											ScaleBiLinear( const uint8_t * _pui8Src, uint32_t _ui32SrcW, uint32_t _ui32SrcH, uint32_t _ui32SrcStride, bool _bMirrored,
 			uint32_t _ui32DstW, uint32_t _ui32DstH, uint32_t * _pui32Dst );
 
+		/**
+		 * Renders a frame with a GPU filter into the GPU render target.
+		 *
+		 * \param _pfbFilter The GPU filter.
+		 * \param _pui8Src The frame to filter.
+		 * \param _ui32W The width of the frame.
+		 * \param _ui32H The height of the frame.
+		 * \param _ui16Bits The number of bits per pixel of the frame.
+		 * \param _ui32Stride The number of bytes between rows of the frame.
+		 * \param _ui64PpuFrame The PPU frame number of the frame.
+		 * \param _ui64StartCycle The PPU cycle at which the frame started rendering.
+		 * \return Returns true if the frame was rendered.
+		 */
 		bool											RenderGpu( CFilterBase * _pfbFilter, uint8_t * _pui8Src, uint32_t _ui32W, uint32_t _ui32H, uint16_t _ui16Bits, uint32_t _ui32Stride,
 			uint64_t _ui64PpuFrame, uint64_t _ui64StartCycle );
 
@@ -596,8 +827,17 @@ namespace lsn {
 		 */
 		void											UpdateNoise();
 
+		/**
+		 * Applies the audio options in effect (global or per-game) to the audio output and the loaded system, and starts or stops the audio
+		 *	streams to files.
+		 */
 		void											ApplyAudio();
 
+		/**
+		 * Starts, restarts, or stops a stream of audio to a file to match its options.
+		 *
+		 * \param _stfoOptions The stream options.
+		 */
 		template <bool _bIsRaw>
 		void											ApplyStream( const CWavFile::LSN_STREAM_TO_FILE_OPTIONS &_stfoOptions );
 
@@ -616,18 +856,54 @@ namespace lsn {
 		 */
 		static std::unique_ptr<CSystemBase>				CreateSystem( LSN_PPU_METRICS _pmRegion );
 
+		/**
+		 * Polls the controllers and latches their buttons (a write to $4016).
+		 *
+		 * \param _ui8Value The value written to $4016.
+		 */
 		void											PollPort( uint8_t _ui8Value );
 
+		/**
+		 * Reads a controller port.
+		 *
+		 * \param _ui16Address The address being read ($4016 or $4017).
+		 * \return Returns the value read from the port.
+		 */
 		uint8_t											ReadPort( uint16_t _ui16Address );
 
+		/**
+		 * Applies the turbo patterns and button mappings in effect to the peripherals.
+		 *
+		 * \return Returns true if every peripheral accepted its configuration.
+		 */
 		bool											ApplyInputs();
 
+		/**
+		 * Creates the peripheral selected for each player and applies the inputs to them.
+		 *
+		 * \return Returns true if the peripherals were created and configured.
+		 */
 		bool											RebuildPeripherals();
 
+		/**
+		 * Handles a write to $4016:  latches the peripherals (or lets them shift) and passes the Famicom expansion bits on.
+		 *
+		 * \param _ui8Value The value written to $4016.
+		 */
 		void											Write4016( uint8_t _ui8Value );
 
+		/**
+		 * Reads $4016:  player 1, plus the Famicom microphone bit.
+		 *
+		 * \return Returns the value read from $4016.
+		 */
 		uint8_t											Read4016();
 
+		/**
+		 * Reads $4017:  player 2, plus player 4 on the Famicom expansion port.
+		 *
+		 * \return Returns the value read from $4017.
+		 */
 		uint8_t											Read4017();
 	};
 

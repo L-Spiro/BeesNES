@@ -101,6 +101,11 @@ namespace lsn {
 
 
 		// == Functions.
+		/**
+		 * Gets the time elapsed since the timer started (until it stopped, if it is not running).
+		 *
+		 * \return Returns the elapsed time in units of _tnDuration.
+		 */
 		template <typename _tnDuration>
 		double																Elapsed() const {
 			auto end_point = m_bRunning ? std::chrono::high_resolution_clock::now() : m_tpEndPoint;

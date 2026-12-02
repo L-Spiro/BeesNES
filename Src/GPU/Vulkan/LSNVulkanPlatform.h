@@ -41,8 +41,23 @@ namespace lsw {
 			bottom( _lBottom ) {
 		}
 
+		/**
+		 * Gets the width of the rectangle.
+		 *
+		 * \return Returns right - left.
+		 */
 		LONG									Width() const { return right - left; }
+		/**
+		 * Gets the height of the rectangle.
+		 *
+		 * \return Returns bottom - top.
+		 */
 		LONG									Height() const { return bottom - top; }
+		/**
+		 * Sets every edge of the rectangle to 0.
+		 *
+		 * \return Returns a reference to this rectangle.
+		 */
 		LSW_RECT &								Zero() { left = right = top = bottom = 0; return (*this); }
 
 		LONG									left = 0;
@@ -58,6 +73,12 @@ namespace lsw {
 		~LSW_HMODULE() { Reset(); }
 
 		LSW_HMODULE &							operator = ( const LSW_HMODULE & ) = delete;
+		/**
+		 * Takes ownership of the library of another object, closing this object's library first.
+		 *
+		 * \param _hOther The object to move.
+		 * \return Returns a reference to this object.
+		 */
 		LSW_HMODULE &							operator = ( LSW_HMODULE &&_hOther ) noexcept {
 			if ( this != &_hOther ) {
 				Reset();
@@ -67,14 +88,29 @@ namespace lsw {
 			return (*this);
 		}
 
+		/**
+		 * Opens a shared library, closing any library already open.
+		 *
+		 * \param _pcPath The path or name of the library.
+		 * \return Returns true if the library was opened.
+		 */
 		bool									LoadLibrary( const char * _pcPath ) {
 			Reset();
 			hHandle = ::dlopen( _pcPath, RTLD_NOW | RTLD_LOCAL );
 			return hHandle != nullptr;
 		}
 
+		/**
+		 * Gets the address of a symbol in the library.
+		 *
+		 * \param _pcName The name of the symbol.
+		 * \return Returns the address, or nullptr if no library is open or the symbol is not found.
+		 */
 		void *									GetProc( const char * _pcName ) const { return hHandle ? ::dlsym( hHandle, _pcName ) : nullptr; }
 
+		/**
+		 * Closes the library.
+		 */
 		inline void								Reset() {
 			if ( hHandle ) {
 				::dlclose( hHandle );
@@ -82,6 +118,11 @@ namespace lsw {
 			}
 		}
 
+		/**
+		 * Determines whether a library is open.
+		 *
+		 * \return Returns true if a library is open.
+		 */
 		inline bool								Valid() const { return hHandle != nullptr; }
 
 		void *									hHandle = nullptr;

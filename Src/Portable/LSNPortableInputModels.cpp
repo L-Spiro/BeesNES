@@ -8,6 +8,12 @@
 
 namespace lsn {
 
+	/**
+	 * Converts a UTF-16 string to UTF-8.
+	 *
+	 * \param _u16Text The string to convert.
+	 * \return Returns the UTF-8 string, or an empty string on failure.
+	 */
 	std::string PortableUtf8( const std::u16string &_u16Text ) {
 		try {
 			std::u8string u8Tmp = CUtilities::Utf16ToUtf8( _u16Text.c_str() );
@@ -16,6 +22,12 @@ namespace lsn {
 		catch ( ... ) { return std::string(); }
 	}
 
+	/**
+	 * Converts a UTF-8 string to UTF-16.
+	 *
+	 * \param _sText The string to convert.
+	 * \return Returns the UTF-16 string, or an empty string on failure.
+	 */
 	std::u16string PortableU16( const std::string &_sText ) {
 		try {
 			return CUtilities::Utf8ToUtf16( reinterpret_cast<const char8_t *>(_sText.c_str()) );
@@ -23,12 +35,20 @@ namespace lsn {
 		catch ( ... ) { return std::u16string(); }
 	}
 
+	/**
+	 * Starts editing a set of input options.  The options are copied and only written back by Save().
+	 *
+	 * \param _pioOptions The options to edit (global or per-game).  Can be nullptr.
+	 */
 	void CInputPageModel::Init( LSN_INPUT_OPTIONS * _pioOptions ) {
 		m_pioTarget = _pioOptions;
 		if ( m_pioTarget ) { m_ioTmp = (*m_pioTarget); }
 		Normalize();
 	}
 
+	/**
+	 * Writes the edited options back to the options passed to Init(), keeping their "use global" setting.
+	 */
 	void CInputPageModel::Save() {
 		if ( m_pioTarget ) {
 			const bool bUseGlobal = m_pioTarget->bUseGlobal;
@@ -37,10 +57,21 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Gets the console types that can be selected.
+	 *
+	 * \return Returns the console choices (NES and Famicom).
+	 */
 	std::vector<LSN_UI_CHOICE> CInputPageModel::ConsoleChoices() const {
 		return { { CPortableStrings::m_pcNes, LSN_CT_NES }, { CPortableStrings::m_pcFamicom, LSN_CT_FAMICOM } };
 	}
 
+	/**
+	 * Gets the controllers that can be selected for a player.  Players 1 and 2 on a Famicom always have standard controllers.
+	 *
+	 * \param _sPlayer The player index (0-3).
+	 * \return Returns the controller choices for the player.
+	 */
 	std::vector<LSN_UI_CHOICE> CInputPageModel::PlayerChoices( size_t _sPlayer ) const {
 		if ( IsFamicom() && _sPlayer < 2 ) {
 			return { { CPortableStrings::m_pcStandardController, LSN_CT_STANDARD } };
@@ -48,6 +79,11 @@ namespace lsn {
 		return { { CPortableStrings::m_pcNone, LSN_CT_NONE }, { CPortableStrings::m_pcStandardController, LSN_CT_STANDARD } };
 	}
 
+	/**
+	 * Gets the Famicom expansion-port devices that can be selected.
+	 *
+	 * \return Returns the expansion-port choices.
+	 */
 	std::vector<LSN_UI_CHOICE> CInputPageModel::ExpansionChoices() const {
 		std::vector<LSN_UI_CHOICE> vRet;
 		for ( const auto & ciThis : CPortableStrings::m_ciExpansions ) {
@@ -56,30 +92,59 @@ namespace lsn {
 		return vRet;
 	}
 
+	/**
+	 * Determines whether players 3 and 4 are available:  an NES with a Four Score or a Famicom with a four-player adapter.
+	 *
+	 * \return Returns true if players 3 and 4 should be shown.
+	 */
 	bool CInputPageModel::ShowPlayers34() const {
 		return (!IsFamicom() && m_ioTmp.bUseFourScore) || (IsFamicom() && m_ioTmp.ui8Expansion == LSN_CT_FOUR_PLAYER_ADAPTER);
 	}
 
+	/**
+	 * Sets the console type and makes the other selections valid for it.
+	 *
+	 * \param _ui8Type The console type (an LSN_CONSOLE_TYPE value).
+	 */
 	void CInputPageModel::SetConsole( uint8_t _ui8Type ) {
 		m_ioTmp.ui8ConsoleType = _ui8Type;
 		Normalize();
 	}
 
+	/**
+	 * Sets the controller of a player and makes the other selections valid.
+	 *
+	 * \param _sPlayer The player index (0-3).
+	 * \param _ui8Type The controller type (an LSN_CONTROLLER_TYPE value).
+	 */
 	void CInputPageModel::SetPlayer( size_t _sPlayer, uint8_t _ui8Type ) {
 		m_ioTmp.ui8Player[_sPlayer&3] = _ui8Type;
 		Normalize();
 	}
 
+	/**
+	 * Sets the expansion-port device and makes the other selections valid.
+	 *
+	 * \param _ui8Type The device type (an LSN_CONTROLLER_TYPE value).
+	 */
 	void CInputPageModel::SetExpansion( uint8_t _ui8Type ) {
 		m_ioTmp.ui8Expansion = _ui8Type;
 		Normalize();
 	}
 
+	/**
+	 * Sets whether the NES uses a Four Score.
+	 *
+	 * \param _bUse True to use a Four Score.
+	 */
 	void CInputPageModel::SetFourScore( bool _bUse ) {
 		m_ioTmp.bUseFourScore = _bUse;
 		Normalize();
 	}
 
+	/**
+	 * Replaces any selection that is not valid for the console type with the first valid choice.
+	 */
 	void CInputPageModel::Normalize() {
 		if ( m_ioTmp.ui8ConsoleType >= LSN_CT_TOTAL ) { m_ioTmp.ui8ConsoleType = LSN_CT_NES; }
 		for ( size_t I = 0; I < std::size( m_ioTmp.ui8Player ); ++I ) {
@@ -89,6 +154,13 @@ namespace lsn {
 		if ( IndexOf( ExpansionChoices(), m_ioTmp.ui8Expansion ) < 0 ) { m_ioTmp.ui8Expansion = LSN_CT_NONE; }
 	}
 
+	/**
+	 * Finds the choice with a given value.
+	 *
+	 * \param _vChoices The choices to search.
+	 * \param _i64Value The value to find.
+	 * \return Returns the index of the choice, or -1 if no choice has the value.
+	 */
 	int CInputPageModel::IndexOf( const std::vector<LSN_UI_CHOICE> &_vChoices, int64_t _i64Value ) {
 		for ( size_t I = 0; I < _vChoices.size(); ++I ) {
 			if ( _vChoices[I].i64Value == _i64Value ) { return int( I ); }
@@ -100,6 +172,14 @@ namespace lsn {
 	LSN_INPUT_EVENT CStdControllerModel::m_ieNormalPresets[LSN_P_TOTAL][IPeripheralBase::LSN_B_TOTAL] = {};
 	LSN_INPUT_EVENT CStdControllerModel::m_ieTurboPresets[LSN_P_TOTAL][IPeripheralBase::LSN_B_TOTAL] = {};
 
+	/**
+	 * Loads the button and turbo mappings of one configuration of a player.
+	 *
+	 * \param _pioOptions The input options from which to load the mappings.  Can be nullptr.
+	 * \param _sPlayer The player index (0-3).
+	 * \param _sConfig The configuration (alternative button set) index (0-7).
+	 * \param _fControllers A function that returns the connected USB controllers, used when listening for input.
+	 */
 	void CStdControllerModel::Init( LSN_INPUT_OPTIONS * _pioOptions, size_t _sPlayer, size_t _sConfig, std::function<std::vector<CUsbControllerBase *> ()> _fControllers ) {
 		CreatePresets();
 		m_fControllers = _fControllers;
@@ -119,6 +199,11 @@ namespace lsn {
 		m_sConfig = _sConfig & 7;
 	}
 
+	/**
+	 * Writes the button and turbo mappings and turbo patterns into input options.
+	 *
+	 * \param _ioOptions The options into which to write the mappings.
+	 */
 	void CStdControllerModel::Save( LSN_INPUT_OPTIONS &_ioOptions ) const {
 		for ( size_t I = 0; I < std::size( m_ieMain ); ++I ) {
 			_ioOptions.ieButtonMap[m_sPlayer][m_sConfig][I] = m_ieMain[I];
@@ -127,11 +212,22 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Gets the text shown on a button-mapping button.
+	 *
+	 * \param _sIdx The button index:  0-7 for the normal buttons, 8-15 for the turbo buttons.
+	 * \return Returns the name of the mapped key or controller input, or the "listening" prompt while the button is waiting for input.
+	 */
 	std::string CStdControllerModel::ButtonText( size_t _sIdx ) const {
 		if ( m_bListening && _sIdx == m_sListeningIdx ) { return CPortableStrings::m_pcListening; }
 		return EventText( Event( _sIdx ) );
 	}
 
+	/**
+	 * Starts listening for the input of a button, cancelling any button that was listening.
+	 *
+	 * \param _sIdx The button index:  0-7 for the normal buttons, 8-15 for the turbo buttons.
+	 */
 	void CStdControllerModel::ButtonClicked( size_t _sIdx ) {
 		if ( m_bListening ) { Cancel(); }
 		BeginListening( _sIdx & 15 );
@@ -139,6 +235,11 @@ namespace lsn {
 		m_bAutoSet = false;
 	}
 
+	/**
+	 * Assigns a key to the listening button and moves on to the next button during a quick set.
+	 *
+	 * \param _ui32NativeKey The native key code of the pressed key.
+	 */
 	void CStdControllerModel::KeyPressed( uint32_t _ui32NativeKey ) {
 		if ( !m_bListening ) { return; }
 		const uint16_t ui16Key = CKeyboardState::FromNative( _ui32NativeKey );
@@ -152,6 +253,9 @@ namespace lsn {
 		NextAutoSet();
 	}
 
+	/**
+	 * Stops listening.  Outside a quick set, the listening button is cleared.
+	 */
 	void CStdControllerModel::Cancel() {
 		if ( !m_bListening ) { return; }
 		StopControllers();
@@ -164,6 +268,12 @@ namespace lsn {
 		m_bListening = false;
 	}
 
+	/**
+	 * Checks whether a USB controller input was captured while listening, and if so assigns it to the listening button and moves on to the
+	 *	next button during a quick set.
+	 *
+	 * \return Returns true if an input was assigned.
+	 */
 	bool CStdControllerModel::PollCapture() {
 		CUsbControllerBase * pucbController = nullptr;
 		CUsbControllerBase::LSN_INPUT_EVENT ieEvent = {};
@@ -187,6 +297,9 @@ namespace lsn {
 		return true;
 	}
 
+	/**
+	 * Clears every button and turbo mapping.
+	 */
 	void CStdControllerModel::ClearAll() {
 		if ( m_bListening ) { Cancel(); }
 		std::memset( m_ieMain, 0, sizeof( m_ieMain ) );
@@ -196,6 +309,11 @@ namespace lsn {
 		m_sListeningIdx = 0;
 	}
 
+	/**
+	 * Starts a quick set:  each button listens in turn, starting after the button last set.
+	 *
+	 * \param _bTurbo True to set the turbo buttons, false for the normal buttons.
+	 */
 	void CStdControllerModel::QuickSet( bool _bTurbo ) {
 		if ( m_bListening ) { Cancel(); }
 		m_sAutoStart = m_sListeningIdx;
@@ -206,6 +324,11 @@ namespace lsn {
 		BeginListening( m_sAutoStart + (_bTurbo ? IPeripheralBase::LSN_B_TOTAL : 0) );
 	}
 
+	/**
+	 * Finds the preset that matches the current mappings.
+	 *
+	 * \return Returns the matching LSN_PRESETS value, or -1 if the mappings match no preset.
+	 */
 	int32_t CStdControllerModel::MatchingPreset() const {
 		for ( int32_t I = 0; I < LSN_P_TOTAL; ++I ) {
 			bool bMatch = true;
@@ -217,6 +340,11 @@ namespace lsn {
 		return -1;
 	}
 
+	/**
+	 * Replaces the mappings with a preset.
+	 *
+	 * \param _i32Preset The preset (an LSN_PRESETS value).  Invalid values are ignored.
+	 */
 	void CStdControllerModel::ApplyPreset( int32_t _i32Preset ) {
 		if ( _i32Preset < 0 || _i32Preset >= LSN_P_TOTAL ) { return; }
 		if ( m_bListening ) { Cancel(); }
@@ -224,6 +352,14 @@ namespace lsn {
 		std::memcpy( m_ieTurbo, m_ieTurboPresets[_i32Preset], sizeof( m_ieTurbo ) );
 	}
 
+	/**
+	 * Gets the turbo patterns that can be selected for a turbo button.  A pattern that no longer exists is cleared.
+	 *
+	 * \param _sButton The button index (0-7).
+	 * \param _tpPatterns The turbo patterns.
+	 * \param _iSelected Receives the index of the selected choice.
+	 * \return Returns the choices:  the standard turbo followed by every pattern.
+	 */
 	std::vector<LSN_UI_CHOICE> CStdControllerModel::TurboChoices( size_t _sButton, const CTurboPatterns &_tpPatterns, int &_iSelected ) {
 		std::vector<LSN_UI_CHOICE> vRet;
 		_iSelected = 0;
@@ -241,6 +377,13 @@ namespace lsn {
 		return vRet;
 	}
 
+	/**
+	 * Sets the turbo pattern of a turbo button.
+	 *
+	 * \param _sButton The button index (0-7).
+	 * \param _i64Value The index of the pattern, or -1 for the standard turbo.
+	 * \param _tpPatterns The turbo patterns.
+	 */
 	void CStdControllerModel::SetTurboChoice( size_t _sButton, int64_t _i64Value, const CTurboPatterns &_tpPatterns ) {
 		try {
 			if ( _i64Value >= 0 && size_t( _i64Value ) < _tpPatterns.Patterns().size() ) {
@@ -253,6 +396,9 @@ namespace lsn {
 		catch ( ... ) {}
 	}
 
+	/**
+	 * Stops the threads of the USB controllers that are listening for input.
+	 */
 	void CStdControllerModel::StopControllers() {
 		for ( auto I = m_vListening.size(); I--; ) {
 			m_vListening[I]->SignalStop();
@@ -263,6 +409,13 @@ namespace lsn {
 		m_vListening.clear();
 	}
 
+	/**
+	 * Receives an input from a listening USB controller (on its thread).  The first input is kept for PollCapture() and every controller is
+	 *	told to stop.
+	 *
+	 * \param _pucbController The controller that sent the input.
+	 * \param _ieEvent The input.
+	 */
 	void CStdControllerModel::OnInput( CUsbControllerBase * _pucbController, const CUsbControllerBase::LSN_INPUT_EVENT &_ieEvent ) {
 		std::lock_guard<std::mutex> lgLock( m_mCapture );
 		if ( m_pucbCaptured ) { return; }
@@ -273,6 +426,12 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Gets the name of a key, using m_fKeyName if it is set.
+	 *
+	 * \param _ui16Key The key (an LSN_KEY value).
+	 * \return Returns the name of the key, or an empty string for no key.
+	 */
 	std::string CStdControllerModel::KeyName( uint16_t _ui16Key ) {
 		if ( !_ui16Key ) { return std::string(); }
 		if ( m_fKeyName ) {
@@ -286,6 +445,12 @@ namespace lsn {
 		catch ( ... ) { return std::string(); }
 	}
 
+	/**
+	 * Gets the text that describes a mapped input.
+	 *
+	 * \param _ieEvent The input.
+	 * \return Returns the name of the key or controller input, or an empty string if nothing is mapped.
+	 */
 	std::string CStdControllerModel::EventText( const LSN_INPUT_EVENT &_ieEvent ) {
 		if ( _ieEvent.dtType == LSN_INPUT_EVENT::LSN_DT_KEYBOARD ) {
 			return _ieEvent.HasKey() ? KeyName( _ieEvent.u.kb.kcKey ) : std::string();
@@ -300,6 +465,11 @@ namespace lsn {
 		return std::string();
 	}
 
+	/**
+	 * Gets the presets that can be selected, followed by "Custom".
+	 *
+	 * \return Returns the preset choices.
+	 */
 	std::vector<LSN_UI_CHOICE> CStdControllerModel::PresetChoices() {
 		std::vector<LSN_UI_CHOICE> vRet;
 		for ( int32_t I = 0; I < LSN_P_TOTAL; ++I ) {
@@ -309,6 +479,11 @@ namespace lsn {
 		return vRet;
 	}
 
+	/**
+	 * Starts listening for the input of a button on the keyboard and on every connected USB controller.
+	 *
+	 * \param _sIdx The button index:  0-7 for the normal buttons, 8-15 for the turbo buttons.
+	 */
 	void CStdControllerModel::BeginListening( size_t _sIdx ) {
 		StopControllers();
 		m_sListeningIdx = _sIdx;
@@ -328,6 +503,9 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * During a quick set, moves on to the next button, or ends the quick set after the last one.
+	 */
 	void CStdControllerModel::NextAutoSet() {
 		if ( !m_bAutoSet ) { return; }
 		const size_t sTotal = IPeripheralBase::LSN_B_TOTAL;
@@ -342,6 +520,13 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Determines whether two mappings refer to the same key or controller input (ignoring the controller instance and dead zone).
+	 *
+	 * \param _ieLeft The first mapping.
+	 * \param _ieRight The second mapping.
+	 * \return Returns true if the mappings are the same input.
+	 */
 	bool CStdControllerModel::SameEvent( const LSN_INPUT_EVENT &_ieLeft, const LSN_INPUT_EVENT &_ieRight ) {
 		if ( _ieLeft.dtType != _ieRight.dtType ) { return false; }
 		if ( _ieLeft.dtType == LSN_INPUT_EVENT::LSN_DT_KEYBOARD ) {
@@ -364,6 +549,9 @@ namespace lsn {
 		return true;
 	}
 
+	/**
+	 * Fills in the preset mappings (once).
+	 */
 	void CStdControllerModel::CreatePresets() {
 		static bool bSetUp = false;
 		if ( bSetUp ) { return; }
@@ -438,6 +626,13 @@ namespace lsn {
 		aButton( pieT[sB], 0 ); aButton( pieT[sA], 3 );
 	}
 
+	/**
+	 * Loads every configuration (alternative button set) of a player.
+	 *
+	 * \param _pioOptions The input options to edit.  Can be nullptr.
+	 * \param _sPlayer The player index (0-3).
+	 * \param _fControllers A function that returns the connected USB controllers, used when listening for input.
+	 */
 	void CControllerSetupModel::Init( LSN_INPUT_OPTIONS * _pioOptions, size_t _sPlayer, std::function<std::vector<CUsbControllerBase *> ()> _fControllers ) {
 		m_pioOptions = _pioOptions;
 		for ( size_t I = 0; I < std::size( m_scmPages ); ++I ) {
@@ -446,6 +641,9 @@ namespace lsn {
 		sSpeed = std::to_string( _pioOptions ? _pioOptions->TurboSpeed() : 1 );
 	}
 
+	/**
+	 * Writes every configuration and the turbo speed (if it is valid) into the input options passed to Init().
+	 */
 	void CControllerSetupModel::Save() {
 		if ( !m_pioOptions ) { return; }
 		for ( size_t I = 0; I < std::size( m_scmPages ); ++I ) {
@@ -463,10 +661,19 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Stops every configuration page from listening for input.
+	 */
 	void CControllerSetupModel::StopControllers() {
 		for ( auto & scmThis : m_scmPages ) { scmThis.Cancel(); }
 	}
 
+	/**
+	 * Starts editing turbo patterns, showing a given pattern or the first one.
+	 *
+	 * \param _ptpPatterns The turbo patterns.
+	 * \param _u16Select The name of the pattern to show first.
+	 */
 	void CTurboConfigModel::Init( CTurboPatterns * _ptpPatterns, const std::u16string &_u16Select ) {
 		m_ptpPatterns = _ptpPatterns;
 		if ( !m_ptpPatterns ) { return; }
@@ -485,6 +692,11 @@ namespace lsn {
 		iFocus = LSN_F_NONE;
 	}
 
+	/**
+	 * Gets the names of the turbo patterns for the list.
+	 *
+	 * \return Returns the names of the patterns.
+	 */
 	std::vector<std::string> CTurboConfigModel::ListItems() const {
 		std::vector<std::string> vRet;
 		if ( !m_ptpPatterns ) { return vRet; }
@@ -492,6 +704,11 @@ namespace lsn {
 		return vRet;
 	}
 
+	/**
+	 * Gets the index of the selected pattern in the list.
+	 *
+	 * \return Returns the index of the selected pattern, or -1 if none is selected.
+	 */
 	int CTurboConfigModel::ListSelection() const {
 		if ( !m_ptpPatterns ) { return -1; }
 		const LSN_TURBO_PATTERN * ptpSelect = m_ptpPatterns->Find( m_u16ListSelect );
@@ -502,10 +719,20 @@ namespace lsn {
 		return -1;
 	}
 
+	/**
+	 * Determines whether the pattern being edited has been saved (and so can be deleted).
+	 *
+	 * \return Returns true if the pattern can be deleted.
+	 */
 	bool CTurboConfigModel::DeleteEnabled() const {
 		return m_ptpPatterns && m_ptpPatterns->Find( m_u16Editing ) != nullptr;
 	}
 
+	/**
+	 * Gets the text that describes the timing of the pattern being edited.
+	 *
+	 * \return Returns the description, or an empty string if the frames per state are not valid.
+	 */
 	std::string CTurboConfigModel::InfoText() const {
 		uint32_t ui32Fps;
 		if ( !ReadNumber( sFps, 1, 255, ui32Fps ) ) { return std::string(); }
@@ -517,11 +744,20 @@ namespace lsn {
 		catch ( ... ) { return std::string(); }
 	}
 
+	/**
+	 * Sets the state of one step and updates the text of the states.
+	 *
+	 * \param _sIdx The step index.
+	 * \param _bChecked True if the button is pressed during the step.
+	 */
 	void CTurboConfigModel::CheckClicked( size_t _sIdx, bool _bChecked ) {
 		m_tpCurrent.SetState( uint32_t( _sIdx ), _bChecked );
 		UpdateStates( true, false );
 	}
 
+	/**
+	 * Reads the steps and length from the edited text of the states, if it is valid.
+	 */
 	void CTurboConfigModel::StatesEdited() {
 		LSN_TURBO_PLAYBACK tpTmp = m_tpCurrent;
 		if ( CTurboPatterns::FromString( sStates, tpTmp ) ) {
@@ -531,6 +767,9 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Reads the length from its edited text, if it is valid, and updates the text of the states.
+	 */
 	void CTurboConfigModel::LengthEdited() {
 		uint32_t ui32Len;
 		if ( ReadNumber( sLength, 1, 64, ui32Len ) ) {
@@ -539,11 +778,21 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Sets every step at once and updates the text of the states.
+	 *
+	 * \param _ui64Bits The states, one bit per step.
+	 */
 	void CTurboConfigModel::SetAll( uint64_t _ui64Bits ) {
 		m_tpCurrent.ui64Bits = _ui64Bits;
 		UpdateStates( true, false );
 	}
 
+	/**
+	 * Validates and saves the pattern being edited, showing an error if it is not valid or its name is taken.
+	 *
+	 * \return Returns true if the pattern was saved.
+	 */
 	bool CTurboConfigModel::Save() {
 		if ( !m_ptpPatterns ) { return false; }
 		LSN_TURBO_PATTERN tpPattern;
@@ -562,6 +811,9 @@ namespace lsn {
 		return true;
 	}
 
+	/**
+	 * Starts a new pattern with a unique name, after resolving unsaved changes.
+	 */
 	void CTurboConfigModel::New() {
 		if ( !ResolveUnsaved() ) { return; }
 		m_u16ListSelect.clear();
@@ -570,6 +822,9 @@ namespace lsn {
 		iFocus = LSN_F_NAME;
 	}
 
+	/**
+	 * Starts a copy of the pattern being edited with a unique name, after resolving unsaved changes.
+	 */
 	void CTurboConfigModel::Duplicate() {
 		if ( !ResolveUnsaved() ) { return; }
 		LSN_TURBO_PATTERN tpPattern;
@@ -580,6 +835,9 @@ namespace lsn {
 		iFocus = LSN_F_NAME;
 	}
 
+	/**
+	 * Deletes the pattern being edited after confirmation, then shows the first remaining pattern.  An unsaved pattern is just discarded.
+	 */
 	void CTurboConfigModel::Delete() {
 		if ( !m_ptpPatterns ) { return; }
 		if ( !m_ptpPatterns->Find( m_u16Editing ) ) {
@@ -611,6 +869,11 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Shows another pattern from the list, after resolving unsaved changes.
+	 *
+	 * \param _iIdx The index of the pattern in the list.
+	 */
 	void CTurboConfigModel::SelectPreset( int _iIdx ) {
 		if ( !m_ptpPatterns || _iIdx < 0 ) { return; }
 		const auto & vPatterns = m_ptpPatterns->Patterns();
@@ -625,6 +888,11 @@ namespace lsn {
 		ShowPattern( u16Name, u16Name, tpPlayback );
 	}
 
+	/**
+	 * If the pattern being edited has unsaved changes, asks whether to save them.
+	 *
+	 * \return Returns true if editing can move on (saved, discarded, or nothing to save), false if cancelled or saving failed.
+	 */
 	bool CTurboConfigModel::ResolveUnsaved() {
 		if ( !IsDirty() ) { return true; }
 		const LSN_ANSWER aAnswer = fAskYesNoCancel ? fAskYesNoCancel( CPortableStrings::m_pcTcUnsaved ) : LSN_A_NO;
@@ -635,6 +903,13 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Shows a pattern in the editor and records it as the unchanged state.
+	 *
+	 * \param _u16Editing The name of the saved pattern being edited, or an empty string for a new pattern.
+	 * \param _u16Name The name to show.
+	 * \param _tpPlayback The pattern to show.
+	 */
 	void CTurboConfigModel::ShowPattern( const std::u16string &_u16Editing, const std::u16string &_u16Name, const LSN_TURBO_PLAYBACK &_tpPlayback ) {
 		m_u16Editing = _u16Editing;
 		m_tpCurrent = _tpPlayback;
@@ -650,6 +925,13 @@ namespace lsn {
 		m_tpBaseline = ReadPattern( tpRead, false ) ? tpRead.tpPlayback : _tpPlayback;
 	}
 
+	/**
+	 * Reads the pattern from the edited fields.
+	 *
+	 * \param _tpPattern Receives the pattern.
+	 * \param _bShowErrors True to show an error for the first field that is not valid.
+	 * \return Returns true if every field is valid.
+	 */
 	bool CTurboConfigModel::ReadPattern( LSN_TURBO_PATTERN &_tpPattern, bool _bShowErrors ) {
 		try {
 			_tpPattern.u16Name = sName;
@@ -689,6 +971,11 @@ namespace lsn {
 		catch ( ... ) { return false; }
 	}
 
+	/**
+	 * Determines whether the pattern being edited differs from its saved state.
+	 *
+	 * \return Returns true if there are unsaved changes.
+	 */
 	bool CTurboConfigModel::IsDirty() {
 		if ( sName != m_u16BaselineName ) { return true; }
 		LSN_TURBO_PATTERN tpRead;
@@ -698,6 +985,12 @@ namespace lsn {
 		return !(tpRead.tpPlayback == tpBase);
 	}
 
+	/**
+	 * Updates the text of the states and/or of the length from the pattern being edited.
+	 *
+	 * \param _bStatesEdit True to update the text of the states.
+	 * \param _bLengthEdit True to update the text of the length.
+	 */
 	void CTurboConfigModel::UpdateStates( bool _bStatesEdit, bool _bLengthEdit ) {
 		if ( _bStatesEdit ) {
 			try {
@@ -710,6 +1003,13 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Makes a pattern name that is not in use.
+	 *
+	 * \param _u16Base The name on which to base the new name, or an empty string for the default name.
+	 * \param _bCopy True to make the name of a copy of _u16Base.
+	 * \return Returns the unique name.
+	 */
 	std::u16string CTurboConfigModel::UniqueName( const std::u16string &_u16Base, bool _bCopy ) const {
 		try {
 			std::string sBase = PortableUtf8( _u16Base.substr( 0, LSN_TURBO_NAME_MAX - 12 ) );
@@ -730,6 +1030,15 @@ namespace lsn {
 		return std::u16string();
 	}
 
+	/**
+	 * Reads a decimal number within a range.
+	 *
+	 * \param _u16Text The text to read.
+	 * \param _ui32Min The lowest valid value.
+	 * \param _ui32Max The highest valid value.
+	 * \param _ui32Ret Receives the number.
+	 * \return Returns true if the text is a number within the range.
+	 */
 	bool CTurboConfigModel::ReadNumber( const std::u16string &_u16Text, uint32_t _ui32Min, uint32_t _ui32Max, uint32_t &_ui32Ret ) {
 		uint64_t ui64Val = 0;
 		size_t sDigits = 0;
@@ -744,6 +1053,12 @@ namespace lsn {
 		return true;
 	}
 
+	/**
+	 * Shows an error and focuses the field that caused it.
+	 *
+	 * \param _fField The field that is not valid.
+	 * \param _pcError The UTF-8 error message.
+	 */
 	void CTurboConfigModel::ShowError( LSN_FIELDS _fField, const char * _pcError ) {
 		if ( fError ) { fError( _pcError ); }
 		iFocus = _fField;

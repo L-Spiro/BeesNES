@@ -176,6 +176,12 @@ namespace lsn {
 		}
 
 		// --- move assignment ---
+		/**
+		 * Moves another vector into this one, removing this vector's disk file first.
+		 *
+		 * \param _lvOther The vector to move.
+		 * \return Returns a reference to this vector.
+		 */
 		large_vector &											operator = ( large_vector && _lvOther ) noexcept {
 			if ( this != &_lvOther ) {
 				// 1) Cleanup our old file.

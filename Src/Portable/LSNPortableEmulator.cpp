@@ -400,6 +400,12 @@ namespace lsn {
 		_pFile = std::filesystem::path( _u16Path );
 	}
 
+	/**
+	 * Sets the global audio options.  They are applied at once if the emulation thread is not running, otherwise by the thread before its
+	 *	next frame.
+	 *
+	 * \param _aoGlobal The global audio options.
+	 */
 	void CPortableEmulator::SetAudioOptions( const LSN_AUDIO_OPTIONS &_aoGlobal ) {
 		std::lock_guard<std::mutex> lgAudio( m_mAudio );
 		m_oOptions.aoGlobalAudioOptions = _aoGlobal;
@@ -407,6 +413,12 @@ namespace lsn {
 		else { ApplyAudio(); }
 	}
 
+	/**
+	 * Sets the global and per-game audio options and the stream-to-file options and histories.  They are applied at once if the emulation
+	 *	thread is not running, otherwise by the thread before its next frame.
+	 *
+	 * \param _oAudio The options from which to copy the audio settings.
+	 */
 	void CPortableEmulator::SetAudioOptions( const LSN_OPTIONS &_oAudio ) {
 		std::lock_guard<std::mutex> lgAudio( m_mAudio );
 		m_oOptions.aoGlobalAudioOptions = _oAudio.aoGlobalAudioOptions;
@@ -423,17 +435,31 @@ namespace lsn {
 		else { ApplyAudio(); }
 	}
 
+	/**
+	 * Saves the per-game audio options of the loaded ROM.
+	 *
+	 * \return Returns true if a ROM is loaded and its audio options were saved.
+	 */
 	bool CPortableEmulator::SavePerGameAudio() {
 		std::lock_guard<std::mutex> lgAudio( m_mAudio );
 		if ( m_pPerGameAudio.empty() ) { return false; }
 		return CPortableSettings::SaveAudio( m_pPerGameAudio, m_oOptions.aoThisGameAudioOptions );
 	}
 
+	/**
+	 * Gets the APU clock rate of the loaded system.
+	 *
+	 * \return Returns the APU clock rate, in Hz.
+	 */
 	double CPortableEmulator::ApuHz() {
 		std::lock_guard<std::mutex> lgAudio( m_mAudio );
 		return m_oOptions.dApuHz;
 	}
 
+	/**
+	 * Applies the audio options in effect (global or per-game) to the audio output and the loaded system, and starts or stops the audio
+	 *	streams to files.
+	 */
 	void CPortableEmulator::ApplyAudio() {
 		LSN_AUDIO_OPTIONS & aoOptions = m_oOptions.aoThisGameAudioOptions.bUseGlobal ? m_oOptions.aoGlobalAudioOptions : m_oOptions.aoThisGameAudioOptions;
 		CAudio::SetOutputSettings( aoOptions );
@@ -454,6 +480,11 @@ namespace lsn {
 		m_psbSystem->SetOutStream( m_oOptions.stfStreamOptionsOutCapture.bEnabled ? &m_wfOutStream : nullptr );
 	}
 
+	/**
+	 * Starts, restarts, or stops a stream of audio to a file to match its options.
+	 *
+	 * \param _stfoOptions The stream options.
+	 */
 	template <bool _bIsRaw>
 	void CPortableEmulator::ApplyStream( const CWavFile::LSN_STREAM_TO_FILE_OPTIONS &_stfoOptions ) {
 		const uint32_t ui32Hz = _bIsRaw ? static_cast<uint32_t>(std::ceil( m_psbSystem->GetApuHz() )) : _stfoOptions.ui32Hz;
@@ -616,6 +647,12 @@ namespace lsn {
 		UpdateNoise();
 	}
 
+	/**
+	 * Determines whether a filter is one of the Vulkan (GPU) filters.
+	 *
+	 * \param _fFilter The filter to check.
+	 * \return Returns true if the filter renders with Vulkan.
+	 */
 	bool CPortableEmulator::IsVulkanFilter( CFilterBase::LSN_FILTERS _fFilter ) {
 #ifdef LSN_VULKAN1
 		return _fFilter >= CFilterBase::LSN_F_INDEXED_VULKAN1 && _fFilter <= CFilterBase::LSN_F_DENDY_CRT_FULL_VULKAN1;
@@ -625,6 +662,12 @@ namespace lsn {
 #endif
 	}
 
+	/**
+	 * Gets the software filter that produces the same image as a Vulkan filter (used when Vulkan is not available).
+	 *
+	 * \param _fFilter The filter.
+	 * \return Returns the software equivalent of a Vulkan filter, or _fFilter itself if it is not a Vulkan filter.
+	 */
 	CFilterBase::LSN_FILTERS CPortableEmulator::SoftwareEquivalent( CFilterBase::LSN_FILTERS _fFilter ) {
 		switch ( _fFilter ) {
 #ifdef LSN_VULKAN1
@@ -648,6 +691,11 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Determines whether the Vulkan filters can be used:  a render target has been set and Vulkan is supported.
+	 *
+	 * \return Returns true if the Vulkan filters can be used.
+	 */
 	bool CPortableEmulator::VulkanAvailable() {
 #ifdef LSN_VULKAN1
 		return CVulkanFilterBase::HasTarget() && CVulkan::Supported();
@@ -656,6 +704,15 @@ namespace lsn {
 #endif
 	}
 
+	/**
+	 * Sets the target (the CAMetalLayer on macOS) into which the Vulkan filters render.  Pass nullptr to clear it once no Vulkan filter
+	 *	uses it.
+	 *
+	 * \param _pvLayer The target, or nullptr.
+	 * \param _ui32W The width of the target, in pixels.
+	 * \param _ui32H The height of the target, in pixels.
+	 * \return Returns true if the target was set.
+	 */
 	bool CPortableEmulator::SetVulkanTarget( void * _pvLayer, uint32_t _ui32W, uint32_t _ui32H ) {
 #ifdef LSN_VULKAN1
 		return CVulkanFilterBase::SetRenderTarget( _pvLayer, _ui32W, _ui32H );
@@ -667,6 +724,17 @@ namespace lsn {
 #endif
 	}
 
+	/**
+	 * Sets the size of the GPU render target and the rectangle within it in which the image is drawn.  The render thread applies a change
+	 *	before its next frame.
+	 *
+	 * \param _ui32TargetW The width of the render target, in pixels.
+	 * \param _ui32TargetH The height of the render target, in pixels.
+	 * \param _i32Left The left of the image rectangle, in pixels.
+	 * \param _i32Top The top of the image rectangle, in pixels.
+	 * \param _ui32W The width of the image rectangle, in pixels.
+	 * \param _ui32H The height of the image rectangle, in pixels.
+	 */
 	void CPortableEmulator::SetGpuViewport( uint32_t _ui32TargetW, uint32_t _ui32TargetH, int32_t _i32Left, int32_t _i32Top, uint32_t _ui32W, uint32_t _ui32H ) {
 #ifdef LSN_VULKAN1
 		std::lock_guard<std::mutex> lgLock( m_mRender );
@@ -691,11 +759,21 @@ namespace lsn {
 #endif
 	}
 
+	/**
+	 * Determines whether the current filter renders with the GPU.
+	 *
+	 * \return Returns true if the current filter is a GPU filter.
+	 */
 	bool CPortableEmulator::UsingGpuFilter() const {
 		const CFilterBase * pfbFilter = m_pfbFilterTable[m_oOptions.fFilter][Region()];
 		return pfbFilter && pfbFilter->IsGpuFilter();
 	}
 
+	/**
+	 * Gets the number of the last frame finished by the emulator.
+	 *
+	 * \return Returns the frame number.
+	 */
 	uint64_t CPortableEmulator::FrameCount() {
 		std::lock_guard<std::mutex> lgLock( m_mRender );
 		return m_ui64Frame;
@@ -720,6 +798,9 @@ namespace lsn {
 		return m_psbSystem ? m_psbSystem->RomIsPaused() : false;
 	}
 
+	/**
+	 * Resets the loaded ROM (the console's Reset button).
+	 */
 	void CPortableEmulator::Reset() {
 		if ( !IsRomLoaded() ) { return; }
 		const bool bRunning = IsRunning();
@@ -733,6 +814,9 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Turns the console off and on again (a hard reset), keeping the loaded ROM.
+	 */
 	void CPortableEmulator::PowerCycle() {
 		if ( !IsRomLoaded() ) { return; }
 		const bool bRunning = IsRunning();
@@ -746,6 +830,9 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Stops emulation and closes the loaded ROM, saving its battery-backed RAM.
+	 */
 	void CPortableEmulator::PowerOff() {
 		Stop();
 		m_trTemperatureReader.StopThread();
@@ -778,6 +865,11 @@ namespace lsn {
 #endif
 	}
 
+	/**
+	 * Gets every filter object.
+	 *
+	 * \return Returns pointers to all of the filters.
+	 */
 	std::vector<CFilterBase *> CPortableEmulator::AllFilters() {
 		return {
 			&m_r24fRgb24Filter, &m_nbfLSpiroNtscFilter, &m_nbfLSpiroPalFilter, &m_nbfLSpiroDendyFilter, &m_nbfLSpiroPalMFilter, &m_nbfLSpiroPalNFilter,
@@ -933,6 +1025,19 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Renders a frame with a GPU filter into the GPU render target.
+	 *
+	 * \param _pfbFilter The GPU filter.
+	 * \param _pui8Src The frame to filter.
+	 * \param _ui32W The width of the frame.
+	 * \param _ui32H The height of the frame.
+	 * \param _ui16Bits The number of bits per pixel of the frame.
+	 * \param _ui32Stride The number of bytes between rows of the frame.
+	 * \param _ui64PpuFrame The PPU frame number of the frame.
+	 * \param _ui64StartCycle The PPU cycle at which the frame started rendering.
+	 * \return Returns true if the frame was rendered.
+	 */
 	bool CPortableEmulator::RenderGpu( CFilterBase * _pfbFilter, uint8_t * _pui8Src, uint32_t _ui32W, uint32_t _ui32H, uint16_t _ui16Bits, uint32_t _ui32Stride,
 		uint64_t _ui64PpuFrame, uint64_t _ui64StartCycle ) {
 #ifdef LSN_VULKAN1
@@ -1002,6 +1107,18 @@ namespace lsn {
 		return true;
 	}
 
+	/**
+	 * Scales a 32-bit image with bilinear filtering (or copies it if the sizes match), using the shared thread pool.
+	 *
+	 * \param _pui8Src The source image.
+	 * \param _ui32SrcW The width of the source image.
+	 * \param _ui32SrcH The height of the source image.
+	 * \param _ui32SrcStride The number of bytes between rows of the source image.
+	 * \param _bMirrored If true, the source image is stored bottom-up.
+	 * \param _ui32DstW The width of the destination image.
+	 * \param _ui32DstH The height of the destination image.
+	 * \param _pui32Dst The destination image, _ui32DstW by _ui32DstH 32-bit pixels.
+	 */
 	void CPortableEmulator::ScaleBiLinear( const uint8_t * _pui8Src, uint32_t _ui32SrcW, uint32_t _ui32SrcH, uint32_t _ui32SrcStride, bool _bMirrored,
 		uint32_t _ui32DstW, uint32_t _ui32DstH, uint32_t * _pui32Dst ) {
 		if LSN_UNLIKELY( _ui32SrcW == _ui32DstW && _ui32SrcH == _ui32DstH ) {
@@ -1150,6 +1267,11 @@ namespace lsn {
 #endif
 	}
 
+	/**
+	 * Applies the filter, palette, and host display options to the GPU filters.
+	 *
+	 * \param _pmActive The region of the loaded system.
+	 */
 	void CPortableEmulator::ApplyGpuOptions( LSN_PPU_METRICS _pmActive ) {
 #ifdef LSN_VULKAN1
 		const LSN_FILTER_REGION_OPTIONS & froActive = FilterOptions( _pmActive );
@@ -1209,6 +1331,9 @@ namespace lsn {
 #endif
 	}
 
+	/**
+	 * Uploads the current palette, converted for the host display, to the GPU filters.
+	 */
 	void CPortableEmulator::UpdateGpuPalette() {
 #ifdef LSN_VULKAN1
 		const LSN_PPU_METRICS pmRegion = Region();
@@ -1397,6 +1522,12 @@ namespace lsn {
 		catch ( ... ) { return nullptr; }
 	}
 
+	/**
+	 * Sets the folders in which turbo patterns and per-game settings are stored.
+	 *
+	 * \param _pTurboFolder The folder holding the turbo patterns.
+	 * \param _pGameSettingsFolder The folder holding the per-game input, audio, and video settings.
+	 */
 	void CPortableEmulator::SetInputFolders( const std::filesystem::path &_pTurboFolder, const std::filesystem::path &_pGameSettingsFolder ) {
 		std::lock_guard<std::mutex> lgInput( m_mInput );
 		m_pGameSettingsFolder = _pGameSettingsFolder;
@@ -1406,6 +1537,11 @@ namespace lsn {
 		catch ( ... ) {}
 	}
 
+	/**
+	 * Sets the USB controllers that are connected and re-applies the input configuration to them.
+	 *
+	 * \param _vControllers The connected controllers.
+	 */
 	void CPortableEmulator::UpdatePeripherals( const std::vector<CUsbControllerBase *> &_vControllers ) {
 		std::lock_guard<std::mutex> lgInput( m_mInput );
 		try {
@@ -1415,6 +1551,12 @@ namespace lsn {
 		RebuildPeripherals();
 	}
 
+	/**
+	 * Sets the global and per-game input options and applies them to the peripherals.
+	 *
+	 * \param _ioGlobal The global input options.
+	 * \param _ioThisGame The input options of the loaded ROM.
+	 */
 	void CPortableEmulator::SetInputOptions( const LSN_INPUT_OPTIONS &_ioGlobal, const LSN_INPUT_OPTIONS &_ioThisGame ) {
 		std::lock_guard<std::mutex> lgInput( m_mInput );
 		m_oOptions.ioGlobalInputOptions = _ioGlobal;
@@ -1422,6 +1564,11 @@ namespace lsn {
 		RebuildPeripherals();
 	}
 
+	/**
+	 * Sets the folder holding the bundled resources (palettes and so on).
+	 *
+	 * \param _pResFolder The resource folder.
+	 */
 	void CPortableEmulator::SetResourceFolder( const std::filesystem::path &_pResFolder ) {
 		m_pResFolder = _pResFolder;
 		try {
@@ -1430,6 +1577,13 @@ namespace lsn {
 		catch ( ... ) {}
 	}
 
+	/**
+	 * Gets the filter options in effect for a region:  the per-game options, or the global ones if the per-game options use the global
+	 *	ones.
+	 *
+	 * \param _pmRegion The region.
+	 * \return Returns the filter options of the region.
+	 */
 	const LSN_FILTER_REGION_OPTIONS & CPortableEmulator::FilterOptions( LSN_PPU_METRICS _pmRegion ) const {
 		if ( size_t( _pmRegion ) >= LSN_PM_CONSOLE_TOTAL ) { _pmRegion = LSN_PM_NTSC_M; }
 		const LSN_FILTER_REGION_OPTIONS & froGame = m_oOptions.vfoThisGameFilters.froRegions[_pmRegion];
@@ -1437,6 +1591,13 @@ namespace lsn {
 		return m_oOptions.vfoGlobalFilters.froRegions[_pmRegion];
 	}
 
+	/**
+	 * Gets the palette options in effect for a region:  the per-game options, or the global ones if the per-game options use the global
+	 *	ones.
+	 *
+	 * \param _pmRegion The region.
+	 * \return Returns the palette options of the region.
+	 */
 	const LSN_PALETTE_OPTIONS & CPortableEmulator::PaletteOptions( LSN_PPU_METRICS _pmRegion ) const {
 		if ( size_t( _pmRegion ) >= LSN_PM_CONSOLE_TOTAL ) { _pmRegion = LSN_PM_NTSC_M; }
 		const LSN_PALETTE_OPTIONS & poGame = m_oOptions.poThisGamePalette[_pmRegion];
@@ -1444,6 +1605,9 @@ namespace lsn {
 		return m_oOptions.poGlobalPalettes[_pmRegion];
 	}
 
+	/**
+	 * Applies the video options (palette, filter settings, and host display) and redraws the current frame.
+	 */
 	void CPortableEmulator::ApplyVideoOptions() {
 		std::lock_guard<std::mutex> lgFilter( m_mFilter );
 		std::lock_guard<std::mutex> lgLock( m_mRender );
@@ -1459,11 +1623,25 @@ namespace lsn {
 		m_cvRender.notify_one();
 	}
 
+	/**
+	 * Saves the per-game video options of the loaded ROM.
+	 *
+	 * \return Returns true if a ROM is loaded and its video options were saved.
+	 */
 	bool CPortableEmulator::SavePerGameVideo() {
 		if ( m_pPerGameVideo.empty() ) { return false; }
 		return CPortableSettings::SaveVideo( m_pPerGameVideo, m_oOptions.poThisGamePalette, m_oOptions.vfoThisGameFilters, nullptr );
 	}
 
+	/**
+	 * Loads the palette selected in palette options:  the selected file, then a file with the same name in the resource folder, then the
+	 *	default palette of the region.
+	 *
+	 * \param _npPalette The palette into which to load the file.
+	 * \param _poOptions The palette options.
+	 * \param _pmRegion The region, which selects the default palette.
+	 * \return Returns true if a palette was loaded.
+	 */
 	bool CPortableEmulator::LoadPaletteFile( CNesPalette &_npPalette, const LSN_PALETTE_OPTIONS &_poOptions, LSN_PPU_METRICS _pmRegion ) const {
 		try {
 			if ( !_poOptions.wsPath.empty() ) {
@@ -1478,6 +1656,17 @@ namespace lsn {
 		catch ( ... ) { return false; }
 	}
 
+	/**
+	 * Converts a palette to 512 colors for the host display:  each entry is decoded with the CRT gamma, converted from the color space of
+	 *	the palette to that of the display, and optionally encoded with the gamma curve of the display.
+	 *
+	 * \param _npPalette The palette.
+	 * \param _gCrtGamma The CRT gamma curve with which to decode the palette.
+	 * \param _gfoPalette The palette filter options (color space and CRT parameters).
+	 * \param _dsDisplay The host display settings.
+	 * \param _bEncode If true, the colors are encoded with the gamma curve of the display, otherwise they are left linear.
+	 * \return Returns the 512 converted colors, or an empty palette on failure.
+	 */
 	CNesPalette::PaletteF64 CPortableEmulator::BakePalette( CNesPalette &_npPalette, CNesPalette::LSN_GAMMA _gCrtGamma, const LSN_GPU_FILTER_OPTIONS &_gfoPalette,
 		const CColorSpace::LSN_DISPLAY_SETTINGS &_dsDisplay, bool _bEncode ) {
 		const CNesPalette::PaletteF64 & pSrc = _npPalette.Palette();
@@ -1504,12 +1693,22 @@ namespace lsn {
 		return vRet;
 	}
 
+	/**
+	 * Saves the per-game input options of the loaded ROM.
+	 *
+	 * \return Returns true if a ROM is loaded and its input options were saved.
+	 */
 	bool CPortableEmulator::SavePerGameInput() {
 		std::lock_guard<std::mutex> lgInput( m_mInput );
 		if ( m_pPerGameInput.empty() ) { return false; }
 		return CPortableSettings::SaveInput( m_pPerGameInput, m_oOptions.ioThisGameInputOptions );
 	}
 
+	/**
+	 * Creates the peripheral selected for each player and applies the inputs to them.
+	 *
+	 * \return Returns true if the peripherals were created and configured.
+	 */
 	bool CPortableEmulator::RebuildPeripherals() {
 		const LSN_INPUT_OPTIONS & ioInput = m_oOptions.ioThisGameInputOptions.bUseGlobal ? m_oOptions.ioGlobalInputOptions : m_oOptions.ioThisGameInputOptions;
 		try {
@@ -1529,6 +1728,11 @@ namespace lsn {
 		catch ( ... ) { return false; }
 	}
 
+	/**
+	 * Applies the turbo patterns and button mappings in effect to the peripherals.
+	 *
+	 * \return Returns true if every peripheral accepted its configuration.
+	 */
 	bool CPortableEmulator::ApplyInputs() {
 		IPeripheralBase::LSN_INPUT_CONFIGURATION_APPLICATION_RECORD icarRecord;
 		bool bSuccess = true;
@@ -1558,6 +1762,11 @@ namespace lsn {
 		return bSuccess;
 	}
 
+	/**
+	 * Polls the controllers and latches their buttons (a write to $4016).
+	 *
+	 * \param _ui8Value The value written to $4016.
+	 */
 	void CPortableEmulator::PollPort( uint8_t _ui8Value ) {
 		if ( m_abInBackground ) { return; }
 		std::lock_guard<std::mutex> lgInput( m_mInput );
@@ -1567,11 +1776,22 @@ namespace lsn {
 		Write4016( _ui8Value );
 	}
 
+	/**
+	 * Reads a controller port.
+	 *
+	 * \param _ui16Address The address being read ($4016 or $4017).
+	 * \return Returns the value read from the port.
+	 */
 	uint8_t CPortableEmulator::ReadPort( uint16_t _ui16Address ) {
 		std::lock_guard<std::mutex> lgInput( m_mInput );
 		return _ui16Address == 0x4016 ? Read4016() : Read4017();
 	}
 
+	/**
+	 * Handles a write to $4016:  latches the peripherals (or lets them shift) and passes the Famicom expansion bits on.
+	 *
+	 * \param _ui8Value The value written to $4016.
+	 */
 	void CPortableEmulator::Write4016( uint8_t _ui8Value ) {
 		const bool bFamicom = m_pmSystem == LSN_PM_NTSC_J;
 		if ( _ui8Value & 1 ) {
@@ -1594,6 +1814,11 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Reads $4016:  player 1, plus the Famicom microphone bit.
+	 *
+	 * \return Returns the value read from $4016.
+	 */
 	uint8_t CPortableEmulator::Read4016() {
 		uint8_t ui8Ret = 0;
 		if LSN_LIKELY( m_vPeripherals.size() > 0 && m_vPeripherals[0].get() ) {
@@ -1606,6 +1831,11 @@ namespace lsn {
 		return ui8Ret;
 	}
 
+	/**
+	 * Reads $4017:  player 2, plus player 4 on the Famicom expansion port.
+	 *
+	 * \return Returns the value read from $4017.
+	 */
 	uint8_t CPortableEmulator::Read4017() {
 		uint8_t ui8Ret = 0;
 		if ( m_vPeripherals.size() > 1 && m_vPeripherals[1].get() ) {

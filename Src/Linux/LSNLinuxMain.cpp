@@ -639,6 +639,17 @@ namespace lsn {
 		return RunForLine( sCmd + " 2>/dev/null" );
 	}
 
+	/**
+	 * Asks for a file with zenity.
+	 *
+	 * \param _sTitle The UTF-8 title.
+	 * \param _sFilter The UTF-8 name of the file filter.
+	 * \param _sPatterns The patterns of the filter, separated by spaces.
+	 * \param _sFolder The UTF-8 folder in which to start.
+	 * \param _sName The UTF-8 default file name.
+	 * \param _bSave True to ask for a file to save (confirming overwrites), false for a file to open.
+	 * \return Returns the UTF-8 path chosen, or an empty string if cancelled or zenity is not installed.
+	 */
 	static std::string									AskForFile( const std::string &_sTitle, const std::string &_sFilter, const std::string &_sPatterns, const std::string &_sFolder,
 		const std::string &_sName, bool _bSave ) {
 		if ( ::system( "command -v zenity >/dev/null 2>&1" ) != 0 ) { return std::string(); }
@@ -648,6 +659,13 @@ namespace lsn {
 		return RunForLine( sCmd + " 2>/dev/null" );
 	}
 
+	/**
+	 * Asks for a folder with zenity.
+	 *
+	 * \param _sTitle The UTF-8 title.
+	 * \param _sFolder The UTF-8 folder in which to start.
+	 * \return Returns the UTF-8 folder chosen, or an empty string if cancelled or zenity is not installed.
+	 */
 	static std::string									AskForFolder( const std::string &_sTitle, const std::string &_sFolder ) {
 		if ( ::system( "command -v zenity >/dev/null 2>&1" ) != 0 ) { return std::string(); }
 		std::string sCmd = "zenity --file-selection --directory --title=" + ShellQuote( _sTitle );
@@ -655,6 +673,12 @@ namespace lsn {
 		return RunForLine( sCmd + " 2>/dev/null" );
 	}
 
+	/**
+	 * Asks for a WAV file to save with zenity.
+	 *
+	 * \param _sFolder The UTF-8 folder in which to start.
+	 * \return Returns the UTF-8 path chosen, or an empty string if cancelled or zenity is not installed.
+	 */
 	static std::string									AskForWav( const std::string &_sFolder ) {
 		if ( ::system( "command -v zenity >/dev/null 2>&1" ) != 0 ) { return std::string(); }
 		std::string sCmd = "zenity --file-selection --save --confirm-overwrite --title=" + ShellQuote( CPortableStrings::m_pcAudioOptions ) +
@@ -1183,6 +1207,9 @@ namespace lsn {
 			}
 		}
 
+		/**
+		 * Shows the Input dialog and applies and saves the options if OK is pressed.
+		 */
 		void											ShowInput() {
 			CLinuxInputDialogs::LSN_CONTEXT cContext;
 			cContext.pdDisplay = m_lwWindow.Disp();
@@ -1204,6 +1231,9 @@ namespace lsn {
 			}
 		}
 
+		/**
+		 * Shows the Audio dialog and applies and saves the options if OK is pressed.
+		 */
 		void											ShowAudio() {
 			CLinuxInputDialogs::LSN_CONTEXT cContext;
 			cContext.pdDisplay = m_lwWindow.Disp();
@@ -1224,6 +1254,9 @@ namespace lsn {
 			}
 		}
 
+		/**
+		 * Shows the Video dialog and saves the options if OK is pressed.
+		 */
 		void											ShowVideo() {
 			CLinuxInputDialogs::LSN_CONTEXT cContext;
 			cContext.pdDisplay = m_lwWindow.Disp();
@@ -1243,6 +1276,9 @@ namespace lsn {
 			}
 		}
 
+		/**
+		 * Shows the Patch dialog.
+		 */
 		void											ShowPatch() {
 			CLinuxInputDialogs::LSN_CONTEXT cContext;
 			cContext.pdDisplay = m_lwWindow.Disp();
@@ -1265,6 +1301,13 @@ namespace lsn {
 			m_psSettings.Save( m_pSettingsFile );
 		}
 
+		/**
+		 * Gets the name of a key from its X key code.
+		 *
+		 * \param _pdDisplay The display.
+		 * \param _ui32Code The X key code.
+		 * \return Returns the UTF-8 name of the key, or an empty string if it has none.
+		 */
 		static std::string								KeyName( Display * _pdDisplay, uint32_t _ui32Code ) {
 			using KW = CPortableStrings::LSN_KEY_WORDS;
 			const KeySym ksKey = ::XkbKeycodeToKeysym( _pdDisplay, KeyCode( _ui32Code ), 0, 0 );

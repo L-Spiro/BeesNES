@@ -142,6 +142,12 @@ namespace lsn {
 			bool														bRf2 = false;									/**< RF 2. */
 			bool														bSunsoft5b = false;								/**< Apply the Sunsoft 5B volume curve. */
 
+			/**
+			 * Orders files by ID.
+			 *
+			 * \param _pfOther The file to compare.
+			 * \return Returns true if this file's ID is lower.
+			 */
 			bool														operator < ( const LSN_PER_FILE & _pfOther ) const {
 				return ui32Id < _pfOther.ui32Id;
 			}
@@ -190,6 +196,12 @@ namespace lsn {
 
 
 			// == Operators.
+			/**
+			 * Moves the contents of another object into this one.
+			 *
+			 * \param _mdOther The object to move.
+			 * \return Returns a reference to this object.
+			 */
 			LSN_METADATA &												operator = ( LSN_METADATA &&_mdOther ) noexcept {
 				dTime = _mdOther.dTime;
 				ui32Idx = _mdOther.ui32Idx;
@@ -199,6 +211,11 @@ namespace lsn {
 
 
 			// == Functions.
+			/**
+			 * Swaps the contents with another object.
+			 *
+			 * \param _mdOther The object with which to swap.
+			 */
 			void														swap( LSN_METADATA &_mdOther ) noexcept {
 				std::swap( dTime, _mdOther.dTime );
 				std::swap( ui32Idx, _mdOther.ui32Idx );
@@ -230,6 +247,12 @@ namespace lsn {
 
 
 			// == Operators.
+			/**
+			 * Moves the contents of another object into this one.
+			 *
+			 * \param _wfOther The object to move.
+			 * \return Returns a reference to this object.
+			 */
 			LSN_WAV_FILE &												operator = ( LSN_WAV_FILE &&_wfOther ) noexcept {
 				fcFormat = _wfOther.fcFormat;
 				ui64Samples = _wfOther.ui64Samples;
@@ -239,6 +262,11 @@ namespace lsn {
 
 
 			// == Functions.
+			/**
+			 * Swaps the contents with another object.
+			 *
+			 * \param _mdOther The object with which to swap.
+			 */
 			void														swap( LSN_WAV_FILE &_mdOther ) noexcept {
 				std::swap( fcFormat, _mdOther.fcFormat );
 				std::swap( ui64Samples, _mdOther.ui64Samples );
@@ -258,6 +286,12 @@ namespace lsn {
 
 
 			// == Operators.
+			/**
+			 * Moves the contents of another object into this one.
+			 *
+			 * \param _wfsOther The object to move.
+			 * \return Returns a reference to this object.
+			 */
 			LSN_WAV_FILE_SET &											operator = ( LSN_WAV_FILE_SET &&_wfsOther ) noexcept {
 				ui32Id = _wfsOther.ui32Id;
 				ui64FullSampleCnt = _wfsOther.ui64FullSampleCnt;

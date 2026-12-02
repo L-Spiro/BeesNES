@@ -62,6 +62,11 @@ namespace lsn {
 		}													u;
 
 
+		/**
+		 * Determines whether a keyboard event has a key.
+		 *
+		 * \return Returns true if a key is set.
+		 */
 		inline bool											HasKey() const {
 #if defined( LSN_WINDOWS )
 			return u.kb.kKey.bKeyCode != 0;

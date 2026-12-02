@@ -298,13 +298,52 @@ namespace lsn {
 
 
 		// == MD5 Core Operations.
+		/**
+		 * Rotates a 32-bit value left.
+		 *
+		 * \param _ui32X The value.
+		 * \param _ui32N The number of bits by which to rotate.
+		 * \return Returns the rotated value.
+		 */
 		static inline uint32_t									RotateLeft( uint32_t _ui32X, uint32_t _ui32N ) {
 			return (_ui32X << _ui32N) | (_ui32X >> (32 - _ui32N));
 		}
 		
+		/**
+		 * The MD5 F function:  (X AND Y) OR (NOT X AND Z).
+		 *
+		 * \param _ui32X X.
+		 * \param _ui32Y Y.
+		 * \param _ui32Z Z.
+		 * \return Returns the result.
+		 */
 		static inline uint32_t									F( uint32_t _ui32X, uint32_t _ui32Y, uint32_t _ui32Z ) { return (_ui32X & _ui32Y) | (~_ui32X & _ui32Z); }
+		/**
+		 * The MD5 G function:  (X AND Z) OR (Y AND NOT Z).
+		 *
+		 * \param _ui32X X.
+		 * \param _ui32Y Y.
+		 * \param _ui32Z Z.
+		 * \return Returns the result.
+		 */
 		static inline uint32_t									G( uint32_t _ui32X, uint32_t _ui32Y, uint32_t _ui32Z ) { return (_ui32X & _ui32Z) | (_ui32Y & ~_ui32Z); }
+		/**
+		 * The MD5 H function:  X XOR Y XOR Z.
+		 *
+		 * \param _ui32X X.
+		 * \param _ui32Y Y.
+		 * \param _ui32Z Z.
+		 * \return Returns the result.
+		 */
 		static inline uint32_t									H( uint32_t _ui32X, uint32_t _ui32Y, uint32_t _ui32Z ) { return _ui32X ^ _ui32Y ^ _ui32Z; }
+		/**
+		 * The MD5 I function:  Y XOR (X OR NOT Z).
+		 *
+		 * \param _ui32X X.
+		 * \param _ui32Y Y.
+		 * \param _ui32Z Z.
+		 * \return Returns the result.
+		 */
 		static inline uint32_t									I( uint32_t _ui32X, uint32_t _ui32Y, uint32_t _ui32Z ) { return _ui32Y ^ (_ui32X | ~_ui32Z); }
 
 		static inline void										FF( uint32_t &_ui32A, uint32_t _ui32B, uint32_t _ui32C, uint32_t _ui32D, uint32_t _ui32X, uint32_t _ui32S, uint32_t _ui32Ac ) {

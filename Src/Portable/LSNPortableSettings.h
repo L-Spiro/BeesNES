@@ -59,22 +59,84 @@ namespace lsn {
 
 
 		// == Functions.
+		/**
+		 * Loads input options from a binary file.
+		 *
+		 * \param _pPath The path of the file.
+		 * \param _ioOptions Receives the options.
+		 * \return Returns true if the file was read.
+		 */
 		static bool										LoadInput( const std::filesystem::path &_pPath, LSN_INPUT_OPTIONS &_ioOptions );
 
+		/**
+		 * Saves input options to a binary file.
+		 *
+		 * \param _pPath The path of the file.
+		 * \param _ioOptions The options to save.
+		 * \return Returns true if the file was written.
+		 */
 		static bool										SaveInput( const std::filesystem::path &_pPath, const LSN_INPUT_OPTIONS &_ioOptions );
 
+		/**
+		 * Loads audio options from a JSON file.
+		 *
+		 * \param _pPath The path of the file.
+		 * \param _aoOptions Receives the options.
+		 * \return Returns true if the file was read.
+		 */
 		static bool										LoadAudio( const std::filesystem::path &_pPath, LSN_AUDIO_OPTIONS &_aoOptions );
 
+		/**
+		 * Saves audio options to a JSON file.
+		 *
+		 * \param _pPath The path of the file.
+		 * \param _aoOptions The options to save.
+		 * \return Returns true if the file was written.
+		 */
 		static bool										SaveAudio( const std::filesystem::path &_pPath, const LSN_AUDIO_OPTIONS &_aoOptions );
 
+		/**
+		 * Gets the path of the video settings file that goes with a settings file.
+		 *
+		 * \param _pSettings The path of the settings file.
+		 * \return Returns the path of the video settings file.
+		 */
 		static std::filesystem::path					VideoPath( const std::filesystem::path &_pSettings );
 
+		/**
+		 * Loads video options (palettes, filters, and optionally the host display) from a JSON file.
+		 *
+		 * \param _pPath The path of the file.
+		 * \param _ppoPalettes Receives the palette options, one per region.
+		 * \param _vfoFilters Receives the filter options.
+		 * \param _phdoHost Receives the host display options, or nullptr for per-game files, which have none.
+		 * \return Returns true if the file was read.
+		 */
 		static bool										LoadVideo( const std::filesystem::path &_pPath, LSN_PALETTE_OPTIONS * _ppoPalettes, LSN_VIDEO_FILTER_OPTIONS &_vfoFilters, LSN_HOST_DISPLAY_OPTIONS * _phdoHost );
 
+		/**
+		 * Saves video options (palettes, filters, and optionally the host display) to a JSON file.
+		 *
+		 * \param _pPath The path of the file.
+		 * \param _ppoPalettes The palette options, one per region.
+		 * \param _vfoFilters The filter options.
+		 * \param _phdoHost The host display options, or nullptr for per-game files, which have none.
+		 * \return Returns true if the file was written.
+		 */
 		static bool										SaveVideo( const std::filesystem::path &_pPath, const LSN_PALETTE_OPTIONS * _ppoPalettes, const LSN_VIDEO_FILTER_OPTIONS &_vfoFilters, const LSN_HOST_DISPLAY_OPTIONS * _phdoHost );
 
+		/**
+		 * Copies the settings that the emulator uses into its options.
+		 *
+		 * \param _oOptions The options to fill.
+		 */
 		void											ToOptions( LSN_OPTIONS &_oOptions ) const;
 
+		/**
+		 * Copies the settings that the emulator uses from its options.
+		 *
+		 * \param _oOptions The options from which to copy.
+		 */
 		void											FromOptions( const LSN_OPTIONS &_oOptions );
 
 		static constexpr uint32_t						LSN_INPUT_MAGIC = 0x4E494E42;

@@ -27,6 +27,11 @@ namespace lsn {
 
 	// == Functions.
 	// WM_INITDIALOG.
+	/**
+	 * Handles WM_INITDIALOG:  fills the list with the ROMs to choose from.
+	 *
+	 * \return Returns the result of the base class.
+	 */
 	CWidget::LSW_HANDLED CSelectRomDialog::InitDialog() {
 
 		CListBox * plvList = static_cast<CListBox *>(FindChild( CWinUtilities::LSN_SFI_LISTBOX ));
@@ -41,6 +46,14 @@ namespace lsn {
 	}
 
 	// WM_COMMAND from control.
+	/**
+	 * Handles WM_COMMAND:  ends the dialog with the chosen ROM on a double-click or OK, or with no choice on Cancel.
+	 *
+	 * \param _wCtrlCode The notification code.
+	 * \param _wId The ID of the control.
+	 * \param _pwSrc The control.
+	 * \return Returns LSW_H_HANDLED if the command was handled.
+	 */
 	CWidget::LSW_HANDLED CSelectRomDialog::Command( WORD _wCtrlCode, WORD _wId, CWidget * _pwSrc ) {
 		switch ( _wCtrlCode ) {
 			case LBN_DBLCLK : {
@@ -98,12 +111,23 @@ namespace lsn {
 	}
 
 	// WM_CLOSE.
+	/**
+	 * Handles WM_CLOSE:  ends the dialog with no choice.
+	 *
+	 * \return Returns LSW_H_HANDLED.
+	 */
 	CWidget::LSW_HANDLED CSelectRomDialog::Close() {
 		::EndDialog( Wnd(), -1 );
 		return LSW_H_HANDLED;
 	}
 
 	// WM_GETMINMAXINFO.
+	/**
+	 * Handles WM_GETMINMAXINFO:  sets the minimum size of the dialog.
+	 *
+	 * \param _pmmiInfo The size information to fill.
+	 * \return Returns LSW_H_HANDLED.
+	 */
 	CWidget::LSW_HANDLED CSelectRomDialog::GetMinMaxInfo( MINMAXINFO * _pmmiInfo ) {
 		_pmmiInfo->ptMinTrackSize.x = 250;
 		_pmmiInfo->ptMinTrackSize.y = 200;

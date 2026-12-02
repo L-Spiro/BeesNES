@@ -22,6 +22,12 @@ namespace lsn {
 			LSN_RF_PULSE1, LSN_RF_PULSE2, LSN_RF_TRIANGLE, LSN_RF_NOISE, LSN_RF_DMC, LSN_RF_STATUS, LSN_RF_FRAME_COUNTER, LSN_RF_REDUNDANT
 		};
 
+		/**
+		 * Removes the leading and trailing white space from a string.
+		 *
+		 * \param _sText The string to trim.
+		 * \return Returns the trimmed string.
+		 */
 		std::string												Trim( const std::string &_sText ) {
 			size_t sStart = _sText.find_first_not_of( " \t\r\n" );
 			if ( sStart == std::string::npos ) { return std::string(); }
@@ -31,6 +37,11 @@ namespace lsn {
 
 	}
 
+	/**
+	 * Loads the audio options into the editable fields.
+	 *
+	 * \param _paoOptions The audio options to edit (global or per-game).  Can be nullptr.
+	 */
 	void CAudioPageModel::Init( LSN_AUDIO_OPTIONS * _paoOptions ) {
 		m_paoOptions = _paoOptions;
 		m_vFormats = CAudio::GetAudioFormatsAndHz();
@@ -47,6 +58,9 @@ namespace lsn {
 		SetProfile( aoOptions.apCharacteristics );
 	}
 
+	/**
+	 * Writes the valid fields back into the audio options passed to Init().
+	 */
 	void CAudioPageModel::Save() {
 		LSN_AUDIO_OPTIONS & aoOptions = (*m_paoOptions);
 		aoOptions.ui32Device = m_ui32Device;
@@ -82,6 +96,11 @@ namespace lsn {
 		aoOptions.apCharacteristics = apProfile;
 	}
 
+	/**
+	 * Gets the audio output devices that can be selected.
+	 *
+	 * \return Returns the device choices.
+	 */
 	std::vector<LSN_UI_CHOICE> CAudioPageModel::DeviceChoices() const {
 		std::vector<LSN_UI_CHOICE> vRet;
 		auto vDevices = CAudio::GetAudioDevices();
@@ -92,6 +111,11 @@ namespace lsn {
 		return vRet;
 	}
 
+	/**
+	 * Gets the sample formats and rates that can be selected.
+	 *
+	 * \return Returns the format choices.
+	 */
 	std::vector<LSN_UI_CHOICE> CAudioPageModel::FormatChoices() const {
 		std::vector<LSN_UI_CHOICE> vRet;
 		for ( auto ui32Code : m_vFormats ) {
@@ -102,6 +126,11 @@ namespace lsn {
 		return vRet;
 	}
 
+	/**
+	 * Gets the filter presets that can be selected, followed by "Custom".
+	 *
+	 * \return Returns the preset choices.
+	 */
 	std::vector<LSN_UI_CHOICE> CAudioPageModel::PresetChoices() {
 		std::vector<LSN_UI_CHOICE> vRet;
 		for ( size_t I = 0; I < LSN_AUDIO_OPTIONS::PresetTotal(); ++I ) {
@@ -111,14 +140,29 @@ namespace lsn {
 		return vRet;
 	}
 
+	/**
+	 * Gets the index of the selected device in DeviceChoices().
+	 *
+	 * \return Returns the index, or -1 if the device is not in the list.
+	 */
 	int CAudioPageModel::DeviceIndex() const {
 		return CInputPageModel::IndexOf( DeviceChoices(), int64_t( m_ui32Device ) );
 	}
 
+	/**
+	 * Gets the index of the selected format in FormatChoices().
+	 *
+	 * \return Returns the index, or -1 if the format is not in the list.
+	 */
 	int CAudioPageModel::FormatIndex() const {
 		return CInputPageModel::IndexOf( FormatChoices(), int64_t( m_ui32FormatCode ) );
 	}
 
+	/**
+	 * Gets the index in PresetChoices() of the preset that matches the filter fields.
+	 *
+	 * \return Returns the index of the matching preset, or that of "Custom" if none matches.
+	 */
 	int CAudioPageModel::PresetIndex() const {
 		LSN_AUDIO_PROFILE apProfile;
 		int64_t i64Sel = -1;
@@ -151,16 +195,31 @@ namespace lsn {
 		return CInputPageModel::IndexOf( PresetChoices(), i64Sel );
 	}
 
+	/**
+	 * Selects an output device.
+	 *
+	 * \param _iIdx The index in DeviceChoices().
+	 */
 	void CAudioPageModel::SetDevice( int _iIdx ) {
 		auto vChoices = DeviceChoices();
 		if ( _iIdx >= 0 && size_t( _iIdx ) < vChoices.size() ) { m_ui32Device = uint32_t( vChoices[size_t( _iIdx )].i64Value ); }
 	}
 
+	/**
+	 * Selects a sample format and rate.
+	 *
+	 * \param _iIdx The index in FormatChoices().
+	 */
 	void CAudioPageModel::SetFormat( int _iIdx ) {
 		auto vChoices = FormatChoices();
 		if ( _iIdx >= 0 && size_t( _iIdx ) < vChoices.size() ) { m_ui32FormatCode = uint32_t( vChoices[size_t( _iIdx )].i64Value ); }
 	}
 
+	/**
+	 * Fills the filter fields from a preset.  "Custom" changes nothing.
+	 *
+	 * \param _iIdx The index in PresetChoices().
+	 */
 	void CAudioPageModel::SetPreset( int _iIdx ) {
 		auto vChoices = PresetChoices();
 		if ( _iIdx < 0 || size_t( _iIdx ) >= vChoices.size() ) { return; }
@@ -169,6 +228,12 @@ namespace lsn {
 		SetProfile( LSN_AUDIO_OPTIONS::s_apProfiles[size_t( i64Sel )] );
 	}
 
+	/**
+	 * Gets the highest position of a slider.
+	 *
+	 * \param _tTrack The slider.
+	 * \return Returns the highest position.
+	 */
 	int CAudioPageModel::TrackMax( LSN_TRACKS _tTrack ) {
 		switch ( _tTrack ) {
 			case LSN_TR_VOLUME : { return 1000; }
@@ -178,6 +243,12 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Sets the position of a slider (clamped) and updates the text of its field.
+	 *
+	 * \param _tTrack The slider.
+	 * \param _iPos The new position.
+	 */
 	void CAudioPageModel::SetTrack( LSN_TRACKS _tTrack, int _iPos ) {
 		m_iTrack[_tTrack] = std::clamp( _iPos, 0, TrackMax( _tTrack ) );
 		if ( _tTrack == LSN_TR_VOLUME || _tTrack == LSN_TR_BG_VOL ) {
@@ -188,6 +259,12 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Sets the text of the field beside a slider and moves the slider if the text is a valid number.
+	 *
+	 * \param _tTrack The slider.
+	 * \param _sText The new text.
+	 */
 	void CAudioPageModel::SetTrackText( LSN_TRACKS _tTrack, const std::string &_sText ) {
 		m_sTrackText[_tTrack] = _sText;
 		if ( _tTrack == LSN_TR_VOLUME || _tTrack == LSN_TR_BG_VOL ) {
@@ -202,15 +279,32 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Determines whether dithering applies to the selected format (16-bit only).
+	 *
+	 * \return Returns true if dithering can be enabled.
+	 */
 	bool CAudioPageModel::DitherEnabled() const {
 		const auto sfFormat = static_cast<LSN_SAMPLE_FORMAT>((m_ui32FormatCode >> 24) & 0x0F);
 		return size_t( sfFormat ) < LSN_AUDIO_OPTIONS::FormatTotal() && LSN_AUDIO_OPTIONS::s_afFormats[sfFormat].ui16BitsPerChannel == 16;
 	}
 
+	/**
+	 * Gets the sample rate of the selected format.
+	 *
+	 * \return Returns the sample rate, in Hz.
+	 */
 	uint32_t CAudioPageModel::Hz() const {
 		return (m_ui32FormatCode & 0xFFFFFF) * 25;
 	}
 
+	/**
+	 * Reads a number from a string, ignoring leading and trailing white space.
+	 *
+	 * \param _sText The text to read.
+	 * \param _dValue Receives the number.
+	 * \return Returns true if the whole text is a valid number.
+	 */
 	bool CAudioPageModel::ParseDouble( const std::string &_sText, double &_dValue ) {
 		std::string sTmp = Trim( _sText );
 		if ( sTmp.empty() ) { return false; }
@@ -221,6 +315,13 @@ namespace lsn {
 		return true;
 	}
 
+	/**
+	 * Reads an unsigned decimal integer from a string, ignoring leading and trailing white space.
+	 *
+	 * \param _sText The text to read.
+	 * \param _ui64Value Receives the number.
+	 * \return Returns true if the whole text is a valid unsigned integer.
+	 */
 	bool CAudioPageModel::ParseUInt64( const std::string &_sText, uint64_t &_ui64Value ) {
 		std::string sTmp = Trim( _sText );
 		if ( sTmp.empty() || sTmp[0] == '-' ) { return false; }
@@ -238,6 +339,12 @@ namespace lsn {
 		return false;
 	}
 
+	/**
+	 * Converts a wide string to UTF-8.
+	 *
+	 * \param _pwcText The string to convert.
+	 * \return Returns the UTF-8 string, or an empty string on failure.
+	 */
 	std::string CAudioPageModel::WideToUtf8( const wchar_t * _pwcText ) {
 		std::string sRet;
 		if ( !_pwcText ) { return sRet; }
@@ -274,6 +381,12 @@ namespace lsn {
 		return sRet;
 	}
 
+	/**
+	 * Reads the filter fields into an audio profile.
+	 *
+	 * \param _apProfile Receives the profile.
+	 * \return Returns false if a filter field is not a valid number.
+	 */
 	bool CAudioPageModel::Profile( LSN_AUDIO_PROFILE &_apProfile ) const {
 		_apProfile.bLpfEnable = m_bCheck[LSN_CH_LPF];
 		_apProfile.bHpf0Enable = m_bCheck[LSN_CH_HPF0];
@@ -299,6 +412,11 @@ namespace lsn {
 		return true;
 	}
 
+	/**
+	 * Fills the filter fields from an audio profile.
+	 *
+	 * \param _apProfile The profile.
+	 */
 	void CAudioPageModel::SetProfile( const LSN_AUDIO_PROFILE &_apProfile ) {
 		m_sFilter[LSN_FE_LPF] = LpfText( _apProfile.fLpf, _apProfile.fZero );
 		m_sFilter[LSN_FE_HPF0] = FloatText( _apProfile.fHpf0 );
@@ -319,15 +437,36 @@ namespace lsn {
 		SetTrack( LSN_TR_DMC, int( std::round( _apProfile.fDmcVolume * LSN_PREC ) ) );
 	}
 
+	/**
+	 * Converts a filter frequency to text.
+	 *
+	 * \param _fValue The value to convert.
+	 * \return Returns the text.
+	 */
 	std::string CAudioPageModel::FloatText( float _fValue ) {
 		return std::format( "{:.27}", _fValue );
 	}
 
+	/**
+	 * Converts the low-pass filter pole and zero to the text of the LPF field.
+	 *
+	 * \param _fPole The pole frequency.
+	 * \param _fZero The zero frequency.
+	 * \return Returns the text.
+	 */
 	std::string CAudioPageModel::LpfText( float _fPole, float _fZero ) {
 		if ( _fZero != 0.0f ) { return std::format( "{{{:.27},{:.27}}}", _fPole, _fZero ); }
 		return FloatText( _fPole );
 	}
 
+	/**
+	 * Reads the low-pass filter pole and optional zero from the text of the LPF field.
+	 *
+	 * \param _sText The text to read.
+	 * \param _fPole Receives the pole frequency.
+	 * \param _fZero Receives the zero frequency.
+	 * \return Returns true if the text is valid.
+	 */
 	bool CAudioPageModel::ParseLpf( const std::string &_sText, float &_fPole, float &_fZero ) {
 		std::string sTmp = Trim( _sText );
 		if ( sTmp.size() >= 2 && sTmp.front() == '{' && sTmp.back() == '}' ) {
@@ -351,6 +490,12 @@ namespace lsn {
 		return true;
 	}
 
+	/**
+	 * Loads the two audio streams (raw and output) from the options into the editable fields.
+	 *
+	 * \param _poOptions The options holding the stream settings and histories.
+	 * \param _dApuHz The APU clock rate, the sample rate of the raw stream.
+	 */
 	void CAudioRecordingModel::Init( LSN_OPTIONS * _poOptions, double _dApuHz ) {
 		m_poOptions = _poOptions;
 		m_dApuHz = _dApuHz;
@@ -358,11 +503,19 @@ namespace lsn {
 		Load( m_poOptions->stfStreamOptionsOutCapture, m_poOptions->vOutStartHistory, m_poOptions->vOutEndHistory, m_sStreams[LSN_S_OUT] );
 	}
 
+	/**
+	 * Writes both streams back into the options passed to Init(), adding the start and end values to their histories.
+	 */
 	void CAudioRecordingModel::Save() {
 		Store( m_sStreams[LSN_S_RAW], m_poOptions->stfStreamOptionsRaw, m_poOptions->vRawStartHistory, m_poOptions->vRawEndHistory );
 		Store( m_sStreams[LSN_S_OUT], m_poOptions->stfStreamOptionsOutCapture, m_poOptions->vOutStartHistory, m_poOptions->vOutEndHistory );
 	}
 
+	/**
+	 * Gets the sample formats a stream can use (PCM or floating point).
+	 *
+	 * \return Returns the format choices.
+	 */
 	std::vector<LSN_UI_CHOICE> CAudioRecordingModel::FormatChoices() {
 		return {
 			{ CPortableStrings::m_pcWavPcm, CWavFile::LSN_F_PCM },
@@ -370,10 +523,20 @@ namespace lsn {
 		};
 	}
 
+	/**
+	 * Gets the PCM bit depths a stream can use.
+	 *
+	 * \return Returns the bit-depth choices.
+	 */
 	std::vector<LSN_UI_CHOICE> CAudioRecordingModel::BitsChoices() {
 		return { { "8", 8 }, { "16", 16 }, { "24", 24 } };
 	}
 
+	/**
+	 * Gets the conditions that can start a recording.
+	 *
+	 * \return Returns the start-condition choices.
+	 */
 	std::vector<LSN_UI_CHOICE> CAudioRecordingModel::StartChoices() {
 		return {
 			{ CPortableStrings::m_pcAoNone, CWavFile::LSN_SC_NONE },
@@ -383,6 +546,11 @@ namespace lsn {
 		};
 	}
 
+	/**
+	 * Gets the conditions that can end a recording.
+	 *
+	 * \return Returns the end-condition choices.
+	 */
 	std::vector<LSN_UI_CHOICE> CAudioRecordingModel::EndChoices() {
 		return {
 			{ CPortableStrings::m_pcAoNone, CWavFile::LSN_EC_NONE },
@@ -392,19 +560,43 @@ namespace lsn {
 		};
 	}
 
+	/**
+	 * Gets the formats of the register-log metadata file.
+	 *
+	 * \return Returns the metadata-format choices.
+	 */
 	std::vector<LSN_UI_CHOICE> CAudioRecordingModel::MetaFormatChoices() {
 		return { { CPortableStrings::m_pcAudacityMeta, CWavFile::LSN_MF_AUDACITY } };
 	}
 
+	/**
+	 * Gets the text that shows the sample rate of a stream.
+	 *
+	 * \param _sStream The stream.
+	 * \return Returns the APU rate for the raw stream, or the "decided by the output" text for the output stream.
+	 */
 	std::string CAudioRecordingModel::HzText( LSN_STREAMS _sStream ) const {
 		if ( _sStream == LSN_S_OUT ) { return CPortableStrings::m_pcAoDecided; }
 		return std::to_string( m_dApuHz );
 	}
 
+	/**
+	 * Checks or unchecks every metadata register group of a stream (except "redundant").
+	 *
+	 * \param _sStream The stream.
+	 * \param _bSet True to check them all, false to uncheck them all.
+	 */
 	void CAudioRecordingModel::SetAllMeta( LSN_STREAMS _sStream, bool _bSet ) {
 		for ( size_t I = 0; I < LSN_M_REDUNDANT; ++I ) { m_sStreams[_sStream].bMetaFlags[I] = _bSet; }
 	}
 
+	/**
+	 * Checks the enabled streams for a missing path or an invalid start or end parameter.
+	 *
+	 * \param _sStream Receives the stream with the error.
+	 * \param _sError Receives the error message.
+	 * \return Returns LSN_V_OK if every enabled stream is valid, otherwise the field with the error.
+	 */
 	CAudioRecordingModel::LSN_VERIFY CAudioRecordingModel::Verify( LSN_STREAMS &_sStream, std::string &_sError ) const {
 		std::filesystem::path pRawPath;
 		for ( int S = 0; S < LSN_S_TOTAL; ++S ) {
@@ -475,10 +667,22 @@ namespace lsn {
 		return LSN_V_OK;
 	}
 
+	/**
+	 * Gets the folder in which to start browsing for the file of a stream.
+	 *
+	 * \param _sStream The stream.
+	 * \return Returns the UTF-8 folder.
+	 */
 	std::string CAudioRecordingModel::BrowseFolder( LSN_STREAMS _sStream ) const {
 		return ToUtf8( _sStream == LSN_S_RAW ? m_poOptions->wsRawAudioPath : m_poOptions->wsOutAudioPath );
 	}
 
+	/**
+	 * Sets the file of a stream from a browse dialog (adding .wav if there is no extension) and remembers its folder.
+	 *
+	 * \param _sStream The stream.
+	 * \param _sPath The UTF-8 path chosen.
+	 */
 	void CAudioRecordingModel::SetBrowsedPath( LSN_STREAMS _sStream, const std::string &_sPath ) {
 		try {
 			std::filesystem::path pPath( std::u8string( _sPath.begin(), _sPath.end() ) );
@@ -490,6 +694,12 @@ namespace lsn {
 		catch ( ... ) {}
 	}
 
+	/**
+	 * Converts a wide string to UTF-8.
+	 *
+	 * \param _wsText The string to convert.
+	 * \return Returns the UTF-8 string, or an empty string on failure.
+	 */
 	std::string CAudioRecordingModel::ToUtf8( const std::wstring &_wsText ) {
 		try {
 			std::u8string u8Tmp = std::filesystem::path( _wsText ).u8string();
@@ -498,6 +708,12 @@ namespace lsn {
 		catch ( ... ) { return std::string(); }
 	}
 
+	/**
+	 * Converts a UTF-8 string to a wide string.
+	 *
+	 * \param _sText The string to convert.
+	 * \return Returns the wide string, or an empty string on failure.
+	 */
 	std::wstring CAudioRecordingModel::ToWide( const std::string &_sText ) {
 		try {
 			return std::filesystem::path( std::u8string( _sText.begin(), _sText.end() ) ).wstring();
@@ -505,6 +721,14 @@ namespace lsn {
 		catch ( ... ) { return std::wstring(); }
 	}
 
+	/**
+	 * Copies stream-to-file options into the editable fields of a stream.
+	 *
+	 * \param _stfoOptions The stream options.
+	 * \param _vStart The history of start parameters (the first is shown).
+	 * \param _vEnd The history of end parameters (the first is shown).
+	 * \param _sStream Receives the fields.
+	 */
 	void CAudioRecordingModel::Load( const CWavFile::LSN_STREAM_TO_FILE_OPTIONS &_stfoOptions, const std::vector<std::wstring> &_vStart, const std::vector<std::wstring> &_vEnd, LSN_STREAM &_sStream ) {
 		_sStream.sPath = ToUtf8( _stfoOptions.wsPath );
 		_sStream.i64Format = _stfoOptions.fFormat;
@@ -519,6 +743,14 @@ namespace lsn {
 		_sStream.sEnd = _vEnd.size() ? ToUtf8( _vEnd[0] ) : std::string();
 	}
 
+	/**
+	 * Copies the editable fields of a stream into stream-to-file options, adding valid start and end parameters to their histories.
+	 *
+	 * \param _sStream The fields.
+	 * \param _stfoOptions Receives the stream options.
+	 * \param _vStart The history of start parameters.
+	 * \param _vEnd The history of end parameters.
+	 */
 	void CAudioRecordingModel::Store( const LSN_STREAM &_sStream, CWavFile::LSN_STREAM_TO_FILE_OPTIONS &_stfoOptions, std::vector<std::wstring> &_vStart, std::vector<std::wstring> &_vEnd ) {
 		_stfoOptions.bEnabled = _sStream.bEnabled;
 		_stfoOptions.bDither = _sStream.bDither;

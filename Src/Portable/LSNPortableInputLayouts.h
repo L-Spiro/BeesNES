@@ -97,6 +97,11 @@ namespace lsn {
 			int													iH = 0;
 		};
 
+		/**
+		 * Lays out the Input page (console type, players, expansion port, and their Configure buttons).
+		 *
+		 * \return Returns the rectangles of the page.
+		 */
 		static LSN_INPUT_PAGE									InputPage() {
 			LSN_INPUT_PAGE ipRet;
 			const int iW = 440;
@@ -123,6 +128,11 @@ namespace lsn {
 			return ipRet;
 		}
 
+		/**
+		 * Lays out a standard-controller configuration page (the button and turbo mappings, presets, and turbo patterns).
+		 *
+		 * \return Returns the rectangles of the page.
+		 */
 		static LSN_STD_PAGE										StdPage() {
 			LSN_STD_PAGE spRet;
 			const int iSmallW = 170;
@@ -190,6 +200,11 @@ namespace lsn {
 			return spRet;
 		}
 
+		/**
+		 * Lays out the Turbo Patterns window.
+		 *
+		 * \return Returns the rectangles of the window.
+		 */
 		static LSN_TURBO_WINDOW									TurboWindow() {
 			LSN_TURBO_WINDOW twRet;
 			const int iColW = 20;

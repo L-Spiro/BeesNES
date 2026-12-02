@@ -157,13 +157,36 @@ namespace lsn {
 		 **/
 		static uint32_t											FindMemoryType( VkPhysicalDevice _pdDevice, uint32_t _ui32TypeFilter, VkMemoryPropertyFlags _mpfProperties );
 
+		/**
+		 * Adds the instance extensions MoltenVK needs (portability enumeration) when they are supported and sets the extensions of the
+		 *	instance-creation information.
+		 *
+		 * \param _iciCreateInfo The instance-creation information.
+		 * \param _vExtensions The extensions to enable, to which the portability extensions are added.
+		 */
 		static void												AddPortabilityInstanceExtensions( VkInstanceCreateInfo &_iciCreateInfo, std::vector<const char *> &_vExtensions );
 
 #ifndef LSN_WINDOWS
+		/**
+		 * Loads the Vulkan loader (or MoltenVK) from the usual places, including the Vulkan SDK.
+		 *
+		 * \param _hDll Receives the library.
+		 * \return Returns true if a library was loaded.
+		 */
 		static bool												LoadVulkanLibrary( lsw::LSW_HMODULE &_hDll );
 
+		/**
+		 * Gets the folders of the installed Vulkan SDKs:  $VULKAN_SDK, then ~/VulkanSDK/* (newest first).
+		 *
+		 * \return Returns the SDK folders.
+		 */
 		static std::vector<std::filesystem::path>				SdkFolders();
 
+		/**
+		 * Gets the path of glslc, searching the Vulkan SDKs and the usual install folders.
+		 *
+		 * \return Returns the path, or "glslc" to use the search path.
+		 */
 		static std::string										GlslcPath();
 #endif
 

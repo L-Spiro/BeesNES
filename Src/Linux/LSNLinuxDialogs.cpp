@@ -30,10 +30,25 @@ namespace lsn {
 		constexpr uint32_t									LSN_C_SELECTION = 0x0078D7;
 		constexpr uint32_t									LSN_C_GROUP = 0xDCDCDC;
 
+		/**
+		 * Determines whether a point is inside a control.
+		 *
+		 * \param _cControl The control.
+		 * \param _iX The X coordinate of the point.
+		 * \param _iY The Y coordinate of the point.
+		 * \return Returns true if the point is inside the control.
+		 */
 		inline bool											In( const CLinuxDialog::LSN_CONTROL &_cControl, int _iX, int _iY ) {
 			return _iX >= _cControl.iX && _iX < _cControl.iX + _cControl.iW && _iY >= _cControl.iY && _iY < _cControl.iY + _cControl.iH;
 		}
 
+		/**
+		 * Converts Latin-1 text (as returned by XLookupString()) to UTF-8.
+		 *
+		 * \param _pcText The Latin-1 text.
+		 * \param _iLen The number of bytes of text.
+		 * \return Returns the UTF-8 text.
+		 */
 		std::string											Latin1ToUtf8( const char * _pcText, int _iLen ) {
 			std::string sRet;
 			for ( int I = 0; I < _iLen; ++I ) {
@@ -47,6 +62,13 @@ namespace lsn {
 			return sRet;
 		}
 
+		/**
+		 * Gets the position of the UTF-8 character before a position.
+		 *
+		 * \param _sText The UTF-8 text.
+		 * \param _sPos The position.
+		 * \return Returns the byte position of the previous character.
+		 */
 		size_t												PrevChar( const std::string &_sText, size_t _sPos ) {
 			if ( !_sPos ) { return 0; }
 			--_sPos;
@@ -54,6 +76,13 @@ namespace lsn {
 			return _sPos;
 		}
 
+		/**
+		 * Gets the position of the UTF-8 character after a position.
+		 *
+		 * \param _sText The UTF-8 text.
+		 * \param _sPos The position.
+		 * \return Returns the byte position of the next character.
+		 */
 		size_t												NextChar( const std::string &_sText, size_t _sPos ) {
 			if ( _sPos >= _sText.size() ) { return _sText.size(); }
 			++_sPos;
@@ -61,6 +90,14 @@ namespace lsn {
 			return _sPos;
 		}
 
+		/**
+		 * Wraps text to a width at spaces and line breaks.
+		 *
+		 * \param _fFont The font with which the text is measured.
+		 * \param _sText The UTF-8 text.
+		 * \param _iWidth The width, in pixels.
+		 * \return Returns the lines.
+		 */
 		std::vector<std::string>							Wrap( const CLinuxFont &_fFont, const std::string &_sText, int _iWidth ) {
 			std::vector<std::string> vRet;
 			size_t sStart = 0;
@@ -104,6 +141,17 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Adds a control to the dialog.
+	 *
+	 * \param _tType The type of control.
+	 * \param _iId The ID of the control (0 for controls that send no commands).
+	 * \param _rRect The rectangle of the control.
+	 * \param _sText The text of the control.
+	 * \param _iPage The tab page on which the control is shown, or -1 for every page.
+	 * \param _iTabs The ID of the tab control that owns _iPage.
+	 * \return Returns the control, so that its other members can be set.
+	 */
 	CLinuxDialog::LSN_CONTROL & CLinuxDialog::Add( LSN_TYPE _tType, int _iId, const LSN_UI_RECT &_rRect, const std::string &_sText, int _iPage, int _iTabs ) {
 		m_vControls.push_back( std::make_unique<LSN_CONTROL>() );
 		LSN_CONTROL & cRet = (*m_vControls.back());
@@ -121,6 +169,12 @@ namespace lsn {
 		return cRet;
 	}
 
+	/**
+	 * Finds a control by ID.
+	 *
+	 * \param _iId The ID of the control.
+	 * \return Returns the control, or nullptr if no control has the ID.
+	 */
 	CLinuxDialog::LSN_CONTROL * CLinuxDialog::Find( int _iId ) {
 		if ( !_iId ) { return nullptr; }
 		for ( auto & upThis : m_vControls ) {
@@ -129,6 +183,14 @@ namespace lsn {
 		return nullptr;
 	}
 
+	/**
+	 * Creates the window of the dialog, centered over its parent.
+	 *
+	 * \param _wParent The parent window.
+	 * \param _sTitle The UTF-8 title.
+	 * \param _iW The width of the client area.
+	 * \param _iH The height of the client area.
+	 */
 	void CLinuxDialog::Create( Window _wParent, const std::string &_sTitle, int _iW, int _iH ) {
 		m_wParent = _wParent;
 		m_iW = _iW;
@@ -178,6 +240,11 @@ namespace lsn {
 		s_vOpen.push_back( this );
 	}
 
+	/**
+	 * Runs the modal loop of the dialog until End() is called, keeping the application updated through fAppIdle and fOther.
+	 *
+	 * \return Returns the value passed to End().
+	 */
 	int CLinuxDialog::Run() {
 		m_bDone = false;
 		while ( !m_bDone ) {
@@ -199,6 +266,12 @@ namespace lsn {
 		return m_iResult;
 	}
 
+	/**
+	 * Gives the keyboard focus to a control.
+	 *
+	 * \param _iId The ID of the control.
+	 * \param _bSelectAll True to select all of the text of an edit control.
+	 */
 	void CLinuxDialog::SetFocus( int _iId, bool _bSelectAll ) {
 		if ( m_iFocus != _iId ) {
 			if ( LSN_CONTROL * pcOld = Find( m_iFocus ) ) { pcOld->bSelectAll = false; }
@@ -211,6 +284,12 @@ namespace lsn {
 		m_bDirty = true;
 	}
 
+	/**
+	 * Sets the text of a control.
+	 *
+	 * \param _iId The ID of the control.
+	 * \param _sText The UTF-8 text.
+	 */
 	void CLinuxDialog::SetText( int _iId, const std::string &_sText ) {
 		LSN_CONTROL * pcThis = Find( _iId );
 		if ( !pcThis || pcThis->sText == _sText ) { return; }
@@ -220,6 +299,12 @@ namespace lsn {
 		m_bDirty = true;
 	}
 
+	/**
+	 * Enables or disables a control.
+	 *
+	 * \param _iId The ID of the control.
+	 * \param _bEnabled True to enable the control.
+	 */
 	void CLinuxDialog::SetEnabled( int _iId, bool _bEnabled ) {
 		LSN_CONTROL * pcThis = Find( _iId );
 		if ( !pcThis || pcThis->bEnabled == _bEnabled ) { return; }
@@ -227,6 +312,12 @@ namespace lsn {
 		m_bDirty = true;
 	}
 
+	/**
+	 * Shows or hides a control.
+	 *
+	 * \param _iId The ID of the control.
+	 * \param _bVisible True to show the control.
+	 */
 	void CLinuxDialog::SetVisible( int _iId, bool _bVisible ) {
 		LSN_CONTROL * pcThis = Find( _iId );
 		if ( !pcThis || pcThis->bVisible == _bVisible ) { return; }
@@ -234,6 +325,12 @@ namespace lsn {
 		m_bDirty = true;
 	}
 
+	/**
+	 * Checks or unchecks a check box, radio button, or checkable tab.
+	 *
+	 * \param _iId The ID of the control.
+	 * \param _bChecked True to check the control.
+	 */
 	void CLinuxDialog::SetChecked( int _iId, bool _bChecked ) {
 		LSN_CONTROL * pcThis = Find( _iId );
 		if ( !pcThis || pcThis->bChecked == _bChecked ) { return; }
@@ -241,6 +338,13 @@ namespace lsn {
 		m_bDirty = true;
 	}
 
+	/**
+	 * Sets the items of a combo box, list, or tab control.
+	 *
+	 * \param _iId The ID of the control.
+	 * \param _vItems The UTF-8 items.
+	 * \param _iSel The index of the selected item, or -1.
+	 */
 	void CLinuxDialog::SetItems( int _iId, const std::vector<std::string> &_vItems, int _iSel ) {
 		LSN_CONTROL * pcThis = Find( _iId );
 		if ( !pcThis ) { return; }
@@ -262,6 +366,19 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Shows a modal message box.
+	 *
+	 * \param _pdDisplay The display.
+	 * \param _wParent The parent window.
+	 * \param _fFont The font.
+	 * \param _sTitle The UTF-8 title.
+	 * \param _sText The UTF-8 message.
+	 * \param _vButtons The UTF-8 texts of the buttons.
+	 * \param _fAppIdle Called while waiting, to keep the application updated.
+	 * \param _fOther Called with events for other windows.
+	 * \return Returns the index of the button pressed, or the last button if the box was closed.
+	 */
 	int CLinuxDialog::MessageBox( Display * _pdDisplay, Window _wParent, const CLinuxFont &_fFont, const std::string &_sTitle,
 		const std::string &_sText, const std::vector<std::string> &_vButtons, const std::function<void ()> &_fAppIdle, const std::function<void ( XEvent & )> &_fOther ) {
 		CLinuxDialog dDlg( _pdDisplay, _fFont );
@@ -294,6 +411,12 @@ namespace lsn {
 		return dDlg.Run();
 	}
 
+	/**
+	 * Determines whether a control is visible:  it is not hidden and its tab page is selected.
+	 *
+	 * \param _cControl The control.
+	 * \return Returns true if the control is visible.
+	 */
 	bool CLinuxDialog::Visible( const LSN_CONTROL &_cControl ) {
 		if ( !_cControl.bVisible ) { return false; }
 		if ( _cControl.iPage >= 0 ) {
@@ -303,6 +426,13 @@ namespace lsn {
 		return true;
 	}
 
+	/**
+	 * Finds the visible control under a point.
+	 *
+	 * \param _iX The X coordinate of the point.
+	 * \param _iY The Y coordinate of the point.
+	 * \return Returns the control, or nullptr if there is none.
+	 */
 	CLinuxDialog::LSN_CONTROL * CLinuxDialog::Hit( int _iX, int _iY ) {
 		for ( auto I = m_vControls.size(); I--; ) {
 			LSN_CONTROL & cThis = (*m_vControls[I]);
@@ -317,6 +447,16 @@ namespace lsn {
 		return nullptr;
 	}
 
+	/**
+	 * Draws a filled rectangle with a border.
+	 *
+	 * \param _iX The left of the rectangle.
+	 * \param _iY The top of the rectangle.
+	 * \param _iW The width of the rectangle.
+	 * \param _iH The height of the rectangle.
+	 * \param _ui32Fill The fill color (0xRRGGBB).
+	 * \param _ui32Border The border color (0xRRGGBB).
+	 */
 	void CLinuxDialog::Frame( int _iX, int _iY, int _iW, int _iH, uint32_t _ui32Fill, uint32_t _ui32Border ) {
 		CLinuxGui::SetColor( m_pdDisplay, m_gcGc, _ui32Fill );
 		::XFillRectangle( m_pdDisplay, m_pBack, m_gcGc, _iX, _iY, unsigned( std::max( _iW, 1 ) ), unsigned( std::max( _iH, 1 ) ) );
@@ -324,6 +464,17 @@ namespace lsn {
 		::XDrawRectangle( m_pdDisplay, m_pBack, m_gcGc, _iX, _iY, unsigned( std::max( _iW - 1, 0 ) ), unsigned( std::max( _iH - 1, 0 ) ) );
 	}
 
+	/**
+	 * Draws text in a rectangle, clipped to it.
+	 *
+	 * \param _iX The left of the rectangle.
+	 * \param _iY The top of the rectangle.
+	 * \param _iW The width of the rectangle.
+	 * \param _iH The height of the rectangle.
+	 * \param _sText The UTF-8 text.
+	 * \param _ui32Color The color of the text (0xRRGGBB).
+	 * \param _bCenter True to center the text horizontally.
+	 */
 	void CLinuxDialog::DrawText( int _iX, int _iY, int _iW, int _iH, const std::string &_sText, uint32_t _ui32Color, bool _bCenter ) {
 		if ( _sText.empty() ) { return; }
 		XRectangle rClip = { short( _iX ), short( _iY ), static_cast<unsigned short>( std::max( _iW, 0 ) ), static_cast<unsigned short>( std::max( _iH, 0 ) ) };
@@ -335,6 +486,12 @@ namespace lsn {
 		::XSetClipMask( m_pdDisplay, m_gcGc, None );
 	}
 
+	/**
+	 * Gets the rectangles of the tabs of a tab control (wrapping to more rows if needed).
+	 *
+	 * \param _cControl The tab control.
+	 * \return Returns the rectangles of the tabs.
+	 */
 	std::vector<XRectangle> CLinuxDialog::TabRects( const LSN_CONTROL &_cControl ) {
 		std::vector<XRectangle> vRet;
 		const int iH = CPortableInputLayouts::LSN_TAB_H;
@@ -352,11 +509,20 @@ namespace lsn {
 		return vRet;
 	}
 
+	/**
+	 * Gets the bottom of the tabs of a tab control (the top of its pages).
+	 *
+	 * \param _cControl The tab control.
+	 * \return Returns the Y coordinate of the bottom of the tabs.
+	 */
 	int CLinuxDialog::TabsBottom( const LSN_CONTROL &_cControl ) {
 		auto vRects = TabRects( _cControl );
 		return vRects.size() ? vRects.back().y + vRects.back().height : _cControl.iY;
 	}
 
+	/**
+	 * Draws the dialog into its back buffer and copies it to the window.
+	 */
 	void CLinuxDialog::Draw() {
 		if ( !m_wWindow ) { return; }
 		CLinuxGui::SetColor( m_pdDisplay, m_gcGc, CLinuxGui::LSN_C_FACE );
@@ -369,6 +535,11 @@ namespace lsn {
 		m_bDirty = false;
 	}
 
+	/**
+	 * Draws one control.
+	 *
+	 * \param _cControl The control.
+	 */
 	void CLinuxDialog::DrawControl( const LSN_CONTROL &_cControl ) {
 		const uint32_t ui32Text = _cControl.bEnabled ? CLinuxGui::LSN_C_TEXT : CLinuxGui::LSN_C_DISABLED;
 		const bool bFocus = m_iFocus && m_iFocus == _cControl.iId;
@@ -601,6 +772,11 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Handles an X event for the dialog window.
+	 *
+	 * \param _eEvent The event.
+	 */
 	void CLinuxDialog::HandleEvent( XEvent &_eEvent ) {
 		switch ( _eEvent.type ) {
 			case Expose : {
@@ -641,6 +817,11 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Handles a mouse-button press.
+	 *
+	 * \param _beEvent The event.
+	 */
 	void CLinuxDialog::Press( const XButtonEvent &_beEvent ) {
 		LSN_CONTROL * pcHit = Hit( _beEvent.x, _beEvent.y );
 		if ( _beEvent.button == Button4 || _beEvent.button == Button5 ) {
@@ -767,6 +948,12 @@ namespace lsn {
 		m_bDirty = true;
 	}
 
+	/**
+	 * Moves the thumb of a slider to a point and notifies the change.
+	 *
+	 * \param _cControl The slider.
+	 * \param _iX The X coordinate of the point.
+	 */
 	void CLinuxDialog::TrackTo( LSN_CONTROL &_cControl, int _iX ) {
 		const int iSpan = std::max( _cControl.iW - 16, 1 );
 		const int iPos = int( std::clamp<int64_t>( (int64_t( _iX - _cControl.iX - 8 ) * _cControl.iMax + iSpan / 2) / iSpan, 0, _cControl.iMax ) );
@@ -777,6 +964,11 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Handles a mouse-button release, clicking the pressed control if the pointer is still over it.
+	 *
+	 * \param _beEvent The event.
+	 */
 	void CLinuxDialog::Release( const XButtonEvent &_beEvent ) {
 		if ( _beEvent.button != Button1 || !m_iPressed ) { return; }
 		const int iId = m_iPressed;
@@ -786,6 +978,11 @@ namespace lsn {
 		if ( pcThis && pcThis->bEnabled && Visible( (*pcThis) ) && In( (*pcThis), _beEvent.x, _beEvent.y ) ) { Notify( iId, LSN_E_CLICK ); }
 	}
 
+	/**
+	 * Handles a key press:  focus navigation, the default and cancel buttons, and keys for the focused control.
+	 *
+	 * \param _keEvent The event.
+	 */
 	void CLinuxDialog::OnKeyPress( XKeyEvent &_keEvent ) {
 		if ( fKey && fKey( _keEvent ) ) {
 			m_bDirty = true;
@@ -853,6 +1050,12 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Handles a key press in an edit control.
+	 *
+	 * \param _cControl The edit control.
+	 * \param _keEvent The event.
+	 */
 	void CLinuxDialog::EditKey( LSN_CONTROL &_cControl, XKeyEvent &_keEvent ) {
 		char szBuffer[32] = {};
 		KeySym ksKey = 0;
@@ -925,6 +1128,14 @@ namespace lsn {
 		if ( sOld != _cControl.sText ) { Notify( _cControl.iId, LSN_E_CHANGE ); }
 	}
 
+	/**
+	 * Shows a pop-up menu and waits for a choice.
+	 *
+	 * \param _vItems The items of the menu.
+	 * \param _iX The X position of the menu, relative to the dialog.
+	 * \param _iY The Y position of the menu, relative to the dialog.
+	 * \return Returns the ID of the chosen item, or 0 if the menu was dismissed.
+	 */
 	uint32_t CLinuxDialog::Popup( const std::vector<LSN_MENU_ITEM> &_vItems, int _iX, int _iY ) {
 		if ( _vItems.empty() ) { return 0; }
 		int iRootX = 0, iRootY = 0;
@@ -948,6 +1159,11 @@ namespace lsn {
 		return ui32Sel;
 	}
 
+	/**
+	 * Opens the drop-down list of a combo box and selects the chosen item.
+	 *
+	 * \param _cControl The combo box.
+	 */
 	void CLinuxDialog::OpenCombo( LSN_CONTROL &_cControl ) {
 		if ( _cControl.vItems.empty() ) { return; }
 		std::vector<LSN_MENU_ITEM> vItems;
@@ -985,11 +1201,22 @@ namespace lsn {
 		m_bDirty = true;
 	}
 
+	/**
+	 * Sends a command for a control to fCommand and marks the dialog for redrawing.
+	 *
+	 * \param _iId The ID of the control.
+	 * \param _eEvent The kind of command.
+	 */
 	void CLinuxDialog::Notify( int _iId, LSN_EVENT _eEvent ) {
 		m_bDirty = true;
 		if ( fCommand && _iId ) { fCommand( _iId, _eEvent ); }
 	}
 
+	/**
+	 * Sends an event to the open dialog that owns its window, or to fOther.
+	 *
+	 * \param _eEvent The event.
+	 */
 	void CLinuxDialog::Route( XEvent &_eEvent ) {
 		for ( auto pdThis : s_vOpen ) {
 			if ( pdThis->m_wWindow == _eEvent.xany.window ) {
@@ -1070,16 +1297,39 @@ namespace lsn {
 			LSN_TC_CHECK										= 100,
 		};
 
+		/**
+		 * Moves a rectangle.
+		 *
+		 * \param _rRect The rectangle.
+		 * \param _iX The amount to add to its X.
+		 * \param _iY The amount to add to its Y.
+		 * \return Returns the moved rectangle.
+		 */
 		LSN_UI_RECT											Offset( const LSN_UI_RECT &_rRect, int _iX, int _iY ) {
 			return { _rRect.iX + _iX, _rRect.iY + _iY, _rRect.iW, _rRect.iH };
 		}
 
+		/**
+		 * Gets the texts of choices.
+		 *
+		 * \param _vChoices The choices.
+		 * \return Returns the UTF-8 texts.
+		 */
 		std::vector<std::string>							Texts( const std::vector<LSN_UI_CHOICE> &_vChoices ) {
 			std::vector<std::string> vRet;
 			for ( const auto & cThis : _vChoices ) { vRet.push_back( cThis.sText ); }
 			return vRet;
 		}
 
+		/**
+		 * Gets the height of a row of tabs once wrapped to a width.
+		 *
+		 * \param _fFont The font.
+		 * \param _vTabs The UTF-8 texts of the tabs.
+		 * \param _iW The width available.
+		 * \param _iCheckTab The index of the tab with a check box, or -1.
+		 * \return Returns the height, in pixels.
+		 */
 		int													TabsHeight( const CLinuxFont &_fFont, const std::vector<std::string> &_vTabs, int _iW, int _iCheckTab ) {
 			int iX = 0, iRows = 1;
 			for ( size_t I = 0; I < _vTabs.size(); ++I ) {
@@ -1095,6 +1345,14 @@ namespace lsn {
 
 	}
 
+	/**
+	 * Shows the Input dialog.
+	 *
+	 * \param _cContext The application context.
+	 * \param _ioGlobal The global input options.
+	 * \param _ioGame The input options of the loaded ROM.
+	 * \return Returns true if OK was pressed.
+	 */
 	bool CLinuxInputDialogs::ShowInput( const LSN_CONTEXT &_cContext, LSN_INPUT_OPTIONS &_ioGlobal, LSN_INPUT_OPTIONS &_ioGame ) {
 		CLinuxDialog dDlg( _cContext.pdDisplay, (*_cContext.pfFont) );
 		CInputPageModel ipmPages[2];
@@ -1214,6 +1472,15 @@ namespace lsn {
 		return bOk;
 	}
 
+	/**
+	 * Shows the controller setup dialog of a player.
+	 *
+	 * \param _cContext The application context.
+	 * \param _wParent The parent window.
+	 * \param _ioOptions The input options to edit.
+	 * \param _sPlayer The player index (0-3).
+	 * \return Returns true if OK was pressed.
+	 */
 	bool CLinuxInputDialogs::ShowControllerSetup( const LSN_CONTEXT &_cContext, Window _wParent, LSN_INPUT_OPTIONS &_ioOptions, size_t _sPlayer ) {
 		CLinuxDialog dDlg( _cContext.pdDisplay, (*_cContext.pfFont) );
 		CControllerSetupModel csmModel;
@@ -1410,6 +1677,13 @@ namespace lsn {
 		return bOk;
 	}
 
+	/**
+	 * Shows the Turbo Patterns dialog.
+	 *
+	 * \param _cContext The application context.
+	 * \param _wParent The parent window.
+	 * \param _u16Select The name of the pattern to show first.
+	 */
 	void CLinuxInputDialogs::ShowTurboConfig( const LSN_CONTEXT &_cContext, Window _wParent, const std::u16string &_u16Select ) {
 		if ( !_cContext.ptpPatterns ) { return; }
 		CLinuxDialog dDlg( _cContext.pdDisplay, (*_cContext.pfFont) );
@@ -1602,6 +1876,14 @@ namespace lsn {
 
 	}
 
+	/**
+	 * Shows the Audio dialog.
+	 *
+	 * \param _cContext The application context.
+	 * \param _oOptions The options to edit.
+	 * \param _dApuHz The APU clock rate, the sample rate of the raw stream.
+	 * \return Returns true if OK was pressed.
+	 */
 	bool CLinuxInputDialogs::ShowAudio( const LSN_CONTEXT &_cContext, LSN_OPTIONS &_oOptions, double _dApuHz ) {
 		CLinuxDialog dDlg( _cContext.pdDisplay, (*_cContext.pfFont) );
 		CAudioPageModel apmPages[2];
@@ -1912,6 +2194,12 @@ namespace lsn {
 			LSN_PM_COLLAPSE_ALL,
 		};
 
+		/**
+		 * Removes the carriage returns from text.
+		 *
+		 * \param _sText The text.
+		 * \return Returns the text without carriage returns.
+		 */
 		std::string												NoCr( const std::string &_sText ) {
 			std::string sRet;
 			for ( char cThis : _sText ) {
@@ -1922,6 +2210,12 @@ namespace lsn {
 
 	}
 
+	/**
+	 * Shows the Patch dialog.
+	 *
+	 * \param _cContext The application context.
+	 * \param _oOptions The options holding the folders used by the dialog.
+	 */
 	void CLinuxInputDialogs::ShowPatch( const LSN_CONTEXT &_cContext, LSN_OPTIONS &_oOptions ) {
 		CLinuxDialog dDlg( _cContext.pdDisplay, (*_cContext.pfFont) );
 		CPatchModel pmModel;
@@ -2116,6 +2410,13 @@ namespace lsn {
 	}
 
 
+	/**
+	 * Shows the Video dialog.
+	 *
+	 * \param _cContext The application context.
+	 * \param _peEmu The emulator whose video options are edited.
+	 * \return Returns true if OK was pressed.
+	 */
 	bool CLinuxInputDialogs::ShowVideo( const LSN_CONTEXT &_cContext, CPortableEmulator &_peEmu ) {
 		enum LSN_VIDEO_IDS : int {
 			LSN_VI_OK											= 1,

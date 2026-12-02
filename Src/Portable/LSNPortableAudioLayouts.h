@@ -66,6 +66,13 @@ namespace lsn {
 			int													iH = 0;
 		};
 
+		/**
+		 * Lays out the General page of the Audio window.
+		 *
+		 * \param _bOwnHeight If true, the page is only as tall as its own contents; otherwise it is as tall as the taller of the General
+		 *	and Recording pages, so that both pages fit the same window.
+		 * \return Returns the rectangles of the page.
+		 */
 		static LSN_GENERAL_PAGE									GeneralPage( bool _bOwnHeight = false ) {
 			LSN_GENERAL_PAGE gpRet;
 			const int iInX = LSN_M * 2;
@@ -116,6 +123,13 @@ namespace lsn {
 			return gpRet;
 		}
 
+		/**
+		 * Lays out the Recording page of the Audio window.
+		 *
+		 * \param _bOwnHeight If true, the page is only as tall as its own contents; otherwise it is as tall as the taller of the General
+		 *	and Recording pages, so that both pages fit the same window.
+		 * \return Returns the rectangles of the page.
+		 */
 		static LSN_RECORDING_PAGE								RecordingPage( bool _bOwnHeight = false ) {
 			LSN_RECORDING_PAGE rpRet;
 			rpRet.iW = LSN_M * 2 + LSN_LABEL_W + LSN_CTRL_W + LSN_M + LSN_CHECK_W + LSN_M * 2;

@@ -431,10 +431,24 @@ namespace lsn {
 		return _ftTarget.vpkKind == CVideoOptionsFields::LSN_VPK_LSPIRO_PAL;
 	}
 
+	/**
+	 * Adds an entry to a list of combo-box choices.
+	 *
+	 * \param _vChoices The choices.
+	 * \param _pwcName The text of the entry, or nullptr.
+	 * \param _i64Data The value of the entry.
+	 */
 	static void												AddEntry( std::vector<CVideoOptionsFields::LSN_CHOICE> &_vChoices, const wchar_t * _pwcName, int64_t _i64Data ) {
 		_vChoices.push_back( { _pwcName ? _pwcName : L"", _i64Data } );
 	}
 
+	/**
+	 * Compares strings without regard to case.
+	 *
+	 * \param _wsLeft The first string.
+	 * \param _pwcRight The second string.
+	 * \return Returns true if the strings are equal.
+	 */
 	static bool												EqualNoCase( const std::wstring &_wsLeft, const wchar_t * _pwcRight ) {
 		const size_t sLen = std::wcslen( _pwcRight );
 		if ( _wsLeft.size() != sLen ) { return false; }
@@ -652,6 +666,13 @@ namespace lsn {
 		return s_ppPalettes;
 	}
 
+	/**
+	 * Gets the entries of a combo-box field.
+	 *
+	 * \param _vfField The field.
+	 * \param _ftTarget The options the field edits.
+	 * \return Returns the entries.
+	 */
 	std::vector<CVideoOptionsFields::LSN_CHOICE> CVideoOptionsFields::ComboEntries( LSN_VIDEO_FIELD _vfField, const LSN_FIELD_TARGET &_ftTarget ) {
 		std::vector<LSN_CHOICE> vRet;
 		switch ( _vfField ) {

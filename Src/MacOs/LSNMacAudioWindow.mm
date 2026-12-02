@@ -65,6 +65,11 @@ namespace {
 @end
 
 @implementation LSNAudioFlippedView
+/**
+ * Makes the view use a top-left origin, like the layouts.
+ *
+ * \return Returns YES.
+ */
 - ( BOOL )												isFlipped { return YES; }
 @end
 
@@ -79,19 +84,45 @@ namespace {
 	BOOL												m_bOk;
 	BOOL												m_bUpdating;
 }
+/**
+ * Shows the Audio dialog (modal).
+ *
+ * \param _poOptions The options to edit.
+ * \param _dApuHz The APU clock rate, the sample rate of the raw stream.
+ * \return Returns YES if OK was pressed.
+ */
 - ( BOOL )												runWithOptions:( lsn::LSN_OPTIONS * )_poOptions apuHz:( double )_dApuHz;
 @end
 
 @implementation LSNAudioDialog
 
+/**
+ * Remembers a control by tag.
+ *
+ * \param _pvView The control.
+ * \param _iTag The tag.
+ */
 - ( void )												keep:( NSView * )_pvView tag:( NSInteger )_iTag {
 	m_pdControls[@( _iTag )] = _pvView;
 }
 
+/**
+ * Gets a control by tag.
+ *
+ * \param _iTag The tag.
+ * \return Returns the control, or nil.
+ */
 - ( NSView * )											ctrl:( NSInteger )_iTag {
 	return m_pdControls[@( _iTag )];
 }
 
+/**
+ * Shows the Audio dialog (modal).
+ *
+ * \param _poOptions The options to edit.
+ * \param _dApuHz The APU clock rate, the sample rate of the raw stream.
+ * \return Returns YES if OK was pressed.
+ */
 - ( BOOL )												runWithOptions:( lsn::LSN_OPTIONS * )_poOptions apuHz:( double )_dApuHz {
 	using namespace lsn;
 	m_poOptions = _poOptions;
@@ -221,6 +252,9 @@ namespace {
 	return m_bOk;
 }
 
+/**
+ * Updates every control from the models.
+ */
 - ( void )												refresh {
 	using namespace lsn;
 	m_bUpdating = YES;
@@ -296,30 +330,62 @@ namespace {
 	m_bUpdating = NO;
 }
 
+/**
+ * Checks or unchecks a check box by tag.
+ *
+ * \param _iTag The tag of the check box.
+ * \param _bOn True to check it.
+ */
 - ( void )												check:( NSInteger )_iTag on:( bool )_bOn {
 	((NSButton *)[self ctrl:_iTag]).state = _bOn ? NSControlStateValueOn : NSControlStateValueOff;
 }
 
+/**
+ * Shows the per-game page or the global page.
+ *
+ * \param _pbSender The Per-Game check box.
+ */
 - ( void )												perGame:( NSButton * )_pbSender {
 	[m_ptvTabs selectTabViewItemAtIndex:(_pbSender.state == NSControlStateValueOn) ? 1 : 0];
 	[self refresh];
 }
 
+/**
+ * Cancels the dialog.
+ *
+ * \param _pwSender The window.
+ * \return Returns NO (the modal loop closes the window).
+ */
 - ( BOOL )												windowShouldClose:( NSWindow * )_pwSender {
 	[NSApp stopModalWithCode:NSModalResponseCancel];
 	return NO;
 }
 
+/**
+ * Applies the text of an edited field.
+ *
+ * \param _nNotification The notification.
+ */
 - ( void )												controlTextDidChange:( NSNotification * )_nNotification {
 	if ( m_bUpdating ) { return; }
 	[self apply:(NSControl *)_nNotification.object];
 }
 
+/**
+ * Applies a change to a button, check box, pop-up button, or slider.
+ *
+ * \param _pcSender The control.
+ */
 - ( void )												control:( NSControl * )_pcSender {
 	if ( m_bUpdating ) { return; }
 	[self apply:_pcSender];
 }
 
+/**
+ * Passes the value of a control to the models (or handles OK and Cancel).
+ *
+ * \param _pcSender The control.
+ */
 - ( void )												apply:( NSControl * )_pcSender {
 	using namespace lsn;
 	const NSInteger iTag = _pcSender.tag;
@@ -411,6 +477,9 @@ namespace {
 	[self refresh];
 }
 
+/**
+ * Verifies the recording options, showing the first error, and closes the dialog with OK if they are valid.
+ */
 - ( void )												confirm {
 	using namespace lsn;
 	CAudioRecordingModel::LSN_STREAMS sBad = CAudioRecordingModel::LSN_S_RAW;
@@ -435,6 +504,13 @@ namespace {
 
 namespace lsn {
 
+	/**
+	 * Shows the Audio dialog (modal).
+	 *
+	 * \param _oOptions The options to edit.
+	 * \param _dApuHz The APU clock rate, the sample rate of the raw stream.
+	 * \return Returns true if OK was pressed.
+	 */
 	bool CMacAudioDialog::Show( LSN_OPTIONS &_oOptions, double _dApuHz ) {
 		LSNAudioDialog * padDialog = [[LSNAudioDialog alloc] init];
 		return [padDialog runWithOptions:&_oOptions apuHz:_dApuHz];

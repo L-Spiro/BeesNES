@@ -18,16 +18,36 @@ namespace lsn {
 
 	namespace {
 
+		/**
+		 * Converts a string to lower case (ASCII).
+		 *
+		 * \param _sText The string to convert.
+		 * \return Returns the lower-case string.
+		 */
 		std::string												Lower( std::string _sText ) {
 			for ( auto & cThis : _sText ) { cThis = char( std::tolower( static_cast<unsigned char>(cThis) ) ); }
 			return _sText;
 		}
 
+		/**
+		 * Converts a string to upper case (ASCII).
+		 *
+		 * \param _sText The string to convert.
+		 * \return Returns the upper-case string.
+		 */
 		std::string												Upper( std::string _sText ) {
 			for ( auto & cThis : _sText ) { cThis = char( std::toupper( static_cast<unsigned char>(cThis) ) ); }
 			return _sText;
 		}
 
+		/**
+		 * Replaces every occurrence of a substring.
+		 *
+		 * \param _sText The string in which to replace.
+		 * \param _sFind The substring to find.
+		 * \param _sWith The replacement.
+		 * \return Returns the string with the replacements.
+		 */
 		std::string												Replace( std::string _sText, const std::string &_sFind, const std::string &_sWith ) {
 			if ( _sFind.empty() ) { return _sText; }
 			size_t sPos = 0;
@@ -38,6 +58,12 @@ namespace lsn {
 			return _sText;
 		}
 
+		/**
+		 * Splits a path into its folder and file names (on either kind of slash).
+		 *
+		 * \param _sText The path to split.
+		 * \return Returns the names, without empty ones.
+		 */
 		std::vector<std::string>								Tokenize( const std::string &_sText ) {
 			std::vector<std::string> vRet;
 			std::string sCur;
@@ -52,10 +78,22 @@ namespace lsn {
 			return vRet;
 		}
 
+		/**
+		 * Converts a UTF-8 string to a path.
+		 *
+		 * \param _sPath The UTF-8 path.
+		 * \return Returns the path.
+		 */
 		std::filesystem::path									PathOf( const std::string &_sPath ) {
 			return std::filesystem::path( std::u8string( _sPath.begin(), _sPath.end() ) );
 		}
 
+		/**
+		 * Converts a path to a UTF-8 string.
+		 *
+		 * \param _pPath The path.
+		 * \return Returns the UTF-8 path.
+		 */
 		std::string												Str( const std::filesystem::path &_pPath ) {
 			std::u8string u8Tmp = _pPath.u8string();
 			return std::string( u8Tmp.begin(), u8Tmp.end() );
@@ -63,10 +101,21 @@ namespace lsn {
 
 	}
 
+	/**
+	 * Sets the options that hold the folders used by the Patch window.
+	 *
+	 * \param _poOptions The options.
+	 */
 	void CPatchModel::Init( LSN_OPTIONS * _poOptions ) {
 		m_poOptions = _poOptions;
 	}
 
+	/**
+	 * Gets the ROM path to use for a chosen file and remembers its folder.  A ZIP file with exactly one ROM becomes "archive.zip{rom.nes}".
+	 *
+	 * \param _sFile The UTF-8 path of the chosen file.
+	 * \return Returns the ROM path, or an empty string if a ZIP file does not hold exactly one ROM.
+	 */
 	std::string CPatchModel::RomPathForFile( const std::string &_sFile ) {
 		std::string sRet;
 		try {
@@ -84,6 +133,11 @@ namespace lsn {
 		return sRet;
 	}
 
+	/**
+	 * Loads the ROM to patch (from a file or from inside a ZIP file) and computes its checksums.
+	 *
+	 * \param _sPath The UTF-8 ROM path.
+	 */
 	void CPatchModel::SetRomPath( const std::string &_sPath ) {
 		m_vPatchRomFile.clear();
 		m_u16RomPath.clear();
@@ -114,6 +168,12 @@ namespace lsn {
 		catch ( ... ) { m_vPatchRomFile.clear(); }
 	}
 
+	/**
+	 * Loads the patches in a patch file or ZIP file and builds the tree of patches.
+	 *
+	 * \param _sFile The UTF-8 path of the patch file.
+	 * \return Returns true if at least one patch was loaded.
+	 */
 	bool CPatchModel::LoadPatches( const std::string &_sFile ) {
 		try {
 			const std::filesystem::path pFile = PathOf( _sFile );
@@ -196,6 +256,11 @@ namespace lsn {
 		catch ( ... ) { return false; }
 	}
 
+	/**
+	 * Gets the checksums and other information about the loaded ROM.
+	 *
+	 * \return Returns label/value pairs, or nothing if no ROM is loaded.
+	 */
 	std::vector<std::pair<std::string, std::string>> CPatchModel::InfoLines() const {
 		std::vector<std::pair<std::string, std::string>> vRet;
 		if ( !RomLoaded() ) { return vRet; }
@@ -224,6 +289,11 @@ namespace lsn {
 		return vRet;
 	}
 
+	/**
+	 * Gets the nodes that are visible (whose parents are all expanded), in order.
+	 *
+	 * \return Returns the indices of the visible nodes.
+	 */
 	std::vector<int> CPatchModel::VisibleRows() const {
 		std::vector<int> vRet;
 		for ( size_t I = 0; I < m_vNodes.size(); ++I ) {
@@ -239,6 +309,12 @@ namespace lsn {
 		return vRet;
 	}
 
+	/**
+	 * Gets the color that shows how well a patch matches the loaded ROM.
+	 *
+	 * \param _iNode The node index.
+	 * \return Returns the color of the node.
+	 */
 	CPatchModel::LSN_COLORS CPatchModel::Color( int _iNode ) const {
 		const size_t sIdx = m_vNodes[size_t( _iNode )].sIdx;
 		if ( sIdx >= m_vPatchInfo.size() ) { return LSN_PC_NONE; }
@@ -251,6 +327,12 @@ namespace lsn {
 		return SiblingHasTextReferenceToCrc( _iNode ) ? LSN_PC_LIKELY : LSN_PC_UNKNOWN;
 	}
 
+	/**
+	 * Converts a patch color to RGBA.
+	 *
+	 * \param _cColor The color.
+	 * \return Returns the color as 0xRRGGBBAA.
+	 */
 	uint32_t CPatchModel::ColorRgba( LSN_COLORS _cColor ) {
 		switch ( _cColor ) {
 			case LSN_PC_MATCH : { return 0x9FFF40CF; }
@@ -263,18 +345,38 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Expands or collapses a node.
+	 *
+	 * \param _iNode The node index.
+	 * \param _bExpanded True to expand the node.
+	 */
 	void CPatchModel::SetExpanded( int _iNode, bool _bExpanded ) {
 		if ( _iNode >= 0 && size_t( _iNode ) < m_vNodes.size() ) { m_vNodes[size_t( _iNode )].bExpanded = _bExpanded; }
 	}
 
+	/**
+	 * Selects or deselects a node.
+	 *
+	 * \param _iNode The node index.
+	 * \param _bSelected True to select the node.
+	 */
 	void CPatchModel::SetSelected( int _iNode, bool _bSelected ) {
 		if ( _iNode >= 0 && size_t( _iNode ) < m_vNodes.size() ) { m_vNodes[size_t( _iNode )].bSelected = _bSelected; }
 	}
 
+	/**
+	 * Deselects every node.
+	 */
 	void CPatchModel::ClearSelection() {
 		for ( auto & nThis : m_vNodes ) { nThis.bSelected = false; }
 	}
 
+	/**
+	 * Gets the selected nodes.
+	 *
+	 * \return Returns the indices of the selected nodes.
+	 */
 	std::vector<int> CPatchModel::Selected() const {
 		std::vector<int> vRet;
 		for ( size_t I = 0; I < m_vNodes.size(); ++I ) {
@@ -283,6 +385,11 @@ namespace lsn {
 		return vRet;
 	}
 
+	/**
+	 * Expands the folders that contain patches compatible with the loaded ROM and collapses the others.
+	 *
+	 * \param _bSelect True to also select the compatible patches.
+	 */
 	void CPatchModel::RevealCompatible( bool _bSelect ) {
 		for ( size_t I = 0; I < m_vNodes.size(); ++I ) {
 			const bool bCompat = IsCompatible( int( I ) );
@@ -291,32 +398,52 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Expands the folders that contain patches with checksums and collapses the others.
+	 */
 	void CPatchModel::RevealCrc() {
 		for ( size_t I = 0; I < m_vNodes.size(); ++I ) { m_vNodes[I].bExpanded = HasCheckSumPatch( int( I ) ); }
 	}
 
+	/**
+	 * Expands the selected nodes.
+	 */
 	void CPatchModel::ExpandSelected() {
 		for ( auto & nThis : m_vNodes ) {
 			if ( nThis.bSelected && nThis.vChildren.size() ) { nThis.bExpanded = true; }
 		}
 	}
 
+	/**
+	 * Expands every node.
+	 */
 	void CPatchModel::ExpandAll() {
 		for ( auto & nThis : m_vNodes ) {
 			if ( nThis.vChildren.size() ) { nThis.bExpanded = true; }
 		}
 	}
 
+	/**
+	 * Collapses the selected nodes.
+	 */
 	void CPatchModel::CollapseSelected() {
 		for ( auto & nThis : m_vNodes ) {
 			if ( nThis.bSelected ) { nThis.bExpanded = false; }
 		}
 	}
 
+	/**
+	 * Collapses every node.
+	 */
 	void CPatchModel::CollapseAll() {
 		for ( auto & nThis : m_vNodes ) { nThis.bExpanded = false; }
 	}
 
+	/**
+	 * Determines whether a selected node can be expanded.
+	 *
+	 * \return Returns true if a selected node has children and is collapsed.
+	 */
 	bool CPatchModel::AnySelectedHasUnexpandedChildren() const {
 		for ( const auto & nThis : m_vNodes ) {
 			if ( nThis.bSelected && nThis.vChildren.size() && !nThis.bExpanded ) { return true; }
@@ -324,6 +451,11 @@ namespace lsn {
 		return false;
 	}
 
+	/**
+	 * Determines whether any node can be expanded.
+	 *
+	 * \return Returns true if a node has children and is collapsed.
+	 */
 	bool CPatchModel::AnyHasUnexpandedChildren() const {
 		for ( const auto & nThis : m_vNodes ) {
 			if ( nThis.vChildren.size() && !nThis.bExpanded ) { return true; }
@@ -331,6 +463,11 @@ namespace lsn {
 		return false;
 	}
 
+	/**
+	 * Determines whether a selected node can be collapsed.
+	 *
+	 * \return Returns true if a selected node has children and is expanded.
+	 */
 	bool CPatchModel::AnySelectedHasExpandedChildren() const {
 		for ( const auto & nThis : m_vNodes ) {
 			if ( nThis.bSelected && nThis.vChildren.size() && nThis.bExpanded ) { return true; }
@@ -338,6 +475,11 @@ namespace lsn {
 		return false;
 	}
 
+	/**
+	 * Determines whether any node can be collapsed.
+	 *
+	 * \return Returns true if a node has children and is expanded.
+	 */
 	bool CPatchModel::AnyHasExpandedChildren() const {
 		for ( const auto & nThis : m_vNodes ) {
 			if ( nThis.vChildren.size() && nThis.bExpanded ) { return true; }
@@ -345,6 +487,11 @@ namespace lsn {
 		return false;
 	}
 
+	/**
+	 * Gets the details of the selected patches (names, checksums, and text files).
+	 *
+	 * \return Returns the details.
+	 */
 	std::string CPatchModel::DetailsText() const {
 		std::string sRet;
 		for ( int iNode : Selected() ) {
@@ -370,6 +517,12 @@ namespace lsn {
 		return sRet;
 	}
 
+	/**
+	 * Gets the selected binary patches that Quick Patch would apply.
+	 *
+	 * \param _bWarn Receives true if a target is not known to match the loaded ROM.
+	 * \return Returns the indices of the target nodes.
+	 */
 	std::vector<int> CPatchModel::QuickTargets( bool &_bWarn ) const {
 		_bWarn = false;
 		std::vector<int> vRet;
@@ -387,6 +540,12 @@ namespace lsn {
 		return vRet;
 	}
 
+	/**
+	 * Gets the default file name of a patched ROM:  the ROM name followed by the name of the patch.
+	 *
+	 * \param _iNode The node index of the patch.
+	 * \return Returns the file name, or an empty string if the node is not a patch.
+	 */
 	std::string CPatchModel::DefaultOutputName( int _iNode ) const {
 		try {
 			const size_t sIdx = m_vNodes[size_t( _iNode )].sIdx;
@@ -401,6 +560,11 @@ namespace lsn {
 		catch ( ... ) { return std::string(); }
 	}
 
+	/**
+	 * Gets the folder in which patched ROMs are saved.
+	 *
+	 * \return Returns the UTF-8 folder.
+	 */
 	std::string CPatchModel::OutputFolder() const {
 		try {
 			return Str( std::filesystem::path( m_poOptions->wsPatchOutFolder.size() ? m_poOptions->wsPatchOutFolder : m_poOptions->wsInRomInitPath ) );
@@ -408,26 +572,55 @@ namespace lsn {
 		catch ( ... ) { return std::string(); }
 	}
 
+	/**
+	 * Sets the folder in which patched ROMs are saved.
+	 *
+	 * \param _sFolder The UTF-8 folder.
+	 */
 	void CPatchModel::SetOutputFolder( const std::string &_sFolder ) {
 		try { m_poOptions->wsPatchOutFolder = PathOf( _sFolder ).wstring(); }
 		catch ( ... ) {}
 	}
 
+	/**
+	 * Gets the folder in which to start browsing for a ROM.
+	 *
+	 * \return Returns the UTF-8 folder.
+	 */
 	std::string CPatchModel::RomFolder() const {
 		try { return Str( std::filesystem::path( m_poOptions->wsInRomInitPath ) ); }
 		catch ( ... ) { return std::string(); }
 	}
 
+	/**
+	 * Gets the folder in which to start browsing for a patch.
+	 *
+	 * \return Returns the UTF-8 folder.
+	 */
 	std::string CPatchModel::PatchFolder() const {
 		try { return Str( std::filesystem::path( m_poOptions->wsPatchInitPath ) ); }
 		catch ( ... ) { return std::string(); }
 	}
 
+	/**
+	 * Makes a path for a patched ROM in a folder that does not overwrite an existing file.
+	 *
+	 * \param _sFolder The UTF-8 folder.
+	 * \param _iNode The node index of the patch.
+	 * \return Returns the UTF-8 path, or an empty string on failure.
+	 */
 	std::string CPatchModel::NewFilePath( const std::string &_sFolder, int _iNode ) const {
 		try { return Str( CUtilities::GenerateNewFilePath( PathOf( _sFolder ), PathOf( DefaultOutputName( _iNode ) ) ) ); }
 		catch ( ... ) { return std::string(); }
 	}
 
+	/**
+	 * Applies a patch to the loaded ROM and writes the result.
+	 *
+	 * \param _iNode The node index of the patch.
+	 * \param _sOutPath The UTF-8 path of the file to write.
+	 * \return Returns an empty string on success, otherwise the error message.
+	 */
 	std::string CPatchModel::Patch( int _iNode, const std::string &_sOutPath ) const {
 		try {
 			const size_t sIdx = m_vNodes[size_t( _iNode )].sIdx;
@@ -467,15 +660,33 @@ namespace lsn {
 		catch ( ... ) { return CPortableStrings::m_pcOutOfMemory; }
 	}
 
+	/**
+	 * Converts a UTF-16 string to UTF-8.
+	 *
+	 * \param _u16Text The string to convert.
+	 * \return Returns the UTF-8 string, or an empty string on failure.
+	 */
 	std::string CPatchModel::ToUtf8( const std::u16string &_u16Text ) {
 		std::u8string u8Tmp = CUtilities::Utf16ToUtf8( _u16Text.c_str() );
 		return std::string( u8Tmp.begin(), u8Tmp.end() );
 	}
 
+	/**
+	 * Converts a UTF-8 string to UTF-16.
+	 *
+	 * \param _sText The string to convert.
+	 * \return Returns the UTF-16 string, or an empty string on failure.
+	 */
 	std::u16string CPatchModel::ToUtf16( const std::string &_sText ) {
 		return CUtilities::Utf8ToUtf16( reinterpret_cast<const char8_t *>(_sText.c_str()) );
 	}
 
+	/**
+	 * Determines whether a node is, or contains, a patch that is known or likely to match the loaded ROM.
+	 *
+	 * \param _iNode The node index.
+	 * \return Returns true if the node is compatible.
+	 */
 	bool CPatchModel::IsCompatible( int _iNode ) const {
 		if ( !RomLoaded() ) { return false; }
 		const LSN_NODE & nThis = m_vNodes[size_t( _iNode )];
@@ -494,6 +705,12 @@ namespace lsn {
 		return false;
 	}
 
+	/**
+	 * Determines whether a text file beside a patch mentions a checksum of the loaded ROM.
+	 *
+	 * \param _iNode The node index of the patch.
+	 * \return Returns true if a sibling text file mentions a checksum of the ROM.
+	 */
 	bool CPatchModel::SiblingHasTextReferenceToCrc( int _iNode ) const {
 		if ( !RomLoaded() ) { return false; }
 		const int iParent = m_vNodes[size_t( _iNode )].iParent;
@@ -513,6 +730,12 @@ namespace lsn {
 		return false;
 	}
 
+	/**
+	 * Determines whether a node is, or contains, a patch with a checksum.
+	 *
+	 * \param _iNode The node index.
+	 * \return Returns true if the node has a patch with a checksum.
+	 */
 	bool CPatchModel::HasCheckSumPatch( int _iNode ) const {
 		if ( !RomLoaded() ) { return false; }
 		const LSN_NODE & nThis = m_vNodes[size_t( _iNode )];
@@ -523,6 +746,13 @@ namespace lsn {
 		return false;
 	}
 
+	/**
+	 * Adds the items of a tree level as nodes, recursively.
+	 *
+	 * \param _vItems The items to add.
+	 * \param _iParent The index of the parent node, or -1 for the root.
+	 * \param _iDepth The depth of the items.
+	 */
 	void CPatchModel::AddNodes( const std::vector<LSN_TREE_ITEM> &_vItems, int _iParent, int _iDepth ) {
 		for ( const auto & tiThis : _vItems ) {
 			const int iIdx = int( m_vNodes.size() );
@@ -546,6 +776,13 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Finds an item by name in a tree level.
+	 *
+	 * \param _vItems The items to search.
+	 * \param _sName The name to find.
+	 * \return Returns the item, or nullptr if it is not found.
+	 */
 	CPatchModel::LSN_TREE_ITEM * CPatchModel::FindItem( std::vector<LSN_TREE_ITEM> &_vItems, const std::string &_sName ) {
 		for ( auto & tiThis : _vItems ) {
 			if ( tiThis.sName == _sName ) { return &tiThis; }
@@ -553,6 +790,11 @@ namespace lsn {
 		return nullptr;
 	}
 
+	/**
+	 * Merges each folder that has only one child with that child, recursively.
+	 *
+	 * \param _vTree The tree to simplify.
+	 */
 	void CPatchModel::Simplify( std::vector<LSN_TREE_ITEM> &_vTree ) {
 		for ( size_t I = 0; I < _vTree.size(); ) {
 			if ( _vTree[I].vChildren.size() == 1 ) {

@@ -47,6 +47,12 @@ namespace lsn {
 		virtual bool											Create( HWND _hWnd, const std::string &_sAdapter ) override;
 
 #ifndef LSN_WINDOWS
+		/**
+		 * Sets the size of the render target, used for the swap chain when the surface does not give one.
+		 *
+		 * \param _ui32W The width, in pixels.
+		 * \param _ui32H The height, in pixels.
+		 */
 		inline void												SetTargetSize( uint32_t _ui32W, uint32_t _ui32H ) {
 			m_ui32TargetW = _ui32W;
 			m_ui32TargetH = _ui32H;

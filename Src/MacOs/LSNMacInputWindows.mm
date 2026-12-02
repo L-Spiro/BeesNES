@@ -18,6 +18,13 @@ using namespace lsn::macui;
 
 namespace {
 
+	/**
+	 * Asks a question with a modal alert.
+	 *
+	 * \param _sText The UTF-8 question.
+	 * \param _vButtons The UTF-8 titles of the buttons.
+	 * \return Returns the response of the alert (NSAlertFirstButtonReturn for the first button, and so on).
+	 */
 	NSModalResponse											Ask( NSWindow *, const std::string &_sText, const std::vector<std::string> &_vButtons ) {
 		NSAlert * paAlert = [[NSAlert alloc] init];
 		paAlert.messageText = Ns( lsn::CPortableStrings::m_pcTcTitle );
@@ -32,6 +39,11 @@ namespace {
 @end
 
 @implementation LSNInputFlippedView
+/**
+ * Makes the view use a top-left origin, like the layouts.
+ *
+ * \return Returns YES.
+ */
 - ( BOOL )												isFlipped { return YES; }
 @end
 
@@ -55,11 +67,23 @@ namespace {
 	std::vector<std::string>							m_vItems;
 	BOOL												m_bUpdating;
 }
+/**
+ * Shows the Turbo Patterns dialog (modal).
+ *
+ * \param _ptpPatterns The turbo patterns.
+ * \param _u16Select The name of the pattern to show first.
+ */
 - ( void )												runWithPatterns:( lsn::CTurboPatterns * )_ptpPatterns select:( const std::u16string & )_u16Select;
 @end
 
 @implementation LSNTurboDialog
 
+/**
+ * Shows the Turbo Patterns dialog (modal).
+ *
+ * \param _ptpPatterns The turbo patterns.
+ * \param _u16Select The name of the pattern to show first.
+ */
 - ( void )												runWithPatterns:( lsn::CTurboPatterns * )_ptpPatterns select:( const std::u16string & )_u16Select {
 	using namespace lsn;
 	m_tcmModel.fError = []( const std::string &_sText ) {
@@ -155,6 +179,9 @@ namespace {
 	[m_pwWindow orderOut:nil];
 }
 
+/**
+ * Updates every control from the model.
+ */
 - ( void )												sync {
 	m_bUpdating = YES;
 	std::vector<std::string> vItems = m_tcmModel.ListItems();
@@ -195,22 +222,41 @@ namespace {
 	m_bUpdating = NO;
 }
 
+/**
+ * Closes the dialog after resolving unsaved changes.
+ */
 - ( void )												closeDialog {
 	if ( m_tcmModel.ResolveUnsaved() ) { [NSApp stopModalWithCode:NSModalResponseOK]; }
 	else { [self sync]; }
 }
 
+/**
+ * Closes the dialog through closeDialog instead.
+ *
+ * \param _pwSender The window.
+ * \return Returns NO.
+ */
 - ( BOOL )												windowShouldClose:( NSWindow * )_pwSender {
 	[self closeDialog];
 	return NO;
 }
 
+/**
+ * Handles the Loop and Once radio buttons.
+ *
+ * \param _pbSender The radio button.
+ */
 - ( void )												radio:( NSButton * )_pbSender {
 	if ( m_bUpdating ) { return; }
 	m_tcmModel.bLoop = _pbSender.tag == 20;
 	[self sync];
 }
 
+/**
+ * Handles the buttons and check boxes of the dialog.
+ *
+ * \param _pcSender The control.
+ */
 - ( void )												control:( NSControl * )_pcSender {
 	if ( m_bUpdating ) { return; }
 	const NSInteger iTag = _pcSender.tag;
@@ -239,6 +285,11 @@ namespace {
 	[self sync];
 }
 
+/**
+ * Passes the text of an edited field to the model.
+ *
+ * \param _nNotification The notification.
+ */
 - ( void )												controlTextDidChange:( NSNotification * )_nNotification {
 	if ( m_bUpdating ) { return; }
 	NSTextField * ptfField = _nNotification.object;
@@ -261,14 +312,33 @@ namespace {
 	[self sync];
 }
 
+/**
+ * Gets the number of patterns in the list.
+ *
+ * \param _ptvTable The table.
+ * \return Returns the number of patterns.
+ */
 - ( NSInteger )											numberOfRowsInTableView:( NSTableView * )_ptvTable {
 	return NSInteger( m_vItems.size() );
 }
 
+/**
+ * Gets the name of a pattern in the list.
+ *
+ * \param _ptvTable The table.
+ * \param _ptcColumn The column.
+ * \param _iRow The row.
+ * \return Returns the name.
+ */
 - ( id )												tableView:( NSTableView * )_ptvTable objectValueForTableColumn:( NSTableColumn * )_ptcColumn row:( NSInteger )_iRow {
 	return ( _iRow >= 0 && size_t( _iRow ) < m_vItems.size() ) ? Ns( m_vItems[size_t( _iRow )] ) : @"";
 }
 
+/**
+ * Shows the pattern selected in the list.
+ *
+ * \param _nNotification The notification.
+ */
 - ( void )												tableViewSelectionDidChange:( NSNotification * )_nNotification {
 	if ( m_bUpdating ) { return; }
 	const NSInteger iRow = m_ptvList.selectedRow;
@@ -298,11 +368,29 @@ namespace {
 	BOOL												m_bOk;
 	BOOL												m_bUpdating;
 }
+/**
+ * Shows the controller setup dialog of a player (modal).
+ *
+ * \param _pioOptions The input options to edit.
+ * \param _sPlayer The player index (0-3).
+ * \param _pcmManager The controller manager.
+ * \param _ptpPatterns The turbo patterns.
+ * \return Returns YES if OK was pressed.
+ */
 - ( BOOL )												runWithOptions:( lsn::LSN_INPUT_OPTIONS * )_pioOptions player:( size_t )_sPlayer manager:( lsn::CControllerManager * )_pcmManager patterns:( lsn::CTurboPatterns * )_ptpPatterns;
 @end
 
 @implementation LSNControllerSetupDialog
 
+/**
+ * Shows the controller setup dialog of a player (modal).
+ *
+ * \param _pioOptions The input options to edit.
+ * \param _sPlayer The player index (0-3).
+ * \param _pcmManager The controller manager.
+ * \param _ptpPatterns The turbo patterns.
+ * \return Returns YES if OK was pressed.
+ */
 - ( BOOL )												runWithOptions:( lsn::LSN_INPUT_OPTIONS * )_pioOptions player:( size_t )_sPlayer manager:( lsn::CControllerManager * )_pcmManager patterns:( lsn::CTurboPatterns * )_ptpPatterns {
 	using namespace lsn;
 	m_pcmManager = _pcmManager;
@@ -423,16 +511,32 @@ namespace {
 	return m_bOk;
 }
 
+/**
+ * Gets the model of the selected configuration page.
+ *
+ * \return Returns the model of the page.
+ */
 - ( lsn::CStdControllerModel & )						page {
 	const NSInteger iIdx = m_ptvTabs.selectedTabViewItem ? [m_ptvTabs indexOfTabViewItem:m_ptvTabs.selectedTabViewItem] : 0;
 	return m_csmModel.Page( size_t( std::max<NSInteger>( iIdx, 0 ) ) );
 }
 
+/**
+ * Gets the index of the selected configuration page.
+ *
+ * \return Returns the index of the page.
+ */
 - ( NSInteger )											pageIndex {
 	const NSInteger iIdx = m_ptvTabs.selectedTabViewItem ? [m_ptvTabs indexOfTabViewItem:m_ptvTabs.selectedTabViewItem] : 0;
 	return std::max<NSInteger>( iIdx, 0 );
 }
 
+/**
+ * Sends key presses to the page while it is listening for input, and cancels listening on a mouse click.
+ *
+ * \param _peEvent The event.
+ * \return Returns the event, or nil if it was consumed.
+ */
 - ( NSEvent * )											handleEvent:( NSEvent * )_peEvent {
 	if ( _peEvent.window != m_pwWindow ) { return _peEvent; }
 	lsn::CStdControllerModel & scmPage = [self page];
@@ -468,6 +572,11 @@ namespace {
 	}
 }
 
+/**
+ * Checks for captured controller input and connected or disconnected controllers.
+ *
+ * \param _ptTimer The timer.
+ */
 - ( void )												tick:( NSTimer * )_ptTimer {
 	if ( [self page].PollCapture() ) { [self refresh]; }
 	if ( m_pcmManager && m_pcmManager->Generation() != m_ui64Generation ) {
@@ -476,6 +585,9 @@ namespace {
 	}
 }
 
+/**
+ * Updates every control from the models.
+ */
 - ( void )												refresh {
 	using namespace lsn;
 	m_bUpdating = YES;
@@ -501,6 +613,9 @@ namespace {
 	m_bUpdating = NO;
 }
 
+/**
+ * Rebuilds the list of input devices.
+ */
 - ( void )												refreshDevices {
 	m_vDevices.clear();
 	m_vDevices.push_back( { lsn::CPortableStrings::m_pcKeyboard, lsn::CPortableStrings::m_pcKeyboard, lsn::CPortableStrings::m_pcConnected } );
@@ -513,27 +628,58 @@ namespace {
 	for ( NSTableView * ptvThis in m_paDevices ) { [ptvThis reloadData]; }
 }
 
+/**
+ * Gets the number of input devices.
+ *
+ * \param _ptvTable The table.
+ * \return Returns the number of devices.
+ */
 - ( NSInteger )											numberOfRowsInTableView:( NSTableView * )_ptvTable {
 	return NSInteger( m_vDevices.size() );
 }
 
+/**
+ * Gets the text of a cell of the list of input devices.
+ *
+ * \param _ptvTable The table.
+ * \param _ptcColumn The column.
+ * \param _iRow The row.
+ * \return Returns the text of the cell.
+ */
 - ( id )												tableView:( NSTableView * )_ptvTable objectValueForTableColumn:( NSTableColumn * )_ptcColumn row:( NSInteger )_iRow {
 	const int iCol = _ptcColumn.identifier.intValue;
 	if ( _iRow < 0 || size_t( _iRow ) >= m_vDevices.size() || iCol < 0 || iCol > 2 ) { return @""; }
 	return Ns( m_vDevices[size_t( _iRow )][size_t( iCol )] );
 }
 
+/**
+ * Stops listening for input before another configuration page is shown.
+ *
+ * \param _ptvTabView The tab view.
+ * \param _ptviItem The page to be selected.
+ */
 - ( void )												tabView:( NSTabView * )_ptvTabView willSelectTabViewItem:( NSTabViewItem * )_ptviItem {
 	m_csmModel.StopControllers();
 	[self refresh];
 }
 
+/**
+ * Cancels the dialog.
+ *
+ * \param _pwSender The window.
+ * \return Returns NO (the modal loop closes the window).
+ */
 - ( BOOL )												windowShouldClose:( NSWindow * )_pwSender {
 	m_csmModel.StopControllers();
 	[NSApp stopModalWithCode:NSModalResponseCancel];
 	return NO;
 }
 
+/**
+ * Handles the buttons and pop-up buttons of the dialog.
+ *
+ * \param _pcSender The control.
+ */
 - ( void )												control:( NSControl * )_pcSender {
 	using namespace lsn;
 	if ( m_bUpdating ) { return; }
@@ -580,6 +726,11 @@ namespace {
 	[self refresh];
 }
 
+/**
+ * Reads the turbo speed as it is typed.
+ *
+ * \param _nNotification The notification.
+ */
 - ( void )												controlTextDidChange:( NSNotification * )_nNotification {
 	if ( m_bUpdating ) { return; }
 	NSTextField * ptfField = _nNotification.object;
@@ -616,11 +767,29 @@ enum LSN_INPUT_CONTROLS : NSInteger {
 	BOOL												m_bOk;
 	BOOL												m_bUpdating;
 }
+/**
+ * Shows the Input dialog (modal).
+ *
+ * \param _pioGlobal The global input options.
+ * \param _pioGame The input options of the loaded ROM.
+ * \param _pcmManager The controller manager.
+ * \param _ptpPatterns The turbo patterns.
+ * \return Returns YES if OK was pressed.
+ */
 - ( BOOL )												runWithGlobal:( lsn::LSN_INPUT_OPTIONS * )_pioGlobal game:( lsn::LSN_INPUT_OPTIONS * )_pioGame manager:( lsn::CControllerManager * )_pcmManager patterns:( lsn::CTurboPatterns * )_ptpPatterns;
 @end
 
 @implementation LSNInputDialog
 
+/**
+ * Shows the Input dialog (modal).
+ *
+ * \param _pioGlobal The global input options.
+ * \param _pioGame The input options of the loaded ROM.
+ * \param _pcmManager The controller manager.
+ * \param _ptpPatterns The turbo patterns.
+ * \return Returns YES if OK was pressed.
+ */
 - ( BOOL )												runWithGlobal:( lsn::LSN_INPUT_OPTIONS * )_pioGlobal game:( lsn::LSN_INPUT_OPTIONS * )_pioGame manager:( lsn::CControllerManager * )_pcmManager patterns:( lsn::CTurboPatterns * )_ptpPatterns {
 	using namespace lsn;
 	m_pcmManager = _pcmManager;
@@ -682,10 +851,20 @@ enum LSN_INPUT_CONTROLS : NSInteger {
 	return m_bOk;
 }
 
+/**
+ * Gets a control of a page.
+ *
+ * \param _iCtrl The control index.
+ * \param _iPage The page (0 for global, 1 for per-game).
+ * \return Returns the control.
+ */
 - ( NSView * )											ctrl:( NSInteger )_iCtrl page:( NSInteger )_iPage {
 	return m_paControls[NSUInteger( _iPage * LSN_IC_TOTAL + _iCtrl )];
 }
 
+/**
+ * Updates every control from the models.
+ */
 - ( void )												refresh {
 	using namespace lsn;
 	m_bUpdating = YES;
@@ -717,15 +896,31 @@ enum LSN_INPUT_CONTROLS : NSInteger {
 	m_bUpdating = NO;
 }
 
+/**
+ * Shows the per-game page or the global page.
+ *
+ * \param _pbSender The Per-Game check box.
+ */
 - ( void )												perGame:( NSButton * )_pbSender {
 	[m_ptvTabs selectTabViewItemAtIndex:(_pbSender.state == NSControlStateValueOn) ? 1 : 0];
 }
 
+/**
+ * Cancels the dialog.
+ *
+ * \param _pwSender The window.
+ * \return Returns NO (the modal loop closes the window).
+ */
 - ( BOOL )												windowShouldClose:( NSWindow * )_pwSender {
 	[NSApp stopModalWithCode:NSModalResponseCancel];
 	return NO;
 }
 
+/**
+ * Handles the buttons and pop-up buttons of the dialog.
+ *
+ * \param _pcSender The control.
+ */
 - ( void )												control:( NSControl * )_pcSender {
 	using namespace lsn;
 	if ( m_bUpdating ) { return; }
@@ -770,11 +965,26 @@ enum LSN_INPUT_CONTROLS : NSInteger {
 
 namespace lsn {
 
+	/**
+	 * Shows the Input dialog (modal).
+	 *
+	 * \param _pcmManager The controller manager.
+	 * \param _ptpPatterns The turbo patterns.
+	 * \param _ioGlobal The global input options.
+	 * \param _ioGame The input options of the loaded ROM.
+	 * \return Returns true if OK was pressed.
+	 */
 	bool CMacInputDialogs::ShowInput( CControllerManager * _pcmManager, CTurboPatterns * _ptpPatterns, LSN_INPUT_OPTIONS &_ioGlobal, LSN_INPUT_OPTIONS &_ioGame ) {
 		LSNInputDialog * pidDialog = [[LSNInputDialog alloc] init];
 		return [pidDialog runWithGlobal:&_ioGlobal game:&_ioGame manager:_pcmManager patterns:_ptpPatterns];
 	}
 
+	/**
+	 * Gets the name of a key from its macOS virtual key code.
+	 *
+	 * \param _ui32KeyCode The virtual key code.
+	 * \return Returns the UTF-8 name of the key, or an empty string.
+	 */
 	std::string CMacInputDialogs::KeyName( uint32_t _ui32KeyCode ) {
 		using KW = CPortableStrings::LSN_KEY_WORDS;
 		static const struct {
@@ -818,6 +1028,12 @@ namespace lsn {
 		return std::string();
 	}
 
+	/**
+	 * Gets the modifier flag of a modifier key.
+	 *
+	 * \param _ui16KeyCode The virtual key code.
+	 * \return Returns the NSEventModifierFlags bit of the key, or 0 if it is not a modifier key.
+	 */
 	uint32_t CMacInputDialogs::ModifierMask( uint16_t _ui16KeyCode ) {
 		switch ( _ui16KeyCode ) {
 			case 0x36 : { return 0x00000010; }

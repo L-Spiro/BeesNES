@@ -32,12 +32,23 @@
 #pragma comment( lib, "winmm.lib" )
 
 
+/**
+ * The entry point when built as a console program (unused).
+ *
+ * \return Returns 0.
+ */
 int main() {
 	return 0;
 }
 
 #ifdef LSN_USE_WINDOWS
 #if !defined( LSN_CPU_VERIFY )
+/**
+ * The Windows entry point:  creates the main window and runs the message loop.
+ *
+ * \param _hInstance The instance of the program.
+ * \return Returns the exit code.
+ */
 int WINAPI wWinMain( _In_ HINSTANCE _hInstance, _In_opt_ HINSTANCE /*_hPrevInstance*/, _In_ LPWSTR /*_lpCmdLine*/, _In_ int /*_nCmdShow*/ ) {
 	lsw::CBase::Initialize( _hInstance, new lsn::CLayoutManager(),
 		L"LSNDOCK",
@@ -215,6 +226,12 @@ int WINAPI wWinMain( _In_ HINSTANCE _hInstance, _In_opt_ HINSTANCE /*_hPrevInsta
 }
 #else	// #if !defined( LSN_CPU_VERIFY )
 #include "LSONJson.h"
+/**
+ * The Windows entry point:  creates the main window and runs the message loop.
+ *
+ * \param _hInstance The instance of the program.
+ * \return Returns the exit code.
+ */
 int WINAPI wWinMain( _In_ HINSTANCE /*_hInstance*/, _In_opt_ HINSTANCE /*_hPrevInstance*/, _In_ LPWSTR /*_lpCmdLine*/, _In_ int /*_nCmdShow*/ ) {
 	std::unique_ptr<lsn::CCpuBus> pbBus = std::make_unique<lsn::CCpuBus>();
 	pbBus->ApplyMap();
@@ -296,6 +313,11 @@ int WINAPI wWinMain( _In_ HINSTANCE /*_hInstance*/, _In_opt_ HINSTANCE /*_hPrevI
 }
 #endif	// #if !defined( LSN_CPU_VERIFY )
 #else
+/**
+ * The console entry point of test builds.
+ *
+ * \return Returns 0.
+ */
 int wmain( int /*_iArgC*/, wchar_t * /*_pwcArgv*/[] ) {
 #define LSN_PATH				u"J:\\My Projects\\L. Spiro NES\\Tests\\nestest.nes"
 	std::unique_ptr<lsn::CNtscSystem> pnsSystem = std::make_unique<lsn::CNtscSystem>();

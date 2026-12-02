@@ -165,8 +165,18 @@ namespace lsn {
 		 **/
 		virtual const GUID *									ProductId() const { return nullptr; }
 #else
+		/**
+		 * Gets the identifier of this controller.
+		 *
+		 * \return Returns the identifier (all zeros by default).
+		 */
 		virtual const uint8_t *									UniqueId() const { return m_ui8NoId; }
 
+		/**
+		 * Gets the identifier of the model of the controller.
+		 *
+		 * \return Returns the identifier (all zeros by default).
+		 */
 		virtual const uint8_t *									ProductId() const { return m_ui8NoId; }
 #endif	// #ifdef _WIN32
 

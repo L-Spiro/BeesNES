@@ -19,6 +19,13 @@ namespace lsn {
 
 	namespace {
 
+		/**
+		 * Tests a bit in an evdev bit array.
+		 *
+		 * \param _pulBits The bit array.
+		 * \param _sBit The bit to test.
+		 * \return Returns true if the bit is set.
+		 */
 		inline bool											TestBit( const unsigned long * _pulBits, size_t _sBit ) {
 			constexpr size_t sBitsPer = sizeof( unsigned long ) * 8;
 			return (_pulBits[_sBit/sBitsPer] >> (_sBit % sBitsPer)) & 1UL;
@@ -26,6 +33,12 @@ namespace lsn {
 
 		constexpr size_t									LSN_LONGS( size_t _sBits ) { return (_sBits + sizeof( unsigned long ) * 8 - 1) / (sizeof( unsigned long ) * 8); }
 
+		/**
+		 * Determines whether an evdev key code is a joystick or gamepad button.
+		 *
+		 * \param _sCode The key code.
+		 * \return Returns true if the code is a joystick or gamepad button.
+		 */
 		inline bool											IsJoystickButton( size_t _sCode ) {
 			return (_sCode >= BTN_JOYSTICK && _sCode < BTN_DIGI) || (_sCode >= BTN_TRIGGER_HAPPY && _sCode < BTN_TRIGGER_HAPPY + 40);
 		}
@@ -53,6 +66,9 @@ namespace lsn {
 		int													iWake[2] = { -1, -1 };
 		std::map<std::string, LSN_DEVICE>					mDevices;
 
+		/**
+		 * The body of the controller thread:  rescans /dev/input every second and reads the devices until told to stop.
+		 */
 		void												Run() {
 			auto aLastScan = std::chrono::steady_clock::now() - std::chrono::seconds( 10 );
 			while ( !abStop ) {
@@ -95,6 +111,9 @@ namespace lsn {
 			mDevices.clear();
 		}
 
+		/**
+		 * Opens the /dev/input event devices that are not open yet.
+		 */
 		void												Scan() {
 			DIR * pdDir = ::opendir( "/dev/input" );
 			if ( !pdDir ) { return; }
@@ -107,6 +126,11 @@ namespace lsn {
 			::closedir( pdDir );
 		}
 
+		/**
+		 * Opens an event device and, if it is a joystick or gamepad, connects it as a controller.
+		 *
+		 * \param _sPath The path of the device.
+		 */
 		void												Open( const std::string &_sPath ) {
 			int iFd = ::open( _sPath.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC );
 			if ( iFd < 0 ) { return; }
@@ -180,6 +204,11 @@ namespace lsn {
 			}
 		}
 
+		/**
+		 * Closes a device and disconnects its controller.
+		 *
+		 * \param _dDevice The device.
+		 */
 		void												Close( LSN_DEVICE &_dDevice ) {
 			if ( _dDevice.iFd >= 0 ) { ::close( _dDevice.iFd ); }
 			_dDevice.iFd = -1;
@@ -187,6 +216,12 @@ namespace lsn {
 			_dDevice.pscController = nullptr;
 		}
 
+		/**
+		 * Reads the pending events of a device and updates its controller.
+		 *
+		 * \param _dDevice The device.
+		 * \return Returns false if the device has gone.
+		 */
 		bool												ReadDevice( LSN_DEVICE &_dDevice ) {
 			input_event ieEvents[64];
 			while ( true ) {
@@ -219,6 +254,12 @@ namespace lsn {
 			}
 		}
 
+		/**
+		 * Applies the value of an absolute axis to the controller of a device (as an axis or a POV hat).
+		 *
+		 * \param _dDevice The device.
+		 * \param _ui16Code The axis code.
+		 */
 		void												ApplyAbs( LSN_DEVICE &_dDevice, uint16_t _ui16Code ) {
 			const auto & aAbs = _dDevice.aAbs[_ui16Code];
 			if ( _ui16Code <= ABS_RUDDER ) {
@@ -241,6 +282,11 @@ namespace lsn {
 		Stop();
 	}
 
+	/**
+	 * Starts watching for controllers on a background thread.
+	 *
+	 * \return Returns true if the thread is running.
+	 */
 	bool CControllerManager::Start() {
 		if ( m_piImpl ) { return true; }
 		try {
@@ -265,6 +311,9 @@ namespace lsn {
 		return true;
 	}
 
+	/**
+	 * Stops the controller thread and disconnects every controller.
+	 */
 	void CControllerManager::Stop() {
 		if ( !m_piImpl ) { return; }
 		StopListening();

@@ -616,6 +616,13 @@ namespace lsn {
 
 	// == Functions.
 	// Creates the window.
+	/**
+	 * Creates the Patch window.
+	 *
+	 * \param _pwParent The parent window.
+	 * \param _oOptions The options holding the folders used by the window.
+	 * \return Returns the window.
+	 */
 	CWidget * CPatchWindowLayout::CreatePatchWindow( CWidget * _pwParent, LSN_OPTIONS &_oOptions ) {
 		lsn::CLayoutManager * plmLayout = static_cast<lsn::CLayoutManager *>(lsw::CBase::LayoutManager());
 		CWidget * pwWidget = plmLayout->CreateDialogX( m_wlPatchWindow, std::size( m_wlPatchWindow ), _pwParent, reinterpret_cast<uint64_t>(&_oOptions) );

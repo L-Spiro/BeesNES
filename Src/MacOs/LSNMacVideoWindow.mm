@@ -32,6 +32,11 @@ namespace {
 @end
 
 @implementation LSNVideoFlippedView
+/**
+ * Makes the view use a top-left origin, like the layouts.
+ *
+ * \return Returns YES.
+ */
 - ( BOOL )												isFlipped { return YES; }
 @end
 
@@ -39,13 +44,30 @@ namespace {
 	std::vector<uint32_t>								m_vColors;
 	BOOL												m_bIndices;
 }
+/**
+ * Sets the colors shown by the palette swatches and redraws them if they changed.
+ *
+ * \param _vColors The colors (0xAARRGGBB).
+ * \param _bIndices YES to show the index of each color.
+ */
 - ( void )												setColors:( const std::vector<uint32_t> & )_vColors indices:( BOOL )_bIndices;
 @end
 
 @implementation LSNVideoSwatchView
 
+/**
+ * Makes the view use a top-left origin, like the layouts.
+ *
+ * \return Returns YES.
+ */
 - ( BOOL )												isFlipped { return YES; }
 
+/**
+ * Sets the colors shown by the palette swatches and redraws them if they changed.
+ *
+ * \param _vColors The colors (0xAARRGGBB).
+ * \param _bIndices YES to show the index of each color.
+ */
 - ( void )												setColors:( const std::vector<uint32_t> & )_vColors indices:( BOOL )_bIndices {
 	if ( m_vColors == _vColors && m_bIndices == _bIndices ) { return; }
 	m_vColors = _vColors;
@@ -53,6 +75,11 @@ namespace {
 	[self setNeedsDisplay:YES];
 }
 
+/**
+ * Draws the palette swatches.
+ *
+ * \param _rDirty The area to draw.
+ */
 - ( void )												drawRect:( NSRect )_rDirty {
 	const NSRect rBounds = self.bounds;
 	[[NSColor controlBackgroundColor] setFill];
@@ -98,19 +125,43 @@ namespace {
 	BOOL												m_bOk;
 	BOOL												m_bUpdating;
 }
+/**
+ * Shows the Video dialog (modal).
+ *
+ * \param _ppeEmu The emulator whose video options are edited.
+ * \return Returns YES if OK was pressed.
+ */
 - ( BOOL )												runWithEmulator:( lsn::CPortableEmulator * )_ppeEmu;
 @end
 
 @implementation LSNVideoDialog
 
+/**
+ * Remembers a control by tag.
+ *
+ * \param _pvView The control.
+ * \param _iTag The tag.
+ */
 - ( void )												keep:( NSView * )_pvView tag:( NSInteger )_iTag {
 	m_pdControls[@( _iTag )] = _pvView;
 }
 
+/**
+ * Gets a control by tag.
+ *
+ * \param _iTag The tag.
+ * \return Returns the control, or nil.
+ */
 - ( NSView * )											ctrl:( NSInteger )_iTag {
 	return m_pdControls[@( _iTag )];
 }
 
+/**
+ * Creates the controls of a page.
+ *
+ * \param _sPage The page index.
+ * \return Returns the view of the page.
+ */
 - ( NSView * )											buildPage:( size_t )_sPage {
 	using namespace lsn;
 	const auto & prPage = m_vRects[_sPage];
@@ -176,6 +227,12 @@ namespace {
 	return pvPage;
 }
 
+/**
+ * Shows the Video dialog (modal).
+ *
+ * \param _ppeEmu The emulator whose video options are edited.
+ * \return Returns YES if OK was pressed.
+ */
 - ( BOOL )												runWithEmulator:( lsn::CPortableEmulator * )_ppeEmu {
 	using namespace lsn;
 	m_vomModel.Init( _ppeEmu );
@@ -237,6 +294,11 @@ namespace {
 	return m_bOk;
 }
 
+/**
+ * Gets the page shown by the selected tabs.
+ *
+ * \return Returns the page index.
+ */
 - ( size_t )											currentPage {
 	using namespace lsn;
 	const NSInteger iTop = [m_ptvTabs indexOfTabViewItem:m_ptvTabs.selectedTabViewItem];
@@ -246,6 +308,11 @@ namespace {
 	return CVideoOptionsModel::SettingsPage( iTop == 1, iKind < 0 ? 0 : size_t( iKind ) );
 }
 
+/**
+ * Updates the controls of a page from the model.
+ *
+ * \param _sPage The page index.
+ */
 - ( void )												refreshPage:( size_t )_sPage {
 	using namespace lsn;
 	m_bUpdating = YES;
@@ -292,37 +359,74 @@ namespace {
 	m_bUpdating = NO;
 }
 
+/**
+ * Turns per-game settings on or off and shows the matching tabs.
+ *
+ * \param _pbSender The Per-Game check box.
+ */
 - ( void )												perGame:( NSButton * )_pbSender {
 	m_vomModel.SetPerGame( _pbSender.state == NSControlStateValueOn );
 	[m_ptvTabs selectTabViewItemAtIndex:(_pbSender.state == NSControlStateValueOn) ? 2 : 1];
 	[self refreshPage:[self currentPage]];
 }
 
+/**
+ * Updates the controls of the page that is shown.
+ *
+ * \param _ptvTabView The tab view.
+ * \param _ptviItem The selected tab.
+ */
 - ( void )												tabView:( NSTabView * )_ptvTabView didSelectTabViewItem:( NSTabViewItem * )_ptviItem {
 	if ( m_pwWindow ) { [self refreshPage:[self currentPage]]; }
 }
 
+/**
+ * Cancels the dialog.
+ *
+ * \param _pwSender The window.
+ * \return Returns NO (the modal loop closes the window).
+ */
 - ( BOOL )												windowShouldClose:( NSWindow * )_pwSender {
 	[NSApp stopModalWithCode:NSModalResponseCancel];
 	return NO;
 }
 
+/**
+ * Applies the text of an edited field.
+ *
+ * \param _nNotification The notification.
+ */
 - ( void )												controlTextDidChange:( NSNotification * )_nNotification {
 	if ( m_bUpdating ) { return; }
 	[self apply:(NSControl *)_nNotification.object];
 }
 
+/**
+ * Shows the value actually used when editing of a field ends.
+ *
+ * \param _nNotification The notification.
+ */
 - ( void )												controlTextDidEndEditing:( NSNotification * )_nNotification {
 	if ( m_bUpdating ) { return; }
 	const NSInteger iTag = ((NSControl *)_nNotification.object).tag;
 	if ( iTag >= LSN_VT_PAGE_BASE ) { [self refreshPage:size_t( (iTag - LSN_VT_PAGE_BASE) / LSN_VT_PAGE_STRIDE )]; }
 }
 
+/**
+ * Applies a change to a button, check box, or pop-up button.
+ *
+ * \param _pcSender The control.
+ */
 - ( void )												control:( NSControl * )_pcSender {
 	if ( m_bUpdating ) { return; }
 	[self apply:_pcSender];
 }
 
+/**
+ * Passes the value of a control to the model (or handles OK, Cancel, and the Defaults buttons).
+ *
+ * \param _pcSender The control.
+ */
 - ( void )												apply:( NSControl * )_pcSender {
 	using namespace lsn;
 	const NSInteger iTag = _pcSender.tag;
@@ -378,6 +482,12 @@ namespace {
 
 namespace lsn {
 
+	/**
+	 * Shows the Video dialog (modal).
+	 *
+	 * \param _peEmu The emulator whose video options are edited.
+	 * \return Returns true if OK was pressed.
+	 */
 	bool CMacVideoDialog::Show( CPortableEmulator &_peEmu ) {
 		LSNVideoDialog * pvdDialog = [[LSNVideoDialog alloc] init];
 		return [pvdDialog runWithEmulator:&_peEmu];

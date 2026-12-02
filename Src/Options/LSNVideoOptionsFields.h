@@ -253,10 +253,27 @@ namespace lsn {
 		 */
 		static const LSN_PALETTE_PRESET *					PalettePresets( size_t &_sTotal );
 
+		/**
+		 * Gets the entries of a combo-box field.
+		 *
+		 * \param _vfField The field.
+		 * \param _ftTarget The options the field edits.
+		 * \return Returns the entries.
+		 */
 		static std::vector<LSN_CHOICE>						ComboEntries( LSN_VIDEO_FIELD _vfField, const LSN_FIELD_TARGET &_ftTarget );
 
+		/**
+		 * Sets the folder of the palette files.
+		 *
+		 * \param _wsFolder The folder.
+		 */
 		static inline void									SetPaletteFolder( const std::wstring &_wsFolder ) { m_wsPaletteFolder = _wsFolder; }
 
+		/**
+		 * Gets the folder of the palette files.
+		 *
+		 * \return Returns the folder.
+		 */
 		static inline const std::wstring &					PaletteFolder() { return m_wsPaletteFolder; }
 
 		/**

@@ -65,18 +65,30 @@
 
 
 #ifdef LSN_WINDOWS
+/**
+ * Raises the priority of the calling thread to the highest.
+ */
 inline void SetThreadHighPriority() {
     ::SetThreadPriority( ::GetCurrentThread(), THREAD_PRIORITY_HIGHEST );
 }
+/**
+ * Returns the priority of the calling thread to normal.
+ */
 inline void SetThreadNormalPriority() {
     ::SetThreadPriority( ::GetCurrentThread(), THREAD_PRIORITY_NORMAL );
 }
 #else
+/**
+ * Raises the priority of the calling thread to the highest.
+ */
 inline void SetThreadHighPriority() {
     sched_param spSchParms;
     spSchParms.sched_priority = ::sched_get_priority_max( SCHED_FIFO );
     ::pthread_setschedparam( ::pthread_self(), SCHED_FIFO, &spSchParms );
 }
+/**
+ * Returns the priority of the calling thread to normal.
+ */
 inline void SetThreadNormalPriority() {
     sched_param spSchParms;
     spSchParms.sched_priority = 0;  // Normal priority
@@ -84,6 +96,11 @@ inline void SetThreadNormalPriority() {
 }
 #endif  // LSN_WINDOWS
 
+/**
+ * Restricts the calling thread to one CPU core (where the platform supports it).
+ *
+ * \param sCoreId The index of the core.
+ */
 inline void SetThreadAffinity( size_t sCoreId ) {
 #ifdef LSN_WINDOWS
 	// Set thread affinity to the specified core on Windows
@@ -140,11 +157,29 @@ inline void SetThreadAffinity( size_t sCoreId ) {
 #endif
 
 #else
+/**
+ * Swaps the bytes of a 16-bit value.
+ *
+ * \param _ui16Val The value.
+ * \return Returns the byte-swapped value.
+ */
 inline uint16_t                                 bswap_16( uint16_t _ui16Val ) { return (_ui16Val >> 8) | (_ui16Val << 8); }
+/**
+ * Swaps the bytes of a 32-bit value.
+ *
+ * \param _ui32Val The value.
+ * \return Returns the byte-swapped value.
+ */
 inline unsigned long                            bswap_32( unsigned long _ui32Val ) { return uint32_t( (uint32_t( _ui32Val ) >> 24) |
 	((_ui32Val >> 8) & 0x0000FF00) |
 	((_ui32Val << 8) & 0x00FF0000) |
 	(_ui32Val << 24) ); }
+/**
+ * Swaps the bytes of a 64-bit value.
+ *
+ * \param _ui64Val The value.
+ * \return Returns the byte-swapped value.
+ */
 inline uint64_t                                 bswap_64( uint64_t _ui64Val ) { return (_ui64Val >> 56) |
 	((_ui64Val >> 40) & 0x000000000000FF00ULL) |
 	((_ui64Val >> 24) & 0x0000000000FF0000ULL) |

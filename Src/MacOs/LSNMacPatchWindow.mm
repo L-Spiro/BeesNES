@@ -30,11 +30,23 @@ namespace {
 		LSN_PM_COLLAPSE_ALL,
 	};
 
+	/**
+	 * Converts an RGBA color to an NSColor.
+	 *
+	 * \param _ui32Rgba The color (0xRRGGBBAA).
+	 * \return Returns the color.
+	 */
 	NSColor *												Color( uint32_t _ui32Rgba ) {
 		return [NSColor colorWithSRGBRed:((_ui32Rgba >> 24) & 0xFF) / 255.0 green:((_ui32Rgba >> 16) & 0xFF) / 255.0 blue:((_ui32Rgba >> 8) & 0xFF) / 255.0
 			alpha:(_ui32Rgba & 0xFF) / 255.0];
 	}
 
+	/**
+	 * Gets the path of a URL.
+	 *
+	 * \param _puUrl The URL, or nil.
+	 * \return Returns the UTF-8 path, or an empty string.
+	 */
 	std::string												Folder( NSURL * _puUrl ) {
 		return _puUrl ? Str( _puUrl.path ) : std::string();
 	}
@@ -45,6 +57,11 @@ namespace {
 @end
 
 @implementation LSNPatchFlippedView
+/**
+ * Makes the view use a top-left origin, like the layouts.
+ *
+ * \return Returns YES.
+ */
 - ( BOOL )												isFlipped { return YES; }
 @end
 
@@ -60,11 +77,21 @@ namespace {
 	NSMutableArray<NSNumber *> *						m_paItems;
 	BOOL												m_bSyncing;
 }
+/**
+ * Shows the Patch dialog (modal).
+ *
+ * \param _poOptions The options holding the folders used by the dialog.
+ */
 - ( void )												runWithOptions:( lsn::LSN_OPTIONS * )_poOptions;
 @end
 
 @implementation LSNPatchDialog
 
+/**
+ * Shows the Patch dialog (modal).
+ *
+ * \param _poOptions The options holding the folders used by the dialog.
+ */
 - ( void )												runWithOptions:( lsn::LSN_OPTIONS * )_poOptions {
 	using namespace lsn;
 	m_pmModel.Init( _poOptions );
@@ -159,6 +186,9 @@ namespace {
 	[m_pwWindow orderOut:nil];
 }
 
+/**
+ * Rebuilds the tree from the model, restoring the expanded and selected nodes.
+ */
 - ( void )												reload {
 	using namespace lsn;
 	m_bSyncing = YES;
@@ -181,6 +211,9 @@ namespace {
 	[self refresh];
 }
 
+/**
+ * Updates the ROM information, details, and buttons from the model.
+ */
 - ( void )												refresh {
 	using namespace lsn;
 	const auto vInfo = m_pmModel.InfoLines();
@@ -193,6 +226,13 @@ namespace {
 	[m_povTree setNeedsDisplay:YES];
 }
 
+/**
+ * Gets the number of children of a node.
+ *
+ * \param _povView The outline view.
+ * \param _iItem The node, or nil for the root.
+ * \return Returns the number of children.
+ */
 - ( NSInteger )											outlineView:( NSOutlineView * )_povView numberOfChildrenOfItem:( id )_iItem {
 	if ( !_iItem ) {
 		NSInteger iCount = 0;
@@ -204,6 +244,14 @@ namespace {
 	return NSInteger( m_pmModel.Nodes()[size_t( ((NSNumber *)_iItem).integerValue )].vChildren.size() );
 }
 
+/**
+ * Gets a child of a node.
+ *
+ * \param _povView The outline view.
+ * \param _iIndex The index of the child.
+ * \param _iItem The node, or nil for the root.
+ * \return Returns the child.
+ */
 - ( id )												outlineView:( NSOutlineView * )_povView child:( NSInteger )_iIndex ofItem:( id )_iItem {
 	if ( !_iItem ) {
 		NSInteger iCount = 0;
@@ -218,15 +266,38 @@ namespace {
 	return m_paItems[NSUInteger( nThis.vChildren[size_t( _iIndex )] )];
 }
 
+/**
+ * Determines whether a node has children.
+ *
+ * \param _povView The outline view.
+ * \param _iItem The node.
+ * \return Returns YES if the node can be expanded.
+ */
 - ( BOOL )												outlineView:( NSOutlineView * )_povView isItemExpandable:( id )_iItem {
 	return m_pmModel.Nodes()[size_t( ((NSNumber *)_iItem).integerValue )].vChildren.size() != 0;
 }
 
+/**
+ * Gets the text of a cell.
+ *
+ * \param _povView The outline view.
+ * \param _ptcColumn The column.
+ * \param _iItem The node.
+ * \return Returns the name or the details of the node.
+ */
 - ( id )												outlineView:( NSOutlineView * )_povView objectValueForTableColumn:( NSTableColumn * )_ptcColumn byItem:( id )_iItem {
 	const auto & nThis = m_pmModel.Nodes()[size_t( ((NSNumber *)_iItem).integerValue )];
 	return Ns( [_ptcColumn.identifier isEqualToString:@"0"] ? nThis.sName : nThis.sDetails );
 }
 
+/**
+ * Colors a cell by how well its patch matches the ROM.
+ *
+ * \param _povView The outline view.
+ * \param _iCell The cell.
+ * \param _ptcColumn The column.
+ * \param _iItem The node.
+ */
 - ( void )												outlineView:( NSOutlineView * )_povView willDisplayCell:( id )_iCell forTableColumn:( NSTableColumn * )_ptcColumn item:( id )_iItem {
 	const uint32_t ui32Rgba = lsn::CPatchModel::ColorRgba( m_pmModel.Color( int( ((NSNumber *)_iItem).integerValue ) ) );
 	if ( [_iCell isKindOfClass:[NSTextFieldCell class]] ) {
@@ -236,6 +307,11 @@ namespace {
 	}
 }
 
+/**
+ * Passes the selection to the model.
+ *
+ * \param _nNotification The notification.
+ */
 - ( void )												outlineViewSelectionDidChange:( NSNotification * )_nNotification {
 	if ( m_bSyncing ) { return; }
 	m_pmModel.ClearSelection();
@@ -247,18 +323,33 @@ namespace {
 	[self refresh];
 }
 
+/**
+ * Passes the expanded node to the model.
+ *
+ * \param _nNotification The notification.
+ */
 - ( void )												outlineViewItemDidExpand:( NSNotification * )_nNotification {
 	if ( m_bSyncing ) { return; }
 	id iItem = _nNotification.userInfo[@"NSObject"];
 	if ( iItem ) { m_pmModel.SetExpanded( int( ((NSNumber *)iItem).integerValue ), true ); }
 }
 
+/**
+ * Passes the collapsed node to the model.
+ *
+ * \param _nNotification The notification.
+ */
 - ( void )												outlineViewItemDidCollapse:( NSNotification * )_nNotification {
 	if ( m_bSyncing ) { return; }
 	id iItem = _nNotification.userInfo[@"NSObject"];
 	if ( iItem ) { m_pmModel.SetExpanded( int( ((NSNumber *)iItem).integerValue ), false ); }
 }
 
+/**
+ * Enables the items of the context menu that apply.
+ *
+ * \param _pmMenu The context menu.
+ */
 - ( void )												menuNeedsUpdate:( NSMenu * )_pmMenu {
 	const bool bHasItems = m_pmModel.HasItems();
 	for ( NSMenuItem * pmiItem in _pmMenu.itemArray ) {
@@ -275,6 +366,11 @@ namespace {
 	}
 }
 
+/**
+ * Handles an item of the context menu.
+ *
+ * \param _pmiSender The menu item.
+ */
 - ( void )												context:( NSMenuItem * )_pmiSender {
 	switch ( _pmiSender.tag ) {
 		case LSN_PM_REVEAL_COMPATIBLE : { m_pmModel.RevealCompatible( false ); break; }
@@ -289,6 +385,11 @@ namespace {
 	[self reload];
 }
 
+/**
+ * Loads the ROM whose path is typed.
+ *
+ * \param _nNotification The notification.
+ */
 - ( void )												controlTextDidChange:( NSNotification * )_nNotification {
 	if ( _nNotification.object == m_ptfRom ) {
 		m_pmModel.SetRomPath( Str( m_ptfRom.stringValue ) );
@@ -297,11 +398,23 @@ namespace {
 	}
 }
 
+/**
+ * Closes the dialog.
+ *
+ * \param _pwSender The window.
+ * \return Returns NO (the modal loop closes the window).
+ */
 - ( BOOL )												windowShouldClose:( NSWindow * )_pwSender {
 	[NSApp stopModalWithCode:NSModalResponseCancel];
 	return NO;
 }
 
+/**
+ * Asks a question with a warning alert.
+ *
+ * \param _pcText The UTF-8 question.
+ * \return Returns YES if Yes was pressed.
+ */
 - ( BOOL )												ask:( const char * )_pcText {
 	NSAlert * paAlert = [[NSAlert alloc] init];
 	paAlert.alertStyle = NSAlertStyleWarning;
@@ -312,6 +425,11 @@ namespace {
 	return [paAlert runModal] == NSAlertFirstButtonReturn;
 }
 
+/**
+ * Shows an error with a warning alert.
+ *
+ * \param _sText The UTF-8 message.
+ */
 - ( void )												error:( const std::string & )_sText {
 	NSAlert * paAlert = [[NSAlert alloc] init];
 	paAlert.alertStyle = NSAlertStyleWarning;
@@ -320,6 +438,11 @@ namespace {
 	[paAlert runModal];
 }
 
+/**
+ * Handles the buttons of the dialog.
+ *
+ * \param _pcSender The button.
+ */
 - ( void )												control:( NSControl * )_pcSender {
 	using namespace lsn;
 	switch ( _pcSender.tag ) {
@@ -356,6 +479,9 @@ namespace {
 	}
 }
 
+/**
+ * Applies the selected patches with their default names, after a warning if a patch is not known to match the ROM.
+ */
 - ( void )												quickPatch {
 	using namespace lsn;
 	bool bWarn = false;
@@ -403,6 +529,11 @@ namespace {
 
 namespace lsn {
 
+	/**
+	 * Shows the Patch dialog (modal).
+	 *
+	 * \param _oOptions The options holding the folders used by the dialog.
+	 */
 	void CMacPatchDialog::Show( LSN_OPTIONS &_oOptions ) {
 		LSNPatchDialog * ppdDialog = [[LSNPatchDialog alloc] init];
 		[ppdDialog runWithOptions:&_oOptions];

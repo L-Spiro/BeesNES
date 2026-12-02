@@ -8,6 +8,12 @@ namespace lsn {
 
 	namespace {
 
+		/**
+		 * Removes the Windows menu mnemonics (single ampersands) from a string and keeps the result for the life of the program.
+		 *
+		 * \param _pcText The UTF-8 string.
+		 * \return Returns the string without mnemonics.
+		 */
 		const char *										Ui( const char * _pcText ) {
 			static std::list<std::string> lStrings;
 			std::string sRet;

@@ -10,6 +10,12 @@
 
 namespace lsn {
 
+	/**
+	 * Builds the pages of the Video window (Host Machine, then global and per-game pages of each kind) and backs up the options so that
+	 *	Cancel() can restore them.
+	 *
+	 * \param _ppeEmu The emulator whose options are edited.
+	 */
 	void CVideoOptionsModel::Init( CPortableEmulator * _ppeEmu ) {
 		m_ppeEmu = _ppeEmu;
 		m_vPages.clear();
@@ -51,14 +57,31 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Gets the number of kinds of settings pages (palette and each filter).
+	 *
+	 * \return Returns the number of kinds.
+	 */
 	size_t CVideoOptionsModel::KindCount() {
 		return size_t( CVideoOptionsFields::LSN_VPK_TOTAL ) - size_t( CVideoOptionsFields::LSN_VPK_PALETTE );
 	}
 
+	/**
+	 * Gets the index of a settings page.
+	 *
+	 * \param _bGlobal True for the global page, false for the per-game page.
+	 * \param _sKind The kind of page (0 to KindCount() - 1).
+	 * \return Returns the page index.
+	 */
 	size_t CVideoOptionsModel::SettingsPage( bool _bGlobal, size_t _sKind ) {
 		return 1 + (_bGlobal ? 0 : KindCount()) + _sKind;
 	}
 
+	/**
+	 * Gets the kind of page that matches the current filter and region, to show first.
+	 *
+	 * \return Returns the kind of page.
+	 */
 	size_t CVideoOptionsModel::StartKind() const {
 		if ( !m_ppeEmu ) { return 0; }
 		const auto vpkKind = CVideoOptionsFields::PageForFilter( CPortableEmulator::SoftwareEquivalent( m_ppeEmu->Filter() ), m_ppeEmu->ActiveRegion() );
@@ -66,6 +89,11 @@ namespace lsn {
 		return sKind < KindCount() ? sKind : 0;
 	}
 
+	/**
+	 * Determines whether the loaded ROM uses per-game video settings.
+	 *
+	 * \return Returns true if any region uses per-game settings.
+	 */
 	bool CVideoOptionsModel::PerGameInUse() const {
 		if ( !m_ppeEmu || !m_bPerGameAvailable ) { return false; }
 		for ( const auto & froThis : Options().vfoThisGameFilters.froRegions ) {
@@ -74,6 +102,11 @@ namespace lsn {
 		return false;
 	}
 
+	/**
+	 * Sets whether the loaded ROM uses per-game video settings (for every region and palette).
+	 *
+	 * \param _bPerGame True to use per-game settings.
+	 */
 	void CVideoOptionsModel::SetPerGame( bool _bPerGame ) {
 		if ( !m_ppeEmu || !m_bPerGameAvailable ) { return; }
 		LSN_OPTIONS & oOptions = Options();
@@ -84,6 +117,13 @@ namespace lsn {
 		Apply();
 	}
 
+	/**
+	 * Determines whether a page can be edited:  global pages and the Host Machine page always, per-game pages only while per-game settings
+	 *	are in use.
+	 *
+	 * \param _sPage The page index.
+	 * \return Returns true if the page can be edited.
+	 */
 	bool CVideoOptionsModel::CanEdit( size_t _sPage ) const {
 		if ( _sPage >= m_vPages.size() ) { return false; }
 		const LSN_PAGE & pPage = m_vPages[_sPage];
@@ -91,10 +131,23 @@ namespace lsn {
 		return PerGameInUse();
 	}
 
+	/**
+	 * Determines whether a field of a page can be edited.
+	 *
+	 * \param _sPage The page index.
+	 * \param _vfField The field.
+	 * \return Returns true if the field can be edited.
+	 */
 	bool CVideoOptionsModel::Editable( size_t _sPage, CVideoOptionsFields::LSN_VIDEO_FIELD _vfField ) const {
 		return CanEdit( _sPage ) && CVideoOptionsFields::IsEditable( _vfField, Target( _sPage ) );
 	}
 
+	/**
+	 * Gets the names of the regions a page can show.
+	 *
+	 * \param _sPage The page index.
+	 * \return Returns the UTF-8 names of the regions.
+	 */
 	std::vector<std::string> CVideoOptionsModel::RegionNames( size_t _sPage ) const {
 		std::vector<std::string> vRet;
 		if ( _sPage >= m_vPages.size() ) { return vRet; }
@@ -102,6 +155,12 @@ namespace lsn {
 		return vRet;
 	}
 
+	/**
+	 * Gets the index of the region a page shows.
+	 *
+	 * \param _sPage The page index.
+	 * \return Returns the index in RegionNames(), or -1.
+	 */
 	int CVideoOptionsModel::RegionIndex( size_t _sPage ) const {
 		if ( _sPage >= m_vPages.size() ) { return -1; }
 		const LSN_PAGE & pPage = m_vPages[_sPage];
@@ -109,27 +168,60 @@ namespace lsn {
 		return aIt == pPage.vPresets.end() ? -1 : int( aIt - pPage.vPresets.begin() );
 	}
 
+	/**
+	 * Sets the region a page shows.
+	 *
+	 * \param _sPage The page index.
+	 * \param _iIdx The index in RegionNames().
+	 */
 	void CVideoOptionsModel::SetRegion( size_t _sPage, int _iIdx ) {
 		if ( _sPage >= m_vPages.size() ) { return; }
 		LSN_PAGE & pPage = m_vPages[_sPage];
 		if ( _iIdx >= 0 && size_t( _iIdx ) < pPage.vPresets.size() ) { pPage.pmRegion = pPage.vPresets[size_t( _iIdx )]; }
 	}
 
+	/**
+	 * Gets the label of a field.
+	 *
+	 * \param _sPage The page index.
+	 * \param _vfField The field.
+	 * \return Returns the UTF-8 label.
+	 */
 	std::string CVideoOptionsModel::Label( size_t _sPage, CVideoOptionsFields::LSN_VIDEO_FIELD _vfField ) const {
 		return ToUtf8( CVideoOptionsFields::Label( _vfField, Target( _sPage ) ) );
 	}
 
+	/**
+	 * Gets the tool tip (or Host Machine description) of a field.
+	 *
+	 * \param _vfField The field.
+	 * \return Returns the UTF-8 tool tip, or an empty string.
+	 */
 	std::string CVideoOptionsModel::ToolTip( CVideoOptionsFields::LSN_VIDEO_FIELD _vfField ) {
 		const char * pcTip = CVideoOptionsFields::Info( _vfField ).pcToolTip;
 		return pcTip ? std::string( pcTip ) : std::string();
 	}
 
+	/**
+	 * Gets the entries of a combo-box field.
+	 *
+	 * \param _sPage The page index.
+	 * \param _vfField The field.
+	 * \return Returns the UTF-8 entries.
+	 */
 	std::vector<std::string> CVideoOptionsModel::Choices( size_t _sPage, CVideoOptionsFields::LSN_VIDEO_FIELD _vfField ) const {
 		std::vector<std::string> vRet;
 		for ( const auto & cThis : CVideoOptionsFields::ComboEntries( _vfField, Target( _sPage ) ) ) { vRet.push_back( ToUtf8( cThis.wsName.c_str() ) ); }
 		return vRet;
 	}
 
+	/**
+	 * Gets the selected entry of a combo-box field.
+	 *
+	 * \param _sPage The page index.
+	 * \param _vfField The field.
+	 * \return Returns the index of the selected entry, or -1.
+	 */
 	int CVideoOptionsModel::ChoiceIndex( size_t _sPage, CVideoOptionsFields::LSN_VIDEO_FIELD _vfField ) const {
 		const CVideoOptionsFields::LSN_FIELD_TARGET ftTarget = Target( _sPage );
 		double dValue = 0.0;
@@ -141,6 +233,14 @@ namespace lsn {
 		return -1;
 	}
 
+	/**
+	 * Selects an entry of a combo-box field and applies the options.
+	 *
+	 * \param _sPage The page index.
+	 * \param _vfField The field.
+	 * \param _iIdx The index of the entry.
+	 * \return Returns LSN_CR_FROM_FILE if the entry asks for a palette file, LSN_CR_CHANGED if the value changed, otherwise LSN_CR_NONE.
+	 */
 	CVideoOptionsModel::LSN_COMBO_RESULT CVideoOptionsModel::SetChoice( size_t _sPage, CVideoOptionsFields::LSN_VIDEO_FIELD _vfField, int _iIdx ) {
 		if ( !Editable( _sPage, _vfField ) ) { return LSN_CR_NONE; }
 		CVideoOptionsFields::LSN_FIELD_TARGET ftTarget = Target( _sPage );
@@ -154,17 +254,38 @@ namespace lsn {
 		return LSN_CR_CHANGED;
 	}
 
+	/**
+	 * Gets the state of a check-box field.
+	 *
+	 * \param _sPage The page index.
+	 * \param _vfField The field.
+	 * \return Returns true if the check box is checked.
+	 */
 	bool CVideoOptionsModel::Checked( size_t _sPage, CVideoOptionsFields::LSN_VIDEO_FIELD _vfField ) const {
 		double dValue = 0.0;
 		return CVideoOptionsFields::GetValue( _vfField, Target( _sPage ), dValue ) && dValue != 0.0;
 	}
 
+	/**
+	 * Sets the state of a check-box field and applies the options.
+	 *
+	 * \param _sPage The page index.
+	 * \param _vfField The field.
+	 * \param _bChecked True to check the check box.
+	 */
 	void CVideoOptionsModel::SetChecked( size_t _sPage, CVideoOptionsFields::LSN_VIDEO_FIELD _vfField, bool _bChecked ) {
 		if ( !Editable( _sPage, _vfField ) ) { return; }
 		CVideoOptionsFields::LSN_FIELD_TARGET ftTarget = Target( _sPage );
 		if ( CVideoOptionsFields::SetValue( _vfField, ftTarget, _bChecked ? 1.0 : 0.0 ) ) { Apply(); }
 	}
 
+	/**
+	 * Gets the text of an edit field.
+	 *
+	 * \param _sPage The page index.
+	 * \param _vfField The field.
+	 * \return Returns the UTF-8 text.
+	 */
 	std::string CVideoOptionsModel::Text( size_t _sPage, CVideoOptionsFields::LSN_VIDEO_FIELD _vfField ) const {
 		double dValue = 0.0;
 		if ( !CVideoOptionsFields::GetValue( _vfField, Target( _sPage ), dValue ) ) { return std::string(); }
@@ -172,6 +293,14 @@ namespace lsn {
 		return ToUtf8( wsText.c_str() );
 	}
 
+	/**
+	 * Sets the value of an edit field from text and applies the options if the text is valid.
+	 *
+	 * \param _sPage The page index.
+	 * \param _vfField The field.
+	 * \param _sText The UTF-8 text.
+	 * \return Returns true if the text was valid.
+	 */
 	bool CVideoOptionsModel::SetText( size_t _sPage, CVideoOptionsFields::LSN_VIDEO_FIELD _vfField, const std::string &_sText ) {
 		if ( !Editable( _sPage, _vfField ) ) { return false; }
 		double dValue = 0.0;
@@ -182,6 +311,11 @@ namespace lsn {
 		return true;
 	}
 
+	/**
+	 * Restores the default values of a page and applies the options.
+	 *
+	 * \param _sPage The page index.
+	 */
 	void CVideoOptionsModel::RestoreDefaults( size_t _sPage ) {
 		if ( !CanEdit( _sPage ) ) { return; }
 		CVideoOptionsFields::LSN_FIELD_TARGET ftTarget = Target( _sPage );
@@ -189,6 +323,11 @@ namespace lsn {
 		Apply();
 	}
 
+	/**
+	 * Restores the default values of the convolution group of a page and applies the options.
+	 *
+	 * \param _sPage The page index.
+	 */
 	void CVideoOptionsModel::RestoreConvolutionDefaults( size_t _sPage ) {
 		if ( !CanEdit( _sPage ) ) { return; }
 		CVideoOptionsFields::LSN_FIELD_TARGET ftTarget = Target( _sPage );
@@ -196,6 +335,12 @@ namespace lsn {
 		Apply();
 	}
 
+	/**
+	 * Gets the folder in which to start browsing for a palette file.
+	 *
+	 * \param _sPage The page index.
+	 * \return Returns the UTF-8 folder.
+	 */
 	std::string CVideoOptionsModel::PaletteFolder( size_t _sPage ) const {
 		const CVideoOptionsFields::LSN_FIELD_TARGET ftTarget = Target( _sPage );
 		try {
@@ -209,6 +354,12 @@ namespace lsn {
 		catch ( ... ) { return std::string(); }
 	}
 
+	/**
+	 * Sets the palette file of a page and applies the options.
+	 *
+	 * \param _sPage The page index.
+	 * \param _sPath The UTF-8 path of the palette file.
+	 */
 	void CVideoOptionsModel::SetPaletteFile( size_t _sPage, const std::string &_sPath ) {
 		if ( !CanEdit( _sPage ) || _sPath.empty() ) { return; }
 		CVideoOptionsFields::LSN_FIELD_TARGET ftTarget = Target( _sPage );
@@ -221,6 +372,12 @@ namespace lsn {
 		Apply();
 	}
 
+	/**
+	 * Gets the colors of the palette of a page for the preview, as the selected filter would show them.
+	 *
+	 * \param _sPage The page index.
+	 * \return Returns the colors as 0xAARRGGBB, or nothing if there is no palette.
+	 */
 	std::vector<uint32_t> CVideoOptionsModel::PaletteColors( size_t _sPage ) {
 		std::vector<uint32_t> vRet;
 		const CVideoOptionsFields::LSN_FIELD_TARGET ftTarget = Target( _sPage );
@@ -251,10 +408,19 @@ namespace lsn {
 		return vRet;
 	}
 
+	/**
+	 * Determines whether the palette preview shows the index of each color.
+	 *
+	 * \param _sPage The page index.
+	 * \return Returns true if the indices are shown.
+	 */
 	bool CVideoOptionsModel::ShowIndices( size_t _sPage ) const {
 		return Checked( _sPage, CVideoOptionsFields::LSN_VF_PALETTE_SHOW_INDICES );
 	}
 
+	/**
+	 * Restores the options backed up by Init() and applies them.
+	 */
 	void CVideoOptionsModel::Cancel() {
 		if ( !m_ppeEmu || !m_pvfoGlobalBackup || !m_pvfoPerGameBackup ) { return; }
 		LSN_OPTIONS & oOptions = Options();
@@ -268,6 +434,12 @@ namespace lsn {
 		Apply();
 	}
 
+	/**
+	 * Converts a wide string to UTF-8.
+	 *
+	 * \param _pwcText The string to convert.
+	 * \return Returns the UTF-8 string, or an empty string on failure.
+	 */
 	std::string CVideoOptionsModel::ToUtf8( const wchar_t * _pwcText ) {
 		if ( !_pwcText ) { return std::string(); }
 		const std::u8string u8Text = CUtilities::XStringToU8String( _pwcText, std::wcslen( _pwcText ) );
@@ -282,10 +454,22 @@ namespace lsn {
 		return sRet;
 	}
 
+	/**
+	 * Determines whether a field is laid out as a row (anything but the palette display).
+	 *
+	 * \param _vfField The field.
+	 * \return Returns true if the field is a row.
+	 */
 	bool CVideoOptionsModel::IsRow( CVideoOptionsFields::LSN_VIDEO_FIELD _vfField ) {
 		return CVideoOptionsFields::Info( _vfField ).vftType != CVideoOptionsFields::LSN_VFT_DISPLAY;
 	}
 
+	/**
+	 * Gets the options a page edits.
+	 *
+	 * \param _sPage The page index.
+	 * \return Returns the options targeted by the page.
+	 */
 	CVideoOptionsFields::LSN_FIELD_TARGET CVideoOptionsModel::Target( size_t _sPage ) const {
 		CVideoOptionsFields::LSN_FIELD_TARGET ftRet;
 		if ( !m_ppeEmu || _sPage >= m_vPages.size() ) { return ftRet; }
@@ -303,14 +487,29 @@ namespace lsn {
 		return ftRet;
 	}
 
+	/**
+	 * Gets the options of the emulator.
+	 *
+	 * \return Returns the options.
+	 */
 	LSN_OPTIONS & CVideoOptionsModel::Options() const {
 		return m_ppeEmu->Options();
 	}
 
+	/**
+	 * Applies the video options to the emulator.
+	 */
 	void CVideoOptionsModel::Apply() {
 		if ( m_ppeEmu ) { m_ppeEmu->ApplyVideoOptions(); }
 	}
 
+	/**
+	 * Converts groups of fields to the groups of a page.
+	 *
+	 * \param _pfgGroups The groups.
+	 * \param _sTotal The number of groups.
+	 * \return Returns the groups of the page.
+	 */
 	std::vector<CVideoOptionsModel::LSN_GROUP> CVideoOptionsModel::Groups( const CVideoOptionsFields::LSN_FIELD_GROUP * _pfgGroups, size_t _sTotal ) {
 		std::vector<LSN_GROUP> vRet;
 		for ( size_t I = 0; I < _sTotal; ++I ) {

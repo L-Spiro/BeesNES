@@ -200,6 +200,13 @@ namespace lsn {
 
 	// == Functions.
 	// Creates the Select ROM dialog.
+	/**
+	 * Shows the dialog that chooses a ROM from several (in a ZIP file).
+	 *
+	 * \param _pwParent The parent window.
+	 * \param _pvFiles The ROMs to choose from.
+	 * \return Returns the index of the chosen ROM, or DWORD( -1 ) if none was chosen.
+	 */
 	DWORD CSelectRomDialogLayout::CreateSelectRomDialog( CWidget * _pwParent, const std::vector<std::u16string> * _pvFiles ) {
 		lsn::CLayoutManager * plmLayout = static_cast<lsn::CLayoutManager *>(lsw::CBase::LayoutManager());
 		INT_PTR ipProc = plmLayout->DialogBoxX( m_wlSelectRomDialog, std::size( m_wlSelectRomDialog ), _pwParent, reinterpret_cast<uint64_t>(_pvFiles) );

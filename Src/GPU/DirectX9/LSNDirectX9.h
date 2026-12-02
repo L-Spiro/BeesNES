@@ -71,6 +71,16 @@ namespace lsn {
 		template <typename _tnType>
 		static inline void										SafeRelease( _tnType &_tObj );
 
+		/**
+		 * Compiles HLSL with the newest D3DX9 or D3DCompiler library available.
+		 *
+		 * \param _pcszSource The source code.
+		 * \param _pcszEntry The name of the entry point.
+		 * \param _pcszProfile The shader profile (for example ps_3_0).
+		 * \param _vOutByteCode Receives the byte code.
+		 * \param _piInclude The handler for #include, or nullptr.
+		 * \return Returns true if the shader was compiled.
+		 */
 		static bool												CompileHlsl( const char * _pcszSource, const char * _pcszEntry, const char * _pcszProfile, std::vector<DWORD> &_vOutByteCode, ID3DXInclude * _piInclude = nullptr );
 
 

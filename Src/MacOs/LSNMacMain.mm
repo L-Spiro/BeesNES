@@ -64,6 +64,9 @@
  * \return Returns the area in view coordinates.
  */
 - ( NSRect )											frameRect;
+/**
+ * Clears the frame shown by the view.
+ */
 - ( void )												clearPixels;
 @end
 
@@ -71,16 +74,37 @@
 @end
 
 @implementation LSNMetalView
+/**
+ * Lets the view use its layer directly.
+ *
+ * \return Returns YES.
+ */
 - ( BOOL )												wantsUpdateLayer { return YES; }
 
+/**
+ * Creates the opaque CAMetalLayer that backs the view.
+ *
+ * \return Returns the layer.
+ */
 - ( CALayer * )											makeBackingLayer {
 	CAMetalLayer * pmlLayer = [CAMetalLayer layer];
 	pmlLayer.opaque = YES;
 	return pmlLayer;
 }
 
+/**
+ * Tells AppKit that the view draws every pixel.
+ *
+ * \return Returns YES.
+ */
 - ( BOOL )												isOpaque { return YES; }
 
+/**
+ * Lets mouse events pass through the view.
+ *
+ * \param _pPoint The point.
+ * \return Returns nil.
+ */
 - ( NSView * )											hitTest:( NSPoint )_pPoint { return nil; }
 @end
 
@@ -100,8 +124,18 @@
  */
 - ( BOOL )												isOpaque { return YES; }
 
+/**
+ * Lets the view receive key events.
+ *
+ * \return Returns YES.
+ */
 - ( BOOL )												acceptsFirstResponder { return YES; }
 
+/**
+ * Records a key press (and toggles full screen on Escape).
+ *
+ * \param _peEvent The event.
+ */
 - ( void )												keyDown:( NSEvent * )_peEvent {
 	if ( !(_peEvent.modifierFlags & NSEventModifierFlagCommand) ) { lsn::CKeyboardState::SetKey( lsn::CKeyboardState::FromNative( _peEvent.keyCode ), true ); }
 	if ( _peEvent.keyCode == 53 && !_peEvent.isARepeat ) {
@@ -109,10 +143,20 @@
 	}
 }
 
+/**
+ * Records a key release.
+ *
+ * \param _peEvent The event.
+ */
 - ( void )												keyUp:( NSEvent * )_peEvent {
 	lsn::CKeyboardState::SetKey( lsn::CKeyboardState::FromNative( _peEvent.keyCode ), false );
 }
 
+/**
+ * Records the press or release of a modifier key.
+ *
+ * \param _peEvent The event.
+ */
 - ( void )												flagsChanged:( NSEvent * )_peEvent {
 	const uint32_t ui32Mask = lsn::CMacInputDialogs::ModifierMask( _peEvent.keyCode );
 	if ( ui32Mask ) {
@@ -120,6 +164,9 @@
 	}
 }
 
+/**
+ * Clears the frame shown by the view.
+ */
 - ( void )												clearPixels {
 	if ( m_iImage ) {
 		::CGImageRelease( m_iImage );
@@ -706,6 +753,11 @@ namespace {
 	m_psSettings.Save( [self settingsFile] );
 }
 
+/**
+ * Handles Options > Region.
+ *
+ * \param _pmiItem The menu item of the region.
+ */
 - ( void )												setRegion:( NSMenuItem * )_pmiItem {
 	const size_t sIdx = size_t( _pmiItem.tag );
 	if ( sIdx >= std::size( lsn::CPortableStrings::m_riRegions ) ) { return; }
@@ -714,6 +766,11 @@ namespace {
 	m_psSettings.Save( [self settingsFile] );
 }
 
+/**
+ * Handles Options > Input:  shows the Input dialog and applies and saves the options if OK is pressed.
+ *
+ * \param _pSender The sender.
+ */
 - ( void )												showInput:( id )_pSender {
 	if ( !m_ppeEmu ) { return; }
 	lsn::LSN_INPUT_OPTIONS ioGlobal = m_ppeEmu->Options().ioGlobalInputOptions;
@@ -730,6 +787,11 @@ namespace {
 	[self.window makeFirstResponder:self.view];
 }
 
+/**
+ * Handles Options > Audio:  shows the Audio dialog and applies and saves the options if OK is pressed.
+ *
+ * \param _pSender The sender.
+ */
 - ( void )												showAudio:( id )_pSender {
 	if ( !m_ppeEmu ) { return; }
 	lsn::LSN_OPTIONS oTmp = m_ppeEmu->Options();
@@ -744,6 +806,11 @@ namespace {
 	[self.window makeFirstResponder:self.view];
 }
 
+/**
+ * Handles Options > Video:  shows the Video dialog and saves the options if OK is pressed.
+ *
+ * \param _pSender The sender.
+ */
 - ( void )												showVideo:( id )_pSender {
 	if ( !m_ppeEmu ) { return; }
 	if ( lsn::CMacVideoDialog::Show( (*m_ppeEmu) ) ) {
@@ -755,6 +822,11 @@ namespace {
 	[self.window makeFirstResponder:self.view];
 }
 
+/**
+ * Handles Tools > Patch:  shows the Patch dialog and saves its folders.
+ *
+ * \param _pSender The sender.
+ */
 - ( void )												showPatch:( id )_pSender {
 	if ( !m_ppeEmu ) { return; }
 	lsn::LSN_OPTIONS & oOptions = m_ppeEmu->Options();
@@ -765,18 +837,38 @@ namespace {
 	[self.window makeFirstResponder:self.view];
 }
 
+/**
+ * Handles Game > Pause.
+ *
+ * \param _pSender The sender.
+ */
 - ( void )												togglePause:( id )_pSender {
 	if ( m_ppeEmu && m_ppeEmu->IsRomLoaded() ) { m_ppeEmu->TogglePause(); }
 }
 
+/**
+ * Handles Game > Reset.
+ *
+ * \param _pSender The sender.
+ */
 - ( void )												resetRom:( id )_pSender {
 	if ( m_ppeEmu && m_ppeEmu->IsRomLoaded() ) { m_ppeEmu->Reset(); }
 }
 
+/**
+ * Handles Game > Power Cycle.
+ *
+ * \param _pSender The sender.
+ */
 - ( void )												powerCycle:( id )_pSender {
 	if ( m_ppeEmu && m_ppeEmu->IsRomLoaded() ) { m_ppeEmu->PowerCycle(); }
 }
 
+/**
+ * Handles Game > Reload ROM:  loads the last ROM again.
+ *
+ * \param _pSender The sender.
+ */
 - ( void )												reloadRom:( id )_pSender {
 	if ( m_u16LastRom.empty() ) { return; }
 	std::filesystem::path pFile;
@@ -786,6 +878,11 @@ namespace {
 		entry:u16Entry.size() ? ToNs( u16Entry ) : nil];
 }
 
+/**
+ * Handles Game > Power Off:  closes the ROM and clears the window.
+ *
+ * \param _pSender The sender.
+ */
 - ( void )												powerOff:( id )_pSender {
 	if ( !m_ppeEmu ) { return; }
 	m_ppeEmu->PowerOff();

@@ -212,6 +212,15 @@ namespace lsn {
 		 */
 		void												NtscDecodeLine( int32_t _i32Width, const int8_t * _pi8Signal, uint32_t * _pui32Output, int32_t _i32Phase0 );
 
+		/**
+		 * Filters a range of scanlines of a frame:  each line is turned into an NTSC signal and decoded back to RGB.
+		 *
+		 * \param _ui64RenderCycle The PPU cycle at which the frame started rendering (sets the color phase).
+		 * \param _pui8Input The frame, as 16-bit palette indices.
+		 * \param _ui32From The first scanline to filter.
+		 * \param _ui32To The scanline after the last to filter.
+		 * \param _ui32Width The width of the frame.
+		 */
 		void												DoFrame( uint64_t _ui64RenderCycle, uint8_t * _pui8Input, uint32_t _ui32From, uint32_t _ui32To, uint32_t _ui32Width );
 
 		/**
