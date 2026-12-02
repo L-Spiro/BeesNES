@@ -178,6 +178,8 @@ namespace lsn {
 		if LSN_UNLIKELY( !m_pvkDevice || !m_pvkDevice->GetDevice() || m_pvkDevice->GetSwapChain() == VK_NULL_HANDLE ) { return VK_ERROR_INITIALIZATION_FAILED; }
 		// A timeout of 0 never blocks; it returns VK_NOT_READY while the presentation engine holds every image.  While capturing (recording
 		//	a movie), every frame must be rendered, so wait for an image instead (but never forever).
+		m_pvkDevice->SetDisplayOutput( GetDisplaySettings() );
+		if ( m_pvkDevice->OutputFormatDirty() ) { m_pvkDevice->ResizeSwapChain(); }
 		VkResult rRes = CVulkan::m_pfAcquireNextImageKHR( m_pvkDevice->GetDevice(), m_pvkDevice->GetSwapChain(), m_pcbCapture ? LSN_MAX_CAPTURE_GPU_WAIT : _ui64TimeoutNs,
 			m_sImageAvailable.Get(), VK_NULL_HANDLE, &m_ui32ImageIndex );
 		if ( rRes == VK_ERROR_OUT_OF_DATE_KHR ) {
@@ -287,7 +289,11 @@ namespace lsn {
 				return false;
 			}
 
-			if ( !m_rpBackBufferPass.Valid() ) { CreateRenderPass( _pvkDevice->GetSwapFormat(), m_rpBackBufferPass, true ); }
+			if ( m_rpBackBufferPass.Valid() && m_fBackBufferFormat != _pvkDevice->GetSwapFormat() ) { m_rpBackBufferPass.Reset(); }
+			if ( !m_rpBackBufferPass.Valid() ) {
+				CreateRenderPass( _pvkDevice->GetSwapFormat(), m_rpBackBufferPass, true );
+				m_fBackBufferFormat = _pvkDevice->GetSwapFormat();
+			}
 
 			// The framebuffers must match the swap-chain images, which can differ from the client area (the swap chain is clamped
 			//	to the surface limits, and it is re-created a little after the window changes size).
@@ -512,7 +518,7 @@ namespace lsn {
 			 !m_tgGamma.EnsureShaders( _pvkDevice, m_rpGammaPass.rpRenderPass, GammaPass( effGamma ), fmtRt, vDummy, vDummy ) ) { return false; }
 
 		if LSN_UNLIKELY( !m_trRenderer.EnsureResources( _pvkDevice ) || 
-			 !m_trRenderer.EnsureShaders( _pvkDevice, m_rpBackBufferPass.rpRenderPass, _pvkDevice->GetSwapFormat(), vDummy, vDummy, OutputTransform() ) ) { return false; }
+			 !m_trRenderer.EnsureShaders( _pvkDevice, m_rpBackBufferPass.rpRenderPass, _pvkDevice->GetSwapFormat(), vDummy, vDummy, BackBufferTransform( _pvkDevice ) ) ) { return false; }
 
 		
 		if LSN_UNLIKELY( NeedsGammaPass( effGamma ) ) {

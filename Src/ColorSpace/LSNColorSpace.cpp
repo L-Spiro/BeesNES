@@ -909,6 +909,206 @@ namespace lsn {
 		return "    c.rgb = " + sGammaCall + ";\n    " + ShaderStatement( _gpPass.cmMatrix, _bHlsl, _gpPass.fLuma, _gpPass.gmGamutMapping );
 	}
 
+	std::vector<uint8_t> CColorSpace::IccProfile( LSN_COLOR_SPACE _cspColorSpace, CNesPalette::LSN_GAMMA _gGamma, bool _bIecSrgb ) {
+		std::vector<uint8_t> vRet;
+		try {
+			const float * pfChroma = Data( _cspColorSpace ).pfChromas;
+			auto aXyz = []( double _dX, double _dY, double * _pdOut ) {
+				_pdOut[0] = _dX / _dY;
+				_pdOut[1] = 1.0;
+				_pdOut[2] = (1.0 - _dX - _dY) / _dY;
+			};
+			double dPrim[3][3], dWhite[3];
+			for ( size_t I = 0; I < 3; ++I ) { aXyz( pfChroma[I*2+0], pfChroma[I*2+1], dPrim[I] ); }
+			aXyz( pfChroma[6], pfChroma[7], dWhite );
+			auto aInvert = []( const double _dM[3][3], double _dOut[3][3] ) {
+				const double dDet = _dM[0][0] * (_dM[1][1] * _dM[2][2] - _dM[1][2] * _dM[2][1]) -
+					_dM[0][1] * (_dM[1][0] * _dM[2][2] - _dM[1][2] * _dM[2][0]) +
+					_dM[0][2] * (_dM[1][0] * _dM[2][1] - _dM[1][1] * _dM[2][0]);
+				_dOut[0][0] = (_dM[1][1] * _dM[2][2] - _dM[1][2] * _dM[2][1]) / dDet;
+				_dOut[0][1] = (_dM[0][2] * _dM[2][1] - _dM[0][1] * _dM[2][2]) / dDet;
+				_dOut[0][2] = (_dM[0][1] * _dM[1][2] - _dM[0][2] * _dM[1][1]) / dDet;
+				_dOut[1][0] = (_dM[1][2] * _dM[2][0] - _dM[1][0] * _dM[2][2]) / dDet;
+				_dOut[1][1] = (_dM[0][0] * _dM[2][2] - _dM[0][2] * _dM[2][0]) / dDet;
+				_dOut[1][2] = (_dM[0][2] * _dM[1][0] - _dM[0][0] * _dM[1][2]) / dDet;
+				_dOut[2][0] = (_dM[1][0] * _dM[2][1] - _dM[1][1] * _dM[2][0]) / dDet;
+				_dOut[2][1] = (_dM[0][1] * _dM[2][0] - _dM[0][0] * _dM[2][1]) / dDet;
+				_dOut[2][2] = (_dM[0][0] * _dM[1][1] - _dM[0][1] * _dM[1][0]) / dDet;
+			};
+			auto aMul = []( const double _dA[3][3], const double _dB[3][3], double _dOut[3][3] ) {
+				for ( size_t R = 0; R < 3; ++R ) {
+					for ( size_t C = 0; C < 3; ++C ) {
+						_dOut[R][C] = _dA[R][0] * _dB[0][C] + _dA[R][1] * _dB[1][C] + _dA[R][2] * _dB[2][C];
+					}
+				}
+			};
+			double dPrimCols[3][3], dPrimInv[3][3];
+			for ( size_t R = 0; R < 3; ++R ) {
+				for ( size_t C = 0; C < 3; ++C ) { dPrimCols[R][C] = dPrim[C][R]; }
+			}
+			aInvert( dPrimCols, dPrimInv );
+			double dScale[3];
+			for ( size_t R = 0; R < 3; ++R ) { dScale[R] = dPrimInv[R][0] * dWhite[0] + dPrimInv[R][1] * dWhite[1] + dPrimInv[R][2] * dWhite[2]; }
+			double dRgbToXyz[3][3];
+			for ( size_t R = 0; R < 3; ++R ) {
+				for ( size_t C = 0; C < 3; ++C ) { dRgbToXyz[R][C] = dPrimCols[R][C] * dScale[C]; }
+			}
+
+			static const double dBradford[3][3] = {
+				{ 0.8951, 0.2664, -0.1614 },
+				{ -0.7502, 1.7135, 0.0367 },
+				{ 0.0389, -0.0685, 1.0296 },
+			};
+			static const double dD50[3] = { 0.9642, 1.0, 0.8249 };
+			double dBradfordInv[3][3];
+			aInvert( dBradford, dBradfordInv );
+			double dConeSrc[3], dConeDst[3];
+			for ( size_t R = 0; R < 3; ++R ) {
+				dConeSrc[R] = dBradford[R][0] * dWhite[0] + dBradford[R][1] * dWhite[1] + dBradford[R][2] * dWhite[2];
+				dConeDst[R] = dBradford[R][0] * dD50[0] + dBradford[R][1] * dD50[1] + dBradford[R][2] * dD50[2];
+			}
+			double dDiag[3][3] = {};
+			for ( size_t R = 0; R < 3; ++R ) { dDiag[R][R] = dConeDst[R] / dConeSrc[R]; }
+			double dTmp[3][3], dChad[3][3], dPcs[3][3];
+			aMul( dDiag, dBradford, dTmp );
+			aMul( dBradfordInv, dTmp, dChad );
+			aMul( dChad, dRgbToXyz, dPcs );
+
+			uint16_t ui16Type = 0;
+			double dParms[7] = { 1.0 };
+			size_t sParms = 1;
+			auto aPiecewise = [&]( double _dThresh, double _dSlope, double _dA, double _dExp ) {
+				ui16Type = 3;
+				sParms = 5;
+				dParms[0] = 1.0 / _dExp;
+				dParms[1] = 1.0 / _dA;
+				dParms[2] = (_dA - 1.0) / _dA;
+				dParms[3] = 1.0 / _dSlope;
+				dParms[4] = _dThresh * _dSlope;
+			};
+			auto aPow = [&]( double _dGamma ) { dParms[0] = _dGamma; };
+			switch ( _gGamma ) {
+				case CNesPalette::LSN_G_NONE : { aPow( 1.0 ); break; }
+				case CNesPalette::LSN_G_SMPTE170M : { aPiecewise( 0.0180539685108078128139563744980, 4.5, 1.09929682680944297568093048767, 0.45 ); break; }
+				case CNesPalette::LSN_G_SMPTE240M : { aPiecewise( 0.0228215855294450278845097557223, 4.0, 1.1115721959217312597711924126997, 0.45 ); break; }
+				case CNesPalette::LSN_G_DCIP3 : { aPow( 2.6 ); break; }
+				case CNesPalette::LSN_G_ADOBERGB : { aPow( 2.19921875 ); break; }
+				case CNesPalette::LSN_G_POW_1_96 : { aPow( 1.96 ); break; }
+				case CNesPalette::LSN_G_POW_2_0 : { aPow( 2.0 ); break; }
+				case CNesPalette::LSN_G_POW_2_2 : { aPow( 2.22222222222222232090871330001391470432281494140625 ); break; }
+				case CNesPalette::LSN_G_POW_2_35 : { aPow( 2.35 ); break; }
+				case CNesPalette::LSN_G_POW_2_4 : { aPow( 2.4 ); break; }
+				case CNesPalette::LSN_G_POW_2_5 : { aPow( 2.5 ); break; }
+				case CNesPalette::LSN_G_POW_2_7 : { aPow( 2.7 ); break; }
+				case CNesPalette::LSN_G_POW_2_8 : { aPow( 2.8 ); break; }
+				case CNesPalette::LSN_G_POW_1_8 : { aPow( 1.8 ); break; }
+				case CNesPalette::LSN_G_ROMM : { aPiecewise( 1.0 / 512.0, 16.0, 1.0, 1.0 / 1.8 ); break; }
+				default : {
+					if ( _bIecSrgb ) { aPiecewise( 0.0031308, 12.92, 1.055, 1.0 / 2.4 ); }
+					else { aPiecewise( 0.0030399346397784318338231024370, 12.9232101807878549948327417951, 1.055, 1.0 / 2.4 ); }
+				}
+			}
+
+			auto aU32 = [&]( uint32_t _ui32Val ) {
+				vRet.push_back( uint8_t( _ui32Val >> 24 ) );
+				vRet.push_back( uint8_t( _ui32Val >> 16 ) );
+				vRet.push_back( uint8_t( _ui32Val >> 8 ) );
+				vRet.push_back( uint8_t( _ui32Val ) );
+			};
+			auto aU16 = [&]( uint16_t _ui16Val ) {
+				vRet.push_back( uint8_t( _ui16Val >> 8 ) );
+				vRet.push_back( uint8_t( _ui16Val ) );
+			};
+			auto aSig = [&]( const char * _pcSig ) { for ( size_t I = 0; I < 4; ++I ) { vRet.push_back( uint8_t( _pcSig[I] ) ); } };
+			auto aFixed = [&]( double _dVal ) { aU32( uint32_t( int32_t( std::lround( _dVal * 65536.0 ) ) ) ); };
+			auto aPad = [&]() { while ( vRet.size() & 3 ) { vRet.push_back( 0 ); } };
+			auto aSet32 = [&]( size_t _sPos, uint32_t _ui32Val ) {
+				vRet[_sPos+0] = uint8_t( _ui32Val >> 24 );
+				vRet[_sPos+1] = uint8_t( _ui32Val >> 16 );
+				vRet[_sPos+2] = uint8_t( _ui32Val >> 8 );
+				vRet[_sPos+3] = uint8_t( _ui32Val );
+			};
+
+			vRet.assign( 128, 0 );
+			aSet32( 8, 0x04300000 );
+			std::memcpy( &vRet[12], "mntr", 4 );
+			std::memcpy( &vRet[16], "RGB ", 4 );
+			std::memcpy( &vRet[20], "XYZ ", 4 );
+			aSet32( 24, (2024u << 16) | 1u );
+			aSet32( 28, (1u << 16) );
+			std::memcpy( &vRet[36], "acsp", 4 );
+			aSet32( 68, uint32_t( std::lround( dD50[0] * 65536.0 ) ) );
+			aSet32( 72, uint32_t( std::lround( dD50[1] * 65536.0 ) ) );
+			aSet32( 76, uint32_t( std::lround( dD50[2] * 65536.0 ) ) );
+
+			struct LSN_TAG {
+				const char *									pcSig;
+				size_t											sData;
+			};
+			const LSN_TAG tTags[] = {
+				{ "desc", 0 }, { "cprt", 1 }, { "wtpt", 2 }, { "chad", 3 }, { "rXYZ", 4 }, { "gXYZ", 5 }, { "bXYZ", 6 }, { "rTRC", 7 }, { "gTRC", 7 }, { "bTRC", 7 },
+			};
+			aU32( uint32_t( std::size( tTags ) ) );
+			const size_t sTable = vRet.size();
+			vRet.resize( vRet.size() + std::size( tTags ) * 12 );
+
+			size_t sOffsets[8], sSizes[8];
+			auto aBegin = [&]( size_t _sIdx ) { aPad(); sOffsets[_sIdx] = vRet.size(); };
+			auto aEnd = [&]( size_t _sIdx ) { sSizes[_sIdx] = vRet.size() - sOffsets[_sIdx]; aPad(); };
+			auto aMluc = [&]( size_t _sIdx, const char * _pcText ) {
+				aBegin( _sIdx );
+				aSig( "mluc" );
+				aU32( 0 );
+				aU32( 1 );
+				aU32( 12 );
+				aU16( uint16_t( ('e' << 8) | 'n' ) );
+				aU16( uint16_t( ('U' << 8) | 'S' ) );
+				const size_t sLen = std::strlen( _pcText );
+				aU32( uint32_t( sLen * 2 ) );
+				aU32( 28 );
+				for ( size_t I = 0; I < sLen; ++I ) { aU16( uint16_t( uint8_t( _pcText[I] ) ) ); }
+				aEnd( _sIdx );
+			};
+			auto aXyzTag = [&]( size_t _sIdx, double _dX, double _dY, double _dZ ) {
+				aBegin( _sIdx );
+				aSig( "XYZ " );
+				aU32( 0 );
+				aFixed( _dX );
+				aFixed( _dY );
+				aFixed( _dZ );
+				aEnd( _sIdx );
+			};
+			aMluc( 0, "BeesNES Host Display" );
+			aMluc( 1, "No copyright, use freely" );
+			aXyzTag( 2, dD50[0], dD50[1], dD50[2] );
+			aBegin( 3 );
+			aSig( "sf32" );
+			aU32( 0 );
+			for ( size_t R = 0; R < 3; ++R ) {
+				for ( size_t C = 0; C < 3; ++C ) { aFixed( dChad[R][C] ); }
+			}
+			aEnd( 3 );
+			for ( size_t I = 0; I < 3; ++I ) { aXyzTag( 4 + I, dPcs[0][I], dPcs[1][I], dPcs[2][I] ); }
+			aBegin( 7 );
+			aSig( "para" );
+			aU32( 0 );
+			aU16( ui16Type );
+			aU16( 0 );
+			for ( size_t I = 0; I < sParms; ++I ) { aFixed( dParms[I] ); }
+			aEnd( 7 );
+
+			for ( size_t I = 0; I < std::size( tTags ); ++I ) {
+				const size_t sPos = sTable + I * 12;
+				std::memcpy( &vRet[sPos], tTags[I].pcSig, 4 );
+				aSet32( sPos + 4, uint32_t( sOffsets[tTags[I].sData] ) );
+				aSet32( sPos + 8, uint32_t( sSizes[tTags[I].sData] ) );
+			}
+			aSet32( 0, uint32_t( vRet.size() ) );
+		}
+		catch ( ... ) { vRet.clear(); }
+		return vRet;
+	}
+
 	/**
 	 * Creates shader code that converts the linear color in c.rgb to the values sent to the monitor (see LSN_OUTPUT_TRANSFORM).
 	 *	The code needs no functions, so it can be placed in any shader.
@@ -918,7 +1118,7 @@ namespace lsn {
 	 * \return Returns the code, or an empty string if the sRGB hardware does the whole conversion on its own.
 	 */
 	std::string CColorSpace::OutputTransformStatement( const LSN_OUTPUT_TRANSFORM &_otTransform, bool _bHlsl ) {
-		if ( _otTransform.IsHardwareSrgb() ) { return std::string(); }
+		if ( _otTransform.bSrgbTarget && _otTransform.IsHardwareSrgb() ) { return std::string(); }
 		const std::string sVec3 = _bHlsl ? "float3" : "vec3";
 		auto aNum = []( double _dVal ) { return std::format( "{:.8e}", _dVal ); };
 		auto aSplat = [&]( double _dVal ) { std::string sNum = aNum( _dVal ); return sVec3 + "( " + sNum + ", " + sNum + ", " + sNum + " )"; };
@@ -968,6 +1168,11 @@ namespace lsn {
 		// The output range.
 		if ( _otTransform.orOutputRange == LSN_OR_LIMITED ) {
 			sRet += "        c.rgb = c.rgb * " + aNum( 219.0 / 255.0 ) + " + " + aSplat( 16.0 / 255.0 ) + ";\n";
+		}
+		if ( !_otTransform.bSrgbTarget ) {
+			sRet += "        c.rgb = clamp( c.rgb, " + sVec3 + "( 0.0, 0.0, 0.0 ), " + sVec3 + "( 1.0, 1.0, 1.0 ) );\n"
+				"    }\n";
+			return sRet;
 		}
 		// Undo the sRGB curve the hardware is about to apply (IEC 61966-2-1, as the hardware implements it).
 		sRet += "        c.rgb = clamp( c.rgb, " + sVec3 + "( 0.0, 0.0, 0.0 ), " + sVec3 + "( 1.0, 1.0, 1.0 ) );\n"

@@ -11,6 +11,7 @@
 #ifdef LSN_VULKAN1
 
 #include "../../LSNLSpiroNes.h"
+#include "../../ColorSpace/LSNColorSpace.h"
 #include "../LSNGpuBase.h"
 #include "LSNVulkan.h"
 
@@ -126,6 +127,10 @@ namespace lsn {
 		 **/
 		bool													ResizeSwapChain();
 
+		void													SetDisplayOutput( const CColorSpace::LSN_DISPLAY_SETTINGS &_dsSettings );
+
+		inline bool												OutputFormatDirty() const { return m_bFormatDirty; }
+
 		/**
 		 * Flushes the command queue, blocking the CPU until the GPU has finished all pending operations.
 		 *
@@ -164,6 +169,15 @@ namespace lsn {
 		bool													m_bSwapCanCopy = false;				/**< True if the swap-chain images were created with VK_IMAGE_USAGE_TRANSFER_SRC_BIT. */
 		uint64_t												m_ui64SwapGeneration = 0;			/**< Changes every time the swap chain is created. */
 		static uint64_t											s_ui64NextGeneration;				/**< The next swap-chain generation (shared so that a new device never repeats one). */
+		CColorSpace::LSN_DISPLAY_SETTINGS						m_dsOutput;
+		VkFormat												m_fWantedFormat = VK_FORMAT_UNDEFINED;
+		bool													m_bFormatDirty = false;
+
+
+		// == Functions.
+		bool													WantsSrgbFormat() const;
+
+		void													ApplyLayerColorSpace();
 	};
 
 }	// namespace lsn

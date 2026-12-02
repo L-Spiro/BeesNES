@@ -96,13 +96,14 @@ namespace lsn {
 	 * \param _otTransform The conversion to the values sent to the monitor (the target has an sRGB format).
 	 * \return Returns true if the shaders are ready.
 	 **/
-	bool CVulkanTextureRenderer::EnsureShaders( CVulkanDevice * _pvkDevice, VkRenderPass _rpRenderPass, VkFormat /*_fFormat*/, const std::vector<uint32_t> &/*_vSpirvVert*/, const std::vector<uint32_t> &/*_vSpirvFrag*/, const CColorSpace::LSN_OUTPUT_TRANSFORM &_otTransform ) {
+	bool CVulkanTextureRenderer::EnsureShaders( CVulkanDevice * _pvkDevice, VkRenderPass _rpRenderPass, VkFormat _fFormat, const std::vector<uint32_t> &/*_vSpirvVert*/, const std::vector<uint32_t> &/*_vSpirvFrag*/, const CColorSpace::LSN_OUTPUT_TRANSFORM &_otTransform ) {
 		if LSN_UNLIKELY( !_pvkDevice ) { return false; }
 		if ( m_ppShader.get() && m_ppShader->Get() ) {
-			if ( m_otShader == _otTransform ) { return true; }
+			if ( m_otShader == _otTransform && m_fShader == _fFormat ) { return true; }
 			m_ppShader->Reset();
 		}
 		m_otShader = _otTransform;
+		m_fShader = _fFormat;
 
 
 		// The layouts survive pipeline rebuilds (descriptor sets were allocated with them).

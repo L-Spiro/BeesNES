@@ -97,7 +97,9 @@ namespace lsn {
 		 * \param _sSurface The window/back surface.
 		 * \return Returns the format, or VK_FORMAT_UNDEFINED if the surface offers no 8-bit sRGB format.
 		 */
-		static VkFormat											GetBackSurfaceFormat( VkPhysicalDevice _pdDevice, VkSurfaceKHR _sSurface );
+		static VkFormat											GetBackSurfaceFormat( VkPhysicalDevice _pdDevice, VkSurfaceKHR _sSurface, bool _bSrgb = true, bool _bFloat = false );
+
+		static bool												IsSrgbFormat( VkFormat _fFormat ) { return _fFormat == VK_FORMAT_B8G8R8A8_SRGB || _fFormat == VK_FORMAT_R8G8B8A8_SRGB; }
 
 		/**
 		 * Gets the present mode.

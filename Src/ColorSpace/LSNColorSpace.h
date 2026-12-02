@@ -15,6 +15,7 @@
 
 #include <cstring>
 #include <string>
+#include <vector>
 
 namespace lsn {
 
@@ -367,6 +368,7 @@ namespace lsn {
 		struct LSN_OUTPUT_TRANSFORM {
 			CNesPalette::LSN_GAMMA										gGamma = CNesPalette::LSN_G_sRGB;		/**< The monitor gamma curve. */
 			LSN_OUTPUT_RANGE											orOutputRange = LSN_OR_FULL;			/**< The output range. */
+			bool														bSrgbTarget = true;
 
 
 			// == Operators.
@@ -376,7 +378,7 @@ namespace lsn {
 			 * \param _otOther The transform against which to compare.
 			 * \return Returns true if the transforms are the same.
 			 */
-			inline bool													operator == ( const LSN_OUTPUT_TRANSFORM &_otOther ) const { return gGamma == _otOther.gGamma && orOutputRange == _otOther.orOutputRange; }
+			inline bool													operator == ( const LSN_OUTPUT_TRANSFORM &_otOther ) const { return gGamma == _otOther.gGamma && orOutputRange == _otOther.orOutputRange && bSrgbTarget == _otOther.bSrgbTarget; }
 
 			/**
 			 * Determines whether 2 output transforms are different.
@@ -512,6 +514,10 @@ namespace lsn {
 		 * \return Returns the code, or an empty string if the sRGB hardware does the whole conversion on its own.
 		 */
 		static std::string													OutputTransformStatement( const LSN_OUTPUT_TRANSFORM &_otTransform, bool _bHlsl );
+
+		static bool															IsHardwareSrgbGamma( CNesPalette::LSN_GAMMA _gGamma ) { return _gGamma == CNesPalette::LSN_G_sRGB || _gGamma == CNesPalette::LSN_G_AUTO; }
+
+		static std::vector<uint8_t>											IccProfile( LSN_COLOR_SPACE _cspColorSpace, CNesPalette::LSN_GAMMA _gGamma, bool _bIecSrgb );
 
 		/**
 		 * Creates shader code that converts the linear color in c.rgb by a matrix and then maps the result into [0, 1] without changing

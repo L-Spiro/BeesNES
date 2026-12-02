@@ -14,6 +14,12 @@
 #include <algorithm>
 #include <cstring>
 
+#ifdef LSN_APPLE
+#include <CoreGraphics/CoreGraphics.h>
+#include <objc/message.h>
+#include <objc/runtime.h>
+#endif
+
 namespace lsn {
 
 	// == Members.
@@ -199,7 +205,7 @@ namespace lsn {
 			}
 
 			// Format & Present Mode.
-			VkFormat fSwapFormat = CVulkan::GetBackSurfaceFormat( pdPhysicalDevice, sSurface.sSurface );
+			VkFormat fSwapFormat = CVulkan::GetBackSurfaceFormat( pdPhysicalDevice, sSurface.sSurface, WantsSrgbFormat(), m_dsOutput.gGamma == CNesPalette::LSN_G_NONE );
 			if ( fSwapFormat == VK_FORMAT_UNDEFINED ) { return false; }
 			VkPresentModeKHR pmPresentMode = CVulkan::GetPresentMode( pdPhysicalDevice, sSurface.sSurface );
 
@@ -284,6 +290,9 @@ namespace lsn {
 			m_sBackbuffer = std::move( sSurface );
 			m_iInstance = std::move( iInstance );
 			m_hLib = std::move( hLib );
+			m_fWantedFormat = fSwapFormat;
+			m_bFormatDirty = false;
+			ApplyLayerColorSpace();
 			return true;
 		}
 		catch ( ... ) { return false; }
@@ -329,6 +338,8 @@ namespace lsn {
 
 		if ( !FlushCommandQueue() ) { return false; }
 
+		const VkFormat fFormat = (m_bFormatDirty && m_fWantedFormat != VK_FORMAT_UNDEFINED) ? m_fWantedFormat : m_fSwapFormat;
+
 		VkSurfaceCapabilitiesKHR scCapabilities;
 		if ( CVulkan::m_pfGetPhysicalDeviceSurfaceCapabilitiesKHR( m_pdPhysicalDevice, m_sBackbuffer.sSurface, &scCapabilities ) != VK_SUCCESS ) {
 			return false;
@@ -359,7 +370,7 @@ namespace lsn {
 			ui32Images = scCapabilities.maxImageCount;
 		}
 		sciSwapChainCreateInfo.minImageCount = ui32Images;
-		sciSwapChainCreateInfo.imageFormat = m_fSwapFormat;
+		sciSwapChainCreateInfo.imageFormat = fFormat;
 		sciSwapChainCreateInfo.imageExtent.width = std::clamp( ui32Width, scCapabilities.minImageExtent.width, scCapabilities.maxImageExtent.width );
 		sciSwapChainCreateInfo.imageExtent.height = std::clamp( ui32Height, scCapabilities.minImageExtent.height, scCapabilities.maxImageExtent.height );
 		if ( !sciSwapChainCreateInfo.imageExtent.width || !sciSwapChainCreateInfo.imageExtent.height ) { return false; }
@@ -393,8 +404,62 @@ namespace lsn {
 		m_eSwapExtent = sciSwapChainCreateInfo.imageExtent;
 		m_bSwapCanCopy = bCanCopy;
 		m_ui64SwapGeneration = s_ui64NextGeneration++;
+		m_fSwapFormat = fFormat;
+		m_bFormatDirty = false;
+		ApplyLayerColorSpace();
 
 		return true;
+	}
+
+	void CVulkanDevice::SetDisplayOutput( const CColorSpace::LSN_DISPLAY_SETTINGS &_dsSettings ) {
+		if ( _dsSettings.cspColorSpace == m_dsOutput.cspColorSpace && _dsSettings.gGamma == m_dsOutput.gGamma && _dsSettings.orOutputRange == m_dsOutput.orOutputRange ) { return; }
+		m_dsOutput = _dsSettings;
+		if ( !m_sSwapchain.Valid() ) { return; }
+		const VkFormat fWanted = CVulkan::GetBackSurfaceFormat( m_pdPhysicalDevice, m_sBackbuffer.sSurface, WantsSrgbFormat(), m_dsOutput.gGamma == CNesPalette::LSN_G_NONE );
+		if ( fWanted != VK_FORMAT_UNDEFINED && fWanted != m_fSwapFormat ) {
+			m_fWantedFormat = fWanted;
+			m_bFormatDirty = true;
+		}
+		else {
+			m_fWantedFormat = m_fSwapFormat;
+			m_bFormatDirty = false;
+			ApplyLayerColorSpace();
+		}
+	}
+
+	bool CVulkanDevice::WantsSrgbFormat() const {
+		return CColorSpace::IsHardwareSrgbGamma( m_dsOutput.gGamma ) && m_dsOutput.orOutputRange == CColorSpace::LSN_OR_FULL;
+	}
+
+	void CVulkanDevice::ApplyLayerColorSpace() {
+#ifdef LSN_APPLE
+		if ( !m_hWnd ) { return; }
+		const bool bIec = CVulkan::IsSrgbFormat( m_fSwapFormat ) && WantsSrgbFormat();
+		CGColorSpaceRef csSpace = nullptr;
+		if ( bIec && m_dsOutput.cspColorSpace == CColorSpace::LSN_CSP_SRGB ) { csSpace = ::CGColorSpaceCreateWithName( kCGColorSpaceSRGB ); }
+		else if ( bIec && m_dsOutput.cspColorSpace == CColorSpace::LSN_CSP_DISPLAY_P3 ) { csSpace = ::CGColorSpaceCreateWithName( kCGColorSpaceDisplayP3 ); }
+		if ( !csSpace ) {
+			std::vector<uint8_t> vIcc = CColorSpace::IccProfile( m_dsOutput.cspColorSpace, m_dsOutput.gGamma, bIec );
+			if ( vIcc.size() ) {
+				CFDataRef dData = ::CFDataCreate( kCFAllocatorDefault, vIcc.data(), CFIndex( vIcc.size() ) );
+				if ( dData ) {
+					csSpace = ::CGColorSpaceCreateWithICCData( dData );
+					::CFRelease( dData );
+				}
+			}
+		}
+		if ( !csSpace ) { return; }
+		Class cTrans = ::objc_getClass( "CATransaction" );
+		if ( cTrans ) {
+			reinterpret_cast<void (*)( Class, SEL )>( ::objc_msgSend )( cTrans, ::sel_registerName( "begin" ) );
+			reinterpret_cast<void (*)( Class, SEL, BOOL )>( ::objc_msgSend )( cTrans, ::sel_registerName( "setDisableActions:" ), YES );
+		}
+		reinterpret_cast<void (*)( id, SEL, CGColorSpaceRef )>( ::objc_msgSend )( static_cast<id>( m_hWnd ), ::sel_registerName( "setColorspace:" ), csSpace );
+		if ( cTrans ) {
+			reinterpret_cast<void (*)( Class, SEL )>( ::objc_msgSend )( cTrans, ::sel_registerName( "commit" ) );
+		}
+		::CGColorSpaceRelease( csSpace );
+#endif
 	}
 
 	/**

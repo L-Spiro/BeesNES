@@ -361,6 +361,7 @@ namespace lsn {
 		std::vector<CVulkan::LSN_IMAGE_VIEW>					m_vSwapViews;						/**< The array of swapchain image views. */
 		std::vector<CVulkan::LSN_FRAMEBUFFER>					m_vSwapFramebuffers;				/**< The array of swapchain framebuffers. */
 		uint64_t												m_ui64SwapGeneration = 0;			/**< The generation of the swap chain from which m_vSwapViews and m_vSwapFramebuffers were made. */
+		VkFormat												m_fBackBufferFormat = VK_FORMAT_UNDEFINED;
 
 		// == Render Passes & Descriptors ==
 		CVulkan::LSN_RENDER_PASS								m_rpGammaPass;						/**< The render pass format utilized by the gamma step. */
@@ -572,6 +573,12 @@ namespace lsn {
 		 * \return Returns the matching capture format or LSN_CF_UNKNOWN if the format is not supported for capturing.
 		 */
 		static LSN_CAPTURE_FORMAT								CaptureFormat( VkFormat _fFormat );
+
+		inline CColorSpace::LSN_OUTPUT_TRANSFORM				BackBufferTransform( const CVulkanDevice * _pvkDevice ) const {
+			CColorSpace::LSN_OUTPUT_TRANSFORM otRet = OutputTransform();
+			otRet.bSrgbTarget = CVulkan::IsSrgbFormat( _pvkDevice->GetSwapFormat() );
+			return otRet;
+		}
 	};
 
 }	// namespace lsn

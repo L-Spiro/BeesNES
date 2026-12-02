@@ -95,6 +95,7 @@ namespace lsn {
 		std::unique_ptr<CVulkanPipelineLayout>					m_pplPipelineLayout;
 		std::unique_ptr<CVulkanDescriptorSetLayout>				m_pdslDescriptorSetLayout;
 		CColorSpace::LSN_OUTPUT_TRANSFORM						m_otShader;							/**< The output transform compiled into m_ppShader. */
+		VkFormat												m_fShader = VK_FORMAT_UNDEFINED;
 
 	};
 

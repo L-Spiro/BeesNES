@@ -476,7 +476,7 @@ namespace lsn {
 	 * \param _sSurface The surface.
 	 * \return Returns the format, or VK_FORMAT_UNDEFINED if the surface offers no 8-bit sRGB format.
 	 **/
-	VkFormat CVulkan::GetBackSurfaceFormat( VkPhysicalDevice _pdDevice, VkSurfaceKHR _sSurface ) {
+	VkFormat CVulkan::GetBackSurfaceFormat( VkPhysicalDevice _pdDevice, VkSurfaceKHR _sSurface, bool _bSrgb, bool _bFloat ) {
 		uint32_t ui32Count = 0;
 		if ( CVulkan::m_pfGetPhysicalDeviceSurfaceFormatsKHR( _pdDevice, _sSurface,
 			&ui32Count, NULL ) ) {
@@ -493,10 +493,21 @@ namespace lsn {
 			}
 
 			// A single undefined format means any format can be used.
-			if ( ui32Count == 1 && vFormats[0].format == VK_FORMAT_UNDEFINED ) { return VK_FORMAT_B8G8R8A8_SRGB; }
+			if ( ui32Count == 1 && vFormats[0].format == VK_FORMAT_UNDEFINED ) { return _bSrgb ? VK_FORMAT_B8G8R8A8_SRGB : VK_FORMAT_B8G8R8A8_UNORM; }
 
-			const VkFormat fPreferred[] = { VK_FORMAT_B8G8R8A8_SRGB, VK_FORMAT_R8G8B8A8_SRGB };
-			for ( auto fThis : fPreferred ) {
+			std::vector<VkFormat> vPreferred;
+			if ( _bSrgb ) {
+				vPreferred = { VK_FORMAT_B8G8R8A8_SRGB, VK_FORMAT_R8G8B8A8_SRGB };
+			}
+			else {
+#ifdef LSN_APPLE
+				if ( _bFloat ) { vPreferred.push_back( VK_FORMAT_R16G16B16A16_SFLOAT ); }
+#else
+				static_cast<void>(_bFloat);
+#endif
+				vPreferred.insert( vPreferred.end(), { VK_FORMAT_A2B10G10R10_UNORM_PACK32, VK_FORMAT_B8G8R8A8_UNORM, VK_FORMAT_R8G8B8A8_UNORM, VK_FORMAT_B8G8R8A8_SRGB, VK_FORMAT_R8G8B8A8_SRGB } );
+			}
+			for ( auto fThis : vPreferred ) {
 				for ( uint32_t I = 0; I < ui32Count; ++I ) {
 					if ( vFormats[I].format == fThis && vFormats[I].colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR ) { return fThis; }
 				}
