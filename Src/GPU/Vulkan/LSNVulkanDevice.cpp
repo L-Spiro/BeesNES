@@ -414,6 +414,12 @@ namespace lsn {
 		return true;
 	}
 
+	/**
+	 * Sets the host display (monitor) settings that the swap chain must match.  If they need a different swap-chain format, OutputFormatDirty()
+	 *	returns true until ResizeSwapChain() re-creates the swap chain; otherwise (on macOS) the color space of the layer is updated at once.
+	 *
+	 * \param _dsSettings The host display settings.
+	 **/
 	void CVulkanDevice::SetDisplayOutput( const CColorSpace::LSN_DISPLAY_SETTINGS &_dsSettings ) {
 		if ( _dsSettings.cspColorSpace == m_dsOutput.cspColorSpace && _dsSettings.gGamma == m_dsOutput.gGamma && _dsSettings.orOutputRange == m_dsOutput.orOutputRange ) { return; }
 		m_dsOutput = _dsSettings;
@@ -430,10 +436,20 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Determines whether the host display settings can use a hardware sRGB swap-chain format (the sRGB curve and the full output range).
+	 *
+	 * \return Returns true if an sRGB swap-chain format should be used.
+	 **/
 	bool CVulkanDevice::WantsSrgbFormat() const {
 		return CColorSpace::IsHardwareSrgbGamma( m_dsOutput.gGamma ) && m_dsOutput.orOutputRange == CColorSpace::LSN_OR_FULL;
 	}
 
+	/**
+	 * Sets the color space of the CAMetalLayer (macOS only) to the one the swap-chain contents are encoded in, so that the system converts
+	 *	them to the real display.  A named system color space is used where one matches exactly, then a calibrated RGB color space for pure
+	 *	power curves, then an ICC profile.  It is set at once and again on the main thread, which also logs the result.
+	 **/
 	void CVulkanDevice::ApplyLayerColorSpace() {
 #ifdef LSN_APPLE
 		if ( !m_hWnd ) { return; }
@@ -532,6 +548,12 @@ namespace lsn {
 	}
 
 #ifdef LSN_APPLE
+	/**
+	 * Sets the color space of a CAMetalLayer in an explicit transaction without animation.
+	 *
+	 * \param _pvLayer The CAMetalLayer.
+	 * \param _csSpace The color space.
+	 **/
 	void CVulkanDevice::SetLayerColorSpace( void * _pvLayer, CGColorSpaceRef _csSpace ) {
 		Class cTrans = ::objc_getClass( "CATransaction" );
 		if ( cTrans ) {
@@ -544,6 +566,12 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Sets the color space of a CAMetalLayer on the main thread (called through dispatch_async_f()), logs the color space read back from the
+	 *	layer, and releases the context with the references it holds.
+	 *
+	 * \param _pvContext The LSN_LAYER_SPACE created by ApplyLayerColorSpace().
+	 **/
 	void CVulkanDevice::SetLayerColorSpaceMain( void * _pvContext ) {
 		LSN_LAYER_SPACE * plsSet = static_cast<LSN_LAYER_SPACE *>(_pvContext);
 		SetLayerColorSpace( plsSet->pvLayer, plsSet->csSpace );

@@ -91,14 +91,24 @@ namespace lsn {
 		static bool												CheckDeviceExtensionSupport( VkPhysicalDevice _pdDevice, const std::vector<const char *> &_vExtensions );
 
 		/**
-		 * Gets the format for the swap-chain images:  an 8-bit sRGB format with the sRGB color space (B8G8R8A8 preferred, then R8G8B8A8).
+		 * Gets the format for the swap-chain images (always with the sRGB color space).  If _bSrgb is true, an 8-bit sRGB format (B8G8R8A8
+		 *	preferred, then R8G8B8A8) so that the hardware applies the sRGB curve.  Otherwise a format the shader encodes itself:  16-bit floating
+		 *	point (macOS only, if _bFloat is true), then 10-bit UNORM, then 8-bit UNORM, then an 8-bit sRGB format as a last resort.
 		 *
 		 * \param _pdDevice The device.
 		 * \param _sSurface The window/back surface.
-		 * \return Returns the format, or VK_FORMAT_UNDEFINED if the surface offers no 8-bit sRGB format.
+		 * \param _bSrgb True for an sRGB format, false for a format without a hardware curve.
+		 * \param _bFloat True to prefer a 16-bit floating-point format when _bSrgb is false (used only on macOS).
+		 * \return Returns the format, or VK_FORMAT_UNDEFINED if the surface offers none of the formats.
 		 */
 		static VkFormat											GetBackSurfaceFormat( VkPhysicalDevice _pdDevice, VkSurfaceKHR _sSurface, bool _bSrgb = true, bool _bFloat = false );
 
+		/**
+		 * Determines whether a swap-chain format is one of the 8-bit sRGB formats (the hardware applies the sRGB curve when writing to it).
+		 *
+		 * \param _fFormat The format.
+		 * \return Returns true if the format is VK_FORMAT_B8G8R8A8_SRGB or VK_FORMAT_R8G8B8A8_SRGB.
+		 */
 		static bool												IsSrgbFormat( VkFormat _fFormat ) { return _fFormat == VK_FORMAT_B8G8R8A8_SRGB || _fFormat == VK_FORMAT_R8G8B8A8_SRGB; }
 
 		/**

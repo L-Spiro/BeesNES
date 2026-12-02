@@ -909,6 +909,14 @@ namespace lsn {
 		return "    c.rgb = " + sGammaCall + ";\n    " + ShaderStatement( _gpPass.cmMatrix, _bHlsl, _gpPass.fLuma, _gpPass.gmGamutMapping );
 	}
 
+	/**
+	 * Gets the matrix that converts linear RGB in a color space to CIE XYZ (relative to the white point of the color space, with Y = 1 for white).
+	 *
+	 * \param _cspColorSpace The color space.
+	 * \param _dWhite Receives the XYZ of the white point of the color space.
+	 * \param _dMatrix Receives the matrix (rows are X, Y, and Z; columns are R, G, and B).
+	 * \return Returns false if the chromaticities of the color space are degenerate.
+	 */
 	bool CColorSpace::RgbToXyz( LSN_COLOR_SPACE _cspColorSpace, double _dWhite[3], double _dMatrix[3][3] ) {
 		const float * pfChroma = Data( _cspColorSpace ).pfChromas;
 		auto aXyz = []( double _dX, double _dY, double * _pdOut ) {
@@ -941,6 +949,13 @@ namespace lsn {
 		return true;
 	}
 
+	/**
+	 * Gets the exponent of a gamma curve if it is a pure power curve, or an approximation of the curve as a power curve otherwise.
+	 *
+	 * \param _gGamma The gamma curve.
+	 * \param _dGamma Receives the exponent (the exact one or the approximation).
+	 * \return Returns true if the curve is a pure power curve and _dGamma is exact.
+	 */
 	bool CColorSpace::PowerCurve( CNesPalette::LSN_GAMMA _gGamma, double &_dGamma ) {
 		switch ( _gGamma ) {
 			case CNesPalette::LSN_G_NONE : { _dGamma = 1.0; return true; }
@@ -962,6 +977,14 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Creates an ICC v4 monitor profile that describes a color space with a gamma curve, using a parametric curve and no lookup tables.
+	 *
+	 * \param _cspColorSpace The color space (primaries and white point).
+	 * \param _gGamma The gamma curve.  Automatic and the curves that are not monitor curves are treated as sRGB.
+	 * \param _bIecSrgb For the sRGB curve, true for the IEC 61966-2-1 curve the hardware applies, false for the continuous curve the shaders apply.
+	 * \return Returns the profile, or an empty vector on failure.
+	 */
 	std::vector<uint8_t> CColorSpace::IccProfile( LSN_COLOR_SPACE _cspColorSpace, CNesPalette::LSN_GAMMA _gGamma, bool _bIecSrgb ) {
 		std::vector<uint8_t> vRet;
 		try {

@@ -132,8 +132,19 @@ namespace lsn {
 		 **/
 		bool													ResizeSwapChain();
 
+		/**
+		 * Sets the host display (monitor) settings that the swap chain must match.  If they need a different swap-chain format, OutputFormatDirty()
+		 *	returns true until ResizeSwapChain() re-creates the swap chain; otherwise (on macOS) the color space of the layer is updated at once.
+		 *
+		 * \param _dsSettings The host display settings.
+		 **/
 		void													SetDisplayOutput( const CColorSpace::LSN_DISPLAY_SETTINGS &_dsSettings );
 
+		/**
+		 * Determines whether the swap chain must be re-created (with ResizeSwapChain()) because the host display settings need another format.
+		 *
+		 * \return Returns true if the swap-chain format no longer matches the host display settings.
+		 **/
 		inline bool												OutputFormatDirty() const { return m_bFormatDirty; }
 
 		/**
@@ -174,25 +185,51 @@ namespace lsn {
 		bool													m_bSwapCanCopy = false;				/**< True if the swap-chain images were created with VK_IMAGE_USAGE_TRANSFER_SRC_BIT. */
 		uint64_t												m_ui64SwapGeneration = 0;			/**< Changes every time the swap chain is created. */
 		static uint64_t											s_ui64NextGeneration;				/**< The next swap-chain generation (shared so that a new device never repeats one). */
-		CColorSpace::LSN_DISPLAY_SETTINGS						m_dsOutput;
-		VkFormat												m_fWantedFormat = VK_FORMAT_UNDEFINED;
-		bool													m_bFormatDirty = false;
+		CColorSpace::LSN_DISPLAY_SETTINGS						m_dsOutput;							/**< The host display settings the swap chain was made for. */
+		VkFormat												m_fWantedFormat = VK_FORMAT_UNDEFINED;	/**< The swap-chain format the host display settings need. */
+		bool													m_bFormatDirty = false;				/**< True if the swap chain must be re-created in m_fWantedFormat. */
 
-
-		// == Functions.
+		/**
+		 * Determines whether the host display settings can use a hardware sRGB swap-chain format (the sRGB curve and the full output range).
+		 *
+		 * \return Returns true if an sRGB swap-chain format should be used.
+		 **/
 		bool													WantsSrgbFormat() const;
 
+		/**
+		 * Sets the color space of the CAMetalLayer (macOS only) to the one the swap-chain contents are encoded in, so that the system converts
+		 *	them to the real display.  A named system color space is used where one matches exactly, then a calibrated RGB color space for pure
+		 *	power curves, then an ICC profile.  It is set at once and again on the main thread, which also logs the result.
+		 **/
 		void													ApplyLayerColorSpace();
 
 #ifdef LSN_APPLE
+		/**
+		 * Struct LSN_LAYER_SPACE
+		 * \brief A color space to set on a CAMetalLayer on the main thread.
+		 *
+		 * Description: A color space to set on a CAMetalLayer on the main thread.  It holds a reference to the layer and to the color space.
+		 */
 		struct LSN_LAYER_SPACE {
-			void *												pvLayer = nullptr;
-			CGColorSpaceRef										csSpace = nullptr;
-			std::string											sDesc;
+			void *												pvLayer = nullptr;					/**< The CAMetalLayer (retained). */
+			CGColorSpaceRef										csSpace = nullptr;					/**< The color space (retained). */
+			std::string											sDesc;								/**< The description of the request, for the log. */
 		};
 
+		/**
+		 * Sets the color space of a CAMetalLayer in an explicit transaction without animation.
+		 *
+		 * \param _pvLayer The CAMetalLayer.
+		 * \param _csSpace The color space.
+		 **/
 		static void												SetLayerColorSpace( void * _pvLayer, CGColorSpaceRef _csSpace );
 
+		/**
+		 * Sets the color space of a CAMetalLayer on the main thread (called through dispatch_async_f()), logs the color space read back from the
+		 *	layer, and releases the context with the references it holds.
+		 *
+		 * \param _pvContext The LSN_LAYER_SPACE created by ApplyLayerColorSpace().
+		 **/
 		static void												SetLayerColorSpaceMain( void * _pvContext );
 #endif
 	};

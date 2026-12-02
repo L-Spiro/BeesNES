@@ -233,8 +233,16 @@ namespace lsn {
 
 		uint64_t										FrameCount();
 
+		/**
+		 * Pauses or unpauses the loaded ROM.  The state is remembered, so a ROM loaded while paused starts paused.
+		 */
 		void											TogglePause();
 
+		/**
+		 * Determines whether the loaded ROM is paused.
+		 *
+		 * \return Returns true if a ROM is loaded and paused.
+		 */
 		bool											IsPaused() const;
 
 		void											Reset();
@@ -443,6 +451,7 @@ namespace lsn {
 		bool											m_bMirrored = false;
 		/** Set when the last finished frame has not been filtered yet. */
 		bool											m_bDirty = false;
+		/** Set while the user has paused emulation.  It survives loading another ROM, which starts paused. */
 		bool											m_bPaused = false;
 		/** The size the filters were initialized for. */
 		uint32_t										m_ui32FiltersW = 0;

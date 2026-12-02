@@ -368,7 +368,7 @@ namespace lsn {
 		struct LSN_OUTPUT_TRANSFORM {
 			CNesPalette::LSN_GAMMA										gGamma = CNesPalette::LSN_G_sRGB;		/**< The monitor gamma curve. */
 			LSN_OUTPUT_RANGE											orOutputRange = LSN_OR_FULL;			/**< The output range. */
-			bool														bSrgbTarget = true;
+			bool														bSrgbTarget = true;						/**< True if the target applies the sRGB curve when it is written (an _SRGB format). */
 
 
 			// == Operators.
@@ -515,12 +515,41 @@ namespace lsn {
 		 */
 		static std::string													OutputTransformStatement( const LSN_OUTPUT_TRANSFORM &_otTransform, bool _bHlsl );
 
+		/**
+		 * Determines whether a monitor gamma curve is the one the hardware applies when writing to an _SRGB target.
+		 *
+		 * \param _gGamma The gamma curve.
+		 * \return Returns true if the curve is sRGB (or automatic, which means sRGB).
+		 */
 		static bool															IsHardwareSrgbGamma( CNesPalette::LSN_GAMMA _gGamma ) { return _gGamma == CNesPalette::LSN_G_sRGB || _gGamma == CNesPalette::LSN_G_AUTO; }
 
+		/**
+		 * Gets the matrix that converts linear RGB in a color space to CIE XYZ (relative to the white point of the color space, with Y = 1 for white).
+		 *
+		 * \param _cspColorSpace The color space.
+		 * \param _dWhite Receives the XYZ of the white point of the color space.
+		 * \param _dMatrix Receives the matrix (rows are X, Y, and Z; columns are R, G, and B).
+		 * \return Returns false if the chromaticities of the color space are degenerate.
+		 */
 		static bool															RgbToXyz( LSN_COLOR_SPACE _cspColorSpace, double _dWhite[3], double _dMatrix[3][3] );
 
+		/**
+		 * Gets the exponent of a gamma curve if it is a pure power curve, or an approximation of the curve as a power curve otherwise.
+		 *
+		 * \param _gGamma The gamma curve.
+		 * \param _dGamma Receives the exponent (the exact one or the approximation).
+		 * \return Returns true if the curve is a pure power curve and _dGamma is exact.
+		 */
 		static bool															PowerCurve( CNesPalette::LSN_GAMMA _gGamma, double &_dGamma );
 
+		/**
+		 * Creates an ICC v4 monitor profile that describes a color space with a gamma curve, using a parametric curve and no lookup tables.
+		 *
+		 * \param _cspColorSpace The color space (primaries and white point).
+		 * \param _gGamma The gamma curve.  Automatic and the curves that are not monitor curves are treated as sRGB.
+		 * \param _bIecSrgb For the sRGB curve, true for the IEC 61966-2-1 curve the hardware applies, false for the continuous curve the shaders apply.
+		 * \return Returns the profile, or an empty vector on failure.
+		 */
 		static std::vector<uint8_t>											IccProfile( LSN_COLOR_SPACE _cspColorSpace, CNesPalette::LSN_GAMMA _gGamma, bool _bIecSrgb );
 
 		/**

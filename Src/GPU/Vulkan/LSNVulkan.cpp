@@ -467,14 +467,18 @@ namespace lsn {
 	}
 
 	/**
-	 * Gets the format for the swap-chain images:  an 8-bit sRGB format with the sRGB color space (B8G8R8A8 preferred, then R8G8B8A8).  The
-	 *	back-buffer render pass, the swap-chain image views, and the final pipeline are all created in this format, and the final pass relies
-	 *	on the sRGB encoding being done when it writes.  The first listed format is no longer simply taken:  drivers often list a UNORM
-	 *	format first, and viewing those images as sRGB (or with the channels swapped) is invalid; some drivers hang on it.
+	 * Gets the format for the swap-chain images (always with the sRGB color space).  If _bSrgb is true, an 8-bit sRGB format (B8G8R8A8
+	 *	preferred, then R8G8B8A8) so that the hardware applies the sRGB curve.  Otherwise a format the shader encodes itself:  16-bit floating
+	 *	point (macOS only, if _bFloat is true), then 10-bit UNORM, then 8-bit UNORM, then an 8-bit sRGB format as a last resort.  The
+	 *	back-buffer render pass, the swap-chain image views, and the final pipeline are all created in this format.  The first listed format
+	 *	is not simply taken:  drivers often list a UNORM format first, and viewing those images as sRGB (or with the channels swapped) is
+	 *	invalid; some drivers hang on it.
 	 *
 	 * \param _pdDevice The physical device.
 	 * \param _sSurface The surface.
-	 * \return Returns the format, or VK_FORMAT_UNDEFINED if the surface offers no 8-bit sRGB format.
+	 * \param _bSrgb True for an sRGB format, false for a format without a hardware curve.
+	 * \param _bFloat True to prefer a 16-bit floating-point format when _bSrgb is false (used only on macOS).
+	 * \return Returns the format, or VK_FORMAT_UNDEFINED if the surface offers none of the formats.
 	 **/
 	VkFormat CVulkan::GetBackSurfaceFormat( VkPhysicalDevice _pdDevice, VkSurfaceKHR _sSurface, bool _bSrgb, bool _bFloat ) {
 		uint32_t ui32Count = 0;

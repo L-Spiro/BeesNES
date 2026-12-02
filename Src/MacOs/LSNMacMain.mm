@@ -994,7 +994,6 @@ namespace {
 			CAMetalLayer * pmlLayer = (CAMetalLayer *)self.metalView.layer;
 			if ( !CGSizeEqualToSize( m_sMetalSize, sTarget ) || pmlLayer.contentsScale != self.window.backingScaleFactor ) {
 				pmlLayer.contentsScale = self.window.backingScaleFactor;
-				pmlLayer.drawableSize = sTarget;
 				m_sMetalSize = sTarget;
 			}
 			const uint32_t ui32TargetW = uint32_t( std::max( std::lround( sTarget.width ), 1L ) );

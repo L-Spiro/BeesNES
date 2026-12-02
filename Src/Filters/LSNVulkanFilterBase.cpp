@@ -82,6 +82,7 @@ namespace lsn {
 		m_rpGammaPass.Reset();
 		m_rpScalerPass.Reset();
 		m_rpBackBufferPass.Reset();
+		m_rpBackBufferClearPass.Reset();
 
 		ReleaseBaseSizeDependents();
 
@@ -283,17 +284,20 @@ namespace lsn {
 				m_vSwapImages = std::move( vTempImages );
 				m_vSwapViews.resize( ui32ImageCount );
 				m_vSwapFramebuffers.resize( ui32ImageCount );
+				m_vSwapCleared.assign( ui32ImageCount, 0 );
 			}
 			catch ( ... ) {
 				ReleaseSwapchainResources();
 				return false;
 			}
 
-			if ( m_rpBackBufferPass.Valid() && m_fBackBufferFormat != _pvkDevice->GetSwapFormat() ) { m_rpBackBufferPass.Reset(); }
-			if ( !m_rpBackBufferPass.Valid() ) {
-				CreateRenderPass( _pvkDevice->GetSwapFormat(), m_rpBackBufferPass, true );
-				m_fBackBufferFormat = _pvkDevice->GetSwapFormat();
+			if ( m_fBackBufferFormat != _pvkDevice->GetSwapFormat() ) {
+				m_rpBackBufferPass.Reset();
+				m_rpBackBufferClearPass.Reset();
 			}
+			if ( !m_rpBackBufferPass.Valid() ) { CreateRenderPass( _pvkDevice->GetSwapFormat(), m_rpBackBufferPass, true, false ); }
+			if ( !m_rpBackBufferClearPass.Valid() ) { CreateRenderPass( _pvkDevice->GetSwapFormat(), m_rpBackBufferClearPass, true, true ); }
+			m_fBackBufferFormat = _pvkDevice->GetSwapFormat();
 
 			// The framebuffers must match the swap-chain images, which can differ from the client area (the swap chain is clamped
 			//	to the surface limits, and it is re-created a little after the window changes size).
@@ -454,6 +458,7 @@ namespace lsn {
 		m_vSwapFramebuffers.clear();
 		m_vSwapViews.clear();
 		m_vSwapImages.clear();
+		m_vSwapCleared.clear();
 		m_ui64SwapGeneration = 0;
 	}
 
@@ -673,30 +678,36 @@ namespace lsn {
 		const bool bLinear = fmtRt == VK_FORMAT_R16G16B16A16_SFLOAT || _pvkDevice->SupportsLinearFilter( fmtRt );
 		UpdateDescriptorSet( m_dsRendererSet.dsDescriptorSet, ivCurrentSource, bLinear ? m_sLinearSampler.sSampler : m_sPointSampler.sSampler );
 
-		//VkClearValue cvClear = {};
-		//cvClear.color.float32[0] = 0.0f; // R.
-		//cvClear.color.float32[1] = 0.0f; // G.
-		//cvClear.color.float32[2] = 0.0f; // B.
-		//cvClear.color.float32[3] = 1.0f; // A.
+		VkClearValue cvClear = {};
+		cvClear.color.float32[3] = 1.0f;
 
 		uint32_t ui32WndW = static_cast<uint32_t>(s_vgsState.rScreenRect.Width());
 		uint32_t ui32WndH = static_cast<uint32_t>(s_vgsState.rScreenRect.Height());
 
+		if LSN_UNLIKELY( _ui32ImageIndex >= m_vSwapFramebuffers.size() || _ui32ImageIndex >= m_vSwapCleared.size() ) { return false; }
+		if LSN_UNLIKELY( _rOutput.left != m_rLastOutput.left || _rOutput.top != m_rLastOutput.top || _rOutput.right != m_rLastOutput.right || _rOutput.bottom != m_rLastOutput.bottom ) {
+			std::fill( m_vSwapCleared.begin(), m_vSwapCleared.end(), uint8_t( 0 ) );
+			m_rLastOutput = _rOutput;
+		}
+		const bool bClear = !m_vSwapCleared[_ui32ImageIndex];
+
 		VkRenderPassBeginInfo rpbiBackBuffer = { VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO };
-		rpbiBackBuffer.renderPass = m_rpBackBufferPass.rpRenderPass;
-		if LSN_UNLIKELY( _ui32ImageIndex >= m_vSwapFramebuffers.size() ) { return false; }
+		rpbiBackBuffer.renderPass = bClear ? m_rpBackBufferClearPass.rpRenderPass : m_rpBackBufferPass.rpRenderPass;
 		rpbiBackBuffer.framebuffer = m_vSwapFramebuffers[_ui32ImageIndex].fbFramebuffer;
 		rpbiBackBuffer.renderArea.offset = { 0, 0 };
 		
 		// The render area must stay within the framebuffer (the swap-chain size), which can lag behind the window size.
 		const VkExtent2D eSwapExtent = _pvkDevice->GetSwapExtent();
-		rpbiBackBuffer.renderArea.extent = { std::min( ui32WndW, eSwapExtent.width ), std::min( ui32WndH, eSwapExtent.height ) };
-		/*rpbiBackBuffer.clearValueCount = 1;
-		rpbiBackBuffer.pClearValues = &cvClear;*/
+		rpbiBackBuffer.renderArea.extent = bClear ? eSwapExtent : VkExtent2D{ std::min( ui32WndW, eSwapExtent.width ), std::min( ui32WndH, eSwapExtent.height ) };
+		if ( bClear ) {
+			rpbiBackBuffer.clearValueCount = 1;
+			rpbiBackBuffer.pClearValues = &cvClear;
+		}
 		
 		CVulkan::m_pfCmdBeginRenderPass( cbCmd, &rpbiBackBuffer, VK_SUBPASS_CONTENTS_INLINE );
 		m_trRenderer.Render( _pvkDevice, _pcbCommandBuffer, m_dsRendererSet.dsDescriptorSet, _rOutput );
 		CVulkan::m_pfCmdEndRenderPass( cbCmd );
+		m_vSwapCleared[_ui32ImageIndex] = 1;
 
 		if ( m_pcbCapture && _pvkDevice->SwapChainCanCopy() && _ui32ImageIndex < m_vSwapImages.size() ) {
 			// Capture the part of the swap chain showing the console screen.  The render pass left it in VK_IMAGE_LAYOUT_PRESENT_SRC_KHR.
@@ -712,18 +723,20 @@ namespace lsn {
 	 *
 	 * \param _fFormat The image format expected for the attachment.
 	 * \param _rpPass The wrapper object receiving the created render pass.
-	 * \param _bIsBackBuffer True if the layout should transition to PRESENT_SRC_KHR at the end of the pass.
+	 * \param _bIsBackBuffer True if the layout should transition to PRESENT_SRC_KHR at the end of the pass.  A back-buffer pass keeps the
+	 *	contents of the image (which must already be in VK_IMAGE_LAYOUT_PRESENT_SRC_KHR) unless _bClear is true.
+	 * \param _bClear For a back-buffer pass, true to clear the image (in any layout) instead of keeping its contents.
 	 * \return Returns true if the pass created successfully.
 	 */
-	bool CVulkanFilterBase::CreateRenderPass( VkFormat _fFormat, CVulkan::LSN_RENDER_PASS &_rpPass, bool _bIsBackBuffer ) {
+	bool CVulkanFilterBase::CreateRenderPass( VkFormat _fFormat, CVulkan::LSN_RENDER_PASS &_rpPass, bool _bIsBackBuffer, bool _bClear ) {
 		VkAttachmentDescription adAttachment = {};
 		adAttachment.format = _fFormat;
 		adAttachment.samples = VK_SAMPLE_COUNT_1_BIT;
-		adAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+		adAttachment.loadOp = _bIsBackBuffer ? (_bClear ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD) : VK_ATTACHMENT_LOAD_OP_DONT_CARE;
 		adAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
 		adAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
 		adAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-		adAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+		adAttachment.initialLayout = (_bIsBackBuffer && !_bClear) ? VK_IMAGE_LAYOUT_PRESENT_SRC_KHR : VK_IMAGE_LAYOUT_UNDEFINED;
 		adAttachment.finalLayout = _bIsBackBuffer ? VK_IMAGE_LAYOUT_PRESENT_SRC_KHR : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 
 		VkAttachmentReference arColorRef = { 0, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL };

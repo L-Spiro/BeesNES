@@ -701,6 +701,9 @@ namespace lsn {
 		return m_ui64Frame;
 	}
 
+	/**
+	 * Pauses or unpauses the loaded ROM.  The state is remembered, so a ROM loaded while paused starts paused.
+	 */
 	void CPortableEmulator::TogglePause() {
 		if ( m_psbSystem ) {
 			m_psbSystem->TogglePauseRom();
@@ -708,6 +711,11 @@ namespace lsn {
 		}
 	}
 
+	/**
+	 * Determines whether the loaded ROM is paused.
+	 *
+	 * \return Returns true if a ROM is loaded and paused.
+	 */
 	bool CPortableEmulator::IsPaused() const {
 		return m_psbSystem ? m_psbSystem->RomIsPaused() : false;
 	}

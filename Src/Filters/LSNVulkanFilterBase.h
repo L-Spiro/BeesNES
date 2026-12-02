@@ -361,12 +361,15 @@ namespace lsn {
 		std::vector<CVulkan::LSN_IMAGE_VIEW>					m_vSwapViews;						/**< The array of swapchain image views. */
 		std::vector<CVulkan::LSN_FRAMEBUFFER>					m_vSwapFramebuffers;				/**< The array of swapchain framebuffers. */
 		uint64_t												m_ui64SwapGeneration = 0;			/**< The generation of the swap chain from which m_vSwapViews and m_vSwapFramebuffers were made. */
-		VkFormat												m_fBackBufferFormat = VK_FORMAT_UNDEFINED;
+		VkFormat												m_fBackBufferFormat = VK_FORMAT_UNDEFINED;	/**< The format for which m_rpBackBufferPass and m_rpBackBufferClearPass were created. */
+		std::vector<uint8_t>									m_vSwapCleared;						/**< One per swap-chain image:  non-zero once the image has been cleared since it was created or since the output rectangle changed. */
+		lsw::LSW_RECT											m_rLastOutput = lsw::LSW_RECT( 0, 0, 0, 0 );	/**< The output rectangle of the last frame, used to detect when the parts outside it must be cleared again. */
 
 		// == Render Passes & Descriptors ==
 		CVulkan::LSN_RENDER_PASS								m_rpGammaPass;						/**< The render pass format utilized by the gamma step. */
 		CVulkan::LSN_RENDER_PASS								m_rpScalerPass;						/**< The render pass format utilized by the integer scaler and resampler steps. */
-		CVulkan::LSN_RENDER_PASS								m_rpBackBufferPass;					/**< The render pass format that outputs to the swapchain backbuffer. */
+		CVulkan::LSN_RENDER_PASS								m_rpBackBufferPass;					/**< The render pass that outputs to the swap-chain back buffer, keeping its contents outside the output rectangle. */
+		CVulkan::LSN_RENDER_PASS								m_rpBackBufferClearPass;			/**< The render pass that outputs to the swap-chain back buffer after clearing it (used once per image after a change). */
 
 		CVulkan::LSN_SAMPLER									m_sPointSampler;					/**< A shared nearest-neighbor sampler. */
 		CVulkan::LSN_SAMPLER									m_sLinearSampler;					/**< A shared bilinear sampler. */
@@ -475,10 +478,12 @@ namespace lsn {
 		 *
 		 * \param _fFormat The image format expected for the attachment.
 		 * \param _rpPass The wrapper object receiving the created render pass.
-		 * \param _bIsBackBuffer True if the layout should transition to PRESENT_SRC_KHR at the end of the pass.
+		 * \param _bIsBackBuffer True if the layout should transition to PRESENT_SRC_KHR at the end of the pass.  A back-buffer pass keeps the
+		 *	contents of the image (which must already be in VK_IMAGE_LAYOUT_PRESENT_SRC_KHR) unless _bClear is true.
+		 * \param _bClear For a back-buffer pass, true to clear the image (in any layout) instead of keeping its contents.
 		 * \return Returns true if the pass created successfully.
 		 */
-		bool													CreateRenderPass( VkFormat _fFormat, CVulkan::LSN_RENDER_PASS &_rpPass, bool _bIsBackBuffer = false );
+		bool													CreateRenderPass( VkFormat _fFormat, CVulkan::LSN_RENDER_PASS &_rpPass, bool _bIsBackBuffer = false, bool _bClear = false );
 		
 		/**
 		 * Binds an image view and a sampler dynamically to the specified descriptor set.
@@ -574,6 +579,13 @@ namespace lsn {
 		 */
 		static LSN_CAPTURE_FORMAT								CaptureFormat( VkFormat _fFormat );
 
+		/**
+		 * Gets the output transform for the final pass into the swap chain:  the host display transform, adjusted for whether the
+		 *	swap-chain format applies the sRGB curve itself.
+		 *
+		 * \param _pvkDevice The device whose swap-chain format is used.
+		 * \return Returns the output transform.
+		 **/
 		inline CColorSpace::LSN_OUTPUT_TRANSFORM				BackBufferTransform( const CVulkanDevice * _pvkDevice ) const {
 			CColorSpace::LSN_OUTPUT_TRANSFORM otRet = OutputTransform();
 			otRet.bSrgbTarget = CVulkan::IsSrgbFormat( _pvkDevice->GetSwapFormat() );
