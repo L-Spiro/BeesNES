@@ -924,6 +924,7 @@ namespace lsn {
 					else if ( bCtrl && ksKey == XK_o ) { Command( LSN_C_OPEN ); }
 					else if ( bCtrl && ksKey == XK_q ) { Command( LSN_C_QUIT ); }
 					else if ( ksKey == XK_F2 ) { Command( LSN_C_PAUSE ); }
+					else if ( bCtrl && ksKey == XK_F1 ) { Command( LSN_C_POWER_CYCLE ); }
 					else if ( ksKey == XK_F1 ) { Command( LSN_C_RESET ); }
 					break;
 				}

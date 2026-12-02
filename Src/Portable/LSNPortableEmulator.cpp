@@ -322,6 +322,7 @@ namespace lsn {
 		}
 		m_psbSystem->SetInBackground( m_abInBackground );
 		m_psbSystem->ResetState( false );
+		if ( m_bPaused ) { m_psbSystem->PauseRom(); }
 		{
 			std::lock_guard<std::mutex> lgInput( m_mInput );
 			m_pmSystem = pmRegion;
@@ -701,7 +702,10 @@ namespace lsn {
 	}
 
 	void CPortableEmulator::TogglePause() {
-		if ( m_psbSystem ) { m_psbSystem->TogglePauseRom(); }
+		if ( m_psbSystem ) {
+			m_psbSystem->TogglePauseRom();
+			m_bPaused = m_psbSystem->RomIsPaused();
+		}
 	}
 
 	bool CPortableEmulator::IsPaused() const {

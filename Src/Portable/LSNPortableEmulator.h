@@ -443,6 +443,7 @@ namespace lsn {
 		bool											m_bMirrored = false;
 		/** Set when the last finished frame has not been filtered yet. */
 		bool											m_bDirty = false;
+		bool											m_bPaused = false;
 		/** The size the filters were initialized for. */
 		uint32_t										m_ui32FiltersW = 0;
 		/** The size the filters were initialized for. */

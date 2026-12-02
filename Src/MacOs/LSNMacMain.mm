@@ -406,7 +406,9 @@ namespace {
 	NSMenuItem * pmiReset = [self addItem:pmGame title:lsn::CPortableStrings::m_pcReset action:@selector( resetRom: ) tag:0];
 	pmiReset.keyEquivalent = [NSString stringWithFormat:@"%C", unichar( NSF1FunctionKey )];
 	pmiReset.keyEquivalentModifierMask = 0;
-	[self addItem:pmGame title:lsn::CPortableStrings::m_pcPowerCycle action:@selector( powerCycle: ) tag:0];
+	NSMenuItem * pmiPowerCycle = [self addItem:pmGame title:lsn::CPortableStrings::m_pcPowerCycle action:@selector( powerCycle: ) tag:0];
+	pmiPowerCycle.keyEquivalent = [NSString stringWithFormat:@"%C", unichar( NSF1FunctionKey )];
+	pmiPowerCycle.keyEquivalentModifierMask = NSEventModifierFlagControl;
 	[self addItem:pmGame title:lsn::CPortableStrings::m_pcReloadRom action:@selector( reloadRom: ) tag:0];
 	[pmGame addItem:[NSMenuItem separatorItem]];
 	[self addItem:pmGame title:lsn::CPortableStrings::m_pcPowerOff action:@selector( powerOff: ) tag:0];
@@ -422,8 +424,8 @@ namespace {
 	}
 	[pmiSize setSubmenu:pmSize];
 	NSMenuItem * pmiFull = [self addItem:pmOptions title:lsn::CPortableStrings::m_pcFullScreen action:@selector( toggleFull: ) tag:0];
-	pmiFull.keyEquivalent = @"f";
-	pmiFull.keyEquivalentModifierMask = NSEventModifierFlagControl | NSEventModifierFlagCommand;
+	pmiFull.keyEquivalent = @"\e";
+	pmiFull.keyEquivalentModifierMask = 0;
 	NSMenuItem * pmiFilter = [pmOptions addItemWithTitle:ToNs( lsn::CPortableStrings::m_pcVideoFilter ) action:nil keyEquivalent:@""];
 	NSMenu * pmFilter = [[NSMenu alloc] initWithTitle:ToNs( lsn::CPortableStrings::m_pcVideoFilter )];
 	for ( const auto & fiThis : lsn::CPortableStrings::m_fiFilters ) {
