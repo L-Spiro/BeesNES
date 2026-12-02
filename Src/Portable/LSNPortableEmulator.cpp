@@ -1440,8 +1440,11 @@ namespace lsn {
 		ApplyFilterOptions( pmRegion );
 #ifdef LSN_VULKAN1
 		UpdateGpuPalette();
+		m_bGpuResized = true;
 #endif
 		UpdateNoise();
+		if ( m_pfbPrevFilter && m_pui8LastTarget && !m_pfbPrevFilter->IsGpuFilter() ) { m_bDirty = true; }
+		m_cvRender.notify_one();
 	}
 
 	bool CPortableEmulator::SavePerGameVideo() {
