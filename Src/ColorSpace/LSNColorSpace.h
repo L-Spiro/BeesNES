@@ -517,6 +517,10 @@ namespace lsn {
 
 		static bool															IsHardwareSrgbGamma( CNesPalette::LSN_GAMMA _gGamma ) { return _gGamma == CNesPalette::LSN_G_sRGB || _gGamma == CNesPalette::LSN_G_AUTO; }
 
+		static bool															RgbToXyz( LSN_COLOR_SPACE _cspColorSpace, double _dWhite[3], double _dMatrix[3][3] );
+
+		static bool															PowerCurve( CNesPalette::LSN_GAMMA _gGamma, double &_dGamma );
+
 		static std::vector<uint8_t>											IccProfile( LSN_COLOR_SPACE _cspColorSpace, CNesPalette::LSN_GAMMA _gGamma, bool _bIecSrgb );
 
 		/**

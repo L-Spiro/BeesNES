@@ -909,18 +909,64 @@ namespace lsn {
 		return "    c.rgb = " + sGammaCall + ";\n    " + ShaderStatement( _gpPass.cmMatrix, _bHlsl, _gpPass.fLuma, _gpPass.gmGamutMapping );
 	}
 
+	bool CColorSpace::RgbToXyz( LSN_COLOR_SPACE _cspColorSpace, double _dWhite[3], double _dMatrix[3][3] ) {
+		const float * pfChroma = Data( _cspColorSpace ).pfChromas;
+		auto aXyz = []( double _dX, double _dY, double * _pdOut ) {
+			_pdOut[0] = _dX / _dY;
+			_pdOut[1] = 1.0;
+			_pdOut[2] = (1.0 - _dX - _dY) / _dY;
+		};
+		double dP[3][3];
+		for ( size_t I = 0; I < 3; ++I ) {
+			if ( pfChroma[I*2+1] == 0.0f ) { return false; }
+			double dXyz[3];
+			aXyz( pfChroma[I*2+0], pfChroma[I*2+1], dXyz );
+			for ( size_t R = 0; R < 3; ++R ) { dP[R][I] = dXyz[R]; }
+		}
+		if ( pfChroma[7] == 0.0f ) { return false; }
+		aXyz( pfChroma[6], pfChroma[7], _dWhite );
+		const double dDet = dP[0][0] * (dP[1][1] * dP[2][2] - dP[1][2] * dP[2][1]) -
+			dP[0][1] * (dP[1][0] * dP[2][2] - dP[1][2] * dP[2][0]) +
+			dP[0][2] * (dP[1][0] * dP[2][1] - dP[1][1] * dP[2][0]);
+		if ( dDet == 0.0 ) { return false; }
+		const double dInv[3][3] = {
+			{ (dP[1][1] * dP[2][2] - dP[1][2] * dP[2][1]) / dDet, (dP[0][2] * dP[2][1] - dP[0][1] * dP[2][2]) / dDet, (dP[0][1] * dP[1][2] - dP[0][2] * dP[1][1]) / dDet },
+			{ (dP[1][2] * dP[2][0] - dP[1][0] * dP[2][2]) / dDet, (dP[0][0] * dP[2][2] - dP[0][2] * dP[2][0]) / dDet, (dP[0][2] * dP[1][0] - dP[0][0] * dP[1][2]) / dDet },
+			{ (dP[1][0] * dP[2][1] - dP[1][1] * dP[2][0]) / dDet, (dP[0][1] * dP[2][0] - dP[0][0] * dP[2][1]) / dDet, (dP[0][0] * dP[1][1] - dP[0][1] * dP[1][0]) / dDet },
+		};
+		for ( size_t C = 0; C < 3; ++C ) {
+			const double dScale = dInv[C][0] * _dWhite[0] + dInv[C][1] * _dWhite[1] + dInv[C][2] * _dWhite[2];
+			for ( size_t R = 0; R < 3; ++R ) { _dMatrix[R][C] = dP[R][C] * dScale; }
+		}
+		return true;
+	}
+
+	bool CColorSpace::PowerCurve( CNesPalette::LSN_GAMMA _gGamma, double &_dGamma ) {
+		switch ( _gGamma ) {
+			case CNesPalette::LSN_G_NONE : { _dGamma = 1.0; return true; }
+			case CNesPalette::LSN_G_DCIP3 : { _dGamma = 2.6; return true; }
+			case CNesPalette::LSN_G_ADOBERGB : { _dGamma = 2.19921875; return true; }
+			case CNesPalette::LSN_G_POW_1_96 : { _dGamma = 1.96; return true; }
+			case CNesPalette::LSN_G_POW_2_0 : { _dGamma = 2.0; return true; }
+			case CNesPalette::LSN_G_POW_2_2 : { _dGamma = 2.22222222222222232090871330001391470432281494140625; return true; }
+			case CNesPalette::LSN_G_POW_2_35 : { _dGamma = 2.35; return true; }
+			case CNesPalette::LSN_G_POW_2_4 : { _dGamma = 2.4; return true; }
+			case CNesPalette::LSN_G_POW_2_5 : { _dGamma = 2.5; return true; }
+			case CNesPalette::LSN_G_POW_2_7 : { _dGamma = 2.7; return true; }
+			case CNesPalette::LSN_G_POW_2_8 : { _dGamma = 2.8; return true; }
+			case CNesPalette::LSN_G_POW_1_8 : { _dGamma = 1.8; return true; }
+			case CNesPalette::LSN_G_SMPTE170M : {}			LSN_FALLTHROUGH
+			case CNesPalette::LSN_G_SMPTE240M : { _dGamma = 1.96; return false; }
+			case CNesPalette::LSN_G_ROMM : { _dGamma = 1.8; return false; }
+			default : { _dGamma = 2.2; return false; }
+		}
+	}
+
 	std::vector<uint8_t> CColorSpace::IccProfile( LSN_COLOR_SPACE _cspColorSpace, CNesPalette::LSN_GAMMA _gGamma, bool _bIecSrgb ) {
 		std::vector<uint8_t> vRet;
 		try {
-			const float * pfChroma = Data( _cspColorSpace ).pfChromas;
-			auto aXyz = []( double _dX, double _dY, double * _pdOut ) {
-				_pdOut[0] = _dX / _dY;
-				_pdOut[1] = 1.0;
-				_pdOut[2] = (1.0 - _dX - _dY) / _dY;
-			};
-			double dPrim[3][3], dWhite[3];
-			for ( size_t I = 0; I < 3; ++I ) { aXyz( pfChroma[I*2+0], pfChroma[I*2+1], dPrim[I] ); }
-			aXyz( pfChroma[6], pfChroma[7], dWhite );
+			double dWhite[3], dRgbToXyz[3][3];
+			if ( !RgbToXyz( _cspColorSpace, dWhite, dRgbToXyz ) ) { return vRet; }
 			auto aInvert = []( const double _dM[3][3], double _dOut[3][3] ) {
 				const double dDet = _dM[0][0] * (_dM[1][1] * _dM[2][2] - _dM[1][2] * _dM[2][1]) -
 					_dM[0][1] * (_dM[1][0] * _dM[2][2] - _dM[1][2] * _dM[2][0]) +
@@ -942,17 +988,6 @@ namespace lsn {
 					}
 				}
 			};
-			double dPrimCols[3][3], dPrimInv[3][3];
-			for ( size_t R = 0; R < 3; ++R ) {
-				for ( size_t C = 0; C < 3; ++C ) { dPrimCols[R][C] = dPrim[C][R]; }
-			}
-			aInvert( dPrimCols, dPrimInv );
-			double dScale[3];
-			for ( size_t R = 0; R < 3; ++R ) { dScale[R] = dPrimInv[R][0] * dWhite[0] + dPrimInv[R][1] * dWhite[1] + dPrimInv[R][2] * dWhite[2]; }
-			double dRgbToXyz[3][3];
-			for ( size_t R = 0; R < 3; ++R ) {
-				for ( size_t C = 0; C < 3; ++C ) { dRgbToXyz[R][C] = dPrimCols[R][C] * dScale[C]; }
-			}
 
 			static const double dBradford[3][3] = {
 				{ 0.8951, 0.2664, -0.1614 },

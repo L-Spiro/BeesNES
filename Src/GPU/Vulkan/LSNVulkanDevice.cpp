@@ -435,19 +435,69 @@ namespace lsn {
 #ifdef LSN_APPLE
 		if ( !m_hWnd ) { return; }
 		const bool bIec = CVulkan::IsSrgbFormat( m_fSwapFormat ) && WantsSrgbFormat();
-		CGColorSpaceRef csSpace = nullptr;
-		if ( bIec && m_dsOutput.cspColorSpace == CColorSpace::LSN_CSP_SRGB ) { csSpace = ::CGColorSpaceCreateWithName( kCGColorSpaceSRGB ); }
-		else if ( bIec && m_dsOutput.cspColorSpace == CColorSpace::LSN_CSP_DISPLAY_P3 ) { csSpace = ::CGColorSpaceCreateWithName( kCGColorSpaceDisplayP3 ); }
+		const CColorSpace::LSN_COLOR_SPACE cspSpace = m_dsOutput.cspColorSpace;
+		const CNesPalette::LSN_GAMMA gGamma = (m_dsOutput.gGamma == CNesPalette::LSN_G_AUTO) ? CNesPalette::LSN_G_sRGB : m_dsOutput.gGamma;
+		const bool bSrgbPrimaries = cspSpace == CColorSpace::LSN_CSP_SRGB || cspSpace == CColorSpace::LSN_CSP_BT709;
+		CFStringRef sName = nullptr;
+		if ( bSrgbPrimaries ) {
+			if ( bIec ) { sName = kCGColorSpaceSRGB; }
+			else if ( gGamma == CNesPalette::LSN_G_NONE ) { sName = kCGColorSpaceLinearSRGB; }
+			else if ( gGamma == CNesPalette::LSN_G_SMPTE170M ) { sName = kCGColorSpaceITUR_709; }
+		}
+		else if ( cspSpace == CColorSpace::LSN_CSP_DISPLAY_P3 ) {
+			if ( bIec ) { sName = kCGColorSpaceDisplayP3; }
+			else if ( gGamma == CNesPalette::LSN_G_NONE ) { sName = kCGColorSpaceLinearDisplayP3; }
+		}
+		else if ( cspSpace == CColorSpace::LSN_CSP_BT2020 ) {
+			if ( gGamma == CNesPalette::LSN_G_SMPTE170M ) { sName = kCGColorSpaceITUR_2020; }
+			else if ( gGamma == CNesPalette::LSN_G_NONE ) { sName = kCGColorSpaceLinearITUR_2020; }
+		}
+		else if ( cspSpace == CColorSpace::LSN_CSP_ADOBE_RGB && gGamma == CNesPalette::LSN_G_ADOBERGB ) { sName = kCGColorSpaceAdobeRGB1998; }
+		else if ( cspSpace == CColorSpace::LSN_CSP_APPLE_GENERIC_RGB ) {
+			if ( gGamma == CNesPalette::LSN_G_POW_1_8 ) { sName = kCGColorSpaceGenericRGB; }
+			else if ( gGamma == CNesPalette::LSN_G_NONE ) { sName = kCGColorSpaceGenericRGBLinear; }
+		}
+		else if ( cspSpace == CColorSpace::LSN_CSP_DCI_P3 && gGamma == CNesPalette::LSN_G_DCIP3 ) { sName = kCGColorSpaceDCIP3; }
+		else if ( cspSpace == CColorSpace::LSN_CSP_PROPHOTO_RGB && gGamma == CNesPalette::LSN_G_ROMM ) { sName = kCGColorSpaceROMMRGB; }
+		else if ( cspSpace == CColorSpace::LSN_CSP_ACES_AP1 && gGamma == CNesPalette::LSN_G_NONE ) { sName = kCGColorSpaceACESCGLinear; }
+
+		auto aUsable = []( CGColorSpaceRef _csSpace ) -> CGColorSpaceRef {
+			if ( _csSpace && !::CGColorSpaceSupportsOutput( _csSpace ) ) {
+				::CGColorSpaceRelease( _csSpace );
+				return nullptr;
+			}
+			return _csSpace;
+		};
+		double dWhite[3], dMatrix[3][3];
+		const bool bMatrix = CColorSpace::RgbToXyz( cspSpace, dWhite, dMatrix );
+		auto aCalibrated = [&]( double _dGamma ) -> CGColorSpaceRef {
+			if ( !bMatrix ) { return nullptr; }
+			const CGFloat fWhite[3] = { CGFloat( dWhite[0] ), CGFloat( dWhite[1] ), CGFloat( dWhite[2] ) };
+			const CGFloat fBlack[3] = { 0.0, 0.0, 0.0 };
+			const CGFloat fGamma[3] = { CGFloat( _dGamma ), CGFloat( _dGamma ), CGFloat( _dGamma ) };
+			const CGFloat fMatrix[9] = {
+				CGFloat( dMatrix[0][0] ), CGFloat( dMatrix[1][0] ), CGFloat( dMatrix[2][0] ),
+				CGFloat( dMatrix[0][1] ), CGFloat( dMatrix[1][1] ), CGFloat( dMatrix[2][1] ),
+				CGFloat( dMatrix[0][2] ), CGFloat( dMatrix[1][2] ), CGFloat( dMatrix[2][2] ),
+			};
+			return ::CGColorSpaceCreateCalibratedRGB( fWhite, fBlack, fGamma, fMatrix );
+		};
+
+		CGColorSpaceRef csSpace = sName ? aUsable( ::CGColorSpaceCreateWithName( sName ) ) : nullptr;
+		double dGamma = 2.2;
+		const bool bPower = !bIec && CColorSpace::PowerCurve( gGamma, dGamma );
+		if ( !csSpace && bPower ) { csSpace = aUsable( aCalibrated( dGamma ) ); }
 		if ( !csSpace ) {
-			std::vector<uint8_t> vIcc = CColorSpace::IccProfile( m_dsOutput.cspColorSpace, m_dsOutput.gGamma, bIec );
+			std::vector<uint8_t> vIcc = CColorSpace::IccProfile( cspSpace, gGamma, bIec );
 			if ( vIcc.size() ) {
 				CFDataRef dData = ::CFDataCreate( kCFAllocatorDefault, vIcc.data(), CFIndex( vIcc.size() ) );
 				if ( dData ) {
-					csSpace = ::CGColorSpaceCreateWithICCData( dData );
+					csSpace = aUsable( ::CGColorSpaceCreateWithICCData( dData ) );
 					::CFRelease( dData );
 				}
 			}
 		}
+		if ( !csSpace ) { csSpace = aUsable( aCalibrated( bIec ? 2.2 : dGamma ) ); }
 		if ( !csSpace ) { return; }
 		Class cTrans = ::objc_getClass( "CATransaction" );
 		if ( cTrans ) {
