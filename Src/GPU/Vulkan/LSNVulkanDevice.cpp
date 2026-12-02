@@ -208,7 +208,7 @@ namespace lsn {
 			}
 
 			// Format & Present Mode.
-			VkFormat fSwapFormat = CVulkan::GetBackSurfaceFormat( pdPhysicalDevice, sSurface.sSurface, WantsSrgbFormat(), m_dsOutput.gGamma == CNesPalette::LSN_G_NONE );
+			VkFormat fSwapFormat = CVulkan::GetBackSurfaceFormat( pdPhysicalDevice, sSurface.sSurface, WantsSrgbFormat(), true );
 			if ( fSwapFormat == VK_FORMAT_UNDEFINED ) { return false; }
 			VkPresentModeKHR pmPresentMode = CVulkan::GetPresentMode( pdPhysicalDevice, sSurface.sSurface );
 
@@ -418,7 +418,7 @@ namespace lsn {
 		if ( _dsSettings.cspColorSpace == m_dsOutput.cspColorSpace && _dsSettings.gGamma == m_dsOutput.gGamma && _dsSettings.orOutputRange == m_dsOutput.orOutputRange ) { return; }
 		m_dsOutput = _dsSettings;
 		if ( !m_sSwapchain.Valid() ) { return; }
-		const VkFormat fWanted = CVulkan::GetBackSurfaceFormat( m_pdPhysicalDevice, m_sBackbuffer.sSurface, WantsSrgbFormat(), m_dsOutput.gGamma == CNesPalette::LSN_G_NONE );
+		const VkFormat fWanted = CVulkan::GetBackSurfaceFormat( m_pdPhysicalDevice, m_sBackbuffer.sSurface, WantsSrgbFormat(), true );
 		if ( fWanted != VK_FORMAT_UNDEFINED && fWanted != m_fSwapFormat ) {
 			m_fWantedFormat = fWanted;
 			m_bFormatDirty = true;
