@@ -13,9 +13,12 @@
 
 #include <algorithm>
 #include <cstring>
+#include <new>
+#include <string>
 
 #ifdef LSN_APPLE
 #include <CoreGraphics/CoreGraphics.h>
+#include <dispatch/dispatch.h>
 #include <objc/message.h>
 #include <objc/runtime.h>
 #endif
@@ -483,11 +486,16 @@ namespace lsn {
 			return ::CGColorSpaceCreateCalibratedRGB( fWhite, fBlack, fGamma, fMatrix );
 		};
 
+		std::string sHow = "named";
 		CGColorSpaceRef csSpace = sName ? aUsable( ::CGColorSpaceCreateWithName( sName ) ) : nullptr;
 		double dGamma = 2.2;
 		const bool bPower = !bIec && CColorSpace::PowerCurve( gGamma, dGamma );
-		if ( !csSpace && bPower ) { csSpace = aUsable( aCalibrated( dGamma ) ); }
+		if ( !csSpace && bPower ) {
+			sHow = "calibrated, gamma " + std::to_string( dGamma );
+			csSpace = aUsable( aCalibrated( dGamma ) );
+		}
 		if ( !csSpace ) {
+			sHow = "ICC";
 			std::vector<uint8_t> vIcc = CColorSpace::IccProfile( cspSpace, gGamma, bIec );
 			if ( vIcc.size() ) {
 				CFDataRef dData = ::CFDataCreate( kCFAllocatorDefault, vIcc.data(), CFIndex( vIcc.size() ) );
@@ -497,20 +505,64 @@ namespace lsn {
 				}
 			}
 		}
-		if ( !csSpace ) { csSpace = aUsable( aCalibrated( bIec ? 2.2 : dGamma ) ); }
-		if ( !csSpace ) { return; }
+		if ( !csSpace ) {
+			sHow = "calibrated fallback, gamma " + std::to_string( bIec ? 2.2 : dGamma );
+			csSpace = aUsable( aCalibrated( bIec ? 2.2 : dGamma ) );
+		}
+		if ( !csSpace ) {
+			lsn::DebugLine( "BeesNES: no usable layer color space could be created." );
+			return;
+		}
+		SetLayerColorSpace( m_hWnd, csSpace );
+		LSN_LAYER_SPACE * plsSet = new( std::nothrow ) LSN_LAYER_SPACE();
+		if ( plsSet ) {
+			plsSet->pvLayer = m_hWnd;
+			::CFRetain( m_hWnd );
+			plsSet->csSpace = csSpace;
+			plsSet->sDesc = "BeesNES: host color space " + std::to_string( int( cspSpace ) ) + ", gamma " + std::to_string( int( gGamma ) ) +
+				", swap format " + std::to_string( int( m_fSwapFormat ) ) + ", layer color space " + sHow;
+			if ( sName ) {
+				char szName[128];
+				if ( ::CFStringGetCString( sName, szName, sizeof( szName ), kCFStringEncodingUTF8 ) ) { plsSet->sDesc += std::string( " (" ) + szName + ")"; }
+			}
+			::dispatch_async_f( dispatch_get_main_queue(), plsSet, &CVulkanDevice::SetLayerColorSpaceMain );
+		}
+		else { ::CGColorSpaceRelease( csSpace ); }
+#endif
+	}
+
+#ifdef LSN_APPLE
+	void CVulkanDevice::SetLayerColorSpace( void * _pvLayer, CGColorSpaceRef _csSpace ) {
 		Class cTrans = ::objc_getClass( "CATransaction" );
 		if ( cTrans ) {
 			reinterpret_cast<void (*)( Class, SEL )>( ::objc_msgSend )( cTrans, ::sel_registerName( "begin" ) );
 			reinterpret_cast<void (*)( Class, SEL, BOOL )>( ::objc_msgSend )( cTrans, ::sel_registerName( "setDisableActions:" ), YES );
 		}
-		reinterpret_cast<void (*)( id, SEL, CGColorSpaceRef )>( ::objc_msgSend )( static_cast<id>( m_hWnd ), ::sel_registerName( "setColorspace:" ), csSpace );
+		reinterpret_cast<void (*)( id, SEL, CGColorSpaceRef )>( ::objc_msgSend )( static_cast<id>( _pvLayer ), ::sel_registerName( "setColorspace:" ), _csSpace );
 		if ( cTrans ) {
 			reinterpret_cast<void (*)( Class, SEL )>( ::objc_msgSend )( cTrans, ::sel_registerName( "commit" ) );
 		}
-		::CGColorSpaceRelease( csSpace );
-#endif
 	}
+
+	void CVulkanDevice::SetLayerColorSpaceMain( void * _pvContext ) {
+		LSN_LAYER_SPACE * plsSet = static_cast<LSN_LAYER_SPACE *>(_pvContext);
+		SetLayerColorSpace( plsSet->pvLayer, plsSet->csSpace );
+		CGColorSpaceRef csNow = reinterpret_cast<CGColorSpaceRef (*)( id, SEL )>( ::objc_msgSend )( static_cast<id>( plsSet->pvLayer ), ::sel_registerName( "colorspace" ) );
+		std::string sNow = csNow ? (csNow == plsSet->csSpace ? "the requested one" : "a different one") : "nil";
+		if ( csNow ) {
+			CFStringRef sName = ::CGColorSpaceCopyName( csNow );
+			if ( sName ) {
+				char szName[128];
+				if ( ::CFStringGetCString( sName, szName, sizeof( szName ), kCFStringEncodingUTF8 ) ) { sNow += std::string( " (" ) + szName + ")"; }
+				::CFRelease( sName );
+			}
+		}
+		lsn::DebugLine( plsSet->sDesc + "; read back on the main thread: " + sNow );
+		::CGColorSpaceRelease( plsSet->csSpace );
+		::CFRelease( plsSet->pvLayer );
+		delete plsSet;
+	}
+#endif
 
 	/**
 	 * Destroys the swap chains replaced by ResizeSwapChain().  They are kept until the image views and framebuffers made from their images

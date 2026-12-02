@@ -1052,6 +1052,7 @@ namespace {
 		m_ppeEmu->Stop();
 		m_ppeEmu.reset();
 	}
+	lsn::CPortableEmulator::SetVulkanTarget( nullptr, 0, 0 );
 	m_cmControllers.Stop();
 	lsn::CPortableEmulator::ShutdownAudio();
 	m_psSettings.Save( [self settingsFile] );

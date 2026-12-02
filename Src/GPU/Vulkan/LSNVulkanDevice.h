@@ -15,7 +15,12 @@
 #include "../LSNGpuBase.h"
 #include "LSNVulkan.h"
 
+#include <string>
 #include <vector>
+
+#ifdef LSN_APPLE
+#include <CoreGraphics/CoreGraphics.h>
+#endif
 
 namespace lsn {
 
@@ -178,6 +183,18 @@ namespace lsn {
 		bool													WantsSrgbFormat() const;
 
 		void													ApplyLayerColorSpace();
+
+#ifdef LSN_APPLE
+		struct LSN_LAYER_SPACE {
+			void *												pvLayer = nullptr;
+			CGColorSpaceRef										csSpace = nullptr;
+			std::string											sDesc;
+		};
+
+		static void												SetLayerColorSpace( void * _pvLayer, CGColorSpaceRef _csSpace );
+
+		static void												SetLayerColorSpaceMain( void * _pvContext );
+#endif
 	};
 
 }	// namespace lsn
