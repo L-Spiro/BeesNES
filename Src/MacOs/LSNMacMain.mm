@@ -15,6 +15,7 @@
 
 #include "../Input/LSNControllerManager.h"
 #include "../Input/LSNKeyboardState.h"
+#include "../Portable/LSNPortableCheatsModel.h"
 #include "../Portable/LSNPortableEmulator.h"
 #include "../Portable/LSNPortableInputModels.h"
 #include "../Portable/LSNPortableSettings.h"
@@ -24,7 +25,9 @@
 #include "LSNMacAudioWindow.h"
 #include "LSNMacCheatsWindow.h"
 #include "LSNMacPatchWindow.h"
+#include "LSNMacVideoRecordingWindow.h"
 #include "LSNMacVideoWindow.h"
+#include "LSNMacWavEditorWindow.h"
 #include "LSNMacInputWindows.h"
 
 #include <algorithm>
@@ -537,6 +540,14 @@ namespace {
 	NSMenu * pmTools = [[NSMenu alloc] initWithTitle:ToNs( lsn::CPortableStrings::m_pcTools )];
 	[self addItem:pmTools title:lsn::CPortableStrings::m_pcPatchMenu action:@selector( showPatch: ) tag:0];
 	[self addItem:pmTools title:lsn::CPortableStrings::m_pcCheatsMenu action:@selector( showCheats: ) tag:0];
+	[self addItem:pmTools title:lsn::CPortableStrings::m_pcWeWavEditor action:@selector( showWavEditor: ) tag:0];
+	[pmTools addItem:[NSMenuItem separatorItem]];
+	NSMenuItem * pmiRecord = [self addItem:pmTools title:lsn::CPortableStrings::m_pcVrRecordVideo action:nil tag:0];
+	NSMenu * pmRecord = [[NSMenu alloc] initWithTitle:ToNs( lsn::CPortableStrings::m_pcVrRecordVideo )];
+	[self addItem:pmRecord title:lsn::CPortableStrings::m_pcVrRecord action:@selector( toggleRecording: ) tag:0];
+	[pmRecord addItem:[NSMenuItem separatorItem]];
+	[self addItem:pmRecord title:lsn::CPortableStrings::m_pcVrRecordingSettings action:@selector( showRecordingSettings: ) tag:0];
+	[pmiRecord setSubmenu:pmRecord];
 	[pmiTools setSubmenu:pmTools];
 
 	NSMenuItem * pmiHelp = [[NSMenuItem alloc] init];
@@ -755,6 +766,12 @@ namespace {
 	else if ( _pmiItem.action == @selector( clearRecent: ) ) {
 		return m_psSettings.vRecentFiles.size() != 0;
 	}
+	else if ( _pmiItem.action == @selector( toggleRecording: ) ) {
+		if ( !m_ppeEmu ) { return NO; }
+		_pmiItem.title = ToNs( m_ppeEmu->IsVideoRecordingPending() ? lsn::CPortableStrings::m_pcVrRecordingPending :
+			(m_ppeEmu->IsRecordingVideo() ? lsn::CPortableStrings::m_pcVrStopRecording : lsn::CPortableStrings::m_pcVrRecord) );
+		_pmiItem.state = m_ppeEmu->IsRecordingVideo() ? NSControlStateValueOn : NSControlStateValueOff;
+	}
 	return YES;
 }
 
@@ -874,6 +891,62 @@ namespace {
 - ( void )												cheatKeyDown:( NSEvent * )_peEvent {
 	if ( !m_ppeEmu ) { return; }
 	m_ppeEmu->CheatKeyPressed( uint32_t( _peEvent.keyCode ), lsn::CMacCheatsDialog::Modifiers( uint64_t( _peEvent.modifierFlags ) ) );
+}
+
+/**
+ * Handles Tools > WAV Editor:  shows the WAV Editor dialog (which keeps its settings in the data folder).
+ *
+ * \param _pSender The sender.
+ */
+- ( void )												showWavEditor:( id )_pSender {
+	lsn::CMacWavEditorDialog::Show( [self dataFolder] );
+	[self.window makeKeyAndOrderFront:nil];
+	[self.window makeFirstResponder:self.view];
+}
+
+/**
+ * Shows an error in an alert.
+ *
+ * \param _pcTitle The UTF-8 title.
+ * \param _sText The UTF-8 message.
+ */
+- ( void )												showError:( const char * )_pcTitle text:( const std::string & )_sText {
+	NSAlert * paAlert = [[NSAlert alloc] init];
+	paAlert.alertStyle = NSAlertStyleWarning;
+	paAlert.messageText = ToNs( _pcTitle );
+	paAlert.informativeText = ToNs( lsn::CCheatsModel::Lines( _sText ).c_str() );
+	[paAlert runModal];
+}
+
+/**
+ * Handles Tools > Record Video > Record:  starts recording a video if not recording, otherwise stops recording (or cancels a recording
+ *	that is waiting for its start condition).  Any error is shown in an alert.
+ *
+ * \param _pSender The sender.
+ */
+- ( void )												toggleRecording:( id )_pSender {
+	if ( !m_ppeEmu ) { return; }
+	std::string sError;
+	const bool bOk = m_ppeEmu->IsRecordingVideo() ? m_ppeEmu->StopVideoRecording( sError ) : m_ppeEmu->StartVideoRecording( sError );
+	if ( !bOk || sError.size() ) { [self showError:lsn::CPortableStrings::m_pcVeTitle text:sError]; }
+}
+
+/**
+ * Handles Tools > Record Video > Recording Settings:  shows the Video Recording Settings dialog and saves the options if OK is pressed.
+ *	Changes apply to the next recording.
+ *
+ * \param _pSender The sender.
+ */
+- ( void )												showRecordingSettings:( id )_pSender {
+	if ( !m_ppeEmu ) { return; }
+	lsn::LSN_VIDEO_EXPORT_OPTIONS veoOptions = m_ppeEmu->Options().veoVideoExport;
+	if ( lsn::CMacVideoRecordingDialog::Show( veoOptions, m_ppeEmu->ConsoleFrameRate(), lsn::CFfmpegProcess::ToUtf8( lsn::CPortableEmulator::DefaultMoviesFolder() ) ) ) {
+		m_ppeEmu->Options().veoVideoExport = veoOptions;
+		m_psSettings.FromOptions( m_ppeEmu->Options() );
+		m_psSettings.Save( [self settingsFile] );
+	}
+	[self.window makeKeyAndOrderFront:nil];
+	[self.window makeFirstResponder:self.view];
 }
 
 /**
@@ -1132,6 +1205,12 @@ namespace {
  */
 - ( void )												pollFrame:( NSTimer * )_tTimer {
 	if ( !m_ppeEmu || !self.view ) { return; }
+	if ( m_ppeEmu->VideoRecordingNeedsStop() ) {
+		// The recording failed or reached its end condition.  Stop it (which finishes what can be finished) and report any error.
+		std::string sError;
+		const bool bOk = m_ppeEmu->StopVideoRecording( sError );
+		if ( !bOk || sError.size() ) { [self showError:lsn::CPortableStrings::m_pcVeTitle text:sError]; }
+	}
 	if ( m_cmControllers.Generation() != m_ui64ControllerGen ) {
 		m_ui64ControllerGen = m_cmControllers.Generation();
 		m_ppeEmu->UpdatePeripherals( m_cmControllers.Controllers() );
@@ -1202,6 +1281,11 @@ namespace {
 - ( void )												applicationWillTerminate:( NSNotification * )_nNotification {
 	[self.timer invalidate];
 	if ( m_ppeEmu ) {
+		if ( m_ppeEmu->IsRecordingVideo() ) {
+			// Let FFmpeg finish the movie file.
+			std::string sError;
+			if ( !m_ppeEmu->StopVideoRecording( sError ) ) { ::fprintf( stderr, "BeesNES: %s\n", sError.c_str() ); }
+		}
 		m_ppeEmu->Stop();
 		m_ppeEmu.reset();
 	}

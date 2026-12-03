@@ -30,6 +30,19 @@ set( CMAKE_OBJCXX_STANDARD_REQUIRED ON )
 
 set( LSN_CORE_SOURCES
 	Libraries/ExpressionEvaluator/Src/EEExpEval.cpp
+	Libraries/ExpressionEvaluator/Src/Array/EEArrayBase.cpp
+	Libraries/ExpressionEvaluator/Src/EEExpEvalContainer.cpp
+	Libraries/ExpressionEvaluator/Src/EEFloatX.cpp
+	Libraries/ExpressionEvaluator/Src/Gen/EEExpEvalLexBase.cpp
+	Libraries/ExpressionEvaluator/Src/Gen/EEExpEvalParser.cpp
+	Libraries/ExpressionEvaluator/Src/Object/EEString.cpp
+	Libraries/ExpressionEvaluator/Src/Object/EEStringBaseApi.cpp
+	Libraries/ExpressionEvaluator/Src/Object/EEVector.cpp
+	Libraries/ExpressionEvaluator/Src/PreProc/EEPreProc.cpp
+	Libraries/ExpressionEvaluator/Src/PreProc/EEPreProcContainer.cpp
+	Libraries/ExpressionEvaluator/Src/PreProc/EEPreProcLexer.cpp
+	Libraries/ExpressionEvaluator/Src/PreProcGen/EEPreProcLexBase.cpp
+	Libraries/ExpressionEvaluator/Src/PreProcGen/EEPreProcParser.cpp
 	Libraries/ExpressionEvaluator/Src/Html/EEHtml.cpp
 	Libraries/ExpressionEvaluator/Src/Unicode/EEUnicode.cpp
 	Libraries/LSXML/Src/Gen/LSXmlLexBase.cpp
@@ -130,6 +143,7 @@ set( LSN_CORE_SOURCES
 	Src/Portable/LSNPortableAudioModels.cpp
 	Src/Portable/LSNPortableDendySystem.cpp
 	Src/Portable/LSNPortableEmulator.cpp
+	Src/Portable/LSNPortableExpression.cpp
 	Src/Portable/LSNPortableInputModels.cpp
 	Src/Portable/LSNPortableNtscJSystem.cpp
 	Src/Portable/LSNPortableNtscSystem.cpp
@@ -141,6 +155,8 @@ set( LSN_CORE_SOURCES
 	Src/Portable/LSNPortableSettings.cpp
 	Src/Portable/LSNPortableStrings.cpp
 	Src/Portable/LSNPortableVideoModel.cpp
+	Src/Portable/LSNPortableVideoRecordingModel.cpp
+	Src/Portable/LSNPortableWavEditorModel.cpp
 	Src/Roms/LSNRom.cpp
 	Src/Roms/LSNRomInfo.cpp
 	Src/System/LSNSystem.cpp
@@ -150,7 +166,10 @@ set( LSN_CORE_SOURCES
 	Src/Utilities/LSNTextureAddressing.cpp
 	Src/Utilities/LSNThreadPool.cpp
 	Src/Utilities/LSNUtilities.cpp
+	Src/Video/LSNFfmpegProcess.cpp
+	Src/Video/LSNVideoExporter.cpp
 	Src/Video/LSNVideoFormat.cpp
+	Src/Wav/LSNWavEditor.cpp
 	Src/Wav/LSNWavFile.cpp
 )
 
@@ -214,8 +233,8 @@ find_package( Threads REQUIRED )
 target_link_libraries( BeesNESCore PUBLIC Threads::Threads )
 
 if ( APPLE )
-	add_executable( BeesNES MACOSX_BUNDLE Src/MacOs/LSNMacMain.mm Src/MacOs/LSNMacAboutWindow.mm Src/MacOs/LSNMacAudioWindow.mm Src/MacOs/LSNMacCheatsWindow.mm Src/MacOs/LSNMacInputWindows.mm Src/MacOs/LSNMacPatchWindow.mm Src/MacOs/LSNMacVideoWindow.mm Src/MacOs/LSNMacControllers.cpp )
-	set_source_files_properties( Src/MacOs/LSNMacMain.mm Src/MacOs/LSNMacAboutWindow.mm Src/MacOs/LSNMacAudioWindow.mm Src/MacOs/LSNMacCheatsWindow.mm Src/MacOs/LSNMacInputWindows.mm Src/MacOs/LSNMacPatchWindow.mm Src/MacOs/LSNMacVideoWindow.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc" )
+	add_executable( BeesNES MACOSX_BUNDLE Src/MacOs/LSNMacMain.mm Src/MacOs/LSNMacAboutWindow.mm Src/MacOs/LSNMacAudioWindow.mm Src/MacOs/LSNMacCheatsWindow.mm Src/MacOs/LSNMacInputWindows.mm Src/MacOs/LSNMacPatchWindow.mm Src/MacOs/LSNMacVideoRecordingWindow.mm Src/MacOs/LSNMacVideoWindow.mm Src/MacOs/LSNMacWavEditorWindow.mm Src/MacOs/LSNMacControllers.cpp )
+	set_source_files_properties( Src/MacOs/LSNMacMain.mm Src/MacOs/LSNMacAboutWindow.mm Src/MacOs/LSNMacAudioWindow.mm Src/MacOs/LSNMacCheatsWindow.mm Src/MacOs/LSNMacInputWindows.mm Src/MacOs/LSNMacPatchWindow.mm Src/MacOs/LSNMacVideoRecordingWindow.mm Src/MacOs/LSNMacVideoWindow.mm Src/MacOs/LSNMacWavEditorWindow.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc" )
 	set_target_properties( BeesNES PROPERTIES
 		MACOSX_BUNDLE_GUI_IDENTIFIER "com.lspiro.beesnes"
 		MACOSX_BUNDLE_BUNDLE_NAME "BeesNES"

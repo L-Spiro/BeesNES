@@ -1,4 +1,5 @@
 #include "LSNPortableAudioModels.h"
+#include "LSNPortableExpression.h"
 #include "LSNPortableStrings.h"
 #include "../Apu/LSNApu2A0X.h"
 #include "../Audio/LSNAudio.h"
@@ -299,44 +300,34 @@ namespace lsn {
 	}
 
 	/**
-	 * Reads a number from a string, ignoring leading and trailing white space.
+	 * Evaluates a string as an expression (such as "7*9") with a finite numeric result.
 	 *
-	 * \param _sText The text to read.
+	 * \param _sText The text to evaluate.
 	 * \param _dValue Receives the number.
-	 * \return Returns true if the whole text is a valid number.
+	 * \return Returns true if the text is a valid expression with a finite numeric result.
 	 */
 	bool CAudioPageModel::ParseDouble( const std::string &_sText, double &_dValue ) {
-		std::string sTmp = Trim( _sText );
-		if ( sTmp.empty() ) { return false; }
-		char * pcEnd = nullptr;
-		double dVal = std::strtod( sTmp.c_str(), &pcEnd );
-		if ( !pcEnd || (*pcEnd) != '\0' || !std::isfinite( dVal ) ) { return false; }
+		double dVal;
+		if ( !CPortableExpression::AsDouble( _sText, dVal ) || !std::isfinite( dVal ) ) { return false; }
 		_dValue = dVal;
 		return true;
 	}
 
 	/**
-	 * Reads an unsigned decimal integer from a string, ignoring leading and trailing white space.
+	 * Evaluates a string as an expression (such as "60*60") with a numeric result that is not negative, converted to an unsigned integer.
 	 *
-	 * \param _sText The text to read.
+	 * \param _sText The text to evaluate.
 	 * \param _ui64Value Receives the number.
-	 * \return Returns true if the whole text is a valid unsigned integer.
+	 * \return Returns true if the text is a valid expression with a result that is not negative.
 	 */
 	bool CAudioPageModel::ParseUInt64( const std::string &_sText, uint64_t &_ui64Value ) {
-		std::string sTmp = Trim( _sText );
-		if ( sTmp.empty() || sTmp[0] == '-' ) { return false; }
-		char * pcEnd = nullptr;
-		unsigned long long ullVal = std::strtoull( sTmp.c_str(), &pcEnd, 0 );
-		if ( pcEnd && (*pcEnd) == '\0' ) {
-			_ui64Value = uint64_t( ullVal );
-			return true;
-		}
+		// A negative result is rejected rather than converted.
 		double dVal;
-		if ( ParseDouble( sTmp, dVal ) && dVal >= 0.0 ) {
-			_ui64Value = uint64_t( dVal );
-			return true;
-		}
-		return false;
+		if ( !CPortableExpression::AsDouble( _sText, dVal ) || dVal < 0.0 ) { return false; }
+		uint64_t ui64Val;
+		if ( !CPortableExpression::AsUInt64( _sText, ui64Val ) ) { return false; }
+		_ui64Value = ui64Val;
+		return true;
 	}
 
 	/**
@@ -468,25 +459,14 @@ namespace lsn {
 	 * \return Returns true if the text is valid.
 	 */
 	bool CAudioPageModel::ParseLpf( const std::string &_sText, float &_fPole, float &_fZero ) {
-		std::string sTmp = Trim( _sText );
-		if ( sTmp.size() >= 2 && sTmp.front() == '{' && sTmp.back() == '}' ) {
-			sTmp = sTmp.substr( 1, sTmp.size() - 2 );
-			const size_t sComma = sTmp.find( ',' );
-			double dPole, dZero = 0.0;
-			if ( sComma == std::string::npos ) {
-				if ( !ParseDouble( sTmp, dPole ) ) { return false; }
-			}
-			else {
-				if ( !ParseDouble( sTmp.substr( 0, sComma ), dPole ) || !ParseDouble( sTmp.substr( sComma + 1 ), dZero ) ) { return false; }
-			}
-			_fPole = float( dPole );
-			_fZero = float( dZero );
-			return true;
+		// A frequency, or {pole,zero} (each an expression).
+		std::vector<double> vValues;
+		if ( !CPortableExpression::AsDoubles( _sText, vValues ) || vValues.empty() || vValues.size() > 2 ) { return false; }
+		for ( double dThis : vValues ) {
+			if ( !std::isfinite( dThis ) ) { return false; }
 		}
-		double dVal;
-		if ( !ParseDouble( sTmp, dVal ) ) { return false; }
-		_fPole = float( dVal );
-		_fZero = 0.0f;
+		_fPole = float( vValues[0] );
+		_fZero = vValues.size() == 2 ? float( vValues[1] ) : 0.0f;
 		return true;
 	}
 

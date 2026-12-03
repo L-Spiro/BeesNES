@@ -454,6 +454,98 @@ namespace lsn {
 		}
 
 		/**
+		 * Reads video-recording options from a JSON object, keeping the current values of invalid or missing members.
+		 *
+		 * \param _rRead The JSON reader.
+		 * \param _pjvRec The JSON object, or nullptr.
+		 * \param _veoOptions Receives the options.
+		 */
+		void											ReadVideoExport( const LSN_READER &_rRead, const lson::CJsonContainer::LSON_JSON_VALUE * _pjvRec, LSN_VIDEO_EXPORT_OPTIONS &_veoOptions ) {
+			if ( !_pjvRec ) { return; }
+			ReadWide( _rRead, _rRead.Get( _pjvRec, "OutputFolder" ), _veoOptions.wsOutputFolder );
+			ReadWide( _rRead, _rRead.Get( _pjvRec, "FfmpegPath" ), _veoOptions.wsFfmpegPath );
+			ReadHistory( _rRead, _rRead.Get( _pjvRec, "StartHistory" ), _veoOptions.vStartHistory );
+			ReadHistory( _rRead, _rRead.Get( _pjvRec, "EndHistory" ), _veoOptions.vEndHistory );
+			_rRead.Number( _pjvRec, "StartFrame", _veoOptions.ui64StartFrame );
+			_rRead.Number( _pjvRec, "EndFrame", _veoOptions.ui64EndFrame );
+			_rRead.Number( _pjvRec, "EndSeconds", _veoOptions.dEndSeconds );
+			if ( !(_veoOptions.dEndSeconds >= 0.0 && _veoOptions.dEndSeconds < 1.0e9) ) { _veoOptions.dEndSeconds = 0.0; }
+			// The format is stored by name, so that the order of the formats can change.
+			if ( const auto * pjvFormat = _rRead.Get( _pjvRec, "Format" ) ) {
+				std::u16string u16Id;
+				if ( _rRead.String( (*pjvFormat), u16Id ) ) {
+					const LSN_VIDEO_FORMAT vfFormat = CVideoFormat::FromIdStr( ToUtf8( u16Id ).c_str() );
+					if ( vfFormat < LSN_VF_TOTAL ) { _veoOptions.vfFormat = vfFormat; }
+				}
+			}
+			uint32_t ui32Tmp = uint32_t( _veoOptions.scStart );
+			_rRead.Number( _pjvRec, "StartCondition", ui32Tmp );
+			if ( ui32Tmp < uint32_t( LSN_VIDEO_EXPORT_OPTIONS::LSN_VSC_TOTAL ) ) { _veoOptions.scStart = LSN_VIDEO_EXPORT_OPTIONS::LSN_START_CONDITION( ui32Tmp ); }
+			ui32Tmp = uint32_t( _veoOptions.ecEnd );
+			_rRead.Number( _pjvRec, "EndCondition", ui32Tmp );
+			if ( ui32Tmp < uint32_t( LSN_VIDEO_EXPORT_OPTIONS::LSN_VEC_TOTAL ) ) { _veoOptions.ecEnd = LSN_VIDEO_EXPORT_OPTIONS::LSN_END_CONDITION( ui32Tmp ); }
+			_rRead.Bool( _pjvRec, "InterpolateFrames", _veoOptions.bInterpolateFrames );
+
+			// The settings of each format are stored by the format's name too.
+			const auto * pjvFormats = _rRead.Get( _pjvRec, "Formats" );
+			for ( uint16_t I = 0; I < LSN_VF_TOTAL && pjvFormats; ++I ) {
+				const auto * pjvThis = _rRead.Get( pjvFormats, CVideoFormat::IdStr( LSN_VIDEO_FORMAT( I ) ) );
+				if ( !pjvThis ) { continue; }
+				LSN_VIDEO_EXPORT_OPTIONS::LSN_FORMAT_OPTIONS & foThis = _veoOptions.foFormat[I];
+				_rRead.Number( pjvThis, "FrameRateNum", foThis.ui32FrameRateNum );
+				_rRead.Number( pjvThis, "FrameRateDen", foThis.ui32FrameRateDen );
+				_rRead.Number( pjvThis, "Quality", foThis.i32Quality );
+				_rRead.Number( pjvThis, "AltQuality", foThis.i32AltQuality );
+				_rRead.Number( pjvThis, "Preset", foThis.ui32Preset );
+				_rRead.Number( pjvThis, "AudioBitrate", foThis.ui32AudioBitrate );
+				ui32Tmp = uint32_t( foThis.vpfPixelFormat );
+				_rRead.Number( pjvThis, "PixelFormat", ui32Tmp );
+				if ( ui32Tmp < uint32_t( LSN_VPF_TOTAL ) ) { foThis.vpfPixelFormat = LSN_VIDEO_PIXEL_FORMAT( ui32Tmp ); }
+				ui32Tmp = uint32_t( foThis.vacAudioCodec );
+				_rRead.Number( pjvThis, "AudioCodec", ui32Tmp );
+				if ( ui32Tmp < uint32_t( LSN_VAC_TOTAL ) ) { foThis.vacAudioCodec = LSN_VIDEO_AUDIO_CODEC( ui32Tmp ); }
+				_rRead.Bool( pjvThis, "UseAltQuality", foThis.bUseAltQuality );
+				_rRead.Bool( pjvThis, "Lossless", foThis.bLossless );
+				foThis.Validate( LSN_VIDEO_FORMAT( I ) );
+			}
+		}
+
+		/**
+		 * Writes video-recording options to a JSON object.
+		 *
+		 * \param _eRec The JSON object.
+		 * \param _veoOptions The options to write.
+		 */
+		void											WriteVideoExport( lson::CJson::LSON_ELEMENT &_eRec, const LSN_VIDEO_EXPORT_OPTIONS &_veoOptions ) {
+			AddString( _eRec, "OutputFolder", WideToU16( _veoOptions.wsOutputFolder ) );
+			AddString( _eRec, "FfmpegPath", WideToU16( _veoOptions.wsFfmpegPath ) );
+			WriteHistory( _eRec, "StartHistory", _veoOptions.vStartHistory );
+			WriteHistory( _eRec, "EndHistory", _veoOptions.vEndHistory );
+			AddNumber( _eRec, "StartFrame", double( _veoOptions.ui64StartFrame ) );
+			AddNumber( _eRec, "EndFrame", double( _veoOptions.ui64EndFrame ) );
+			AddNumber( _eRec, "EndSeconds", _veoOptions.dEndSeconds );
+			AddString( _eRec, "Format", ToUtf16( CVideoFormat::IdStr( _veoOptions.vfFormat ) ) );
+			AddNumber( _eRec, "StartCondition", double( _veoOptions.scStart ) );
+			AddNumber( _eRec, "EndCondition", double( _veoOptions.ecEnd ) );
+			AddBool( _eRec, "InterpolateFrames", _veoOptions.bInterpolateFrames );
+			lson::CJson::LSON_ELEMENT & eFormats = AddObject( _eRec, "Formats" );
+			for ( uint16_t I = 0; I < LSN_VF_TOTAL; ++I ) {
+				const LSN_VIDEO_EXPORT_OPTIONS::LSN_FORMAT_OPTIONS & foThis = _veoOptions.foFormat[I];
+				lson::CJson::LSON_ELEMENT & eThis = AddObject( eFormats, CVideoFormat::IdStr( LSN_VIDEO_FORMAT( I ) ) );
+				AddNumber( eThis, "FrameRateNum", double( foThis.ui32FrameRateNum ) );
+				AddNumber( eThis, "FrameRateDen", double( foThis.ui32FrameRateDen ) );
+				AddNumber( eThis, "Quality", double( foThis.i32Quality ) );
+				AddNumber( eThis, "AltQuality", double( foThis.i32AltQuality ) );
+				AddNumber( eThis, "Preset", double( foThis.ui32Preset ) );
+				AddNumber( eThis, "AudioBitrate", double( foThis.ui32AudioBitrate ) );
+				AddNumber( eThis, "PixelFormat", double( foThis.vpfPixelFormat ) );
+				AddNumber( eThis, "AudioCodec", double( foThis.vacAudioCodec ) );
+				AddBool( eThis, "UseAltQuality", foThis.bUseAltQuality );
+				AddBool( eThis, "Lossless", foThis.bLossless );
+			}
+		}
+
+		/**
 		 * Writes a JSON document to a file through a temporary file, creating its folder if needed.
 		 *
 		 * \param _pPath The path of the file.
@@ -549,6 +641,7 @@ namespace lsn {
 			ReadWide( rRead, rRead.Get( pjvPatch, "RomFolder" ), wsPatchRomFolder );
 			ReadWide( rRead, rRead.Get( pjvPatch, "PatchFolder" ), wsPatchFolder );
 			ReadWide( rRead, rRead.Get( pjvPatch, "OutFolder" ), wsPatchOutFolder );
+			ReadVideoExport( rRead, rRead.Get( pjvRoot, "VideoRecording" ), veoVideoExport );
 			return true;
 		}
 		catch ( ... ) { return false; }
@@ -598,6 +691,7 @@ namespace lsn {
 			AddString( ePatch, "RomFolder", WideToU16( wsPatchRomFolder ) );
 			AddString( ePatch, "PatchFolder", WideToU16( wsPatchFolder ) );
 			AddString( ePatch, "OutFolder", WideToU16( wsPatchOutFolder ) );
+			WriteVideoExport( AddObject( eRoot, "VideoRecording" ), veoVideoExport );
 
 			std::vector<uint8_t> vBuffer;
 			if ( !lson::CJson::WriteElement( eRoot, vBuffer, 0 ) ) { return false; }
@@ -804,6 +898,7 @@ namespace lsn {
 		for ( size_t I = 0; I < LSN_PM_CONSOLE_TOTAL; ++I ) { _oOptions.poGlobalPalettes[I] = poPalettes[I]; }
 		_oOptions.vfoGlobalFilters = vfoFilters;
 		_oOptions.hdoHostDisplay = hdoHost;
+		_oOptions.veoVideoExport = veoVideoExport;
 	}
 
 	/**
@@ -827,6 +922,7 @@ namespace lsn {
 		for ( size_t I = 0; I < LSN_PM_CONSOLE_TOTAL; ++I ) { poPalettes[I] = _oOptions.poGlobalPalettes[I]; }
 		vfoFilters = _oOptions.vfoGlobalFilters;
 		hdoHost = _oOptions.hdoHostDisplay;
+		veoVideoExport = _oOptions.veoVideoExport;
 	}
 
 	/**

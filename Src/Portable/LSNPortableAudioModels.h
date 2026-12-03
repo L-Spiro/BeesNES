@@ -216,20 +216,20 @@ namespace lsn {
 		uint32_t												Hz() const;
 
 		/**
-		 * Reads a number from a string, ignoring leading and trailing white space.
+		 * Evaluates a string as an expression (such as "7*9") with a finite numeric result.
 		 *
-		 * \param _sText The text to read.
+		 * \param _sText The text to evaluate.
 		 * \param _dValue Receives the number.
-		 * \return Returns true if the whole text is a valid number.
+		 * \return Returns true if the text is a valid expression with a finite numeric result.
 		 */
 		static bool												ParseDouble( const std::string &_sText, double &_dValue );
 
 		/**
-		 * Reads an unsigned decimal integer from a string, ignoring leading and trailing white space.
+		 * Evaluates a string as an expression (such as "60*60") with a numeric result that is not negative, converted to an unsigned integer.
 		 *
-		 * \param _sText The text to read.
+		 * \param _sText The text to evaluate.
 		 * \param _ui64Value Receives the number.
-		 * \return Returns true if the whole text is a valid unsigned integer.
+		 * \return Returns true if the text is a valid expression with a result that is not negative.
 		 */
 		static bool												ParseUInt64( const std::string &_sText, uint64_t &_ui64Value );
 

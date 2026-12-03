@@ -1745,7 +1745,7 @@ namespace lsn {
 		template <typename _tType = float>
 		static inline _tType								StudioFadeOut( _tType _tFraction ) {
 			if LSN_UNLIKELY( _tFraction <= _tType( 0.0 ) ) { return _tType( 1.0 ); }
-			if LSN_UNLIKELY( _tFraction >= _tType( 1.0 ) || std::isnan<_tType>( _tFraction ) ) { return _tType( 0.0 ); }
+			if LSN_UNLIKELY( _tFraction >= _tType( 1.0 ) || std::isnan( _tFraction ) ) { return _tType( 0.0 ); }
 			return _tType( 1.0 ) - (_tType( 3.0 ) * _tFraction * _tFraction - _tType( 2.0 ) * _tFraction * _tFraction * _tFraction);
 		}
 

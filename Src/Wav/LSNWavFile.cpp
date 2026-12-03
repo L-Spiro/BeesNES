@@ -1194,9 +1194,16 @@ namespace lsn {
 	 **/
 	std::u8string CWavFile::FixFileName( const char8_t * _pcFullpath ) {
 		std::u8string sPath = _pcFullpath;
+#ifdef LSN_WINDOWS
 		std::u8string sFolder = CFileBase::GetFilePath( sPath );
 		std::u8string sName = CFileBase::GetFileName( sPath );
-		
+#else
+		// GetFilePath() converts the separators to backslashes, which are ordinary characters in POSIX paths.
+		const std::u8string::size_type stSlash = sPath.rfind( u8'/' );
+		std::u8string sFolder = (stSlash == std::u8string::npos) ? std::u8string() : sPath.substr( 0, stSlash + 1 );
+		std::u8string sName = (stSlash == std::u8string::npos) ? sPath : sPath.substr( stSlash + 1 );
+#endif	// #ifdef LSN_WINDOWS
+
 
 		std::u8string sCopy = sName;
 		const struct LSN_TABLE {

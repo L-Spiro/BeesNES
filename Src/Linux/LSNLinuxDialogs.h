@@ -89,6 +89,7 @@ namespace lsn {
 			bool												bHot = false;			/**< Whether a button is drawn highlighted (while it listens for input). */
 			bool												bCenter = false;		/**< Whether a label is centered. */
 			bool												bWrap = false;			/**< Whether a label wraps. */
+			std::string											sCue;					/**< The UTF-8 cue an empty edit shows (an example of what to enter). */
 		};
 
 		/**
@@ -494,6 +495,18 @@ namespace lsn {
 		 * \return Returns true if OK was pressed.
 		 */
 		static bool												ShowVideo( const LSN_CONTEXT &_cContext, CPortableEmulator &_peEmu );
+
+		/**
+		 * Shows the Video Recording Settings dialog.
+		 *
+		 * \param _cContext The application context.
+		 * \param _veoOptions The video-recording options to edit.
+		 * \param _rConsoleRate The frame rate of the current console.
+		 * \param _sDefaultFolder The UTF-8 default movie folder.
+		 * \return Returns true if OK was pressed (and _veoOptions was updated).
+		 */
+		static bool												ShowVideoRecording( const LSN_CONTEXT &_cContext, LSN_VIDEO_EXPORT_OPTIONS &_veoOptions, CVideoExporter::LSN_RATE _rConsoleRate,
+			const std::string &_sDefaultFolder );
 	};
 
 }

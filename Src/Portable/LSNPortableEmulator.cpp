@@ -12,6 +12,7 @@
 #include "../Database/LSNDatabase.h"
 #include "../Display/LSNDisplayClient.h"
 #include "../File/LSNZipFile.h"
+#include "../Localization/LSNLocalization.h"
 #include "../Options/LSNVideoOptionsFields.h"
 #include "../Utilities/LSNUtilities.h"
 #include "LSNPortableSettings.h"
@@ -20,12 +21,16 @@
 #include "../Peripherals/LSNStdController.h"
 #include "../Utilities/LSNScopedNoSubnormals.h"
 #include "../Utilities/LSNThreadPool.h"
+#include "../Apu/LSNApuBase.h"
+#include "../Filters/LSNGpuFilterBase.h"
 
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
+#include <cwchar>
 #ifdef __APPLE__
 #include <pthread/qos.h>
 #endif	// #ifdef __APPLE__
@@ -225,6 +230,7 @@ namespace lsn {
 
 		m_cmCheats.RemoveFromBus();
 		m_cmCheats.SetRunningRom( 0, std::u16string() );
+		AttachExportApu( false );		// The system (and its APU) is about to be destroyed; the next frame attaches the new one.
 		if ( m_psbSystem ) {
 			if ( m_psbSystem->GetDisplayClient() ) {
 				m_psbSystem->GetDisplayClient()->SetDisplayHost( nullptr );
@@ -579,6 +585,7 @@ namespace lsn {
 			m_bRenderStop = false;
 		}
 		m_tRenderThread = std::thread( &CPortableEmulator::RenderThread, this );
+		m_abEmuThreadDone = false;
 		m_tThread = std::thread( &CPortableEmulator::EmuThread, this );
 	}
 
@@ -587,7 +594,28 @@ namespace lsn {
 	 */
 	void CPortableEmulator::Stop() {
 		m_abStop = true;
-		if ( m_tThread.joinable() ) { m_tThread.join(); }
+		if ( m_tThread.joinable() ) {
+			if ( m_veExporter.IsActive() ) {
+				// While a movie is being recorded, the emulation thread can be waiting for the render thread (still running) to render a frame,
+				//	or for FFmpeg.  Let them finish so that no frame is lost, but give up on them if they stop making progress.
+				auto aLastProgress = std::chrono::steady_clock::now();
+				uint64_t ui64LastDone = m_aui64ExportDoneId;
+				while ( !m_abEmuThreadDone ) {
+					std::this_thread::sleep_for( std::chrono::milliseconds( 1 ) );
+					const auto aNow = std::chrono::steady_clock::now();
+					if ( m_aui64ExportDoneId != ui64LastDone ) {
+						ui64LastDone = m_aui64ExportDoneId;
+						aLastProgress = aNow;
+					}
+					if ( aNow - aLastProgress > std::chrono::seconds( 10 ) ) {
+						SetVideoExportAbort( true );
+						break;
+					}
+				}
+			}
+			m_tThread.join();
+			SetVideoExportAbort( false );
+		}
 		{
 			std::lock_guard<std::mutex> lgLock( m_mRender );
 			m_bRenderStop = true;
@@ -857,6 +885,7 @@ namespace lsn {
 		std::lock_guard<std::mutex> lgLock( m_mRender );
 		m_cmCheats.RemoveFromBus();
 		m_cmCheats.SetRunningRom( 0, std::u16string() );
+		AttachExportApu( false );		// The system (and its APU) is about to be destroyed; the next frame attaches the new one.
 		if ( m_psbSystem ) {
 			if ( m_psbSystem->GetDisplayClient() ) {
 				m_psbSystem->GetDisplayClient()->SetDisplayHost( nullptr );
@@ -921,9 +950,14 @@ namespace lsn {
 	 *	CBeesNes::Swap()).  Called on the emulation thread.
 	 */
 	void CPortableEmulator::Swap() {
+		if LSN_UNLIKELY( m_veExporter.IsActive() ) {
+			// Waits for the previous frame to be rendered and exported (and for FFmpeg if it is behind).
+			if ( !VideoExportFrameBoundary() ) { m_abExportNeedsStop = true; }
+		}
 		std::lock_guard<std::mutex> lgLock( m_mRender );
 		CDisplayClient * pdcClient = m_psbSystem ? m_psbSystem->GetDisplayClient() : nullptr;
 		if LSN_UNLIKELY( !m_pfbCurFilter || !pdcClient ) { return; }
+		if LSN_UNLIKELY( m_bCaptureVideo ) { ++m_aui64ExportSwapId; }
 		m_pfbPrevFilter = m_pfbCurFilter;
 		m_pui8LastTarget = m_pfbCurFilter->OutputBuffer();
 		m_ui16TargetBits = uint16_t( m_pfbCurFilter->OutputBits() );
@@ -958,9 +992,10 @@ namespace lsn {
 		std::unique_lock<std::mutex> ulLock( m_mRender );
 		for ( ;; ) {
 #ifdef LSN_VULKAN1
-			m_cvRender.wait( ulLock, [this]() { return m_bRenderStop || m_bGpuResized || ((m_bDirty || m_bResized) && m_ui32OutW && m_ui32OutH); } );
+			m_cvRender.wait( ulLock, [this]() { return m_bRenderStop || m_bGpuResized || ((m_bDirty || m_bResized) && m_ui32OutW && m_ui32OutH) || (m_bDirty && m_bCaptureVideo); } );
 #else
-			m_cvRender.wait( ulLock, [this]() { return m_bRenderStop || ((m_bDirty || m_bResized) && m_ui32OutW && m_ui32OutH); } );
+			// While recording, every frame is filtered (and captured) even if there is nowhere to show it.
+			m_cvRender.wait( ulLock, [this]() { return m_bRenderStop || ((m_bDirty || m_bResized) && m_ui32OutW && m_ui32OutH) || (m_bDirty && m_bCaptureVideo); } );
 #endif
 			if LSN_UNLIKELY( m_bRenderStop ) { break; }
 			const bool bFilter = m_bDirty && m_pfbPrevFilter && m_pui8LastTarget;
@@ -972,6 +1007,8 @@ namespace lsn {
 			const uint64_t ui64PpuFrame = m_ui64TargetPpuFrame, ui64StartCycle = m_ui64TargetStartCycle, ui64Frame = m_ui64Frame;
 			const uint32_t ui32OutW = m_ui32OutW, ui32OutH = m_ui32OutH;
 			const bool bSoftResized = m_bResized;
+			const bool bCapture = m_bCaptureVideo && bFilter;
+			const uint64_t ui64ExportSwapId = m_aui64ExportSwapId;
 			m_bDirty = false;
 			m_bResized = false;
 			if ( bFilter ) { m_pui8Busy = pui8Src; }
@@ -1035,6 +1072,10 @@ namespace lsn {
 						m_ui32FilteredStride = ui32Stride;
 						m_ui16FilteredBits = ui16Bits;
 						m_bFilteredMirrored = bMirrored;
+						if ( bCapture && m_pui8Filtered ) {
+							// Capture the filtered frame (before it is scaled to the window), as CBeesNes::Render() does.
+							m_cbVideoCapture.Copy( m_pui8Filtered, ui32W, ui32H, ui32Stride, LSN_CAPTURE_BUFFER::DibFormat( ui16Bits ), bMirrored, ui64PpuFrame );
+						}
 					}
 					if LSN_LIKELY( m_pui8Filtered && ui32OutW && ui32OutH ) {
 						bDone = Scale( ui32OutW, ui32OutH, ui32W, ui32H, ui64PpuFrame, ui64StartCycle );
@@ -1046,6 +1087,7 @@ namespace lsn {
 				m_aui64RenderUs += uint64_t( std::chrono::duration_cast<std::chrono::microseconds>( std::chrono::steady_clock::now() - aStart ).count() );
 				++m_aui64RenderFrames;
 			}
+			if ( bCapture ) { FinishRenderedFrame( ui64ExportSwapId ); }
 
 			ulLock.lock();
 			m_pui8Busy = nullptr;
@@ -1079,6 +1121,8 @@ namespace lsn {
 		CGpuFilterBase * pgfbThis = static_cast<CGpuFilterBase *>(_pfbFilter);
 		uint32_t ui32W = _ui32W, ui32H = _ui32H, ui32Stride = _ui32Stride;
 		uint16_t ui16Bits = _ui16Bits;
+		// GPU filters capture from the GPU while recording (CBeesNes::Render()).
+		pgfbThis->SetCaptureTarget( m_bCaptureVideo ? &m_cbVideoCapture : nullptr, _ui64PpuFrame );
 		pgfbThis->ApplyFilter( _pui8Src, ui32W, ui32H, ui16Bits, ui32Stride, _ui64PpuFrame, _ui64StartCycle,
 			m_i32GpuDrawLeft, m_i32GpuDrawTop, m_ui32GpuDrawW, m_ui32GpuDrawH );
 		if ( pgfbThis->GpuApi() == CFilterBase::LSN_GA_VULKAN ) {
@@ -1235,6 +1279,7 @@ namespace lsn {
 				std::this_thread::sleep_for( LSN_SLICE );
 			}
 		}
+		m_abEmuThreadDone = true;
 	}
 
 	/**
@@ -1803,8 +1848,13 @@ namespace lsn {
 	 * \param _ui8Value The value written to $4016.
 	 */
 	void CPortableEmulator::PollPort( uint8_t _ui8Value ) {
-		if ( m_abInBackground ) { return; }
 		std::lock_guard<std::mutex> lgInput( m_mInput );
+		if ( m_abInBackground ) {
+			// No input without the focus.  The strobe must still reach the controllers, though:  if it were ignored, the game would keep
+			//	shifting past the 8th button and read 1 (pressed) for every button.
+			Write4016( _ui8Value, false );
+			return;
+		}
 		for ( size_t I = 0; I < m_vControllers.size(); ++I ) {
 			m_vControllers[I]->Poll();
 		}
@@ -1826,8 +1876,9 @@ namespace lsn {
 	 * Handles a write to $4016:  latches the peripherals (or lets them shift) and passes the Famicom expansion bits on.
 	 *
 	 * \param _ui8Value The value written to $4016.
+	 * \param _bPoll If false, the peripherals latch no input (the window does not have the focus).
 	 */
-	void CPortableEmulator::Write4016( uint8_t _ui8Value ) {
+	void CPortableEmulator::Write4016( uint8_t _ui8Value, bool _bPoll ) {
 		const bool bFamicom = m_pmSystem == LSN_PM_NTSC_J;
 		if ( _ui8Value & 1 ) {
 			const uint64_t ui64Frame = m_psbSystem ? m_psbSystem->GetPpuFrameCount() : 0;
@@ -1836,15 +1887,15 @@ namespace lsn {
 			}
 		}
 		if LSN_LIKELY( m_vPeripherals.size() > 0 && m_vPeripherals[0].get() ) {
-			m_vPeripherals[0]->Write( _ui8Value, true );
+			m_vPeripherals[0]->Write( _ui8Value, _bPoll );
 		}
 		if ( m_vPeripherals.size() > 1 && m_vPeripherals[1].get() ) {
 			m_vPeripherals[1]->SetFamicomController2( bFamicom );
-			m_vPeripherals[1]->Write( _ui8Value, true );
+			m_vPeripherals[1]->Write( _ui8Value, _bPoll );
 		}
 		if ( bFamicom ) {
 			for ( size_t I = 2; I < m_vPeripherals.size() && I < 4; ++I ) {
-				if ( m_vPeripherals[I].get() ) { m_vPeripherals[I]->Write( _ui8Value, true ); }
+				if ( m_vPeripherals[I].get() ) { m_vPeripherals[I]->Write( _ui8Value, _bPoll ); }
 			}
 		}
 	}
@@ -1880,6 +1931,392 @@ namespace lsn {
 			if ( m_vPeripherals.size() > 3 && m_vPeripherals[3].get() ) { ui8Ret |= uint8_t( (m_vPeripherals[3]->Read() & 1) << 1 ); }
 		}
 		return ui8Ret;
+	}
+
+	/**
+	 * Gets the default folder for movies:  ~/Movies/BeesNES on macOS and ~/Videos/BeesNES elsewhere.
+	 *
+	 * \return Returns the default movie folder, including the trailing separator.
+	 */
+	std::wstring CPortableEmulator::DefaultMoviesFolder() {
+		try {
+			std::filesystem::path pHome;
+			if ( const char * pcHome = std::getenv( "HOME" ) ) { pHome = std::filesystem::path( std::u8string( reinterpret_cast<const char8_t *>(pcHome) ) ); }
+			if ( pHome.empty() ) { pHome = std::filesystem::temp_directory_path(); }
+#ifdef __APPLE__
+			std::filesystem::path pRet = pHome / "Movies" / "BeesNES";
+#else
+			std::filesystem::path pRet = pHome / "Videos" / "BeesNES";
+#endif	// #ifdef __APPLE__
+			return pRet.wstring() + L"/";
+		}
+		catch ( ... ) { return std::wstring(); }
+	}
+
+	/**
+	 * Gets the frame rate of the current console.
+	 *
+	 * \return Returns the frame rate of the current console as a fraction.
+	 */
+	CVideoExporter::LSN_RATE CPortableEmulator::ConsoleFrameRate() const {
+		return CVideoExporter::RegionFrameRate( m_pmSystem );
+	}
+
+	/**
+	 * Starts recording a movie with the video-recording options (Options().veoVideoExport).  The emulation is stopped meanwhile so that
+	 *	it is not in the middle of a frame.  Call on the UI thread.
+	 *
+	 * \param _sError Receives a UTF-8 error message on failure.
+	 * \return Returns true if recording started.
+	 */
+	bool CPortableEmulator::StartVideoRecording( std::string &_sError ) {
+		_sError.clear();
+		if ( m_veExporter.IsActive() ) { return true; }
+		const bool bWasRunning = IsRunning();
+		Stop();
+		std::wstring wsError;
+		const bool bRet = StartVideoExport( wsError );
+		m_abExportNeedsStop = false;
+		if ( bWasRunning ) { Start(); }
+		_sError = CFfmpegProcess::ToUtf8( wsError );
+		return bRet;
+	}
+
+	/**
+	 * Stops recording a movie (or cancels a recording that is waiting for its start condition) and waits for FFmpeg to finish the
+	 *	file.  The emulation is stopped meanwhile.  Call on the UI thread.
+	 *
+	 * \param _sError Receives a UTF-8 error message on failure (including an earlier failure that ended the recording).
+	 * \return Returns true if every movie file was finished without error.
+	 */
+	bool CPortableEmulator::StopVideoRecording( std::string &_sError ) {
+		_sError.clear();
+		if ( !m_veExporter.IsActive() ) { return true; }
+		const bool bWasRunning = IsRunning();
+		Stop();
+		std::wstring wsError;
+		const bool bRet = StopVideoExport( wsError );
+		m_abExportNeedsStop = false;
+		if ( bWasRunning ) { Start(); }
+		_sError = CFfmpegProcess::ToUtf8( wsError );
+		return bRet;
+	}
+
+	/**
+	 * Starts exporting a movie with the current video-export options.  Must be called while the emulation and render threads are
+	 *	stopped.
+	 *
+	 * \param _wsError Receives an error message on failure.
+	 * \return Returns true if exporting started.
+	 */
+	bool CPortableEmulator::StartVideoExport( std::wstring &_wsError ) {
+		_wsError.clear();
+		if ( m_veExporter.IsActive() ) { return true; }
+
+		// Copy everything needed while exporting so that the options can change meanwhile.
+		const LSN_VIDEO_EXPORT_OPTIONS &veoOptions = m_oOptions.veoVideoExport;
+		try {
+			m_wsExportFolder = MovieFolder();
+		}
+		catch ( ... ) {
+			_wsError = LSN_LSTR( LSN_OUT_OF_MEMORY );
+			return false;
+		}
+		m_vfExportFormat = veoOptions.vfFormat;
+		m_scExportStart = veoOptions.scStart < LSN_VIDEO_EXPORT_OPTIONS::LSN_VSC_TOTAL ? veoOptions.scStart : LSN_VIDEO_EXPORT_OPTIONS::LSN_VSC_NONE;
+		m_ecExportEnd = veoOptions.ecEnd < LSN_VIDEO_EXPORT_OPTIONS::LSN_VEC_TOTAL ? veoOptions.ecEnd : LSN_VIDEO_EXPORT_OPTIONS::LSN_VEC_NONE;
+		m_ui64ExportStartFrame = veoOptions.ui64StartFrame;
+		m_ui64ExportEndFrame = veoOptions.ui64EndFrame;
+		m_ui64ExportDurationFrames = 0;
+		if ( m_ecExportEnd == LSN_VIDEO_EXPORT_OPTIONS::LSN_VEC_DURATION ) {
+			// The length is measured in emulated frames:  changing the output frame rate does not change the length of a movie.
+			double dFrames = std::round( veoOptions.dEndSeconds * CVideoExporter::RegionFrameRate( m_pmSystem ).Value() );
+			m_ui64ExportDurationFrames = dFrames >= 1.0 ? (dFrames < 1.0e18 ? uint64_t( dFrames ) : uint64_t( 1.0e18 )) : 1;
+		}
+		m_ui64ExportSubmitted = 0;
+		m_abExportVideoStarted = false;
+		m_abExportStarted = m_scExportStart == LSN_VIDEO_EXPORT_OPTIONS::LSN_VSC_NONE;
+		m_abExportEndReached = false;
+		m_abExportNeedsStop = false;
+
+		if ( !m_veExporter.Start( veoOptions, CVideoExporter::RegionFrameRate( m_pmSystem ), AudioOutputHz(),
+			ExportMoviePath, this, _wsError ) ) { return false; }
+		m_aui64ExportSwapId = 0;
+		m_aui64ExportDoneId = 0;
+		m_ui32ExportMissedCaptures = 0;
+		m_ui64ExportDroppedFrames = 0;
+		m_ui64ExportFirstDropped = 0;
+		m_abExportAbort = false;
+		m_cbVideoCapture.Reset();
+		m_bCaptureVideo = true;
+		m_ui64ExportLastCapture = m_cbVideoCapture.ui64Captures;
+		m_ui64ExportLastPpuFrame = ~0ULL;
+		AttachExportApu( true );
+		return true;
+	}
+
+	/**
+	 * Stops exporting a movie and waits for FFmpeg to finish the file.  Must be called while the emulation and render threads are
+	 *	stopped.
+	 *
+	 * \param _wsError Receives an error message on failure (including an earlier failure that ended the export).
+	 * \return Returns true if every movie file was finished without error.
+	 */
+	bool CPortableEmulator::StopVideoExport( std::wstring &_wsError ) {
+		_wsError.clear();
+		if ( !m_veExporter.IsActive() ) { return true; }
+		AttachExportApu( false );
+		{
+			// GPU captures arrive a frame late; get the last rendered frame before capturing stops.
+			std::lock_guard<std::mutex> lgFilter( m_mFilter );
+			if ( m_pfbPrevFilter && m_pfbPrevFilter->IsGpuFilter() ) {
+				static_cast<CGpuFilterBase *>(m_pfbPrevFilter)->FlushCapture();
+				ExportLatestCapture();
+			}
+		}
+		m_bCaptureVideo = false;
+		bool bRet = m_veExporter.Stop( _wsError );
+		if ( bRet && m_ui64ExportDroppedFrames ) {
+			// Should never happen; if it does, say so rather than leave a gap in the movie unnoticed.
+			try {
+				_wsError = std::format( LSN_LSTR( LSN_VE_FRAMES_DROPPED ), m_ui64ExportDroppedFrames, m_ui64ExportFirstDropped );
+			}
+			catch ( ... ) {}
+		}
+		return bRet;
+	}
+
+	/**
+	 * Called on the emulation thread at the end of each frame (before the frame is swapped) while exporting.  Waits until the previous
+	 *	frame has been rendered and captured (so that no frame is ever skipped), then passes the captured frames and audio to FFmpeg.
+	 *
+	 * \return Returns false if the export has failed or its end condition has been met.
+	 */
+	bool CPortableEmulator::VideoExportFrameBoundary() {
+		if ( !m_veExporter.IsActive() ) { return true; }
+		if ( m_veExporter.Failed() ) { return false; }
+
+		// Normally the render thread only shows the newest frame, skipping any that were replaced before it got to them.  While
+		//	exporting, each frame must be rendered (and captured) before the next one replaces it, so the emulation waits here instead.
+		{
+			// A frame that cannot be rendered (such as by a GPU filter with no window to draw into) is given up on after a while (the gap
+			//	is reported when the recording stops) rather than freezing the emulator.
+			constexpr auto aGiveUp = std::chrono::seconds( 10 );		// Long enough for a new filter to compile its shaders.
+			auto aStart = std::chrono::steady_clock::now();
+			std::unique_lock<std::mutex> ulLock( m_mExportWait );
+			while ( m_aui64ExportDoneId < m_aui64ExportSwapId && !m_abExportAbort ) {
+				m_cvExportWait.wait_for( ulLock, std::chrono::milliseconds( 10 ) );
+				if ( std::chrono::steady_clock::now() - aStart >= aGiveUp ) { break; }
+			}
+		}
+
+		// The system (and so the APU) changes when a ROM is loaded.
+		if ( m_psbSystem && m_psbSystem->GetApu() != m_pabExportApu ) { AttachExportApu( true ); }
+
+		if ( !m_veExporter.FrameBoundary( CVideoExporter::RegionFrameRate( m_pmSystem ), AudioOutputHz() ) ) {
+			// Stop collecting samples; the UI thread reports the error and stops the export.
+			AttachExportApu( false );
+			return false;
+		}
+
+		if ( !m_abExportStarted ) {
+			// Waiting for the start frame.  The frame that just ended is the one about to be swapped and rendered.
+			CDisplayClient * pdcClient = m_psbSystem ? m_psbSystem->GetDisplayClient() : nullptr;
+			if ( pdcClient && pdcClient->FrameCount() >= m_ui64ExportStartFrame ) {
+				m_abExportStarted = true;
+			}
+			else {
+				// Its audio is not part of the movie.
+				m_veExporter.DiscardStagedAudio();
+			}
+		}
+		if ( m_abExportEndReached ) {
+			// The end condition was met:  stop collecting samples; the UI thread stops the export.
+			AttachExportApu( false );
+			return false;
+		}
+		return true;
+	}
+
+	/**
+	 * Called on the render thread after each rendered frame while exporting.  Passes the newly captured frame to the exporter and lets
+	 *	the emulation thread continue.
+	 *
+	 * \param _ui64SwapId The m_aui64ExportSwapId of the frame that was rendered.
+	 */
+	void CPortableEmulator::FinishRenderedFrame( uint64_t _ui64SwapId ) {
+		if ( ExportLatestCapture() ) {
+			m_ui32ExportMissedCaptures = 0;
+		}
+		else if ( m_ui32ExportMissedCaptures < 120 ) {
+			if ( ++m_ui32ExportMissedCaptures == 120 ) {
+				// Frames are being rendered but not captured.  If nothing at all has been captured since the export started then capturing
+				//	does not work with this renderer:  report it (with the renderer's reason, if it gave one) rather than silently make nothing.
+				if ( m_ui64ExportLastPpuFrame == ~0ULL ) {
+					std::wstring wsError = LSN_LSTR( LSN_VE_NO_CAPTURES );
+					if ( m_pfbPrevFilter && m_pfbPrevFilter->IsGpuFilter() ) {
+						const std::wstring & wsReason = static_cast<CGpuFilterBase *>(m_pfbPrevFilter)->CaptureError();
+						if ( !wsReason.empty() ) { wsError += L"\r\n\r\n" + wsReason; }
+					}
+					m_veExporter.ReportError( wsError );
+				}
+			}
+		}
+		{
+			std::lock_guard<std::mutex> lgLock( m_mExportWait );
+			if ( _ui64SwapId > m_aui64ExportDoneId ) { m_aui64ExportDoneId = _ui64SwapId; }
+		}
+		m_cvExportWait.notify_all();
+	}
+
+	/**
+	 * Gives the most recently captured frame to the exporter if it is new, and keeps track of any PPU frames that were never captured.
+	 *
+	 * \return Returns true if a new capture was found.
+	 */
+	bool CPortableEmulator::ExportLatestCapture() {
+		if ( m_cbVideoCapture.ui64Captures == m_ui64ExportLastCapture ) { return false; }
+		m_ui64ExportLastCapture = m_cbVideoCapture.ui64Captures;
+		// GPU captures can arrive a frame late and a re-render of the same frame captures it again; each PPU frame is exported once.
+		uint64_t ui64Frame = m_cbVideoCapture.ui64PpuFrame;
+		if ( ui64Frame != m_ui64ExportLastPpuFrame && ExportFrameWanted( ui64Frame ) ) {
+			// Every frame the PPU makes is exported, so frame numbers must be consecutive (they restart from 0 when a ROM is loaded or reset).
+			if ( m_ui64ExportLastPpuFrame != ~0ULL && ui64Frame > m_ui64ExportLastPpuFrame + 1 ) {
+				if ( !m_ui64ExportDroppedFrames ) { m_ui64ExportFirstDropped = m_ui64ExportLastPpuFrame + 1; }
+				m_ui64ExportDroppedFrames += ui64Frame - m_ui64ExportLastPpuFrame - 1;
+			}
+			m_ui64ExportLastPpuFrame = ui64Frame;
+			m_veExporter.SubmitFrame( m_cbVideoCapture );
+			m_abExportVideoStarted = true;
+			++m_ui64ExportSubmitted;
+			if ( m_ecExportEnd == LSN_VIDEO_EXPORT_OPTIONS::LSN_VEC_DURATION && m_ui64ExportSubmitted >= m_ui64ExportDurationFrames ) {
+				m_abExportEndReached = true;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Determines whether a captured frame belongs in the movie according to the start and end conditions.
+	 *
+	 * \param _ui64Frame The PPU frame that was captured.
+	 * \return Returns true if the frame is to be exported.
+	 */
+	bool CPortableEmulator::ExportFrameWanted( uint64_t _ui64Frame ) {
+		if ( m_abExportEndReached ) { return false; }
+		if ( !m_abExportVideoStarted ) {
+			// The emulation thread decides when the start frame has been reached (it discards the audio until then).  A GPU capture
+			//	that arrives a frame late can belong to the frame before the start frame, so the frame number is checked too.
+			if ( !m_abExportStarted ) { return false; }
+			if ( m_scExportStart == LSN_VIDEO_EXPORT_OPTIONS::LSN_VSC_START_AT_FRAME && _ui64Frame < m_ui64ExportStartFrame ) { return false; }
+		}
+		if ( m_ecExportEnd == LSN_VIDEO_EXPORT_OPTIONS::LSN_VEC_END_AT_FRAME && _ui64Frame >= m_ui64ExportEndFrame ) {
+			m_abExportEndReached = true;
+			return false;
+		}
+		return true;
+	}
+
+	/**
+	 * Makes the waits in VideoExportFrameBoundary() return immediately (true) or restores normal waiting (false).
+	 *
+	 * \param _bAbort Whether to abort waits.
+	 */
+	void CPortableEmulator::SetVideoExportAbort( bool _bAbort ) {
+		{
+			std::lock_guard<std::mutex> lgLock( m_mExportWait );
+			m_abExportAbort = _bAbort;
+		}
+		m_cvExportWait.notify_all();
+		m_veExporter.SetAbortWaits( _bAbort );
+	}
+
+	/**
+	 * Points the current system's APU's sample output at the exporter (or at nothing).
+	 *
+	 * \param _bAttach If true, the current APU's samples go to the exporter; if false, no APU's samples do.
+	 */
+	void CPortableEmulator::AttachExportApu( bool _bAttach ) {
+		if ( m_pabExportApu ) {
+			m_pabExportApu->SetSampleOutFunc( nullptr, nullptr );
+			m_pabExportApu = nullptr;
+		}
+		if ( _bAttach && m_psbSystem ) {
+			m_pabExportApu = m_psbSystem->GetApu();
+			if ( m_pabExportApu ) { m_pabExportApu->SetSampleOutFunc( CVideoExporter::AddSample, &m_veExporter ); }
+		}
+	}
+
+	/**
+	 * Gets the current audio output rate:  the sample box's output rate, or the audio device's rate if the sample box has not been
+	 *	initialized.
+	 *
+	 * \return Returns the audio output rate in Hz.
+	 */
+	uint32_t CPortableEmulator::AudioOutputHz() {
+		CApuBase * pabApu = m_psbSystem ? m_psbSystem->GetApu() : nullptr;
+		uint32_t ui32Hz = pabApu ? pabApu->SampleBox().OutputHz() : 0;
+		if ( !ui32Hz ) { ui32Hz = CAudio::GetOutputFrequency(); }
+		return ui32Hz ? ui32Hz : 48000;
+	}
+
+	/**
+	 * Gets the folder into which movies are exported:  the folder set in the video-export options, or DefaultMoviesFolder().
+	 *
+	 * \return Returns the movie folder, including the trailing separator.
+	 */
+	std::wstring CPortableEmulator::MovieFolder() const {
+		const std::wstring &wsFolder = m_oOptions.veoVideoExport.wsOutputFolder;
+		if ( wsFolder.empty() ) { return DefaultMoviesFolder(); }
+		if ( wsFolder.back() == L'/' ) { return wsFolder; }
+		return wsFolder + L"/";
+	}
+
+	/**
+	 * Prepares the path to which to export a new movie (as CBeesNes::PrepareMoviePath()).
+	 *
+	 * \return Returns the full path of the new movie file or an empty string if the output folder could not be created.
+	 */
+	std::wstring CPortableEmulator::PrepareMoviePath() const {
+		try {
+			const LSN_VIDEO_FORMAT_DATA * pvfdData = CVideoFormat::Data( m_vfExportFormat );
+			if ( !pvfdData ) { pvfdData = CVideoFormat::Data( LSN_VF_H264 ); }
+			if ( !pvfdData ) { return std::wstring(); }
+
+			const std::wstring &wsFolder = m_wsExportFolder;
+			if ( wsFolder.empty() ) { return std::wstring(); }
+			std::error_code ecErr;
+			std::filesystem::create_directories( std::filesystem::path( wsFolder ), ecErr );
+			if ( !std::filesystem::is_directory( std::filesystem::path( wsFolder ), ecErr ) ) { return std::wstring(); }
+
+			// BeesNES_DD-MM-YYYY_HH-MM-SS, as on Windows.
+			std::time_t tNow = std::time( nullptr );
+			std::tm tLocal = {};
+			::localtime_r( &tNow, &tLocal );
+			wchar_t wszName[64];
+			std::swprintf( wszName, std::size( wszName ), L"BeesNES_%02d-%02d-%04d_%02d-%02d-%02d",
+				tLocal.tm_mday, tLocal.tm_mon + 1, tLocal.tm_year + 1900,
+				tLocal.tm_hour, tLocal.tm_min, tLocal.tm_sec );
+
+			// Two recordings started within the same second get a suffix.
+			std::wstring wsBase = wsFolder + wszName;
+			std::wstring wsPath = wsBase + (*pvfdData).pwcFileExtension;
+			for ( uint32_t I = 2; std::filesystem::exists( std::filesystem::path( wsPath ), ecErr ) && I < 1000; ++I ) {
+				wsPath = wsBase + L"_" + std::to_wstring( I ) + (*pvfdData).pwcFileExtension;
+			}
+			return wsPath;
+		}
+		catch ( ... ) { return std::wstring(); }
+	}
+
+	/**
+	 * Generates the path of each new movie file for the exporter.
+	 *
+	 * \param _pvThis A pointer to this object.
+	 * \return Returns the path of a new movie file, or an empty string if the movie folder could not be created.
+	 */
+	std::wstring CPortableEmulator::ExportMoviePath( void * _pvThis ) {
+		return static_cast<CPortableEmulator *>(_pvThis)->PrepareMoviePath();
 	}
 
 }	// namespace lsn

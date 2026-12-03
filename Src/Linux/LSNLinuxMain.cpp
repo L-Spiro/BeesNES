@@ -737,6 +737,8 @@ namespace lsn {
 			LSN_C_AUDIO,																		/**< Options > Audio. */
 			LSN_C_VIDEO,																		/**< Options > Video. */
 			LSN_C_PATCH,																		/**< Tools > Patch. */
+			LSN_C_RECORD,																		/**< Tools > Record Video > Record (or Stop Recording). */
+			LSN_C_RECORDING_SETTINGS,															/**< Tools > Record Video > Recording Settings. */
 			LSN_C_SIZE_BASE									= 100,								/**< Options > Video Size (+ the index into m_siSizes). */
 			LSN_C_FILTER_BASE								= 200,								/**< Options > Video Filter (+ the filter). */
 			LSN_C_RECENT_BASE								= 300,								/**< File > Open Recent (+ the index into the recent files). */
@@ -809,6 +811,11 @@ namespace lsn {
 				Idle();
 				CLinuxGui::WaitForEvents( m_lwWindow.Disp(), 2 );
 			}
+			if ( m_ppeEmu->IsRecordingVideo() ) {
+				// Let FFmpeg finish the movie file.
+				std::string sError;
+				if ( !m_ppeEmu->StopVideoRecording( sError ) ) { std::fprintf( stderr, "%s\n", sError.c_str() ); }
+			}
 			m_ppeEmu->Stop();
 			m_ppeEmu.reset();
 			m_cmControllers.Stop();
@@ -849,6 +856,8 @@ namespace lsn {
 		bool											m_bQuit = false;
 		/** Set if a ROM is running. */
 		bool											m_bRunning = false;
+		/** Set while a recording that ended by itself is being stopped (the error message keeps the application updated). */
+		bool											m_bStoppingRecording = false;
 		/** Print the frame rate. */
 		bool											m_bShowFps = false;
 		/** When the frame rate was last printed. */
@@ -866,6 +875,14 @@ namespace lsn {
 		 * Draws a new frame if there is one (or redraws the window if needed).
 		 */
 		void											Idle() {
+			if ( m_ppeEmu->VideoRecordingNeedsStop() && !m_bStoppingRecording ) {
+				// The recording failed or reached its end condition.  Stop it (which finishes what can be finished) and report any error.
+				m_bStoppingRecording = true;
+				std::string sError;
+				const bool bOk = m_ppeEmu->StopVideoRecording( sError );
+				if ( !bOk || sError.size() ) { ShowError( CPortableStrings::m_pcVeTitle, sError ); }
+				m_bStoppingRecording = false;
+			}
 			if ( m_cmControllers.Generation() != m_ui64ControllerGen ) {
 				m_ui64ControllerGen = m_cmControllers.Generation();
 				m_ppeEmu->UpdatePeripherals( m_cmControllers.Controllers() );
@@ -1074,6 +1091,14 @@ namespace lsn {
 				}
 				case 3 : {
 					vRet.push_back( aItem( CPortableStrings::m_pcPatchMenu, LSN_C_PATCH ) );
+					vRet.push_back( miSep );
+					LSN_MENU_ITEM miRecord = aItem( CPortableStrings::m_pcVrRecordVideo, 0 );
+					const char * pcRecord = m_ppeEmu->IsVideoRecordingPending() ? CPortableStrings::m_pcVrRecordingPending :
+						(m_ppeEmu->IsRecordingVideo() ? CPortableStrings::m_pcVrStopRecording : CPortableStrings::m_pcVrRecord);
+					miRecord.vSub.push_back( aItem( pcRecord, LSN_C_RECORD, m_ppeEmu->IsRecordingVideo() ) );
+					miRecord.vSub.push_back( miSep );
+					miRecord.vSub.push_back( aItem( CPortableStrings::m_pcVrRecordingSettings, LSN_C_RECORDING_SETTINGS ) );
+					vRet.push_back( miRecord );
 					break;
 				}
 				case 4 : {
@@ -1193,6 +1218,14 @@ namespace lsn {
 					ShowPatch();
 					break;
 				}
+				case LSN_C_RECORD : {
+					ToggleVideoRecording();
+					break;
+				}
+				case LSN_C_RECORDING_SETTINGS : {
+					ShowVideoRecordingSettings();
+					break;
+				}
 				case LSN_C_ABOUT : {
 					CLinuxAboutWindow::Show( m_lwWindow.Disp(), m_lwWindow.Wnd(), m_lwWindow.Font(), [this]() { Idle(); },
 						[this]( XEvent &_eOther ) { OtherEvent( _eOther ); } );
@@ -1268,6 +1301,55 @@ namespace lsn {
 				m_psSettings.FromOptions( m_ppeEmu->Options() );
 				m_psSettings.Save( m_pSettingsFile );
 				m_ppeEmu->SavePerGameVideo();
+			}
+		}
+
+		/**
+		 * Shows an error message over the main window.
+		 *
+		 * \param _pcTitle The UTF-8 title.
+		 * \param _sText The UTF-8 message.
+		 */
+		void											ShowError( const char * _pcTitle, const std::string &_sText ) {
+			std::string sText;
+			for ( char cThis : _sText ) {
+				if ( cThis != '\r' ) { sText.push_back( cThis ); }
+			}
+			CLinuxDialog::MessageBox( m_lwWindow.Disp(), m_lwWindow.Wnd(), m_lwWindow.Font(), _pcTitle, sText, { CPortableStrings::m_pcOk },
+				[this]() { Idle(); }, [this]( XEvent &_eOther ) { OtherEvent( _eOther ); } );
+		}
+
+		/**
+		 * Starts recording a video if not recording, otherwise stops recording (or cancels a recording that is waiting for its start
+		 *	condition).  Any error is shown in a message box.
+		 */
+		void											ToggleVideoRecording() {
+			std::string sError;
+			const bool bOk = m_ppeEmu->IsRecordingVideo() ? m_ppeEmu->StopVideoRecording( sError ) : m_ppeEmu->StartVideoRecording( sError );
+			if ( !bOk || sError.size() ) { ShowError( CPortableStrings::m_pcVeTitle, sError ); }
+		}
+
+		/**
+		 * Shows the Video Recording Settings dialog and saves the options if OK is pressed.  Changes apply to the next recording.
+		 */
+		void											ShowVideoRecordingSettings() {
+			CLinuxInputDialogs::LSN_CONTEXT cContext;
+			cContext.pdDisplay = m_lwWindow.Disp();
+			cContext.wParent = m_lwWindow.Wnd();
+			cContext.pfFont = &m_lwWindow.Font();
+			cContext.pcmManager = &m_cmControllers;
+			cContext.ptpPatterns = &m_ppeEmu->TurboPatterns();
+			cContext.fAppIdle = [this]() { Idle(); };
+			cContext.fOther = [this]( XEvent &_eOther ) { OtherEvent( _eOther ); };
+			cContext.fOpenFile = []( const std::string &_sTitle, const std::string &_sFilter, const std::string &_sPatterns, const std::string &_sFolder ) {
+				return AskForFile( _sTitle, _sFilter, _sPatterns, _sFolder, std::string(), false );
+			};
+			cContext.fPickFolder = []( const std::string &_sTitle, const std::string &_sFolder ) { return AskForFolder( _sTitle, _sFolder ); };
+			LSN_VIDEO_EXPORT_OPTIONS veoOptions = m_ppeEmu->Options().veoVideoExport;
+			if ( CLinuxInputDialogs::ShowVideoRecording( cContext, veoOptions, m_ppeEmu->ConsoleFrameRate(), CFfmpegProcess::ToUtf8( CPortableEmulator::DefaultMoviesFolder() ) ) ) {
+				m_ppeEmu->Options().veoVideoExport = veoOptions;
+				m_psSettings.FromOptions( m_ppeEmu->Options() );
+				m_psSettings.Save( m_pSettingsFile );
 			}
 		}
 

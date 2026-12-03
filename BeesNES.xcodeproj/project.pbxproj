@@ -147,6 +147,27 @@
 		1AFE41256E31DBFB65FAA790 /* LSNPortableCheatsModel.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ACCB1B730FAE5BBC8411240A /* LSNPortableCheatsModel.cpp */; };
 		5E55A74CFF240DEA1715F780 /* LSNMacCheatsWindow.mm in Sources */ = {isa = PBXBuildFile; fileRef = D481A10916F868E0EF44B6FD /* LSNMacCheatsWindow.mm */; };
 		308DC6B5844A4667F994A8F2 /* Cheats.zip in Copy Cheats */ = {isa = PBXBuildFile; fileRef = 3C99506EBEE69270B4B69607 /* Cheats.zip */; };
+		1B92694BDE6BA71F1387D79C /* EEArrayBase.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 556A41E7505276394356FD57 /* EEArrayBase.cpp */; };
+		CB22829148D239B95EFD8EB5 /* EEExpEvalContainer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 642E0B118F5DDB012CA24BCB /* EEExpEvalContainer.cpp */; };
+		FF3FD39FA478D25B9329A816 /* EEFloatX.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6D6B8423F7F981CDFAFADC41 /* EEFloatX.cpp */; };
+		ADAF5DECD51BE9CBC46350AB /* EEExpEvalLexBase.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 487CD829365346D10366B0D3 /* EEExpEvalLexBase.cpp */; };
+		58C54A6F75B90AC17643EEB1 /* EEExpEvalParser.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C165FB5BBF2A998A90D0642D /* EEExpEvalParser.cpp */; };
+		4354705A8C9AF6169AA9B8A8 /* EEString.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8DCB9BCEF26E9FA71318DBE5 /* EEString.cpp */; };
+		76E4A089C7D0FD231BE87C0F /* EEStringBaseApi.cpp in Sources */ = {isa = PBXBuildFile; fileRef = EF2868AA8BA6E4DB593B049F /* EEStringBaseApi.cpp */; };
+		D85C1F15DEDA0D129BDB46E5 /* EEVector.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 31AF838A73DCF475750908CD /* EEVector.cpp */; };
+		C7C3AC5BA8B4702A277E0CBF /* EEPreProc.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6D148733641DBB06B277979C /* EEPreProc.cpp */; };
+		D4719263D338891FE9CC1262 /* EEPreProcContainer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5C5F62A07CD8CA4C6DEB8DEB /* EEPreProcContainer.cpp */; };
+		2F8AE553FD1A3C4B8AE25723 /* EEPreProcLexer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B00630376631995F456377BB /* EEPreProcLexer.cpp */; };
+		6DFDAF6BA6E06586B9BDF5B9 /* EEPreProcLexBase.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2254CF4F293E528C9B4317EC /* EEPreProcLexBase.cpp */; };
+		F909DE87C6BBD50FD42F18DC /* EEPreProcParser.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9F50AE5DE6E89AA7D8183404 /* EEPreProcParser.cpp */; };
+		692056113A11715116795A83 /* LSNWavEditor.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1574D0560315B21879E5C772 /* LSNWavEditor.cpp */; };
+		2B5D8CC047EE9B8552A5716A /* LSNPortableWavEditorModel.cpp in Sources */ = {isa = PBXBuildFile; fileRef = DF0CDEB280DF30071187EC09 /* LSNPortableWavEditorModel.cpp */; };
+		D775B7C42A5BFF00BE72525C /* LSNMacWavEditorWindow.mm in Sources */ = {isa = PBXBuildFile; fileRef = 83D23A67F3A7B96049BCDC6D /* LSNMacWavEditorWindow.mm */; };
+		CC49FE55DB69F9587363F7B5 /* LSNFfmpegProcess.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C6A757DC1E2207E698402D86 /* LSNFfmpegProcess.cpp */; };
+		A2CC6FFDD25ED19DE58C6662 /* LSNVideoExporter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F6098EDC839DCA02645A7255 /* LSNVideoExporter.cpp */; };
+		41DE6A6745FEEBB4A36E1825 /* LSNPortableExpression.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 675EFD9CB9E650087AC97D43 /* LSNPortableExpression.cpp */; };
+		C4B94E4E0345D98A4C415B42 /* LSNPortableVideoRecordingModel.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0854C2A7151B7127490EC5B3 /* LSNPortableVideoRecordingModel.cpp */; };
+		DACEFEA302B98EFC4554AD9C /* LSNMacVideoRecordingWindow.mm in Sources */ = {isa = PBXBuildFile; fileRef = 3E7D31F3C07233E7E51743EB /* LSNMacVideoRecordingWindow.mm */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -691,6 +712,33 @@
 		EB6C7F68440F33AC676CA190 /* LSNMacCheatsWindow.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMacCheatsWindow.h; sourceTree = "<group>"; };
 		D481A10916F868E0EF44B6FD /* LSNMacCheatsWindow.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = LSNMacCheatsWindow.mm; sourceTree = "<group>"; };
 		3C99506EBEE69270B4B69607 /* Cheats.zip */ = {isa = PBXFileReference; lastKnownFileType = archive.zip; path = Cheats.zip; sourceTree = "<group>"; };
+		556A41E7505276394356FD57 /* EEArrayBase.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EEArrayBase.cpp; sourceTree = "<group>"; };
+		642E0B118F5DDB012CA24BCB /* EEExpEvalContainer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EEExpEvalContainer.cpp; sourceTree = "<group>"; };
+		6D6B8423F7F981CDFAFADC41 /* EEFloatX.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EEFloatX.cpp; sourceTree = "<group>"; };
+		487CD829365346D10366B0D3 /* EEExpEvalLexBase.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EEExpEvalLexBase.cpp; sourceTree = "<group>"; };
+		C165FB5BBF2A998A90D0642D /* EEExpEvalParser.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EEExpEvalParser.cpp; sourceTree = "<group>"; };
+		8DCB9BCEF26E9FA71318DBE5 /* EEString.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EEString.cpp; sourceTree = "<group>"; };
+		EF2868AA8BA6E4DB593B049F /* EEStringBaseApi.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EEStringBaseApi.cpp; sourceTree = "<group>"; };
+		31AF838A73DCF475750908CD /* EEVector.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EEVector.cpp; sourceTree = "<group>"; };
+		6D148733641DBB06B277979C /* EEPreProc.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EEPreProc.cpp; sourceTree = "<group>"; };
+		5C5F62A07CD8CA4C6DEB8DEB /* EEPreProcContainer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EEPreProcContainer.cpp; sourceTree = "<group>"; };
+		B00630376631995F456377BB /* EEPreProcLexer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EEPreProcLexer.cpp; sourceTree = "<group>"; };
+		2254CF4F293E528C9B4317EC /* EEPreProcLexBase.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EEPreProcLexBase.cpp; sourceTree = "<group>"; };
+		9F50AE5DE6E89AA7D8183404 /* EEPreProcParser.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EEPreProcParser.cpp; sourceTree = "<group>"; };
+		1574D0560315B21879E5C772 /* LSNWavEditor.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNWavEditor.cpp; sourceTree = "<group>"; };
+		41A53465BD1F35342BD3DBFE /* LSNPortableWavEditorModel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNPortableWavEditorModel.h; sourceTree = "<group>"; };
+		DF0CDEB280DF30071187EC09 /* LSNPortableWavEditorModel.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNPortableWavEditorModel.cpp; sourceTree = "<group>"; };
+		0103407D6D5B9638DC59CC8B /* LSNMacWavEditorWindow.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMacWavEditorWindow.h; sourceTree = "<group>"; };
+		83D23A67F3A7B96049BCDC6D /* LSNMacWavEditorWindow.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = LSNMacWavEditorWindow.mm; sourceTree = "<group>"; };
+		C6A757DC1E2207E698402D86 /* LSNFfmpegProcess.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNFfmpegProcess.cpp; sourceTree = "<group>"; };
+		F6098EDC839DCA02645A7255 /* LSNVideoExporter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNVideoExporter.cpp; sourceTree = "<group>"; };
+		A8A48FB0410C9AA1422BDBE0 /* LSNPortableExpression.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNPortableExpression.h; sourceTree = "<group>"; };
+		675EFD9CB9E650087AC97D43 /* LSNPortableExpression.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNPortableExpression.cpp; sourceTree = "<group>"; };
+		361F9F1955D8C171A965CA89 /* LSNPortableVideoRecordingModel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNPortableVideoRecordingModel.h; sourceTree = "<group>"; };
+		0854C2A7151B7127490EC5B3 /* LSNPortableVideoRecordingModel.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNPortableVideoRecordingModel.cpp; sourceTree = "<group>"; };
+		4AF3F0C31EE8430809D803DA /* LSNPortableVideoRecordingLayout.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNPortableVideoRecordingLayout.h; sourceTree = "<group>"; };
+		7467A16266415D2566E1BA84 /* LSNMacVideoRecordingWindow.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMacVideoRecordingWindow.h; sourceTree = "<group>"; };
+		3E7D31F3C07233E7E51743EB /* LSNMacVideoRecordingWindow.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = LSNMacVideoRecordingWindow.mm; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -818,6 +866,8 @@
 		27FB119D44550CEB7F8E1FB7 /* Video */ = {
 			isa = PBXGroup;
 			children = (
+				F6098EDC839DCA02645A7255 /* LSNVideoExporter.cpp */,
+				C6A757DC1E2207E698402D86 /* LSNFfmpegProcess.cpp */,
 				98C7014EDDF9A767E806D86B /* LSNFfmpegProcess.h */,
 				0B6AA4C84AEABD9B862ECB85 /* LSNVideoExporter.h */,
 				0EB2B7B136FAE310D0F105C0 /* LSNVideoFormat.cpp */,
@@ -881,6 +931,13 @@
 		40BA2F13EC4FBD60FB98F504 /* Portable */ = {
 			isa = PBXGroup;
 			children = (
+				4AF3F0C31EE8430809D803DA /* LSNPortableVideoRecordingLayout.h */,
+				0854C2A7151B7127490EC5B3 /* LSNPortableVideoRecordingModel.cpp */,
+				361F9F1955D8C171A965CA89 /* LSNPortableVideoRecordingModel.h */,
+				675EFD9CB9E650087AC97D43 /* LSNPortableExpression.cpp */,
+				A8A48FB0410C9AA1422BDBE0 /* LSNPortableExpression.h */,
+				DF0CDEB280DF30071187EC09 /* LSNPortableWavEditorModel.cpp */,
+				41A53465BD1F35342BD3DBFE /* LSNPortableWavEditorModel.h */,
 				B13C95D7D66CB56E32388878 /* LSNPortableCheatsModel.h */,
 				ACCB1B730FAE5BBC8411240A /* LSNPortableCheatsModel.cpp */,
 				76541F87CE051B3E1C2E7CE0 /* LSNPortableAudioLayouts.h */,
@@ -1071,6 +1128,10 @@
 		7122A363EF7E8CAA30B47B91 /* MacOs */ = {
 			isa = PBXGroup;
 			children = (
+				3E7D31F3C07233E7E51743EB /* LSNMacVideoRecordingWindow.mm */,
+				7467A16266415D2566E1BA84 /* LSNMacVideoRecordingWindow.h */,
+				83D23A67F3A7B96049BCDC6D /* LSNMacWavEditorWindow.mm */,
+				0103407D6D5B9638DC59CC8B /* LSNMacWavEditorWindow.h */,
 				D481A10916F868E0EF44B6FD /* LSNMacCheatsWindow.mm */,
 				EB6C7F68440F33AC676CA190 /* LSNMacCheatsWindow.h */,
 				68A64DDB18130C3E86C431F3 /* LSNMacAboutWindow.h */,
@@ -1185,6 +1246,13 @@
 		87F675AC8213E785AA9870C6 /* Src */ = {
 			isa = PBXGroup;
 			children = (
+				D6C18B40B726ADABA4F86D14 /* PreProcGen */,
+				CE2C1A332679EB4E4B12967F /* PreProc */,
+				0602ED87B622A7497C1D88B2 /* Object */,
+				BEE7E122EEF3B3CDEEA00B42 /* Gen */,
+				6D6B8423F7F981CDFAFADC41 /* EEFloatX.cpp */,
+				642E0B118F5DDB012CA24BCB /* EEExpEvalContainer.cpp */,
+				C4CD37FB84F201AB4EBDC213 /* Array */,
 				B7ACA11509BC32541E25B3D3 /* Html */,
 				D0F922C99C5725139326C2F9 /* Unicode */,
 				98E0F3E61816AE093A22976D /* EEExpEval.cpp */,
@@ -1591,6 +1659,7 @@
 		FBDB5AA571735898A053EEE4 /* Wav */ = {
 			isa = PBXGroup;
 			children = (
+				1574D0560315B21879E5C772 /* LSNWavEditor.cpp */,
 				57D8878023B24A60E675AA1A /* LSNWavEditor.h */,
 				12D8FF97FDEBA677A3899618 /* LSNWavFile.cpp */,
 				337E046F067AF7ADA59299D8 /* LSNWavFile.h */,
@@ -1625,6 +1694,52 @@
 				3C99506EBEE69270B4B69607 /* Cheats.zip */,
 			);
 			path = Cheats;
+			sourceTree = "<group>";
+		};
+		C4CD37FB84F201AB4EBDC213 /* Array */ = {
+			isa = PBXGroup;
+			children = (
+				556A41E7505276394356FD57 /* EEArrayBase.cpp */,
+			);
+			path = Array;
+			sourceTree = "<group>";
+		};
+		BEE7E122EEF3B3CDEEA00B42 /* Gen */ = {
+			isa = PBXGroup;
+			children = (
+				C165FB5BBF2A998A90D0642D /* EEExpEvalParser.cpp */,
+				487CD829365346D10366B0D3 /* EEExpEvalLexBase.cpp */,
+			);
+			path = Gen;
+			sourceTree = "<group>";
+		};
+		0602ED87B622A7497C1D88B2 /* Object */ = {
+			isa = PBXGroup;
+			children = (
+				31AF838A73DCF475750908CD /* EEVector.cpp */,
+				EF2868AA8BA6E4DB593B049F /* EEStringBaseApi.cpp */,
+				8DCB9BCEF26E9FA71318DBE5 /* EEString.cpp */,
+			);
+			path = Object;
+			sourceTree = "<group>";
+		};
+		CE2C1A332679EB4E4B12967F /* PreProc */ = {
+			isa = PBXGroup;
+			children = (
+				B00630376631995F456377BB /* EEPreProcLexer.cpp */,
+				5C5F62A07CD8CA4C6DEB8DEB /* EEPreProcContainer.cpp */,
+				6D148733641DBB06B277979C /* EEPreProc.cpp */,
+			);
+			path = PreProc;
+			sourceTree = "<group>";
+		};
+		D6C18B40B726ADABA4F86D14 /* PreProcGen */ = {
+			isa = PBXGroup;
+			children = (
+				9F50AE5DE6E89AA7D8183404 /* EEPreProcParser.cpp */,
+				2254CF4F293E528C9B4317EC /* EEPreProcLexBase.cpp */,
+			);
+			path = PreProcGen;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -1686,6 +1801,27 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DACEFEA302B98EFC4554AD9C /* LSNMacVideoRecordingWindow.mm in Sources */,
+				C4B94E4E0345D98A4C415B42 /* LSNPortableVideoRecordingModel.cpp in Sources */,
+				41DE6A6745FEEBB4A36E1825 /* LSNPortableExpression.cpp in Sources */,
+				A2CC6FFDD25ED19DE58C6662 /* LSNVideoExporter.cpp in Sources */,
+				CC49FE55DB69F9587363F7B5 /* LSNFfmpegProcess.cpp in Sources */,
+				D775B7C42A5BFF00BE72525C /* LSNMacWavEditorWindow.mm in Sources */,
+				2B5D8CC047EE9B8552A5716A /* LSNPortableWavEditorModel.cpp in Sources */,
+				692056113A11715116795A83 /* LSNWavEditor.cpp in Sources */,
+				F909DE87C6BBD50FD42F18DC /* EEPreProcParser.cpp in Sources */,
+				6DFDAF6BA6E06586B9BDF5B9 /* EEPreProcLexBase.cpp in Sources */,
+				2F8AE553FD1A3C4B8AE25723 /* EEPreProcLexer.cpp in Sources */,
+				D4719263D338891FE9CC1262 /* EEPreProcContainer.cpp in Sources */,
+				C7C3AC5BA8B4702A277E0CBF /* EEPreProc.cpp in Sources */,
+				D85C1F15DEDA0D129BDB46E5 /* EEVector.cpp in Sources */,
+				76E4A089C7D0FD231BE87C0F /* EEStringBaseApi.cpp in Sources */,
+				4354705A8C9AF6169AA9B8A8 /* EEString.cpp in Sources */,
+				58C54A6F75B90AC17643EEB1 /* EEExpEvalParser.cpp in Sources */,
+				ADAF5DECD51BE9CBC46350AB /* EEExpEvalLexBase.cpp in Sources */,
+				FF3FD39FA478D25B9329A816 /* EEFloatX.cpp in Sources */,
+				CB22829148D239B95EFD8EB5 /* EEExpEvalContainer.cpp in Sources */,
+				1B92694BDE6BA71F1387D79C /* EEArrayBase.cpp in Sources */,
 				7F06C6C966CA32BD96C1A70C /* LSNCheatConverter.cpp in Sources */,
 				2087E71FA80A82F9BE4B4BF2 /* LSNCheatManager.cpp in Sources */,
 				1AFE41256E31DBFB65FAA790 /* LSNPortableCheatsModel.cpp in Sources */,

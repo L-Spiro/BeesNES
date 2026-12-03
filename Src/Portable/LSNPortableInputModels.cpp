@@ -1,4 +1,5 @@
 #include "LSNPortableInputModels.h"
+#include "LSNPortableExpression.h"
 #include "../Input/LSNKeyboardState.h"
 #include "../Utilities/LSNUtilities.h"
 #include "LSNPortableStrings.h"
@@ -649,15 +650,10 @@ namespace lsn {
 		for ( size_t I = 0; I < std::size( m_scmPages ); ++I ) {
 			m_scmPages[I].Save( (*m_pioOptions) );
 		}
-		uint32_t ui32Speed = 0;
-		bool bValid = sSpeed.size() != 0;
-		for ( char cThis : sSpeed ) {
-			if ( cThis < '0' || cThis > '9' ) { bValid = false; break; }
-			ui32Speed = ui32Speed * 10 + uint32_t( cThis - '0' );
-			if ( ui32Speed > LSN_TURBO_SPEED_MAX ) { break; }
-		}
-		if ( bValid && ui32Speed >= 1 && ui32Speed <= LSN_TURBO_SPEED_MAX ) {
-			m_pioOptions->ui8TurboSpeed = uint8_t( ui32Speed );
+		// The speed is an expression (such as "2*3").
+		int64_t i64Speed;
+		if ( CPortableExpression::AsInt64( sSpeed, i64Speed ) && i64Speed >= 1 && i64Speed <= int64_t( LSN_TURBO_SPEED_MAX ) ) {
+			m_pioOptions->ui8TurboSpeed = uint8_t( i64Speed );
 		}
 	}
 

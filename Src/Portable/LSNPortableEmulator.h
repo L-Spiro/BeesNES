@@ -32,6 +32,7 @@
 #include "../Input/LSNInputPoller.h"
 #include "../Input/LSNTurboPattern.h"
 #include "../Utilities/LSNCpuTemperatureReader.h"
+#include "../Video/LSNVideoExporter.h"
 #include "../Peripherals/LSNPeripheralBase.h"
 #include "../Options/LSNOptions.h"
 #include "../System/LSNSystemBase.h"
@@ -524,6 +525,62 @@ namespace lsn {
 		 */
 		virtual void									Swap() override;
 
+		/**
+		 * Gets the default folder for movies:  ~/Movies/BeesNES on macOS and ~/Videos/BeesNES elsewhere.
+		 *
+		 * \return Returns the default movie folder, including the trailing separator.
+		 */
+		static std::wstring								DefaultMoviesFolder();
+
+		/**
+		 * Gets the frame rate of the current console.
+		 *
+		 * \return Returns the frame rate of the current console as a fraction.
+		 */
+		CVideoExporter::LSN_RATE						ConsoleFrameRate() const;
+
+		/**
+		 * Starts recording a movie with the video-recording options (Options().veoVideoExport).  The emulation is stopped meanwhile so that
+		 *	it is not in the middle of a frame.  Call on the UI thread.
+		 *
+		 * \param _sError Receives a UTF-8 error message on failure.
+		 * \return Returns true if recording started.
+		 */
+		bool											StartVideoRecording( std::string &_sError );
+
+		/**
+		 * Stops recording a movie (or cancels a recording that is waiting for its start condition) and waits for FFmpeg to finish the
+		 *	file.  The emulation is stopped meanwhile.  Call on the UI thread.
+		 *
+		 * \param _sError Receives a UTF-8 error message on failure (including an earlier failure that ended the recording).
+		 * \return Returns true if every movie file was finished without error.
+		 */
+		bool											StopVideoRecording( std::string &_sError );
+
+		/**
+		 * Determines whether a movie is being recorded (including one waiting for its start condition).
+		 *
+		 * \return Returns true between StartVideoRecording() and StopVideoRecording().
+		 */
+		inline bool										IsRecordingVideo() const { return m_veExporter.IsActive(); }
+
+		/**
+		 * Determines whether a recording is waiting for its start condition.
+		 *
+		 * \return Returns true if recording has started but no frame has been recorded yet because of the start condition.
+		 */
+		inline bool										IsVideoRecordingPending() const {
+			return m_veExporter.IsActive() && m_scExportStart != LSN_VIDEO_EXPORT_OPTIONS::LSN_VSC_NONE && !m_abExportVideoStarted;
+		}
+
+		/**
+		 * Determines whether the recording has failed or met its end condition, in which case the UI thread must call
+		 *	StopVideoRecording() (and report any error).
+		 *
+		 * \return Returns true if the recording must be stopped.
+		 */
+		inline bool										VideoRecordingNeedsStop() const { return m_veExporter.IsActive() && m_abExportNeedsStop; }
+
 
 		// == Members.
 		/** The number of software filters (LSN_F_INDEXED through LSN_F_DENDY_CRT_FULL). */
@@ -801,6 +858,62 @@ namespace lsn {
 		std::atomic<uint64_t>							m_aui64LongGaps;
 		/** The longest gap between Tick() calls, in microseconds (diagnostic). */
 		std::atomic<uint64_t>							m_aui64MaxGapUs;
+		/** Set by the emulation thread when it exits. */
+		std::atomic<bool>								m_abEmuThreadDone = true;
+
+		// == Video recording (as CBeesNes).
+		/** The movie exporter. */
+		CVideoExporter									m_veExporter;
+		/** The buffer into which rendered frames are captured while recording. */
+		LSN_CAPTURE_BUFFER								m_cbVideoCapture;
+		/** Set while rendered frames are captured (read by the render thread). */
+		bool											m_bCaptureVideo = false;
+		/** The number of frames swapped since recording started. */
+		std::atomic<uint64_t>							m_aui64ExportSwapId = 0;
+		/** The number of the last swapped frame that has been rendered and captured. */
+		std::atomic<uint64_t>							m_aui64ExportDoneId = 0;
+		/** The value of m_cbVideoCapture.ui64Captures when the last capture was exported (render thread). */
+		uint64_t										m_ui64ExportLastCapture = 0;
+		/** The PPU frame of the last exported capture, or ~0ULL (render thread). */
+		uint64_t										m_ui64ExportLastPpuFrame = ~0ULL;
+		/** The APU whose samples go to the exporter, or nullptr. */
+		CApuBase *										m_pabExportApu = nullptr;
+		/** Guards the wait for rendered frames. */
+		std::mutex										m_mExportWait;
+		/** Wakes the emulation thread when a frame has been rendered. */
+		std::condition_variable							m_cvExportWait;
+		/** Makes the waits for rendered frames return immediately. */
+		std::atomic<bool>								m_abExportAbort = false;
+		/** The number of rendered frames in a row that were not captured (render thread). */
+		uint32_t										m_ui32ExportMissedCaptures = 0;
+		/** The number of PPU frames that were never captured. */
+		uint64_t										m_ui64ExportDroppedFrames = 0;
+		/** The first PPU frame that was never captured. */
+		uint64_t										m_ui64ExportFirstDropped = 0;
+		/** The folder of the current recording. */
+		std::wstring									m_wsExportFolder;
+		/** The PPU frame at which recording starts (LSN_VSC_START_AT_FRAME). */
+		uint64_t										m_ui64ExportStartFrame = 0;
+		/** The PPU frame before which recording stops (LSN_VEC_END_AT_FRAME). */
+		uint64_t										m_ui64ExportEndFrame = 0;
+		/** The number of frames after which recording stops (LSN_VEC_DURATION). */
+		uint64_t										m_ui64ExportDurationFrames = 0;
+		/** The number of frames given to the exporter. */
+		uint64_t										m_ui64ExportSubmitted = 0;
+		/** Set once the start condition has been met (emulation thread). */
+		std::atomic<bool>								m_abExportStarted = false;
+		/** Set once the end condition has been met. */
+		std::atomic<bool>								m_abExportEndReached = false;
+		/** Set once the first frame has been given to the exporter. */
+		std::atomic<bool>								m_abExportVideoStarted = false;
+		/** Set when the recording failed or met its end condition and must be stopped by the UI thread. */
+		std::atomic<bool>								m_abExportNeedsStop = false;
+		/** The video format of the current recording. */
+		LSN_VIDEO_FORMAT								m_vfExportFormat = LSN_VF_H264;
+		/** The start condition of the current recording. */
+		LSN_VIDEO_EXPORT_OPTIONS::LSN_START_CONDITION	m_scExportStart = LSN_VIDEO_EXPORT_OPTIONS::LSN_VSC_NONE;
+		/** The end condition of the current recording. */
+		LSN_VIDEO_EXPORT_OPTIONS::LSN_END_CONDITION		m_ecExportEnd = LSN_VIDEO_EXPORT_OPTIONS::LSN_VEC_NONE;
 
 
 		// == Functions.
@@ -808,6 +921,98 @@ namespace lsn {
 		 * The emulation thread.
 		 */
 		void											EmuThread();
+
+		/**
+		 * Starts exporting a movie with the current video-export options.  Must be called while the emulation and render threads are
+		 *	stopped.
+		 *
+		 * \param _wsError Receives an error message on failure.
+		 * \return Returns true if exporting started.
+		 */
+		bool											StartVideoExport( std::wstring &_wsError );
+
+		/**
+		 * Stops exporting a movie and waits for FFmpeg to finish the file.  Must be called while the emulation and render threads are
+		 *	stopped.
+		 *
+		 * \param _wsError Receives an error message on failure (including an earlier failure that ended the export).
+		 * \return Returns true if every movie file was finished without error.
+		 */
+		bool											StopVideoExport( std::wstring &_wsError );
+
+		/**
+		 * Called on the emulation thread at the end of each frame (before the frame is swapped) while exporting.  Waits until the previous
+		 *	frame has been rendered and captured (so that no frame is ever skipped), then passes the captured frames and audio to FFmpeg.
+		 *
+		 * \return Returns false if the export has failed or its end condition has been met.
+		 */
+		bool											VideoExportFrameBoundary();
+
+		/**
+		 * Called on the render thread after each rendered frame while exporting.  Passes the newly captured frame to the exporter and lets
+		 *	the emulation thread continue.
+		 *
+		 * \param _ui64SwapId The m_aui64ExportSwapId of the frame that was rendered.
+		 */
+		void											FinishRenderedFrame( uint64_t _ui64SwapId );
+
+		/**
+		 * Gives the most recently captured frame to the exporter if it is new, and keeps track of any PPU frames that were never captured.
+		 *
+		 * \return Returns true if a new capture was found.
+		 */
+		bool											ExportLatestCapture();
+
+		/**
+		 * Determines whether a captured frame belongs in the movie according to the start and end conditions.
+		 *
+		 * \param _ui64Frame The PPU frame that was captured.
+		 * \return Returns true if the frame is to be exported.
+		 */
+		bool											ExportFrameWanted( uint64_t _ui64Frame );
+
+		/**
+		 * Makes the waits in VideoExportFrameBoundary() return immediately (true) or restores normal waiting (false).
+		 *
+		 * \param _bAbort Whether to abort waits.
+		 */
+		void											SetVideoExportAbort( bool _bAbort );
+
+		/**
+		 * Points the current system's APU's sample output at the exporter (or at nothing).
+		 *
+		 * \param _bAttach If true, the current APU's samples go to the exporter; if false, no APU's samples do.
+		 */
+		void											AttachExportApu( bool _bAttach );
+
+		/**
+		 * Gets the current audio output rate.
+		 *
+		 * \return Returns the audio output rate in Hz.
+		 */
+		uint32_t										AudioOutputHz();
+
+		/**
+		 * Gets the folder into which movies are exported:  the folder set in the video-export options, or DefaultMoviesFolder().
+		 *
+		 * \return Returns the movie folder, including the trailing separator.
+		 */
+		std::wstring									MovieFolder() const;
+
+		/**
+		 * Prepares the path to which to export a new movie (as CBeesNes::PrepareMoviePath()).
+		 *
+		 * \return Returns the full path of the new movie file or an empty string if the output folder could not be created.
+		 */
+		std::wstring									PrepareMoviePath() const;
+
+		/**
+		 * Generates the path of each new movie file for the exporter.
+		 *
+		 * \param _pvThis A pointer to this object.
+		 * \return Returns the path of a new movie file, or an empty string if the movie folder could not be created.
+		 */
+		static std::wstring								ExportMoviePath( void * _pvThis );
 
 		/**
 		 * The render thread:  filters each finished frame and scales it to the output size.
@@ -977,8 +1182,9 @@ namespace lsn {
 		 * Handles a write to $4016:  latches the peripherals (or lets them shift) and passes the Famicom expansion bits on.
 		 *
 		 * \param _ui8Value The value written to $4016.
+		 * \param _bPoll If false, the peripherals latch no input (the window does not have the focus).
 		 */
-		void											Write4016( uint8_t _ui8Value );
+		void											Write4016( uint8_t _ui8Value, bool _bPoll = true );
 
 		/**
 		 * Reads $4016:  player 1, plus the Famicom microphone bit.

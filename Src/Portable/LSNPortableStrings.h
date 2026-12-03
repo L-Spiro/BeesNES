@@ -453,6 +453,292 @@ namespace lsn {
 		static const char * const							m_pcCheatExportDone;							/**< The export report ({} = cheats, {} = files). */
 		static const char * const							m_pcFailedToOpenFile;						/**< The error for a file that could not be opened. */
 		static const char * const							m_pcFailedToWriteFile;						/**< The error for a file that could not be written. */
+		static const char * const							m_pcWeWavEditor;								/**< The localized text "WAV Editor". */
+		static const char * const							m_pcVrRecordVideo;								/**< The localized text "Record Video". */
+		static const char * const							m_pcVrRecord;								/**< The localized text "Record". */
+		static const char * const							m_pcVrStopRecording;								/**< The localized text "Stop Recording". */
+		static const char * const							m_pcVrRecordingPending;								/**< The localized text "Recording Pending…". */
+		static const char * const							m_pcVrRecordingSettings;								/**< The localized text "Recording Settings…". */
+		static const char * const							m_pcVeTitle;								/**< The localized text "Video Export". */
+		static const char * const							m_pcVrTitle;								/**< The localized text "Video-Recording Settings". */
+		static const char * const							m_pcVrOutput;								/**< The localized text "Output". */
+		static const char * const							m_pcVrFolder;								/**< The localized text "Folder:". */
+		static const char * const							m_pcVrFfmpeg;								/**< The localized text "FFmpeg:". */
+		static const char * const							m_pcVrBrowse;								/**< The localized text "Browse". */
+		static const char * const							m_pcVrFfmpegCue;								/**< The localized text "Search beside BeesNES, then PATH, Homebrew, and /usr/local/bin". */
+		static const char * const							m_pcVrBrowseFolder;								/**< The localized text "Select the folder into which to save movies.". */
+		static const char * const							m_pcVrSelectFfmpeg;								/**< The localized text "Select the FFmpeg program.". */
+		static const char * const							m_pcVrVideo;								/**< The localized text "Video". */
+		static const char * const							m_pcVrFormat;								/**< The localized text "Format:". */
+		static const char * const							m_pcVrPreset;								/**< The localized text "Preset:". */
+		static const char * const							m_pcVrQualityLabel;								/**< The localized text "Quality:". */
+		static const char * const							m_pcVrQuality;								/**< The localized text "Quality". */
+		static const char * const							m_pcVrAltQualityLabel;								/**< The localized text "Alt. Quality:". */
+		static const char * const							m_pcVrAltQuality;								/**< The localized text "Alt. Quality". */
+		static const char * const							m_pcVrLossless;								/**< The localized text "Lossless". */
+		static const char * const							m_pcVrUse;								/**< The localized text "Use". */
+		static const char * const							m_pcVrRangeLowerBetter;								/**< The localized text "{}:  {} to {} (Lower Is Better)". */
+		static const char * const							m_pcVrRangeHigherBetter;								/**< The localized text "{}:  {} to {} (Higher Is Better)". */
+		static const char * const							m_pcVrNamedValue;								/**< The localized text "{}:  {} = {}". */
+		static const char * const							m_pcVrAlwaysLossless;								/**< The localized text "Always Lossless". */
+		static const char * const							m_pcVrNoPresets;								/**< The localized text "No Presets". */
+		static const char * const							m_pcVrPixelFormat;								/**< The localized text "Pixel Format:". */
+		static const char * const							m_pcVrFrameRate;								/**< The localized text "Frame Rate:". */
+		static const char * const							m_pcVrMatchConsole;								/**< The localized text "Match Console". */
+		static const char * const							m_pcVrBlendFrames;								/**< The localized text "Blend Frames When Not Matching the Console". */
+		static const char * const							m_pcVrFpsCue;								/**< The localized text "{} or {}". */
+		static const char * const							m_pcVrAudio;								/**< The localized text "Audio". */
+		static const char * const							m_pcVrCodec;								/**< The localized text "Codec:". */
+		static const char * const							m_pcVrBitrate;								/**< The localized text "Bitrate:". */
+		static const char * const							m_pcVrKbps;								/**< The localized text "Kilobits per Second". */
+		static const char * const							m_pcVrAudioBitrate;								/**< The localized text "The audio bitrate". */
+		static const char * const							m_pcVrNoBitrate;								/**< The localized text "Not Applicable (Lossless)". */
+		static const char * const							m_pcVrConditions;								/**< The localized text "Conditions". */
+		static const char * const							m_pcVrStartCondition;								/**< The localized text "Start Condition:". */
+		static const char * const							m_pcVrEndCondition;								/**< The localized text "End Condition:". */
+		static const char * const							m_pcVrNone;								/**< The localized text "None". */
+		static const char * const							m_pcVrStartAtFrame;								/**< The localized text "Start at Frame…". */
+		static const char * const							m_pcVrEndAtFrame;								/**< The localized text "End at Frame…". */
+		static const char * const							m_pcVrDurationSeconds;								/**< The localized text "Duration (Seconds)". */
+		static const char * const							m_pcVrStartFrameCue;								/**< The localized text "First PPU frame to record (such as {})". */
+		static const char * const							m_pcVrEndFrameCue;								/**< The localized text "PPU frame at which to stop (such as {})". */
+		static const char * const							m_pcVrSecondsCue;								/**< The localized text "Seconds to record (such as {})". */
+		static const char * const							m_pcVrDefaults;								/**< The localized text "Restore Defaults". */
+		static const char * const							m_pcVrErrRange;								/**< The localized text "{} must be a whole number from {} to {}.". */
+		static const char * const							m_pcVrErrFps;								/**< The localized text "The frame rate must be a whole number of frames per second (such as {}) or a pair of whole numbers that make a fraction (such as {} for {} frames per second).  It must be above 0 and no more than {} frames per second.". */
+		static const char * const							m_pcVrErrStartFrame;								/**< The localized text "The start frame must be a whole number (such as {}).". */
+		static const char * const							m_pcVrErrEndFrame;								/**< The localized text "The end frame must be a whole number (such as {}).". */
+		static const char * const							m_pcVrErrEndBeforeStart;								/**< The localized text "The end frame must be larger than the start frame.". */
+		static const char * const							m_pcVrErrDuration;								/**< The localized text "The duration must be a number of seconds larger than 0 (such as {}).". */
+		static const char * const							m_pcVrErrFfmpeg;								/**< The localized text "FFmpeg could not be found at “{}”.  Enter the path of ffmpeg (or of the folder that contains it).  Leave it blank to search for FFmpeg.". */
+		static const char * const							m_pcWeFiles;									/**< The localized text "Files". */
+		static const char * const							m_pcWeFilesDesc;								/**< The localized text "Channels: {}; Dur: {:.7f}; Hz: {}". */
+		static const char * const							m_pcWeMultiFilesDesc;						/**< The localized text "Channels: {}; Dur: {:.7f}; Hz: {}; Total Dur: {:.7f}". */
+		static const char * const							m_pcWeFileSettings;							/**< The localized text "Per-File Settings". */
+		static const char * const							m_pcWeFileSettingsAll;						/**< The localized text "Per-File Settings (All Files)". */
+		static const char * const							m_pcWeSequencing;							/**< The localized text "Per-File Sequencing". */
+		static const char * const							m_pcWeSequencingAll;							/**< The localized text "Per-File Sequencing (All Files)". */
+		static const char * const							m_pcWeOutput;								/**< The localized text "Output". */
+		static const char * const							m_pcWeAddWav;								/**< The localized text "Add .WAV Files". */
+		static const char * const							m_pcWeAddMetadata;							/**< The localized text "Add Metadata". */
+		static const char * const							m_pcWeRemove;								/**< The localized text "Remove". */
+		static const char * const							m_pcWeMoveUp;								/**< The localized text "Move Up". */
+		static const char * const							m_pcWeMoveDown;								/**< The localized text "Move Down". */
+		static const char * const							m_pcWeSelectAll;								/**< The localized text "Select All". */
+		static const char * const							m_pcWeRange;									/**< The localized text "Track Start". */
+		static const char * const							m_pcWeLoops;									/**< The localized text "Looping/One-Shot". */
+		static const char * const							m_pcWeStartTime;								/**< The localized text "Start Time:". */
+		static const char * const							m_pcWeStopTime;								/**< The localized text "Stop Time:". */
+		static const char * const							m_pcWeOpeningSil;							/**< The localized text "Opening Silence:". */
+		static const char * const							m_pcWeTrail;									/**< The localized text "Trailing Silence:". */
+		static const char * const							m_pcWeSeconds;								/**< The localized text "Seconds". */
+		static const char * const							m_pcWeExactTime;								/**< The localized text "Exact Time". */
+		static const char * const							m_pcWeMinusOne;								/**< The localized text "One Sample Back". */
+		static const char * const							m_pcWePlusOne;								/**< The localized text "One Sample After". */
+		static const char * const							m_pcWeStartSnap;								/**< The localized text "Snap to One Sample Before First Different Sample". */
+		static const char * const							m_pcWeStopSnap;								/**< The localized text "Snap to One Sample After First Different Sample". */
+		static const char * const							m_pcWeLoop;									/**< The localized text "Loop". */
+		static const char * const							m_pcWeOneShot;								/**< The localized text "One-Shot". */
+		static const char * const							m_pcWeFindLoops;								/**< The localized text "Find Loop Points". */
+		static const char * const							m_pcWeFlSearch;								/**< The localized text "Search". */
+		static const char * const							m_pcWeFlStart;								/**< The localized text "Approximate Loop Start:". */
+		static const char * const							m_pcWeFlLoop;								/**< The localized text "Approximate First Loop Point:". */
+		static const char * const							m_pcWeFlLoops;								/**< The localized text "Loops:". */
+		static const char * const							m_pcWeFlRange;								/**< The localized text "Search Range (+/- Seconds):". */
+		static const char * const							m_pcWeFlMismatch;							/**< The localized text "Mismatches (%):". */
+		static const char * const							m_pcWeFlFind;								/**< The localized text "Find". */
+		static const char * const							m_pcWeFlResults;								/**< The localized text "Possible Loop Ranges". */
+		static const char * const							m_pcWeFlApply;								/**< The localized text "Apply". */
+		static const char * const							m_pcWeFlSeconds;								/**< The localized text "= {:.7f} seconds". */
+		static const char * const							m_pcWeFlInvalid;								/**< The localized text "(Invalid Expression)". */
+		static const char * const							m_pcWeFlItemStart;							/**< The localized text "Start:". */
+		static const char * const							m_pcWeFlItemEnd;								/**< The localized text "End:". */
+		static const char * const							m_pcWeFlFirstLoop;							/**< The localized text "First Loop Point:". */
+		static const char * const							m_pcWeFlDetails;								/**< The localized text "First loop: {:.7f} seconds ({} events). All loops: {:.7f}...". */
+		static const char * const							m_pcWeFlFound;								/**< The localized text "{} possible loop ranges found. Select one to see its deta...". */
+		static const char * const							m_pcWeFlNoneFound;							/**< The localized text "No loops were found. Try a larger search range or more al...". */
+		static const char * const							m_pcWeFlNoMetadata;							/**< The localized text "The track has no metadata. Select a single track that has...". */
+		static const char * const							m_pcWeFlErrStart;							/**< The localized text "The approximate loop start must be a valid expression.". */
+		static const char * const							m_pcWeFlErrLoop;								/**< The localized text "The approximate first loop point must be a valid expression.". */
+		static const char * const							m_pcWeFlErrLoops;							/**< The localized text "The number of loops must be a valid expression resulting...". */
+		static const char * const							m_pcWeFlErrRange;							/**< The localized text "The search range must be a valid expression resulting in...". */
+		static const char * const							m_pcWeFlErrMismatch;							/**< The localized text "The allowed mismatches must be a valid expression resulti...". */
+		static const char * const							m_pcWeAddMetaFailed;							/**< The localized text "The metadata file could not be loaded. It must be a metad...". */
+		static const char * const							m_pcWeDelay;									/**< The localized text "Pre-Fade Dur.:". */
+		static const char * const							m_pcWeFadeTime;								/**< The localized text "Fade Dur.:". */
+		static const char * const							m_pcWeSilences;								/**< The localized text "Silence". */
+		static const char * const							m_pcWeFileData;								/**< The localized text "File Data". */
+		static const char * const							m_pcWeTrackTitle;							/**< The localized text "Track Title:". */
+		static const char * const							m_pcWeFileNamePrefix;						/**< The localized text "File Name Prefix:". */
+		static const char * const							m_pcWeFileNamePostfix;						/**< The localized text "File Name Postfix:". */
+		static const char * const							m_pcWeActualHz;								/**< The localized text "Actual Hz:". */
+		static const char * const							m_pcWeCharacteristics;						/**< The localized text "Characteristics". */
+		static const char * const							m_pcWePresets;								/**< The localized text "Presets:". */
+		static const char * const							m_pcWeSave;									/**< The localized text "Save". */
+		static const char * const							m_pcWeLoad;									/**< The localized text "Load". */
+		static const char * const							m_pcWeFalloff;								/**< The localized text "Falloff:". */
+		static const char * const							m_pcWeDbPerOctave;							/**< The localized text "dB/Octave". */
+		static const char * const							m_pcWeMetadata;								/**< The localized text "Metadata". */
+		static const char * const							m_pcWeArtist;								/**< The localized text "Artist:". */
+		static const char * const							m_pcWeAlbum;									/**< The localized text "Album:". */
+		static const char * const							m_pcWeYear;									/**< The localized text "Year:". */
+		static const char * const							m_pcWeComments;								/**< The localized text "Comments:". */
+		static const char * const							m_pcWeApplyToAll;							/**< The localized text "Apply to All". */
+		static const char * const							m_pcWeNoise;									/**< The localized text "Noise (PPU Interference/White Noise)". */
+		static const char * const							m_pcWeMasterVolume;							/**< The localized text "Master Volume". */
+		static const char * const							m_pcWeAbsolute;								/**< The localized text "Absolute:". */
+		static const char * const							m_pcWeNormalize;								/**< The localized text "Normalize to:". */
+		static const char * const							m_pcWeSetLoudnessTo;							/**< The localized text "Set Loudness to:". */
+		static const char * const							m_pcWeFormat;								/**< The localized text "Format". */
+		static const char * const							m_pcWeOutputFolder;							/**< The localized text "Output Folder". */
+		static const char * const							m_pcWeNumbered;								/**< The localized text "Numbered". */
+		static const char * const							m_pcWeExportAll;								/**< The localized text "Export All". */
+		static const char * const							m_pcWeRf1;									/**< The localized text "RF Cables 1". */
+		static const char * const							m_pcWeRf2;									/**< The localized text "RF Cables 2". */
+		static const char * const							m_pcWeSunsoft5b;								/**< The localized text "Apply Sunsoft 5B volume curve.". */
+		static const char * const							m_pcWeLoopDesc1Track;						/**< The localized text "Track will start at {:.5g} seconds, play for {:.5g} secon...". */
+		static const char * const							m_pcWeOneShotDesc1Track;						/**< The localized text "Track will start at {:.5g} seconds and play for {:.7g} se...". */
+		static const char * const							m_pcWeNtscHz;								/**< The localized text "NTSC (1,789,772.7272727272727272727272727 Hz)". */
+		static const char * const							m_pcWePalHz;									/**< The localized text "PAL (1,662,607.03125 Hz)". */
+		static const char * const							m_pcWeDendyHz;								/**< The localized text "PAL "Dendy" Famiclone (1,773,447.5 Hz)". */
+		static const char * const							m_pcWePalMHz;								/**< The localized text "PAL-M Brazil Famiclone (1,787,805.94405594405594405594405...". */
+		static const char * const							m_pcWePalNHz;								/**< The localized text "PAL-N Argentina Famiclone (1,791,028.125 Hz)". */
+		static const char * const							m_pcWeSetByFile;								/**< The localized text "Set by File". */
+		static const char * const							m_pcWePole;									/**< The localized text "Pole". */
+		static const char * const							m_pcWeMono;									/**< The localized text "Mono". */
+		static const char * const							m_pcWeStereo;								/**< The localized text "Stereo". */
+		static const char * const							m_pcWeSurround;								/**< The localized text "Surround". */
+		static const char * const							m_pcWeXxBlack;								/**< The localized text "XX-Black (0D)". */
+		static const char * const							m_pcWeXBlack;								/**< The localized text "X-Black (1Dem)". */
+		static const char * const							m_pcWeBlack;									/**< The localized text "Black (1D)". */
+		static const char * const							m_pcWeGrey00;								/**< The localized text "Grey (00)". */
+		static const char * const							m_pcWeGrey10;								/**< The localized text "Grey (10)". */
+		static const char * const							m_pcWeGrey20em;								/**< The localized text "Grey (20em)". */
+		static const char * const							m_pcWeRed;									/**< The localized text "Red (16)". */
+		static const char * const							m_pcWeGreen;									/**< The localized text "Green (1A)". */
+		static const char * const							m_pcWeBlue;									/**< The localized text "Blue (12)". */
+		static const char * const							m_pcWeWhite;									/**< The localized text "White (30)". */
+		static const char * const							m_pcWeGaussian;								/**< The localized text "Gaussian". */
+		static const char * const							m_pcWeUniform;								/**< The localized text "Uniform". */
+		static const char * const							m_pcWeBrowseOutputFolder;					/**< The localized text "Output Folder". */
+		static const char * const							m_pcWeOutputErrMainshumVol;					/**< The localized text "Mains Hum volume must be a valid expression. Typical resu...". */
+		static const char * const							m_pcWeOutputErrWhiteNoiseVol;				/**< The localized text "White Noise volume must be a valid expression. Typical re...". */
+		static const char * const							m_pcWeOutputErrAbsoluteVol;					/**< The localized text "Absolute volume must be a valid expression. Typical resul...". */
+		static const char * const							m_pcWeOutputErrNormalizeLevel;				/**< The localized text "Normalize level must be a valid expression. Typical resul...". */
+		static const char * const							m_pcWeOutputErrLoudnessLevel;				/**< The localized text "Loudness level must be a valid expression. Typical result...". */
+		static const char * const							m_pcWeOutputErrOutHz;						/**< The localized text "The output Hz must be a valid expression.". */
+		static const char * const							m_pcWeOutputErrOutHzNegative;				/**< The localized text "The output Hz expression must result in a value between 1...". */
+		static const char * const							m_pcWeOutputErrOutPathEmpty;					/**< The localized text "No output folder provided.". */
+		static const char * const							m_pcWeOutputErrSeqStartTime;					/**< The localized text "The track's starting point must be a valid expression.". */
+		static const char * const							m_pcWeOutputErrSeqStartTimeNeg;				/**< The localized text "The track's starting point expression must result in a no...". */
+		static const char * const							m_pcWeOutputErrSeqEndTime;					/**< The localized text "The track's stopping point must be a valid expression.". */
+		static const char * const							m_pcWeOutputErrSeqEndTimeNeg;				/**< The localized text "The track's stopping point expression must result in a no...". */
+		static const char * const							m_pcWeOutputErrSeqDelTime;					/**< The localized text "The track's delay time must be a valid expression.". */
+		static const char * const							m_pcWeOutputErrSeqDelTimeNeg;				/**< The localized text "The track's delay time expression must result in a non-ne...". */
+		static const char * const							m_pcWeOutputErrSeqFadTime;					/**< The localized text "The track's fade time must be a valid expression.". */
+		static const char * const							m_pcWeOutputErrSeqFadTimeNeg;				/**< The localized text "The track's fade time expression must result in a non-neg...". */
+		static const char * const							m_pcWeOutputErrSeqTooLong;					/**< The localized text "The track's duration is larger than the full source range...". */
+		static const char * const							m_pcWeOutputErrSeqOpenTime;					/**< The localized text "The track's opening-sience must be a valid expression.". */
+		static const char * const							m_pcWeOutputErrSeqOpenNeg;					/**< The localized text "The track's opening-sience expression must result in a no...". */
+		static const char * const							m_pcWeOutputErrSeqTrailTime;					/**< The localized text "The track's trailing-sience must be a valid expression.". */
+		static const char * const							m_pcWeOutputErrSeqTrailNeg;					/**< The localized text "The track's trailing-sience expression must result in a n...". */
+		static const char * const							m_pcWeOutputErrSetNoName;					/**< The localized text "The track must be given a name.". */
+		static const char * const							m_pcWeOutputErrSetBadSr;						/**< The localized text "The track's sample rate must be a valid expression.". */
+		static const char * const							m_pcWeOutputErrSetSrNeg;						/**< The localized text "The track's sample-rate expression must result in a non-n...". */
+		static const char * const							m_pcWeOutputErrSetBadVol;					/**< The localized text "The volume must be a valid expression.". */
+		static const char * const							m_pcWeOutputErrSetBadHz;						/**< The localized text "The filter cut-off frequency must be a valid expression.". */
+		static const char * const							m_pcWeOutputErrSetHzNeg;						/**< The localized text "The filter-cut-off-frequency expression must result in a...". */
+		static const char * const							m_pcWeOutputErrSetFalloffBad;				/**< The localized text "The filter fall-off rate must be a valid expression.". */
+		static const char * const							m_pcWeOutputErrSetFalloffPos;				/**< The localized text "The filter-fall-off-rate expression must result in a nega...". */
+		static const char * const							m_pcWeLoadVerify;							/**< The localized text "All currently loaded files will be removed. Continue?". */
+		static const char * const							m_pcWeFailedToLoadProject;					/**< The localized text "Failed to load BWAV project, probably due to a missing WA...". */
+		static const char * const							m_pcWeTtTreeview;							/**< The localized text "The list of .WAV files, along with any metadata, to proce...". */
+		static const char * const							m_pcWeTtLoadWav;								/**< The localized text "Load a single .WAV file or a string of connected .WAV fil...". */
+		static const char * const							m_pcWeTtLoadMeta;							/**< The localized text "Assigns a metadata file to the selected .WAV file sets.". */
+		static const char * const							m_pcWeTtRemove;								/**< The localized text "Removes selected .WAV-file sets.". */
+		static const char * const							m_pcWeTtMoveUp;								/**< The localized text "Moves selected .WAV-file sets up one index.". */
+		static const char * const							m_pcWeTtMoveDown;							/**< The localized text "Moves selected .WAV-file sets down one index.". */
+		static const char * const							m_pcWeTtTitle;								/**< The localized text "The title will be used in the output file's metadata and...". */
+		static const char * const							m_pcWeTtPrefix;								/**< The localized text "The prefix will be used in the file name ([prefix][title]...". */
+		static const char * const							m_pcWeTtPostfix;								/**< The localized text "The postfix will be used in the file name ([prefix][title...". */
+		static const char * const							m_pcWeTtActualHz;							/**< The localized text "Real consoles output audio at sample rates with fractions...". */
+		static const char * const							m_pcWeTtActualHzEdit;						/**< The localized text "Use this when none of the presets applies. This can be us...". */
+		static const char * const							m_pcWeTtPresets;								/**< The localized text "Measured hardware presets.". */
+		static const char * const							m_pcWeTtPresetsSave;							/**< The localized text "Save your own custom preset.". */
+		static const char * const							m_pcWeTtPresetsLoad;							/**< The localized text "Load your own custom preset(s).". */
+		static const char * const							m_pcWeTtCharVol;								/**< The localized text "The output volume for a given console. This can be locked...". */
+		static const char * const							m_pcWeTtCharLock;							/**< The localized text "Locks the console volume. Useful for making OST's with co...". */
+		static const char * const							m_pcWeTtCharInvert;							/**< The localized text "Inverts the waveform. Commonly set.". */
+		static const char * const							m_pcWeTtCharLpfCheck;						/**< The localized text "Enables or disables the LPF.". */
+		static const char * const							m_pcWeTtCharHpf0Check;						/**< The localized text "Enables or disables the first HPF.". */
+		static const char * const							m_pcWeTtCharHpf1Check;						/**< The localized text "Enables or disables the second HPF.". */
+		static const char * const							m_pcWeTtCharHpf2Check;						/**< The localized text "Enables or disables the third HPF.". */
+		static const char * const							m_pcWeTtCharLpf;								/**< The localized text "The LPF cut-off frequency.". */
+		static const char * const							m_pcWeTtCharHpf0;							/**< The localized text "The first HPF cut-off frequency.". */
+		static const char * const							m_pcWeTtCharHpf1;							/**< The localized text "The second HPF cut-off frequency.". */
+		static const char * const							m_pcWeTtCharHpf2;							/**< The localized text "The third HPF cut-off frequency.". */
+		static const char * const							m_pcWeTtArtist;								/**< The localized text "List the composer(s) to be added to the output file's met...". */
+		static const char * const							m_pcWeTtAlbum;								/**< The localized text "The name of the album (to be added to the output file's m...". */
+		static const char * const							m_pcWeTtYear;								/**< The localized text "The year of the game release (to be added to the output f...". */
+		static const char * const							m_pcWeTtComment;								/**< The localized text "Additional comments (to be added to the output file's met...". */
+		static const char * const							m_pcWeTtApplyToAll;							/**< The localized text "Applies the current frequency response (LPF + HPF's), vol...". */
+		static const char * const							m_pcWeTtStartTime;							/**< The localized text "Selects the time, in the file's native Hz, when the audio...". */
+		static const char * const							m_pcWeTtEndTime;								/**< The localized text "If one-shot, selects the time when the audio ends, otherw...". */
+		static const char * const							m_pcWeTtTimeCombo;							/**< The localized text "If metadata is included with the source .WAV file, its ev...". */
+		static const char * const							m_pcWeTtExactTime;							/**< The localized text "Start/stop at the exact specified time.". */
+		static const char * const							m_pcWeTtStartMinusOne;						/**< The localized text "Start one sample before the specified time.". */
+		static const char * const							m_pcWeTtStopPlusOne;							/**< The localized text "Stop one sample after the specified time.". */
+		static const char * const							m_pcWeTtStartSnap;							/**< The localized text "Start at the sample just before the first sample that is...". */
+		static const char * const							m_pcWeTtStopSnap;							/**< The localized text "Stop at the sample just after the first sample that is di...". */
+		static const char * const							m_pcWeTtOneShot;								/**< The localized text "If checked, the audio will play from start to end, and in...". */
+		static const char * const							m_pcWeTtLooping;								/**< The localized text "If checked, the audio will play from start to end, then c...". */
+		static const char * const							m_pcWeTtPrefade;								/**< The localized text "In a looping track, this is tne number of seconds to cont...". */
+		static const char * const							m_pcWeTtFade;								/**< The localized text "In a looping track, this is the duration, in seconds, of...". */
+		static const char * const							m_pcWeTtOpeningSilence;						/**< The localized text "The duration of opening silence to prepend to the output...". */
+		static const char * const							m_pcWeTtTrailingSilence;						/**< The localized text "The duration of trailing silence to append to the output...". */
+		static const char * const							m_pcWeTtMainsHum;							/**< The localized text "If checked interference from the PPU is applied.". */
+		static const char * const							m_pcWeTtMainsColor;							/**< The localized text "The most prominent color on the screen during audio outpu...". */
+		static const char * const							m_pcWeTtMainsVolume;							/**< The localized text "The volume of the interference hum to apply.". */
+		static const char * const							m_pcWeTtWhiteNoise;							/**< The localized text "If checked, physically based (Gaussian) or fake (Uniform)...". */
+		static const char * const							m_pcWeTtWhiteNoiseVolume;					/**< The localized text "Volume of the white noise to apply.". */
+		static const char * const							m_pcWeTtWhiteNoiseCombo;						/**< The localized text "Gaussian produces physically realistic white noise. Unifo...". */
+		static const char * const							m_pcWeTtVolAbs;								/**< The localized text "The audio will be multiplied by a constant value on output.". */
+		static const char * const							m_pcWeTtVolEdit;								/**< The localized text "The amount by which to multiple the final audio.". */
+		static const char * const							m_pcWeTtVolNormal;							/**< The localized text "The audio will be normalized to a given level. All numeri...". */
+		static const char * const							m_pcWeTtVolNormalEdit;						/**< The localized text "The level to which to normalize the final audio. All nume...". */
+		static const char * const							m_pcWeTtVolLoudness;							/**< The localized text "Uses a gated RMS evaluation to set the audio to the given...". */
+		static const char * const							m_pcWeTtVolLoudnessEdit;						/**< The localized text "The level to which to set the loudness. All numeric edit...". */
+		static const char * const							m_pcWeTtOutputHz;							/**< The localized text "The output .WAV file Hz.". */
+		static const char * const							m_pcWeTtOutputFmt;							/**< The localized text "The output .WAV file format.". */
+		static const char * const							m_pcWeTtOutputBits;							/**< The localized text "The output .WAV file PCM bit depth.". */
+		static const char * const							m_pcWeTtOutputDither;						/**< The localized text "If the PCM bit depth is 16, error-diffusion dithering can...". */
+		static const char * const							m_pcWeTtOutputChans;							/**< The localized text "Mono: All input channels will be mixed to mono. Stereo: M...". */
+		static const char * const							m_pcWeTtFolder;								/**< The localized text "The output folder to which each .WAV file will be saved.". */
+		static const char * const							m_pcWeTtBrowse;								/**< The localized text "Browse for an output folder.". */
+		static const char * const							m_pcWeTtNumbered;							/**< The localized text "If checked,, file names will be numbered and the number w...". */
+		static const char * const							m_pcWeGenClose;								/**< The localized text "Close". */
+		static const char * const							m_pcWeGenContinue;							/**< The localized text "Continue?". */
+		static const char * const							m_pcWeGenInvalidFileFormat;					/**< The localized text "Invalid file format.". */
+		static const char * const							m_pcWeGenUnsupportedVersion;					/**< The localized text "Unsupported versiom.". */
+		static const char * const							m_pcWeGenFailedToReadFromFile;				/**< The localized text "Failed to read from file.". */
+		static const char * const							m_pcWeGenFailedToCreateFile;					/**< The localized text "Failed to create file.". */
+		static const char * const							m_pcWeGenFailedToCreateDirectories;			/**< The localized text "Failed to create directories.". */
+		static const char * const							m_pcWeGenInternalError;						/**< The localized text "Internal error.". */
+		static const char * const							m_pcWeAoVolume;								/**< The localized text "Volume:". */
+		static const char * const							m_pcWeAoLockVol;								/**< The localized text "Lock Volume". */
+		static const char * const							m_pcWeAoInvertN;								/**< The localized text "Invert". */
+		static const char * const							m_pcWeAoLpfHzZ;								/**< The localized text "LPF Hz:". */
+		static const char * const							m_pcWeAoHpf1Hz;								/**< The localized text "HPF 1 Hz:". */
+		static const char * const							m_pcWeAoHpf2Hz;								/**< The localized text "HPF 2 Hz:". */
+		static const char * const							m_pcWeAoHpf3Hz;								/**< The localized text "HPF 3 Hz:". */
+		static const char * const							m_pcWeAoCustom;								/**< The localized text "Custom". */
+		static const char * const							m_pcWeAoHz;									/**< The localized text "Hz:". */
+		static const char * const							m_pcWeAoFormat;								/**< The localized text "Format:". */
+		static const char * const							m_pcWeAoBits;								/**< The localized text "Bits:". */
+		static const char * const							m_pcWeAoDither;								/**< The localized text "Dither". */
+		static const char * const							m_pcWeAoBrowse;								/**< The localized text "Browse". */
+		static const char * const							m_pcWeWavPcm;								/**< The localized text "PCM". */
+		static const char * const							m_pcWeWavIeeeFloat;							/**< The localized text "IEEE Floating Point". */
 	};
 
 }

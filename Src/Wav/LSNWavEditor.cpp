@@ -321,7 +321,7 @@ namespace lsn {
 			_vResult.clear();
 			_vText.clear();
 			CStdFile sfFile;
-			if ( !sfFile.Open( CUtilities::XStringToU16String( _wsPath.c_str(), _wsPath.size() ).c_str() ) ) { return false; }
+			if ( !sfFile.Open( std::filesystem::path( _wsPath ).u16string().c_str() ) ) { return false; }
 		
 			std::vector<uint8_t> vFile;
 			if ( !sfFile.LoadToMemory( vFile ) ) { return false; }
@@ -603,7 +603,7 @@ namespace lsn {
 			if ( uint64_t( i64StartSample ) < _wfsSet.wfFile.ui64Samples ) {
 				uint32_t ui32End = uint32_t( std::min<uint64_t>( i64EndSample + i64StartSample, _wfsSet.wfFile.ui64Samples ) );
 				
-				if ( !wfWav.Open( CUtilities::XStringToU16String( _wfsSet.wfFile.wsPath.c_str(), _wfsSet.wfFile.wsPath.size() ).c_str(), lsn::CWavFile::LSN_LF_DATA, uint32_t( i64StartSample ), ui32End ) ) {
+				if ( !wfWav.Open( std::filesystem::path( _wfsSet.wfFile.wsPath ).u16string().c_str(), lsn::CWavFile::LSN_LF_DATA, uint32_t( i64StartSample ), ui32End ) ) {
 					_wsMsg = std::format( LSN_LSTR( LSN_WE_FAILED_TO_LOAD_SAMPLES ), _wfsSet.wfFile.wsPath );
 					return false;
 				}
@@ -618,11 +618,11 @@ namespace lsn {
 			i64EndSample -= _wfsSet.wfFile.ui64Samples;
 			for ( size_t I = 0; I < _wfsSet.vExtensions.size(); ++I ) {
 				if ( i64EndSample <= 0 ) { break; }
-				int64_t i64Start = std::max( i64StartSample, 0LL );
+				int64_t i64Start = std::max<int64_t>( i64StartSample, 0 );
 				if ( uint64_t( i64Start ) < _wfsSet.wfFile.ui64Samples ) {
 					uint32_t ui32End = uint32_t( std::min<uint64_t>( i64EndSample + i64Start, _wfsSet.wfFile.ui64Samples ) );
 					lsn::CWavFile wfThisFile;
-					if ( !wfThisFile.Open( CUtilities::XStringToU16String( _wfsSet.vExtensions[I].wsPath.c_str(), _wfsSet.vExtensions[I].wsPath.size() ).c_str(), lsn::CWavFile::LSN_LF_DATA, uint32_t( i64Start ), ui32End ) ) {
+					if ( !wfThisFile.Open( std::filesystem::path( _wfsSet.vExtensions[I].wsPath ).u16string().c_str(), lsn::CWavFile::LSN_LF_DATA, uint32_t( i64Start ), ui32End ) ) {
 						_wsMsg = std::format( LSN_LSTR( LSN_WE_FAILED_TO_LOAD_SAMPLES ), _wfsSet.vExtensions[I].wsPath );
 						return false;
 					}
@@ -1086,18 +1086,18 @@ namespace lsn {
 		}
 
 		CWavFile wfFile;
-		wfFile.AddListEntry( CWavFile::LSN_M_INAM, CUtilities::Utf16ToUtf8( CUtilities::XStringToU16String( _pfFile.wsName.c_str(), _pfFile.wsName.size() ).c_str() ) );
+		wfFile.AddListEntry( CWavFile::LSN_M_INAM, CUtilities::Utf16ToUtf8( std::filesystem::path( _pfFile.wsName ).u16string().c_str() ) );
 		if ( _pfFile.wsArtist.size() ) {
-			wfFile.AddListEntry( CWavFile::LSN_M_IART, CUtilities::Utf16ToUtf8( CUtilities::XStringToU16String( _pfFile.wsArtist.c_str(), _pfFile.wsArtist.size() ).c_str() ) );
+			wfFile.AddListEntry( CWavFile::LSN_M_IART, CUtilities::Utf16ToUtf8( std::filesystem::path( _pfFile.wsArtist ).u16string().c_str() ) );
 		}
 		if ( _pfFile.wsAlbum.size() ) {
-			wfFile.AddListEntry( CWavFile::LSN_M_IPRD, CUtilities::Utf16ToUtf8( CUtilities::XStringToU16String( _pfFile.wsAlbum.c_str(), _pfFile.wsAlbum.size() ).c_str() ) );
+			wfFile.AddListEntry( CWavFile::LSN_M_IPRD, CUtilities::Utf16ToUtf8( std::filesystem::path( _pfFile.wsAlbum ).u16string().c_str() ) );
 		}
 		if ( _pfFile.wsYear.size() ) {
-			wfFile.AddListEntry( CWavFile::LSN_M_ICRD, CUtilities::Utf16ToUtf8( CUtilities::XStringToU16String( _pfFile.wsYear.c_str(), _pfFile.wsYear.size() ).c_str() ) );
+			wfFile.AddListEntry( CWavFile::LSN_M_ICRD, CUtilities::Utf16ToUtf8( std::filesystem::path( _pfFile.wsYear ).u16string().c_str() ) );
 		}
 		if ( _pfFile.wsComment.size() ) {
-			wfFile.AddListEntry( CWavFile::LSN_M_ICMT, CUtilities::Utf16ToUtf8( CUtilities::XStringToU16String( _pfFile.wsComment.c_str(), _pfFile.wsComment.size() ).c_str() ) );
+			wfFile.AddListEntry( CWavFile::LSN_M_ICMT, CUtilities::Utf16ToUtf8( std::filesystem::path( _pfFile.wsComment ).u16string().c_str() ) );
 		}
 		if ( _oOutput.bNumbered ) {
 			auto sNumber = std::to_string( _stIdx + 1 );

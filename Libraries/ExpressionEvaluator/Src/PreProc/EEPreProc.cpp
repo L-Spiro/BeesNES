@@ -15,6 +15,7 @@
 #include "EEPreProc.h"
 #include "EEPreProcLexer.h"
 #include <algorithm>
+#include <memory>
 #include <sstream>
 
 

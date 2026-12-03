@@ -563,7 +563,18 @@ namespace lsn {
 					return false;
 				}
 				for ( size_t I = 0; I < _wsMetadata.size(); ++I ) {
-					if ( !sfMetaFile.Write<wchar_t>( _wsMetadata[I] ) ) {
+					// The file is UTF-16 (see the byte-order mark above), whatever the size of wchar_t.
+					uint32_t ui32Char = uint32_t( _wsMetadata[I] );
+					bool bWritten;
+					if ( ui32Char > 0xFFFF && ui32Char <= 0x10FFFF ) {
+						ui32Char -= 0x10000;
+						bWritten = sfMetaFile.Write<uint16_t>( uint16_t( 0xD800 | (ui32Char >> 10) ) ) &&
+							sfMetaFile.Write<uint16_t>( uint16_t( 0xDC00 | (ui32Char & 0x3FF) ) );
+					}
+					else {
+						bWritten = sfMetaFile.Write<uint16_t>( uint16_t( ui32Char ) );
+					}
+					if ( !bWritten ) {
 						_wsMsg = std::format( LSN_LSTR( LSN_WE_FAILED_TO_WRITE_METADATA ), pfMetaFile.generic_wstring() );
 						return false;
 					}

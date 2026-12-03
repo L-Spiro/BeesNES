@@ -20,10 +20,41 @@
 #ifdef _DEBUG
 #include <cassert>
 #endif
+#include <cstring>
 #include <ctime>
 #include <sstream>
 
 #define EE_INVALID_IDX				static_cast<size_t>(-1)
+
+#if !defined( _MSC_VER ) && !defined( __APPLE__ )
+namespace {
+
+	/**
+	 * \brief Swaps the bytes of a 16-bit value (::_byteswap_ushort() on other platforms).
+	 *
+	 * \param _ui16Val The value whose bytes are swapped.
+	 * \return Returns the value with its bytes swapped.
+	 */
+	uint16_t __cdecl									EeByteSwap16( uint16_t _ui16Val ) { return __builtin_bswap16( _ui16Val ); }
+
+	/**
+	 * \brief Swaps the bytes of a 32-bit value (::_byteswap_ulong() on other platforms).
+	 *
+	 * \param _ui32Val The value whose bytes are swapped.
+	 * \return Returns the value with its bytes swapped.
+	 */
+	uint32_t __cdecl									EeByteSwap32( uint32_t _ui32Val ) { return __builtin_bswap32( _ui32Val ); }
+
+	/**
+	 * \brief Swaps the bytes of a 64-bit value (::_byteswap_uint64() on other platforms).
+	 *
+	 * \param _ui64Val The value whose bytes are swapped.
+	 * \return Returns the value with its bytes swapped.
+	 */
+	uint64_t __cdecl									EeByteSwap64( uint64_t _ui64Val ) { return __builtin_bswap64( _ui64Val ); }
+
+}
+#endif	// #if !defined( _MSC_VER ) && !defined( __APPLE__ )
 
 namespace ee {
 
@@ -931,7 +962,7 @@ namespace ee {
 #elif defined( __clang__ ) || defined( __GNUC__ )
 			static_cast<uint16_t>(::__builtin_bswap16( static_cast<uint16_t>(_rExp.u.ui64Val) ));
 #else
-#error "EE_BYTESWAPUSHORT not implemented."
+				EeByteSwap16;
 #endif	// #if defined( _MSC_VER )
 			_rResult.ncType = EE_NC_UNSIGNED;
 			return EE_EC_SUCCESS;
@@ -945,7 +976,7 @@ namespace ee {
 #elif defined( __clang__ ) || defined( __GNUC__ )
 			static_cast<uint32_t>(::__builtin_bswap32( static_cast<uint32_t>(_rExp.u.ui64Val) ));
 #else
-#error "EE_BYTESWAPULONG not implemented."
+				EeByteSwap32;
 #endif	// #if defined( _MSC_VER )
 
 			_rResult.ncType = EE_NC_UNSIGNED;
@@ -960,7 +991,7 @@ namespace ee {
 #elif defined( __clang__ ) || defined( __GNUC__ )
 			static_cast<uint64_t>(::__builtin_bswap64( _rExp.u.ui64Val ));
 #else
-#error "EE_BYTESWAPUINT64 not implemented."
+				EeByteSwap64;
 #endif	// #if defined( _MSC_VER )
 			_rResult.ncType = EE_NC_UNSIGNED;
 			return EE_EC_SUCCESS;
@@ -2122,6 +2153,7 @@ namespace ee {
 		CreateDouble( _dVal, _ndNode );
 	}
 
+#ifndef __linux__
 	/**
 	 * \brief Creates a numeric constant from a \c long value.
 	 *
@@ -2131,6 +2163,7 @@ namespace ee {
 	void CExpEvalContainer::CreateNumber( long _lVal, YYSTYPE::EE_NODE_DATA &_ndNode ) {
 		CreateNumber( static_cast<int64_t>(_lVal), _ndNode );
 	}
+#endif	// #ifndef __linux__
 
 #ifdef __APPLE__
 	/**
@@ -3275,7 +3308,7 @@ namespace ee {
 #elif defined( __APPLE__ )
 				::_OSSwapInt16;
 #else
-#error "EE_BYTESWAPUSHORT not implemented."
+				EeByteSwap16;
 #endif	// #if defined( _MSC_VER )
 				_ndNode.v.sNodeIndex = _ndExp.sNodeIndex;
 				AddNode( _ndNode );
@@ -3289,7 +3322,7 @@ namespace ee {
 #elif defined( __APPLE__ )
 				::_OSSwapInt32;
 #else
-#error "EE_BYTESWAPULONG not implemented."
+				EeByteSwap32;
 #endif	// #if defined( _MSC_VER )
 				_ndNode.v.sNodeIndex = _ndExp.sNodeIndex;
 				AddNode( _ndNode );
@@ -3303,7 +3336,7 @@ namespace ee {
 #elif defined( __APPLE__ )
 				::_OSSwapInt64;
 #else
-#error "EE_BYTESWAPUINT64 not implemented."
+				EeByteSwap64;
 #endif	// #if defined( _MSC_VER )
 				_ndNode.v.sNodeIndex = _ndExp.sNodeIndex;
 				AddNode( _ndNode );
@@ -3419,7 +3452,12 @@ namespace ee {
 			}
 			case CExpEvalParser::token::EE_NEXTTOWARD : {
 				_ndNode.nType = EE_N_INTRINSIC_2_FLOAT_FLOAT80_FLOAT80;
-				_ndNode.uFuncPtr.pfIntrins2Float80_Float80_Float80 = ::nexttoward;
+				_ndNode.uFuncPtr.pfIntrins2Float80_Float80_Float80 =
+#ifdef __linux__
+					::nexttowardl;	// glibc's ::nexttoward() is the double version.
+#else
+					::nexttoward;
+#endif	// #ifdef __linux__
 				_ndNode.v.sNodeIndex = _ndExp0.sNodeIndex;
 				_ndNode.w.sNodeIndex = _ndExp1.sNodeIndex;
 				AddNode( _ndNode );

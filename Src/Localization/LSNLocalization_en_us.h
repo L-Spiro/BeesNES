@@ -1106,6 +1106,9 @@
 #define LSN_VR_ERR_END_BEFORE_START										The end frame must be larger than the start frame.
 #define LSN_VR_ERR_DURATION												The duration must be a number of seconds larger than 0 (such as {}).
 #define LSN_VR_ERR_FFMPEG												FFmpeg could not be found at \u201C{}\u201D.  Enter the path of ffmpeg.exe (or of the folder that contains it).  Leave it blank to search for FFmpeg.
+#define LSN_VR_FFMPEG_CUE_POSIX											Search beside BeesNES, then PATH, Homebrew, and /usr/local/bin
+#define LSN_VR_ERR_FFMPEG_POSIX											FFmpeg could not be found at \u201C{}\u201D.  Enter the path of ffmpeg (or of the folder that contains it).  Leave it blank to search for FFmpeg.
+#define LSN_VR_SELECT_FFMPEG											Select the FFmpeg program.
 
 // Video Options.
 #define LSN_STR_VO_TITLE															Video Options

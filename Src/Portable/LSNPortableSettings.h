@@ -71,6 +71,8 @@ namespace lsn {
 		LSN_VIDEO_FILTER_OPTIONS						vfoFilters;
 		/** The host display options. */
 		LSN_HOST_DISPLAY_OPTIONS						hdoHost;
+		/** The video-recording options. */
+		LSN_VIDEO_EXPORT_OPTIONS						veoVideoExport;
 
 
 		// == Functions.

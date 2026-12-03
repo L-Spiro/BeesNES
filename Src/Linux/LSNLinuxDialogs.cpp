@@ -4,6 +4,8 @@
 #include "../Portable/LSNPortablePatchModel.h"
 #include "../Portable/LSNPortableStrings.h"
 #include "../Portable/LSNPortableVideoLayout.h"
+#include "../Portable/LSNPortableVideoRecordingLayout.h"
+#include "../Portable/LSNPortableVideoRecordingModel.h"
 #include "LSNLinuxDialogs.h"
 
 #include <X11/Xatom.h>
@@ -674,8 +676,15 @@ namespace lsn {
 				else {
 					XRectangle rClip = { short( iInnerX ), short( _cControl.iY ), static_cast<unsigned short>( iInnerW ), static_cast<unsigned short>( _cControl.iH ) };
 					::XSetClipRectangles( m_pdDisplay, m_gcGc, 0, 0, &rClip, 1, Unsorted );
-					CLinuxGui::SetColor( m_pdDisplay, m_gcGc, ui32Text );
-					m_fFont.Draw( m_pBack, m_gcGc, iInnerX - iShift, _cControl.iY + (_cControl.iH - m_fFont.Height()) / 2 + m_fFont.Ascent(), _cControl.sText );
+					if ( _cControl.sText.empty() && _cControl.sCue.size() ) {
+						// An empty edit shows its cue (an example of what to enter).
+						CLinuxGui::SetColor( m_pdDisplay, m_gcGc, CLinuxGui::LSN_C_DISABLED );
+						m_fFont.Draw( m_pBack, m_gcGc, iInnerX, _cControl.iY + (_cControl.iH - m_fFont.Height()) / 2 + m_fFont.Ascent(), _cControl.sCue );
+					}
+					else {
+						CLinuxGui::SetColor( m_pdDisplay, m_gcGc, ui32Text );
+						m_fFont.Draw( m_pBack, m_gcGc, iInnerX - iShift, _cControl.iY + (_cControl.iH - m_fFont.Height()) / 2 + m_fFont.Ascent(), _cControl.sText );
+					}
 					::XSetClipMask( m_pdDisplay, m_gcGc, None );
 				}
 				if ( bFocus && !_cControl.bSelectAll ) {
@@ -2653,6 +2662,234 @@ namespace lsn {
 		dDlg.Create( _cContext.wParent, CPortableStrings::m_pcVideoOptions, iW, iButtonsY + iCtrl + iM );
 		dDlg.Run();
 		if ( !bOk ) { vomModel.Cancel(); }
+		return bOk;
+	}
+
+
+	namespace {
+
+		/** The IDs of the controls of the Video Recording Settings dialog. */
+		enum LSN_VIDEO_RECORDING_IDS : int {
+			LSN_RS_TEXT											= 1,	/**< The edits (+ CVideoRecordingModel::LSN_TEXTS). */
+			LSN_RS_COMBO										= 20,	/**< The combo boxes (+ CVideoRecordingModel::LSN_COMBOS). */
+			LSN_RS_CHECK										= 40,	/**< The check boxes (+ CVideoRecordingModel::LSN_CHECKS). */
+			LSN_RS_SLIDER										= 60,	/**< The sliders (+ CVideoRecordingModel::LSN_SLIDERS). */
+			LSN_RS_HINT											= 80,	/**< The hints (+ CVideoRecordingModel::LSN_HINTS). */
+			LSN_RS_FOLDER_BROWSE								= 100,	/**< The folder Browse button. */
+			LSN_RS_FFMPEG_BROWSE,										/**< The FFmpeg Browse button. */
+			LSN_RS_OK,													/**< The OK button. */
+			LSN_RS_DEFAULTS,											/**< The Restore Defaults button. */
+			LSN_RS_CANCEL,												/**< The Cancel button. */
+		};
+
+	}
+
+	/**
+	 * Shows the Video Recording Settings dialog.
+	 *
+	 * \param _cContext The application context.
+	 * \param _veoOptions The video-recording options to edit.
+	 * \param _rConsoleRate The frame rate of the current console.
+	 * \param _sDefaultFolder The UTF-8 default movie folder.
+	 * \return Returns true if OK was pressed (and _veoOptions was updated).
+	 */
+	bool CLinuxInputDialogs::ShowVideoRecording( const LSN_CONTEXT &_cContext, LSN_VIDEO_EXPORT_OPTIONS &_veoOptions, CVideoExporter::LSN_RATE _rConsoleRate,
+		const std::string &_sDefaultFolder ) {
+		using VRM = CVideoRecordingModel;
+		CLinuxDialog dDlg( _cContext.pdDisplay, (*_cContext.pfFont) );
+		VRM vrmModel;
+		vrmModel.Init( _veoOptions, _rConsoleRate, _sDefaultFolder );
+		const auto vrwLayout = CPortableVideoRecordingLayout::VideoRecordingWindow();
+		bool bOk = false;
+
+		auto aLabel = [&]( const LSN_UI_RECT &_rRect, const char * _pcText ) { dDlg.Add( CLinuxDialog::LSN_T_LABEL, 0, _rRect, _pcText ); };
+		auto aEdit = [&]( VRM::LSN_TEXTS _tField, const LSN_UI_RECT &_rRect ) {
+			auto & cEdit = dDlg.Add( CLinuxDialog::LSN_T_EDIT, LSN_RS_TEXT + int( _tField ), _rRect, "" );
+			cEdit.sMaxLen = 4096;
+		};
+		auto aCombo = [&]( VRM::LSN_COMBOS _cCombo, const LSN_UI_RECT &_rRect ) { dDlg.Add( CLinuxDialog::LSN_T_COMBO, LSN_RS_COMBO + int( _cCombo ), _rRect, "" ); };
+		auto aCheck = [&]( VRM::LSN_CHECKS _kCheck, const LSN_UI_RECT &_rRect, const char * _pcText ) { dDlg.Add( CLinuxDialog::LSN_T_CHECK, LSN_RS_CHECK + int( _kCheck ), _rRect, _pcText ); };
+		auto aSlider = [&]( VRM::LSN_SLIDERS _sSlider, VRM::LSN_HINTS _hHint, VRM::LSN_TEXTS _tField, const CPortableVideoRecordingLayout::LSN_ROW_SLIDER &_rsRow, const char * _pcLabel ) {
+			aLabel( _rsRow.rLabel, _pcLabel );
+			dDlg.Add( CLinuxDialog::LSN_T_LABEL, LSN_RS_HINT + int( _hHint ), _rsRow.rHint, "" );
+			dDlg.Add( CLinuxDialog::LSN_T_TRACK, LSN_RS_SLIDER + int( _sSlider ), _rsRow.rSlider, "" );
+			aEdit( _tField, _rsRow.rEdit );
+		};
+
+		// == Output.
+		dDlg.Add( CLinuxDialog::LSN_T_GROUP, 0, vrwLayout.rOutputGroup, CPortableStrings::m_pcVrOutput );
+		aLabel( vrwLayout.rFolderLabel, CPortableStrings::m_pcVrFolder );
+		aEdit( VRM::LSN_T_FOLDER, vrwLayout.rFolder );
+		dDlg.Add( CLinuxDialog::LSN_T_BUTTON, LSN_RS_FOLDER_BROWSE, vrwLayout.rFolderBrowse, CPortableStrings::m_pcVrBrowse );
+		aLabel( vrwLayout.rFfmpegLabel, CPortableStrings::m_pcVrFfmpeg );
+		aEdit( VRM::LSN_T_FFMPEG, vrwLayout.rFfmpeg );
+		dDlg.Add( CLinuxDialog::LSN_T_BUTTON, LSN_RS_FFMPEG_BROWSE, vrwLayout.rFfmpegBrowse, CPortableStrings::m_pcVrBrowse );
+
+		// == Video.
+		dDlg.Add( CLinuxDialog::LSN_T_GROUP, 0, vrwLayout.rVideoGroup, CPortableStrings::m_pcVrVideo );
+		aLabel( vrwLayout.rFormatLabel, CPortableStrings::m_pcVrFormat );
+		aCombo( VRM::LSN_C_FORMAT, vrwLayout.rFormat );
+		aLabel( vrwLayout.rPresetLabel, CPortableStrings::m_pcVrPreset );
+		aCombo( VRM::LSN_C_PRESET, vrwLayout.rPreset );
+		aSlider( VRM::LSN_S_QUALITY, VRM::LSN_H_QUALITY, VRM::LSN_T_QUALITY, vrwLayout.rsQuality, CPortableStrings::m_pcVrQualityLabel );
+		aCheck( VRM::LSN_K_LOSSLESS, vrwLayout.rsQuality.rCheck, CPortableStrings::m_pcVrLossless );
+		aSlider( VRM::LSN_S_ALT_QUALITY, VRM::LSN_H_ALT_QUALITY, VRM::LSN_T_ALT_QUALITY, vrwLayout.rsAltQuality, CPortableStrings::m_pcVrAltQualityLabel );
+		aCheck( VRM::LSN_K_USE_ALT, vrwLayout.rsAltQuality.rCheck, CPortableStrings::m_pcVrUse );
+		aLabel( vrwLayout.rPixelLabel, CPortableStrings::m_pcVrPixelFormat );
+		aCombo( VRM::LSN_C_PIXEL_FORMAT, vrwLayout.rPixel );
+		aLabel( vrwLayout.rFpsLabel, CPortableStrings::m_pcVrFrameRate );
+		aEdit( VRM::LSN_T_FPS, vrwLayout.rFps );
+		aCheck( VRM::LSN_K_MATCH_CONSOLE, vrwLayout.rMatchConsole, CPortableStrings::m_pcVrMatchConsole );
+		aCheck( VRM::LSN_K_BLEND, vrwLayout.rBlend, CPortableStrings::m_pcVrBlendFrames );
+
+		// == Audio.
+		dDlg.Add( CLinuxDialog::LSN_T_GROUP, 0, vrwLayout.rAudioGroup, CPortableStrings::m_pcVrAudio );
+		aLabel( vrwLayout.rCodecLabel, CPortableStrings::m_pcVrCodec );
+		aCombo( VRM::LSN_C_CODEC, vrwLayout.rCodec );
+		aSlider( VRM::LSN_S_BITRATE, VRM::LSN_H_BITRATE, VRM::LSN_T_BITRATE, vrwLayout.rsBitrate, CPortableStrings::m_pcVrBitrate );
+
+		// == Conditions.
+		dDlg.Add( CLinuxDialog::LSN_T_GROUP, 0, vrwLayout.rCondGroup, CPortableStrings::m_pcVrConditions );
+		aLabel( vrwLayout.rStartLabel, CPortableStrings::m_pcVrStartCondition );
+		aCombo( VRM::LSN_C_START_COND, vrwLayout.rStartCond );
+		aEdit( VRM::LSN_T_START, vrwLayout.rStart );
+		aLabel( vrwLayout.rEndLabel, CPortableStrings::m_pcVrEndCondition );
+		aCombo( VRM::LSN_C_END_COND, vrwLayout.rEndCond );
+		aEdit( VRM::LSN_T_END, vrwLayout.rEnd );
+
+		dDlg.Add( CLinuxDialog::LSN_T_BUTTON, LSN_RS_OK, vrwLayout.rOk, CPortableStrings::m_pcOk );
+		dDlg.Add( CLinuxDialog::LSN_T_BUTTON, LSN_RS_DEFAULTS, vrwLayout.rDefaults, CPortableStrings::m_pcVrDefaults );
+		dDlg.Add( CLinuxDialog::LSN_T_BUTTON, LSN_RS_CANCEL, vrwLayout.rCancel, CPortableStrings::m_pcCancel );
+		dDlg.iDefault = LSN_RS_OK;
+		dDlg.iCancel = LSN_RS_CANCEL;
+
+		/**
+		 * Updates the controls from the model.  The edit being typed in keeps its text.
+		 *
+		 * \param _iTyping The ID of the edit being typed in, or 0.
+		 */
+		auto aRefresh = [&]( int _iTyping ) {
+			for ( int I = 0; I < int( VRM::LSN_T_TOTAL ); ++I ) {
+				if ( LSN_RS_TEXT + I != _iTyping ) { dDlg.SetText( LSN_RS_TEXT + I, vrmModel.Text( VRM::LSN_TEXTS( I ) ) ); }
+				if ( auto * pcEdit = dDlg.Find( LSN_RS_TEXT + I ) ) { pcEdit->sCue = vrmModel.Cue( VRM::LSN_TEXTS( I ) ); }
+			}
+			for ( int I = 0; I < int( VRM::LSN_C_TOTAL ); ++I ) {
+				dDlg.SetItems( LSN_RS_COMBO + I, vrmModel.ComboItems( VRM::LSN_COMBOS( I ) ), vrmModel.ComboSel( VRM::LSN_COMBOS( I ) ) );
+			}
+			for ( int I = 0; I < int( VRM::LSN_K_TOTAL ); ++I ) { dDlg.SetChecked( LSN_RS_CHECK + I, vrmModel.Check( VRM::LSN_CHECKS( I ) ) ); }
+			for ( int I = 0; I < int( VRM::LSN_S_TOTAL ); ++I ) {
+				if ( auto * pcSlider = dDlg.Find( LSN_RS_SLIDER + I ) ) {
+					pcSlider->iMax = std::max( vrmModel.SliderMax( VRM::LSN_SLIDERS( I ) ), 1 );
+					pcSlider->iSel = vrmModel.SliderPos( VRM::LSN_SLIDERS( I ) );
+				}
+			}
+			for ( int I = 0; I < int( VRM::LSN_H_TOTAL ); ++I ) { dDlg.SetText( LSN_RS_HINT + I, vrmModel.Hint( VRM::LSN_HINTS( I ) ) ); }
+			const struct {
+				VRM::LSN_ENABLES								eEnable;
+				std::vector<int>								vIds;
+			} eEnables[] = {
+				{ VRM::LSN_E_PRESET, { LSN_RS_COMBO + int( VRM::LSN_C_PRESET ) } },
+				{ VRM::LSN_E_LOSSLESS, { LSN_RS_CHECK + int( VRM::LSN_K_LOSSLESS ) } },
+				{ VRM::LSN_E_QUALITY, { LSN_RS_SLIDER + int( VRM::LSN_S_QUALITY ), LSN_RS_TEXT + int( VRM::LSN_T_QUALITY ) } },
+				{ VRM::LSN_E_USE_ALT, { LSN_RS_CHECK + int( VRM::LSN_K_USE_ALT ) } },
+				{ VRM::LSN_E_ALT_QUALITY, { LSN_RS_SLIDER + int( VRM::LSN_S_ALT_QUALITY ), LSN_RS_TEXT + int( VRM::LSN_T_ALT_QUALITY ) } },
+				{ VRM::LSN_E_FPS, { LSN_RS_TEXT + int( VRM::LSN_T_FPS ) } },
+				{ VRM::LSN_E_BLEND, { LSN_RS_CHECK + int( VRM::LSN_K_BLEND ) } },
+				{ VRM::LSN_E_BITRATE, { LSN_RS_SLIDER + int( VRM::LSN_S_BITRATE ), LSN_RS_TEXT + int( VRM::LSN_T_BITRATE ) } },
+				{ VRM::LSN_E_START, { LSN_RS_TEXT + int( VRM::LSN_T_START ) } },
+				{ VRM::LSN_E_END, { LSN_RS_TEXT + int( VRM::LSN_T_END ) } },
+			};
+			for ( const auto & eThis : eEnables ) {
+				const bool bEnabled = vrmModel.Enabled( eThis.eEnable );
+				for ( int iId : eThis.vIds ) { dDlg.SetEnabled( iId, bEnabled ); }
+			}
+			dDlg.Dirty();
+		};
+		auto aError = [&]( const VRM::LSN_ERROR &_eError ) {
+			CLinuxDialog::MessageBox( _cContext.pdDisplay, dDlg.Wnd(), (*_cContext.pfFont), CPortableStrings::m_pcError, NoCr( _eError.sMessage ), { CPortableStrings::m_pcOk },
+				_cContext.fAppIdle, _cContext.fOther );
+			if ( _eError.tField < VRM::LSN_T_TOTAL ) { dDlg.SetFocus( LSN_RS_TEXT + int( _eError.tField ), true ); }
+		};
+
+		dDlg.fAppIdle = _cContext.fAppIdle;
+		dDlg.fOther = _cContext.fOther;
+		dDlg.fClose = [&]() { dDlg.End( 0 ); };
+		dDlg.fCommand = [&]( int _iId, CLinuxDialog::LSN_EVENT _eEvent ) {
+			auto * pcCtrl = dDlg.Find( _iId );
+			if ( _iId >= LSN_RS_TEXT && _iId < LSN_RS_TEXT + int( VRM::LSN_T_TOTAL ) ) {
+				if ( _eEvent == CLinuxDialog::LSN_E_CHANGE && pcCtrl ) {
+					vrmModel.SetText( VRM::LSN_TEXTS( _iId - LSN_RS_TEXT ), pcCtrl->sText );
+					aRefresh( _iId );
+				}
+				return;
+			}
+			if ( _iId >= LSN_RS_COMBO && _iId < LSN_RS_COMBO + int( VRM::LSN_C_TOTAL ) ) {
+				if ( pcCtrl ) {
+					VRM::LSN_ERROR eError;
+					if ( !vrmModel.SetComboSel( VRM::LSN_COMBOS( _iId - LSN_RS_COMBO ), pcCtrl->iSel, eError ) && eError.sMessage.size() ) {
+						aRefresh( 0 );
+						aError( eError );
+						return;
+					}
+				}
+				aRefresh( 0 );
+				return;
+			}
+			if ( _iId >= LSN_RS_CHECK && _iId < LSN_RS_CHECK + int( VRM::LSN_K_TOTAL ) ) {
+				if ( pcCtrl ) { vrmModel.SetCheck( VRM::LSN_CHECKS( _iId - LSN_RS_CHECK ), pcCtrl->bChecked ); }
+				aRefresh( 0 );
+				return;
+			}
+			if ( _iId >= LSN_RS_SLIDER && _iId < LSN_RS_SLIDER + int( VRM::LSN_S_TOTAL ) ) {
+				if ( pcCtrl ) { vrmModel.SetSliderPos( VRM::LSN_SLIDERS( _iId - LSN_RS_SLIDER ), pcCtrl->iSel ); }
+				aRefresh( 0 );
+				return;
+			}
+			switch ( _iId ) {
+				case LSN_RS_FOLDER_BROWSE : {
+					if ( !_cContext.fPickFolder ) { break; }
+					const std::string & sCur = vrmModel.Text( VRM::LSN_T_FOLDER );
+					const std::string sFolder = _cContext.fPickFolder( CPortableStrings::m_pcVrBrowseFolder, sCur.size() ? sCur : vrmModel.DefaultFolder() );
+					if ( sFolder.size() ) {
+						vrmModel.SetText( VRM::LSN_T_FOLDER, sFolder );
+						aRefresh( 0 );
+					}
+					break;
+				}
+				case LSN_RS_FFMPEG_BROWSE : {
+					if ( !_cContext.fOpenFile ) { break; }
+					const std::string sFile = _cContext.fOpenFile( CPortableStrings::m_pcVrSelectFfmpeg, "FFmpeg", "ffmpeg*", vrmModel.FfmpegFolder() );
+					if ( sFile.size() ) {
+						vrmModel.SetText( VRM::LSN_T_FFMPEG, sFile );
+						aRefresh( 0 );
+					}
+					break;
+				}
+				case LSN_RS_DEFAULTS : {
+					vrmModel.Defaults();
+					aRefresh( 0 );
+					break;
+				}
+				case LSN_RS_OK : {
+					VRM::LSN_ERROR eError;
+					if ( !vrmModel.Save( _veoOptions, eError ) ) {
+						aError( eError );
+						break;
+					}
+					bOk = true;
+					dDlg.End( 1 );
+					break;
+				}
+				case LSN_RS_CANCEL : {
+					dDlg.End( 0 );
+					break;
+				}
+				default : {}
+			}
+		};
+		aRefresh( 0 );
+		dDlg.Create( _cContext.wParent, CPortableStrings::m_pcVrTitle, vrwLayout.iW, vrwLayout.iH );
+		dDlg.Run();
 		return bOk;
 	}
 
