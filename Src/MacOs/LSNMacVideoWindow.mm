@@ -14,20 +14,30 @@ using namespace lsn::macui;
 
 namespace {
 
+	/**
+	 * The tags of the controls of the Video Options dialog.  A control's tag is its page's base (LSN_VT_PAGE_BASE + page *
+	 *	LSN_VT_PAGE_STRIDE) plus its offset.
+	 */
 	enum LSN_VIDEO_TAGS : NSInteger {
-		LSN_VT_OK												= 1,
-		LSN_VT_CANCEL,
-		LSN_VT_PAGE_BASE										= 1000,
-		LSN_VT_PAGE_STRIDE										= 1000,
-		LSN_VT_PRESET											= 2,
-		LSN_VT_DEFAULTS,
-		LSN_VT_CONV_DEFAULTS,
-		LSN_VT_FIELD											= 100,
-		LSN_VT_FIELD_STRIDE										= 4,
+		LSN_VT_OK												= 1,		/**< The OK button. */
+		LSN_VT_CANCEL,														/**< The Cancel button. */
+		LSN_VT_PAGE_BASE										= 1000,		/**< The base tag of the first page. */
+		LSN_VT_PAGE_STRIDE										= 1000,		/**< The distance between the tags of one page and the next. */
+		LSN_VT_PRESET											= 2,		/**< The preset combo box of a page. */
+		LSN_VT_DEFAULTS,													/**< The Defaults button of a page. */
+		LSN_VT_CONV_DEFAULTS,												/**< The Defaults button of a group box. */
+		LSN_VT_FIELD											= 100,		/**< The first field of a page. */
+		LSN_VT_FIELD_STRIDE										= 4,		/**< The distance between the tags of one field and the next. */
 	};
 
 }
 
+/**
+ * Class LSNVideoFlippedView
+ * \brief A view with a top-left origin, like the layouts.
+ *
+ * Description: A view with a top-left origin, like the layouts.
+ */
 @interface LSNVideoFlippedView : NSView
 @end
 
@@ -40,9 +50,15 @@ namespace {
 - ( BOOL )												isFlipped { return YES; }
 @end
 
+/**
+ * Class LSNVideoSwatchView
+ * \brief Draws the swatches of a palette (with their indices, optionally).
+ *
+ * Description: Draws the swatches of a palette (with their indices, optionally).
+ */
 @interface LSNVideoSwatchView : NSView {
-	std::vector<uint32_t>								m_vColors;
-	BOOL												m_bIndices;
+	std::vector<uint32_t>								m_vColors;		/**< The colors (0xRRGGBB). */
+	BOOL												m_bIndices;		/**< Whether the indices are drawn on the swatches. */
 }
 /**
  * Sets the colors shown by the palette swatches and redraws them if they changed.
@@ -113,17 +129,23 @@ namespace {
 
 @end
 
+/**
+ * Class LSNVideoDialog
+ * \brief The Video Options dialog.
+ *
+ * Description: The Video Options dialog.
+ */
 @interface LSNVideoDialog : NSObject <NSWindowDelegate, NSTextFieldDelegate, NSTabViewDelegate> {
-	lsn::CVideoOptionsModel								m_vomModel;
+	lsn::CVideoOptionsModel								m_vomModel;		/**< The model of the dialog. */
 	std::vector<lsn::CPortableVideoLayout::LSN_PAGE_RECTS>
-														m_vRects;
-	NSWindow *											m_pwWindow;
-	NSTabView *											m_ptvTabs;
-	NSTabView *											m_ptvSub[2];
-	NSButton *											m_pbPerGame;
-	NSMutableDictionary<NSNumber *, NSView *> *			m_pdControls;
-	BOOL												m_bOk;
-	BOOL												m_bUpdating;
+														m_vRects;		/**< The layouts of the pages. */
+	NSWindow *											m_pwWindow;		/**< The window. */
+	NSTabView *											m_ptvTabs;		/**< The tabs of the pages. */
+	NSTabView *											m_ptvSub[2];	/**< The tabs of the kinds of settings (one tab view for the global settings, one for the per-game settings). */
+	NSButton *											m_pbPerGame;	/**< The Per-Game check box. */
+	NSMutableDictionary<NSNumber *, NSView *> *			m_pdControls;	/**< The controls, by tag. */
+	BOOL												m_bOk;			/**< Set when the dialog is closed with OK. */
+	BOOL												m_bUpdating;	/**< Set while the controls are updated from the model. */
 }
 /**
  * Shows the Video dialog (modal).

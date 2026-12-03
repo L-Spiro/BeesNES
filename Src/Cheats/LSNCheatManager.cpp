@@ -33,6 +33,9 @@ namespace lsn {
 		std::wstring wsRet = LoadBuiltInCheats( _pPath );
 		try {
 			m_pCustomPath = _pPath.parent_path() / L"CustomCheats.lscc";
+#ifndef LSN_USE_WINDOWS
+			if ( !m_pWritableFolder.empty() ) { m_pCustomPath = m_pWritableFolder / L"CustomCheats.lscc"; }
+#endif	// #ifndef LSN_USE_WINDOWS
 		}
 		catch ( ... ) { m_pCustomPath.clear(); }
 		LoadCustomCheats();
@@ -51,6 +54,13 @@ namespace lsn {
 		// The binary cache is much faster to load than the .JSON files.
 		std::filesystem::path pCache = _pPath;
 		pCache.replace_extension( L".lsch" );
+#ifndef LSN_USE_WINDOWS
+		if ( !m_pWritableFolder.empty() ) {
+			std::error_code ecErr;
+			std::filesystem::create_directories( m_pWritableFolder, ecErr );
+			pCache = m_pWritableFolder / pCache.filename();
+		}
+#endif	// #ifndef LSN_USE_WINDOWS
 		uint64_t ui64ZipSize = 0;
 		int64_t i64ZipTime = 0;
 		{
@@ -396,10 +406,11 @@ namespace lsn {
 					CheatCacheWrite( _vBuffer, uint8_t( (*pkThis).bKeyModifier ) );
 				}
 #else
-				for ( size_t J = 0; J < 2; ++J ) {
-					CheatCacheWrite( _vBuffer, uint32_t( 0 ) );
-					CheatCacheWrite( _vBuffer, uint8_t( 0 ) );
-					CheatCacheWrite( _vBuffer, uint8_t( 0 ) );
+				const LSN_CHEAT_KEY * pkKeys[2] = { &acState.kToggleOrEnable, &acState.kDisable };
+				for ( auto pkThis : pkKeys ) {
+					CheatCacheWrite( _vBuffer, uint32_t( (*pkThis).ui32Code ) );
+					CheatCacheWrite( _vBuffer, uint8_t( (*pkThis).ui32Code ? 1 : 0 ) );
+					CheatCacheWrite( _vBuffer, uint8_t( (*pkThis).ui8Modifiers ) );
 				}
 #endif	// #ifdef LSN_USE_WINDOWS
 			}
@@ -479,6 +490,10 @@ namespace lsn {
 							kThis.dwScanCode = DWORD( ui32Scan );
 							kThis.bKeyCode = BYTE( ui8Code );
 							kThis.bKeyModifier = BYTE( ui8Mod );
+#else
+							LSN_CHEAT_KEY & kThis = J == 0 ? acState.kToggleOrEnable : acState.kDisable;
+							kThis.ui32Code = ui8Code ? ui32Scan : 0;
+							kThis.ui8Modifiers = ui8Mod;
 #endif	// #ifdef LSN_USE_WINDOWS
 						}
 						if ( bLoaded && acState.IsNeeded() ) { vStates.push_back( acState ); }
@@ -709,7 +724,6 @@ namespace lsn {
 	 **/
 	size_t CCheatManager::ClearHotkeys( const std::vector<uint32_t> &_vIdx ) {
 		size_t sRet = 0;
-#ifdef LSN_USE_WINDOWS
 		std::unique_lock<std::shared_mutex> ulLock( m_smtxCheats );
 		for ( auto ui32Idx : _vIdx ) {
 			auto aFound = m_mActiveCheats.find( ui32Idx );
@@ -720,9 +734,6 @@ namespace lsn {
 			aFound->second.bHotkeyOn = true;
 			if ( !aFound->second.IsNeeded() ) { m_mActiveCheats.erase( aFound ); }
 		}
-#else
-		static_cast<void>(_vIdx);
-#endif	// #ifdef LSN_USE_WINDOWS
 		return sRet;
 	}
 
@@ -1136,7 +1147,7 @@ namespace lsn {
 	 * \param _ui64Key The packed key (see PackKey()).
 	 **/
 	void CCheatManager::HandleHotkey( uint64_t _ui64Key ) {
-#ifdef LSN_USE_WINDOWS
+		if ( !_ui64Key ) { return; }
 		std::vector<std::pair<uint32_t, bool>> vChanged;
 		try {
 			std::unique_lock<std::shared_mutex> ulLock( m_smtxCheats );
@@ -1169,9 +1180,6 @@ namespace lsn {
 				}
 			}
 		}
-#else
-		(void)_ui64Key;
-#endif	// #ifdef LSN_USE_WINDOWS
 	}
 
 	/**

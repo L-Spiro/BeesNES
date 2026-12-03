@@ -728,15 +728,15 @@ namespace lsn {
 			LSN_C_QUIT,																			/**< File > Quit. */
 			LSN_C_FULL_SCREEN,																	/**< Options > Full Screen. */
 			LSN_C_ABOUT,																		/**< Help > About. */
-			LSN_C_PAUSE,
-			LSN_C_RESET,
-			LSN_C_POWER_CYCLE,
-			LSN_C_RELOAD_ROM,
-			LSN_C_POWER_OFF,
-			LSN_C_INPUT,
-			LSN_C_AUDIO,
-			LSN_C_VIDEO,
-			LSN_C_PATCH,
+			LSN_C_PAUSE,																		/**< Game > Pause. */
+			LSN_C_RESET,																		/**< Game > Reset. */
+			LSN_C_POWER_CYCLE,																	/**< Game > Power Cycle. */
+			LSN_C_RELOAD_ROM,																	/**< Game > Reload ROM. */
+			LSN_C_POWER_OFF,																	/**< Game > Power Off. */
+			LSN_C_INPUT,																		/**< Options > Input. */
+			LSN_C_AUDIO,																		/**< Options > Audio. */
+			LSN_C_VIDEO,																		/**< Options > Video. */
+			LSN_C_PATCH,																		/**< Tools > Patch. */
 			LSN_C_SIZE_BASE									= 100,								/**< Options > Video Size (+ the index into m_siSizes). */
 			LSN_C_FILTER_BASE								= 200,								/**< Options > Video Filter (+ the filter). */
 			LSN_C_RECENT_BASE								= 300,								/**< File > Open Recent (+ the index into the recent files). */
@@ -790,11 +790,6 @@ namespace lsn {
 			if ( _iArgC > 1 ) {
 				LoadRom( PathFromUtf8( _ppcArgV[1] ), std::u16string() );
 			}
-			else {
-				// Show the window before asking.
-				::XSync( m_lwWindow.Disp(), False );
-				OpenRom();
-			}
 
 			// BEESNES_FPS=1 prints the emulated frame rate once per second.
 			m_bShowFps = std::getenv( "BEESNES_FPS" ) != nullptr;
@@ -829,8 +824,8 @@ namespace lsn {
 		// == Members.
 		/** The main window. */
 		CLinuxWindow									m_lwWindow;
-		CControllerManager								m_cmControllers;
-		uint64_t										m_ui64ControllerGen = 0;
+		CControllerManager								m_cmControllers;			/**< The USB controller manager. */
+		uint64_t										m_ui64ControllerGen = 0;	/**< The generation of the controller list last given to the emulator. */
 		/** The emulator. */
 		std::unique_ptr<CPortableEmulator>				m_ppeEmu;
 		/** The settings. */
@@ -843,7 +838,7 @@ namespace lsn {
 		std::filesystem::path							m_pSettingsFile;
 		/** The last frame. */
 		std::vector<uint32_t>							m_vFrame;
-		std::u16string									m_u16LastRom;
+		std::u16string									m_u16LastRom;	/**< The path of the last ROM loaded (for Reload ROM). */
 		/** The width of the last frame. */
 		uint32_t										m_ui32FrameW = 0;
 		/** The height of the last frame. */

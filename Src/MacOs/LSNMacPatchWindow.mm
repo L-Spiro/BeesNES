@@ -8,6 +8,7 @@
 #include "../Portable/LSNPortablePatchModel.h"
 #include "../Portable/LSNPortableStrings.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -16,18 +17,19 @@ using namespace lsn::macui;
 
 namespace {
 
+	/** The tags of the controls and menu items of the Patch dialog. */
 	enum LSN_PATCH_TAGS : NSInteger {
-		LSN_PT_ROM_BROWSE										= 1,
-		LSN_PT_PATCH_BROWSE,
-		LSN_PT_QUICK,
+		LSN_PT_ROM_BROWSE										= 1,	/**< The ROM Browse button. */
+		LSN_PT_PATCH_BROWSE,											/**< The patch Browse button. */
+		LSN_PT_QUICK,													/**< The Quick Patch button. */
 
-		LSN_PM_REVEAL_COMPATIBLE								= 10,
-		LSN_PM_SELECT_COMPATIBLE,
-		LSN_PM_REVEAL_CRC,
-		LSN_PM_EXPAND_SELECTED,
-		LSN_PM_EXPAND_ALL,
-		LSN_PM_COLLAPSE_SELECTED,
-		LSN_PM_COLLAPSE_ALL,
+		LSN_PM_REVEAL_COMPATIBLE								= 10,	/**< Reveal Compatible (context menu). */
+		LSN_PM_SELECT_COMPATIBLE,										/**< Select Compatible (context menu). */
+		LSN_PM_REVEAL_CRC,												/**< Reveal BPS by CRC (context menu). */
+		LSN_PM_EXPAND_SELECTED,											/**< Expand Selected (context menu). */
+		LSN_PM_EXPAND_ALL,												/**< Expand All (context menu). */
+		LSN_PM_COLLAPSE_SELECTED,										/**< Collapse Selected (context menu). */
+		LSN_PM_COLLAPSE_ALL,											/**< Collapse All (context menu). */
 	};
 
 	/**
@@ -53,6 +55,12 @@ namespace {
 
 }
 
+/**
+ * Class LSNPatchFlippedView
+ * \brief A view with a top-left origin, like the layouts.
+ *
+ * Description: A view with a top-left origin, like the layouts.
+ */
 @interface LSNPatchFlippedView : NSView
 @end
 
@@ -65,17 +73,25 @@ namespace {
 - ( BOOL )												isFlipped { return YES; }
 @end
 
-@interface LSNPatchDialog : NSObject <NSWindowDelegate, NSTextFieldDelegate, NSOutlineViewDataSource, NSOutlineViewDelegate, NSMenuDelegate> {
-	lsn::CPatchModel									m_pmModel;
-	NSWindow *											m_pwWindow;
-	NSTextField *										m_ptfRom;
-	NSOutlineView *										m_povTree;
-	NSButton *											m_pbQuick;
-	NSTextView *										m_ptvDetails;
-	NSMutableArray<NSTextField *> *						m_paInfoNames;
-	NSMutableArray<NSTextField *> *						m_paInfoValues;
-	NSMutableArray<NSNumber *> *						m_paItems;
-	BOOL												m_bSyncing;
+/**
+ * Class LSNPatchDialog
+ * \brief The Patch dialog.
+ *
+ * Description: The Patch dialog.
+ */
+@interface LSNPatchDialog : NSObject <NSWindowDelegate, NSTextFieldDelegate, NSOutlineViewDataSource, NSOutlineViewDelegate, NSMenuDelegate, NSSplitViewDelegate> {
+	lsn::CPatchModel									m_pmModel;			/**< The model of the dialog. */
+	NSWindow *											m_pwWindow;			/**< The window. */
+	NSTextField *										m_ptfRom;			/**< The ROM path field. */
+	NSOutlineView *										m_povTree;			/**< The tree of patches. */
+	NSButton *											m_pbQuick;			/**< The Quick Patch button. */
+	NSTextView *										m_ptvDetails;		/**< The details of the selection. */
+	NSMutableArray<NSTextField *> *						m_paInfoNames;		/**< The names of the ROM information. */
+	NSMutableArray<NSTextField *> *						m_paInfoValues;		/**< The values of the ROM information. */
+	NSMutableArray<NSNumber *> *						m_paItems;			/**< The item objects of the nodes (the index of each node). */
+	CGFloat												m_fTopMinH;			/**< The minimum height of the top pane (above the splitter). */
+	CGFloat												m_fBottomMinH;		/**< The minimum height of the bottom pane (below the splitter). */
+	BOOL												m_bSyncing;			/**< Set while the tree is updated from the model. */
 }
 /**
  * Shows the Patch dialog (modal).
@@ -99,15 +115,32 @@ namespace {
 	m_paInfoNames = [NSMutableArray array];
 	m_paInfoValues = [NSMutableArray array];
 	const auto pwLayout = CPortablePatchLayout::PatchWindow();
-	LSNPatchFlippedView * pvContent = [[LSNPatchFlippedView alloc] initWithFrame:NSMakeRect( 0, 0, pwLayout.iW, pwLayout.iH )];
+	// The top pane holds the file and information groups; the bottom pane holds the details (with a splitter between them, as on Windows).
+	const int iTopH = pwLayout.rInfoGroup.iY + pwLayout.rInfoGroup.iH + CPortablePatchLayout::LSN_M / 2;
+	NSSplitView * psvSplit = [[NSSplitView alloc] initWithFrame:NSMakeRect( 0, 0, pwLayout.iW, pwLayout.iH )];
+	psvSplit.vertical = NO;
+	psvSplit.dividerStyle = NSSplitViewDividerStyleThin;
+	psvSplit.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+	const int iBottomH = pwLayout.iH - iTopH - int( psvSplit.dividerThickness );
+	LSNPatchFlippedView * pvContent = [[LSNPatchFlippedView alloc] initWithFrame:NSMakeRect( 0, 0, pwLayout.iW, iTopH )];
+	LSNPatchFlippedView * pvBottom = [[LSNPatchFlippedView alloc] initWithFrame:NSMakeRect( 0, iTopH + psvSplit.dividerThickness, pwLayout.iW, iBottomH )];
+	m_fTopMinH = iTopH - (CPortablePatchLayout::LSN_TREE_H - 90);
+	m_fBottomMinH = 90.0;
+	// The content views are flipped, so NSViewMaxYMargin keeps a control at the top and NSViewMinYMargin keeps it at the bottom.
+	const NSAutoresizingMaskOptions armTopLeft = NSViewMaxXMargin | NSViewMaxYMargin;
+	const NSAutoresizingMaskOptions armTopWide = NSViewWidthSizable | NSViewMaxYMargin;
+	const NSAutoresizingMaskOptions armTopRight = NSViewMinXMargin | NSViewMaxYMargin;
+	const NSAutoresizingMaskOptions armFill = NSViewWidthSizable | NSViewHeightSizable;
 	SEL sAction = @selector( control: );
-	Group( pvContent, pwLayout.rFileGroup, CPortableStrings::m_pcPatchFile );
-	Label( pvContent, pwLayout.rRomLabel, CPortableStrings::m_pcPatchRomToPatch );
+	Group( pvContent, pwLayout.rFileGroup, CPortableStrings::m_pcPatchFile ).autoresizingMask = armFill;
+	Label( pvContent, pwLayout.rRomLabel, CPortableStrings::m_pcPatchRomToPatch ).autoresizingMask = armTopLeft;
 	m_ptfRom = Edit( pvContent, pwLayout.rRom, self, 0 );
-	Button( pvContent, pwLayout.rRomBrowse, CPortableStrings::m_pcPatchBrowse, self, sAction, LSN_PT_ROM_BROWSE );
-	Label( pvContent, pwLayout.rPatchLabel, CPortableStrings::m_pcPatchPatchFiles );
+	m_ptfRom.autoresizingMask = armTopWide;
+	Button( pvContent, pwLayout.rRomBrowse, CPortableStrings::m_pcPatchBrowse, self, sAction, LSN_PT_ROM_BROWSE ).autoresizingMask = armTopRight;
+	Label( pvContent, pwLayout.rPatchLabel, CPortableStrings::m_pcPatchPatchFiles ).autoresizingMask = armTopLeft;
 
 	NSScrollView * psvTree = [[NSScrollView alloc] initWithFrame:R( pwLayout.rTree )];
+	psvTree.autoresizingMask = armFill;
 	psvTree.hasVerticalScroller = YES;
 	psvTree.hasHorizontalScroller = YES;
 	psvTree.borderType = NSBezelBorder;
@@ -151,18 +184,23 @@ namespace {
 	m_povTree.menu = pmContext;
 	psvTree.documentView = m_povTree;
 	[pvContent addSubview:psvTree];
-	Button( pvContent, pwLayout.rPatchBrowse, CPortableStrings::m_pcPatchBrowse, self, sAction, LSN_PT_PATCH_BROWSE );
+	Button( pvContent, pwLayout.rPatchBrowse, CPortableStrings::m_pcPatchBrowse, self, sAction, LSN_PT_PATCH_BROWSE ).autoresizingMask = armTopRight;
 	m_pbQuick = Button( pvContent, pwLayout.rQuick, CPortableStrings::m_pcPatchQuickPatch, self, sAction, LSN_PT_QUICK );
+	m_pbQuick.autoresizingMask = NSViewMinXMargin | NSViewMinYMargin;
 
-	Group( pvContent, pwLayout.rInfoGroup, CPortableStrings::m_pcPatchSrcInfo );
+	Group( pvContent, pwLayout.rInfoGroup, CPortableStrings::m_pcPatchSrcInfo ).autoresizingMask = NSViewWidthSizable | NSViewMinYMargin;
 	for ( int I = 0; I < CPortablePatchLayout::LSN_INFO_LINES; ++I ) {
-		[m_paInfoNames addObject:Label( pvContent, pwLayout.rInfoName[I], "" )];
+		NSTextField * ptfName = Label( pvContent, pwLayout.rInfoName[I], "" );
+		ptfName.autoresizingMask = NSViewMaxXMargin | NSViewMinYMargin;
+		[m_paInfoNames addObject:ptfName];
 		NSTextField * ptfValue = Label( pvContent, pwLayout.rInfoValue[I], "" );
 		ptfValue.selectable = YES;
+		ptfValue.autoresizingMask = NSViewWidthSizable | NSViewMinYMargin;
 		[m_paInfoValues addObject:ptfValue];
 	}
 
-	NSTabView * ptvTabs = [[NSTabView alloc] initWithFrame:R( pwLayout.rDetails )];
+	NSTabView * ptvTabs = [[NSTabView alloc] initWithFrame:NSMakeRect( pwLayout.rDetails.iX, 2, pwLayout.rDetails.iW, iBottomH - 2 - CPortablePatchLayout::LSN_M )];
+	ptvTabs.autoresizingMask = armFill;
 	NSTabViewItem * ptviDetails = [[NSTabViewItem alloc] initWithIdentifier:@"0"];
 	ptviDetails.label = Ns( CPortableStrings::m_pcPatchDetails );
 	[ptvTabs addTabViewItem:ptviDetails];
@@ -177,9 +215,13 @@ namespace {
 	m_ptvDetails.autoresizingMask = NSViewWidthSizable;
 	psvDetails.documentView = m_ptvDetails;
 	ptviDetails.view = psvDetails;
-	[pvContent addSubview:ptvTabs];
+	[pvBottom addSubview:ptvTabs];
+	[psvSplit addSubview:pvContent];
+	[psvSplit addSubview:pvBottom];
+	psvSplit.delegate = self;
 
-	m_pwWindow = MakeWindow( CPortableStrings::m_pcPatchTitle, NSMakeSize( pwLayout.iW, pwLayout.iH ), pvContent );
+	m_pwWindow = MakeWindow( CPortableStrings::m_pcPatchTitle, NSMakeSize( pwLayout.iW, pwLayout.iH ), psvSplit, true );
+	m_pwWindow.contentMinSize = NSMakeSize( 520.0, m_fTopMinH + m_fBottomMinH + psvSplit.dividerThickness );
 	m_pwWindow.delegate = self;
 	[self reload];
 	[NSApp runModalForWindow:m_pwWindow];
@@ -396,6 +438,55 @@ namespace {
 		[self refresh];
 		[m_povTree reloadData];
 	}
+}
+
+/**
+ * Keeps the top pane from becoming too small when the splitter is dragged.
+ *
+ * \param _psvSplit The split view.
+ * \param _fProposed The proposed minimum position of the divider.
+ * \param _iIndex The index of the divider.
+ * \return Returns the minimum position of the divider.
+ */
+- ( CGFloat )											splitView:( NSSplitView * )_psvSplit constrainMinCoordinate:( CGFloat )_fProposed ofSubviewAt:( NSInteger )_iIndex {
+	return std::max( _fProposed, m_fTopMinH );
+}
+
+/**
+ * Keeps the bottom pane from becoming too small when the splitter is dragged.
+ *
+ * \param _psvSplit The split view.
+ * \param _fProposed The proposed maximum position of the divider.
+ * \param _iIndex The index of the divider.
+ * \return Returns the maximum position of the divider.
+ */
+- ( CGFloat )											splitView:( NSSplitView * )_psvSplit constrainMaxCoordinate:( CGFloat )_fProposed ofSubviewAt:( NSInteger )_iIndex {
+	return std::min( _fProposed, _psvSplit.bounds.size.height - _psvSplit.dividerThickness - m_fBottomMinH );
+}
+
+/**
+ * Resizes the panes when the window is resized: the top pane takes the change in height (the bottom pane keeps its height while both fit).
+ *
+ * \param _psvSplit The split view.
+ * \param _sOldSize The previous size of the split view.
+ */
+- ( void )												splitView:( NSSplitView * )_psvSplit resizeSubviewsWithOldSize:( NSSize )_sOldSize {
+	NSArray<NSView *> * paViews = _psvSplit.subviews;
+	if ( paViews.count != 2 ) {
+		[_psvSplit adjustSubviews];
+		return;
+	}
+	const NSSize sSize = _psvSplit.bounds.size;
+	const CGFloat fDivider = _psvSplit.dividerThickness;
+	CGFloat fBottomH = paViews[1].frame.size.height;
+	CGFloat fTopH = sSize.height - fDivider - fBottomH;
+	if ( fTopH < m_fTopMinH ) {
+		fTopH = m_fTopMinH;
+		fBottomH = std::max( m_fBottomMinH, sSize.height - fDivider - fTopH );
+		fTopH = std::max( CGFloat( 0.0 ), sSize.height - fDivider - fBottomH );
+	}
+	paViews[0].frame = NSMakeRect( 0.0, 0.0, sSize.width, fTopH );
+	paViews[1].frame = NSMakeRect( 0.0, fTopH + fDivider, sSize.width, fBottomH );
 }
 
 /**

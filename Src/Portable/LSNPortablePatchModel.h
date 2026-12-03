@@ -10,27 +10,41 @@
 
 namespace lsn {
 
+	/**
+	 * Class CPatchModel
+	 * \brief The platform-independent logic of the Patch window:
+	 *
+	 * Description: The platform-independent logic of the Patch window: the ROM to patch, the tree of patches, their compatibility, and
+	 *	patching.
+	 */
 	class CPatchModel {
 	public :
+		/**
+		 * Struct LSN_NODE
+		 * \brief A node of the tree of patches (a folder or a patch).
+		 *
+		 * Description: A node of the tree of patches (a folder or a patch).
+		 */
 		struct LSN_NODE {
-			std::string											sName;
-			std::string											sDetails;
-			size_t												sIdx = ~size_t( 0 );
-			int													iParent = -1;
-			int													iDepth = 0;
-			std::vector<int>									vChildren;
-			bool												bExpanded = false;
-			bool												bSelected = false;
+			std::string											sName;					/**< The UTF-8 name of the node. */
+			std::string											sDetails;				/**< The UTF-8 details of the node (its CRC requirements, etc.). */
+			size_t												sIdx = ~size_t( 0 );	/**< The index of the patch in m_vPatchInfo, or ~0 for a folder. */
+			int													iParent = -1;			/**< The index of the parent node, or -1 for a top-level node. */
+			int													iDepth = 0;				/**< The depth of the node in the tree. */
+			std::vector<int>									vChildren;				/**< The indices of the child nodes. */
+			bool												bExpanded = false;		/**< Whether the node is expanded. */
+			bool												bSelected = false;		/**< Whether the node is selected. */
 		};
 
+		/** The colors of the nodes (how well a patch matches the ROM). */
 		enum LSN_COLORS {
-			LSN_PC_NONE,
-			LSN_PC_MATCH,
-			LSN_PC_NO_MATCH,
-			LSN_PC_NO_ROM,
-			LSN_PC_LIKELY,
-			LSN_PC_UNKNOWN,
-			LSN_PC_TEXT,
+			LSN_PC_NONE,		/**< No color (a folder). */
+			LSN_PC_MATCH,		/**< The patch matches the ROM. */
+			LSN_PC_NO_MATCH,	/**< The patch does not match the ROM. */
+			LSN_PC_NO_ROM,		/**< No ROM is loaded. */
+			LSN_PC_LIKELY,		/**< A text file next to the patch names the CRC of the ROM. */
+			LSN_PC_UNKNOWN,		/**< Unknown. */
+			LSN_PC_TEXT,		/**< A text file. */
 		};
 
 		/**
@@ -299,30 +313,42 @@ namespace lsn {
 		static std::u16string									ToUtf16( const std::string &_sText );
 
 	protected :
+		/**
+		 * Struct LSN_PATCH_INFO
+		 * \brief A loaded patch file (or text file).
+		 *
+		 * Description: A loaded patch file (or text file).
+		 */
 		struct LSN_PATCH_INFO {
-			std::u16string										u16FullPath;
-			std::vector<uint8_t>								vLoadedPatchFile;
-			std::vector<std::string>							vTokenizedFolders;
-			std::string											sText;
-			uint32_t											ui32Crc = 0;
-			uint32_t											ui32PatchCrc = 0;
-			uint32_t											ui32PatchCrcMinus4 = 0;
-			bool												bIsText = false;
+			std::u16string										u16FullPath;				/**< The full path of the file. */
+			std::vector<uint8_t>								vLoadedPatchFile;			/**< The contents of the file. */
+			std::vector<std::string>							vTokenizedFolders;			/**< The folders of the file's path inside its ZIP file, tokenized. */
+			std::string											sText;						/**< The text of a text file. */
+			uint32_t											ui32Crc = 0;				/**< The CRC of the ROM the patch requires (BPS). */
+			uint32_t											ui32PatchCrc = 0;			/**< The CRC of the patch file. */
+			uint32_t											ui32PatchCrcMinus4 = 0;		/**< The CRC of the patch file without its last 4 bytes (its own CRC). */
+			bool												bIsText = false;			/**< Whether the file is a text file. */
 		};
 
+		/**
+		 * Struct LSN_TREE_ITEM
+		 * \brief An item used while building the tree of patches.
+		 *
+		 * Description: An item used while building the tree of patches.
+		 */
 		struct LSN_TREE_ITEM {
-			std::vector<LSN_TREE_ITEM>							vChildren;
-			std::string											sName;
-			size_t												sIdx = ~size_t( 0 );
+			std::vector<LSN_TREE_ITEM>							vChildren;				/**< The children of the item. */
+			std::string											sName;					/**< The name of the item. */
+			size_t												sIdx = ~size_t( 0 );	/**< The index of the patch in m_vPatchInfo, or ~0 for a folder. */
 		};
 
-		LSN_OPTIONS *											m_poOptions = nullptr;
-		std::vector<uint8_t>									m_vPatchRomFile;
-		std::u16string											m_u16RomPath;
-		std::vector<LSN_PATCH_INFO>								m_vPatchInfo;
-		std::vector<LSN_NODE>									m_vNodes;
-		LSN_ROM													m_rRomInfo;
-		uint32_t												m_ui32FullCrc = 0;
+		LSN_OPTIONS *											m_poOptions = nullptr;	/**< The options holding the folders. */
+		std::vector<uint8_t>									m_vPatchRomFile;		/**< The contents of the ROM to patch. */
+		std::u16string											m_u16RomPath;			/**< The path of the ROM to patch. */
+		std::vector<LSN_PATCH_INFO>								m_vPatchInfo;			/**< The loaded patches. */
+		std::vector<LSN_NODE>									m_vNodes;				/**< The nodes of the tree. */
+		LSN_ROM													m_rRomInfo;				/**< The information of the ROM to patch. */
+		uint32_t												m_ui32FullCrc = 0;		/**< The CRC of the whole ROM file. */
 
 		/**
 		 * Determines whether a checksum matches the loaded ROM (with or without its header).

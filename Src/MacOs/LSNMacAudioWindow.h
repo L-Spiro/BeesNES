@@ -6,6 +6,12 @@
 
 namespace lsn {
 
+	/**
+	 * Class CMacAudioDialog
+	 * \brief The Audio Options dialog on macOS.
+	 *
+	 * Description: The Audio Options dialog on macOS.
+	 */
 	class CMacAudioDialog {
 	public :
 		/**

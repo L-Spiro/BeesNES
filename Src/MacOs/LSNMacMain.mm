@@ -22,6 +22,7 @@
 #include "../Utilities/LSNUtilities.h"
 #include "LSNMacAboutWindow.h"
 #include "LSNMacAudioWindow.h"
+#include "LSNMacCheatsWindow.h"
 #include "LSNMacPatchWindow.h"
 #include "LSNMacVideoWindow.h"
 #include "LSNMacInputWindows.h"
@@ -32,6 +33,21 @@
 #include <memory>
 #include <string>
 #include <vector>
+
+/**
+ * Protocol LSNCheatKeys
+ * \brief Receives the key presses of the main window that can be cheat hotkeys.
+ *
+ * Description: Receives the key presses of the main window that can be cheat hotkeys (implemented by the application delegate).
+ */
+@protocol LSNCheatKeys
+/**
+ * Passes a key press of the main window to the cheat hotkeys.
+ *
+ * \param _peEvent The key-down event.
+ */
+- ( void )												cheatKeyDown:( NSEvent * )_peEvent;
+@end
 
 /**
  * Class LSNFrameView
@@ -70,6 +86,12 @@
 - ( void )												clearPixels;
 @end
 
+/**
+ * Class LSNMetalView
+ * \brief A layer-backed view whose CAMetalLayer the Vulkan (MoltenVK) GPU filters draw to.
+ *
+ * Description: A layer-backed view whose CAMetalLayer the Vulkan (MoltenVK) GPU filters draw to.
+ */
 @interface LSNMetalView : NSView
 @end
 
@@ -138,6 +160,9 @@
  */
 - ( void )												keyDown:( NSEvent * )_peEvent {
 	if ( !(_peEvent.modifierFlags & NSEventModifierFlagCommand) ) { lsn::CKeyboardState::SetKey( lsn::CKeyboardState::FromNative( _peEvent.keyCode ), true ); }
+	if ( !_peEvent.isARepeat && [NSApp.delegate conformsToProtocol:@protocol( LSNCheatKeys )] ) {
+		[(id<LSNCheatKeys>)NSApp.delegate cheatKeyDown:_peEvent];
+	}
 	if ( _peEvent.keyCode == 53 && !_peEvent.isARepeat ) {
 		[self.window toggleFullScreen:nil];
 	}
@@ -268,7 +293,7 @@
  * Description: Owns the emulator, the window, the settings, the menus, and the frame timer.  The window resizes in steps of 1/8 scale, as
  *	on Windows.
  */
-@interface LSNAppDelegate : NSObject <NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate, NSMenuItemValidation> {
+@interface LSNAppDelegate : NSObject <NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate, NSMenuItemValidation, LSNCheatKeys> {
 	/** The emulator. */
 	std::unique_ptr<lsn::CPortableEmulator>				m_ppeEmu;
 	/** The settings. */
@@ -305,9 +330,13 @@
 	uint64_t											m_ui64Shown;
 	/** The number of frames shown at the last status line. */
 	uint64_t											m_ui64StatusShown;
+	/** The path of the last ROM loaded (for Reload ROM). */
 	std::u16string										m_u16LastRom;
+	/** The size of the Metal layer, in pixels. */
 	CGSize												m_sMetalSize;
+	/** The USB controller manager. */
 	lsn::CControllerManager								m_cmControllers;
+	/** The generation of the controller list last given to the emulator. */
 	uint64_t											m_ui64ControllerGen;
 }
 /** Keeps App Nap and timer coalescing off while the application runs. */
@@ -507,6 +536,7 @@ namespace {
 	[pmBar addItem:pmiTools];
 	NSMenu * pmTools = [[NSMenu alloc] initWithTitle:ToNs( lsn::CPortableStrings::m_pcTools )];
 	[self addItem:pmTools title:lsn::CPortableStrings::m_pcPatchMenu action:@selector( showPatch: ) tag:0];
+	[self addItem:pmTools title:lsn::CPortableStrings::m_pcCheatsMenu action:@selector( showCheats: ) tag:0];
 	[pmiTools setSubmenu:pmTools];
 
 	NSMenuItem * pmiHelp = [[NSMenuItem alloc] init];
@@ -537,6 +567,9 @@ namespace {
 	m_ppeEmu->Options().pmRegion = m_psSettings.pmRegion;
 	m_ppeEmu->SetInputFolders( [self dataFolder] / "Turbo", [self dataFolder] / "GameSettings" );
 	m_ppeEmu->SetResourceFolder( std::filesystem::path( [[[NSBundle mainBundle] resourcePath] fileSystemRepresentation] ) );
+	// The built-in cheats ship in the bundle; the custom cheats and the cache of the built-in cheats go in the (writable) data folder.
+	m_ppeEmu->InitializeCheats( std::filesystem::path( [[[NSBundle mainBundle] resourcePath] fileSystemRepresentation] ) / "Cheats" / "Cheats.zip",
+		[self dataFolder] / "Cheats" );
 	lsn::CPortableSettings::LoadInput( [self dataFolder] / "Input.bin", m_ppeEmu->Options().ioGlobalInputOptions );
 	lsn::CStdControllerModel::m_fKeyName = []( uint32_t _ui32Code ) { return lsn::CMacInputDialogs::KeyName( _ui32Code ); };
 	m_cmControllers.Start();
@@ -600,7 +633,6 @@ namespace {
 			if ( [self loadRom:paArgs[I] entry:nil] ) { return; }
 		}
 	}
-	[self openDocument:nil];
 }
 
 /**
@@ -823,6 +855,28 @@ namespace {
 }
 
 /**
+ * Handles Tools > Cheats:  shows the Cheats dialog.
+ *
+ * \param _pSender The sender.
+ */
+- ( void )												showCheats:( id )_pSender {
+	if ( !m_ppeEmu ) { return; }
+	lsn::CMacCheatsDialog::Show( m_ppeEmu->CheatManager() );
+	[self.window makeKeyAndOrderFront:nil];
+	[self.window makeFirstResponder:self.view];
+}
+
+/**
+ * Passes a key press of the main window to the cheat hotkeys.
+ *
+ * \param _peEvent The key-down event.
+ */
+- ( void )												cheatKeyDown:( NSEvent * )_peEvent {
+	if ( !m_ppeEmu ) { return; }
+	m_ppeEmu->CheatKeyPressed( uint32_t( _peEvent.keyCode ), lsn::CMacCheatsDialog::Modifiers( uint64_t( _peEvent.modifierFlags ) ) );
+}
+
+/**
  * Handles Tools > Patch:  shows the Patch dialog and saves its folders.
  *
  * \param _pSender The sender.
@@ -993,6 +1047,7 @@ namespace {
 	m_ui64Shown = m_ui64StatusShown = 0;
 	m_atLastStatus = ::CFAbsoluteTimeGetCurrent();
 	m_ppeEmu->SetInBackground( !self.window.keyWindow );
+	lsn::CMacCheatsDialog::ResolveCheatsFromOtherRom( m_ppeEmu->CheatManager() );
 	m_ppeEmu->Start();
 	return YES;
 }

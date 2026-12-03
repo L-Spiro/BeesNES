@@ -10,6 +10,13 @@
 
 namespace lsn {
 
+	/**
+	 * Class CMacInputDialogs
+	 * \brief The Input dialogs on macOS (the Input dialog, the controller-setup dialog, and the Turbo Configuration window), and the macOS key helpers.
+	 *
+	 * Description: The Input dialogs on macOS (the Input dialog, the controller-setup dialog, and the Turbo Configuration window), and the
+	 *	macOS key helpers.
+	 */
 	class CMacInputDialogs {
 	public :
 		/**

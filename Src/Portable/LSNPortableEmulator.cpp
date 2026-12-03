@@ -138,6 +138,7 @@ namespace lsn {
 	}
 	CPortableEmulator::~CPortableEmulator() {
 		Stop();
+		m_cmCheats.RemoveFromBus();
 		if ( m_psbSystem ) {
 			m_psbSystem->SetRawStream( nullptr );
 			m_psbSystem->SetOutStream( nullptr );
@@ -222,6 +223,8 @@ namespace lsn {
 		m_u16RomPath = u16Path;
 		const uint32_t ui32RomCrc = rRom.riInfo.ui32Crc;
 
+		m_cmCheats.RemoveFromBus();
+		m_cmCheats.SetRunningRom( 0, std::u16string() );
 		if ( m_psbSystem ) {
 			if ( m_psbSystem->GetDisplayClient() ) {
 				m_psbSystem->GetDisplayClient()->SetDisplayHost( nullptr );
@@ -295,12 +298,17 @@ namespace lsn {
 			UpdateNoise();
 		}
 		m_psbSystem->SetInputPoller( &m_pPoller );
+		m_psbSystem->SetBusMappedCallback( &CCheatManager::BusMapped, &m_cmCheats );
+		m_cmCheats.SetRunningRom( ui32RomCrc, rRom.riInfo.s16RomName );
 
 		if ( !m_psbSystem->LoadRom( rRom ) ) {
 			_sError = CPortableStrings::m_pcSystemLoadFailed;
+			m_cmCheats.RemoveFromBus();
+			m_cmCheats.SetRunningRom( 0, std::u16string() );
 			m_psbSystem.reset();
 			return false;
 		}
+		if ( m_psbSystem->GetRom() ) { m_cmCheats.AutoSetCheatFilter( m_psbSystem->GetRom()->riInfo.s16RomName ); }
 		{
 			std::lock_guard<std::mutex> lgAudio( m_mAudio );
 			m_oOptions.aoThisGameAudioOptions = m_oOptions.aoGlobalAudioOptions;
@@ -847,6 +855,8 @@ namespace lsn {
 		}
 		std::lock_guard<std::mutex> lgFilter( m_mFilter );
 		std::lock_guard<std::mutex> lgLock( m_mRender );
+		m_cmCheats.RemoveFromBus();
+		m_cmCheats.SetRunningRom( 0, std::u16string() );
 		if ( m_psbSystem ) {
 			if ( m_psbSystem->GetDisplayClient() ) {
 				m_psbSystem->GetDisplayClient()->SetDisplayHost( nullptr );
@@ -863,6 +873,30 @@ namespace lsn {
 		m_pfbGpuLast = nullptr;
 		m_pui8GpuLastSrc = nullptr;
 #endif
+	}
+
+	/**
+	 * Loads the built-in cheats and the custom cheats.
+	 *
+	 * \param _pCheatsZip The path of Cheats.zip (the built-in cheats).
+	 * \param _pWritableFolder The folder that holds the custom cheats and the cache of the built-in cheats.
+	 */
+	void CPortableEmulator::InitializeCheats( const std::filesystem::path &_pCheatsZip, const std::filesystem::path &_pWritableFolder ) {
+		m_cmCheats.SetWritableFolder( _pWritableFolder );
+		m_cmCheats.InitializeCheatLibrary( _pCheatsZip, nullptr );
+	}
+
+	/**
+	 * Passes a key press to the cheat hotkeys.  Call from the UI thread for every key press.
+	 *
+	 * \param _ui32NativeKey The native key code.
+	 * \param _ui8Modifiers The CCheatManager::LSN_KEY_MODIFIERS held with the key.
+	 */
+	void CPortableEmulator::CheatKeyPressed( uint32_t _ui32NativeKey, uint8_t _ui8Modifiers ) {
+		CCheatManager::LSN_CHEAT_KEY kKey;
+		kKey.ui32Code = _ui32NativeKey + 1;
+		kKey.ui8Modifiers = _ui8Modifiers;
+		m_cmCheats.KeyPressed( kKey );
 	}
 
 	/**
@@ -1195,6 +1229,7 @@ namespace lsn {
 				bInBg = m_abInBackground;
 				m_psbSystem->SetInBackground( bInBg );
 			}
+			if LSN_UNLIKELY( m_cmCheats.SyncPending() ) { m_cmCheats.ProcessPendingSync(); }
 			m_psbSystem->Tick();
 			if LSN_LIKELY( std::chrono::steady_clock::now() - aStart < LSN_SLICE ) {
 				std::this_thread::sleep_for( LSN_SLICE );

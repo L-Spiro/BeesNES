@@ -12,6 +12,7 @@
 
 #include "../LSNLSpiroNes.h"
 #include "../Audio/LSNAudioOptions.h"
+#include "../Cheats/LSNCheatManager.h"
 #include "../Display/LSNDisplayHost.h"
 #include "../Filters/LSNNesPalette.h"
 #include "../Filters/LSNNtscBlarggFilter.h"
@@ -382,6 +383,29 @@ namespace lsn {
 		inline CTurboPatterns &							TurboPatterns() { return m_tpTurboPatterns; }
 
 		/**
+		 * Gets the cheat manager.
+		 *
+		 * \return Returns a reference to the cheat manager.
+		 */
+		inline CCheatManager &							CheatManager() { return m_cmCheats; }
+
+		/**
+		 * Loads the built-in cheats and the custom cheats.
+		 *
+		 * \param _pCheatsZip The path of Cheats.zip (the built-in cheats).
+		 * \param _pWritableFolder The folder that holds the custom cheats and the cache of the built-in cheats.
+		 */
+		void											InitializeCheats( const std::filesystem::path &_pCheatsZip, const std::filesystem::path &_pWritableFolder );
+
+		/**
+		 * Passes a key press to the cheat hotkeys.  Call from the UI thread for every key press.
+		 *
+		 * \param _ui32NativeKey The native key code.
+		 * \param _ui8Modifiers The CCheatManager::LSN_KEY_MODIFIERS held with the key.
+		 */
+		void											CheatKeyPressed( uint32_t _ui32NativeKey, uint8_t _ui8Modifiers );
+
+		/**
 		 * Sets the folders in which turbo patterns and per-game settings are stored.
 		 *
 		 * \param _pTurboFolder The folder holding the turbo patterns.
@@ -510,6 +534,12 @@ namespace lsn {
 		// == Members.
 		/** The running system. */
 		std::unique_ptr<CSystemBase>					m_psbSystem;
+		/**
+		 * Class CPoller
+		 * \brief Passes the controller-port accesses of the emulated system to the emulator.
+		 *
+		 * Description: Passes the controller-port accesses of the emulated system to the emulator.
+		 */
 		class CPoller : public CInputPoller {
 		public :
 			/**
@@ -528,20 +558,34 @@ namespace lsn {
 			virtual uint8_t								Read( uint16_t _ui16Address ) override { return m_ppeEmu->ReadPort( _ui16Address ); }
 
 
+			/** The emulator. */
 			CPortableEmulator *							m_ppeEmu = nullptr;
 		};
 
 
+		/** The input poller given to the system. */
 		CPoller											m_pPoller;
+		/** Reads the CPU temperature (for the status line). */
 		CCpuTemperatureReader							m_trTemperatureReader;
+		/** Guards the peripherals and controllers. */
 		std::mutex										m_mInput;
+		/** The peripherals (controllers) plugged into the system. */
 		std::vector<std::unique_ptr<IPeripheralBase>>	m_vPeripherals;
+		/** The connected USB controllers. */
 		std::vector<CUsbControllerBase *>				m_vControllers;
+		/** The turbo patterns. */
 		CTurboPatterns									m_tpTurboPatterns;
+		/** The cheat manager. */
+		CCheatManager									m_cmCheats;
+		/** The folder of the per-game settings. */
 		std::filesystem::path							m_pGameSettingsFolder;
+		/** The path of the per-game input settings of the loaded ROM, or empty. */
 		std::filesystem::path							m_pPerGameInput;
+		/** The path of the per-game video settings of the loaded ROM, or empty. */
 		std::filesystem::path							m_pPerGameVideo;
+		/** The folder of the read-only resources. */
 		std::filesystem::path							m_pResFolder;
+		/** The region of the loaded system. */
 		LSN_PPU_METRICS									m_pmSystem = LSN_PM_NTSC_M;
 		/** The options (the filter settings and palettes; defaults, as on Windows). */
 		LSN_OPTIONS										m_oOptions;
@@ -566,45 +610,84 @@ namespace lsn {
 		/** EMMIR (LMP88959)'s PAL-CRT filter (Dendy preset). */
 		CPalCrtFullFilter								m_ncfEmmirDendyFullFilter;
 #ifdef LSN_VULKAN1
+		/** The Vulkan palette filter. */
 		CVulkanPaletteFilter							m_vpfVulkanPalette;
+		/** The Vulkan NTSC (Blargg) filter. */
 		CVulkanNtscBlarggFilter							m_vnbfVulkanBlarggNtscFilter;
+		/** The Vulkan NTSC-J (Blargg) filter. */
 		CVulkanNtscBlarggFilter							m_vnbfVulkanBlarggNtscJFilter;
+		/** The Vulkan NTSC-CRT (EMMIR) filter. */
 		CVulkanNtscCrtFullFilter						m_vncfVulkanEmmirNtscFullFilter;
+		/** The Vulkan NTSC-J CRT (EMMIR) filter. */
 		CVulkanNtscCrtFullFilter						m_vncfVulkanEmmirNtscJFullFilter;
+		/** The Vulkan PAL-CRT (EMMIR) filter. */
 		CVulkanPalCrtFullFilter							m_vncfVulkanEmmirPalFullFilter;
+		/** The Vulkan PAL-CRT (EMMIR) filter (Dendy preset). */
 		CVulkanPalCrtFullFilter							m_vncfVulkanEmmirDendyFullFilter;
+		/** The Vulkan NTSC (L. Spiro) filter. */
 		CVulkanNtscLSpiroFilter							m_vnlsfVulkanLSpiroNtsc;
+		/** The Vulkan NTSC-J (L. Spiro) filter. */
 		CVulkanNtscLSpiroFilter							m_vnlsfVulkanLSpiroNtscJ;
+		/** The Vulkan PAL (L. Spiro) filter. */
 		CVulkanPalLSpiroFilter							m_vplsfVulkanLSpiroPal;
+		/** The Vulkan Dendy (L. Spiro) filter. */
 		CVulkanPalLSpiroFilter							m_vplsfVulkanLSpiroDendy;
+		/** The Vulkan PAL-M (L. Spiro) filter. */
 		CVulkanPalLSpiroFilter							m_vplsfVulkanLSpiroPalM;
+		/** The Vulkan PAL-N (L. Spiro) filter. */
 		CVulkanPalLSpiroFilter							m_vplsfVulkanLSpiroPalN;
+		/** The requested width of the GPU render target. */
 		uint32_t										m_ui32GpuTargetW = 0;
+		/** The requested height of the GPU render target. */
 		uint32_t										m_ui32GpuTargetH = 0;
+		/** The requested left of the GPU image in the render target. */
 		int32_t											m_i32GpuLeft = 0;
+		/** The requested top of the GPU image in the render target. */
 		int32_t											m_i32GpuTop = 0;
+		/** The requested width of the GPU image. */
 		uint32_t										m_ui32GpuW = 0;
+		/** The requested height of the GPU image. */
 		uint32_t										m_ui32GpuH = 0;
+		/** Set when the GPU target or image area changed and the render thread must apply it. */
 		bool											m_bGpuResized = false;
+		/** The width of the render target last applied to the GPU filters. */
 		uint32_t										m_ui32GpuAppliedW = 0;
+		/** The height of the render target last applied to the GPU filters. */
 		uint32_t										m_ui32GpuAppliedH = 0;
+		/** The left of the GPU image used by the render thread. */
 		int32_t											m_i32GpuDrawLeft = 0;
+		/** The top of the GPU image used by the render thread. */
 		int32_t											m_i32GpuDrawTop = 0;
+		/** The width of the GPU image used by the render thread. */
 		uint32_t										m_ui32GpuDrawW = 0;
+		/** The height of the GPU image used by the render thread. */
 		uint32_t										m_ui32GpuDrawH = 0;
+		/** The last GPU filter that rendered a frame (to redraw it after a resize). */
 		CFilterBase *									m_pfbGpuLast = nullptr;
+		/** The source pixels of the last GPU frame. */
 		uint8_t *										m_pui8GpuLastSrc = nullptr;
+		/** The width of the last GPU frame. */
 		uint32_t										m_ui32GpuLastW = 0;
+		/** The height of the last GPU frame. */
 		uint32_t										m_ui32GpuLastH = 0;
+		/** The stride of the last GPU frame. */
 		uint32_t										m_ui32GpuLastStride = 0;
+		/** The bits per pixel of the last GPU frame. */
 		uint16_t										m_ui16GpuLastBits = 0;
+		/** The PPU frame number of the last GPU frame. */
 		uint64_t										m_ui64GpuLastPpuFrame = 0;
+		/** The start cycle of the last GPU frame. */
 		uint64_t										m_ui64GpuLastStartCycle = 0;
 #endif
+		/** The horizontal bi-linear sampling factors of the scaler. */
 		std::vector<uint32_t>							m_vScaleFactorsX;
+		/** The vertical (sharp scan-line) sampling factors of the scaler. */
 		std::vector<uint32_t>							m_vScaleFactorsY;
+		/** The rows of the scaler's intermediate image. */
 		std::vector<uint32_t>							m_vScaleRows;
+		/** The source width for which m_vScaleFactorsX was computed. */
 		uint32_t										m_ui32ScaleSrcW = 0;
+		/** The source height for which m_vScaleFactorsY was computed. */
 		uint32_t										m_ui32ScaleSrcH = 0;
 		/** The filters by filter and region. */
 		CFilterBase *									m_pfbFilterTable[CFilterBase::LSN_F_TOTAL][LSN_PM_CONSOLE_TOTAL];
@@ -702,10 +785,15 @@ namespace lsn {
 		std::u16string									m_u16RomName;
 		/** The loaded ROM's path ("archive.zip{file.nes}" for ZIP entries). */
 		std::u16string									m_u16RomPath;
+		/** The path of the per-game audio settings of the loaded ROM, or empty. */
 		std::filesystem::path							m_pPerGameAudio;
+		/** Guards the audio options and the recording streams. */
 		std::mutex										m_mAudio;
+		/** Set when the audio options changed and the emulation thread must apply them. */
 		std::atomic<bool>								m_abAudioDirty;
+		/** The recording of the raw APU output. */
 		CWavFile										m_wfRawStream;
+		/** The recording of the final output. */
 		CWavFile										m_wfOutStream;
 		/** Set when the application is in the background. */
 		std::atomic<bool>								m_abInBackground;

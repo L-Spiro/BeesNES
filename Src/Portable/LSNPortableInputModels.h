@@ -14,11 +14,23 @@
 
 namespace lsn {
 
+	/**
+	 * Struct LSN_UI_CHOICE
+	 * \brief A choice of a combo box:
+	 *
+	 * Description: A choice of a combo box: its text and value.
+	 */
 	struct LSN_UI_CHOICE {
-		std::string												sText;
-		int64_t													i64Value = 0;
+		std::string												sText;			/**< The UTF-8 text of the choice. */
+		int64_t													i64Value = 0;	/**< The value of the choice. */
 	};
 
+	/**
+	 * Class CInputPageModel
+	 * \brief The platform-independent logic of the main Input page (the console, players, and expansion port).
+	 *
+	 * Description: The platform-independent logic of the main Input page (the console, players, and expansion port).
+	 */
 	class CInputPageModel {
 	public :
 		/**
@@ -149,19 +161,27 @@ namespace lsn {
 		static int												IndexOf( const std::vector<LSN_UI_CHOICE> &_vChoices, int64_t _i64Value );
 
 	protected :
-		LSN_INPUT_OPTIONS										m_ioTmp;
-		LSN_INPUT_OPTIONS *										m_pioTarget = nullptr;
+		LSN_INPUT_OPTIONS										m_ioTmp;				/**< The copy of the input options being edited. */
+		LSN_INPUT_OPTIONS *										m_pioTarget = nullptr;	/**< The input options that receive the changes. */
 	};
 
+	/**
+	 * Class CStdControllerModel
+	 * \brief The platform-independent logic of one configuration page of a standard controller (its buttons, turbo buttons, and dead zones), including listening for keys and USB input.
+	 *
+	 * Description: The platform-independent logic of one configuration page of a standard controller (its buttons, turbo buttons, and dead
+	 *	zones), including listening for keys and USB input.
+	 */
 	class CStdControllerModel : public CControllerListener {
 	public :
+		/** The input presets. */
 		enum LSN_PRESETS : int32_t {
-			LSN_P_WASD_OP_L_,
-			LSN_P_WASD_UI_JK,
-			LSN_P_ARROW_KEYS_QW_AS,
-			LSN_P_HORI_SWITCH_Y_B_LAYOUT,
-			LSN_P_HORI_SWITCH_B_A_LAYOUT,
-			LSN_P_TOTAL,
+			LSN_P_WASD_OP_L_,				/**< W/A/S/D, O/P, and L. */
+			LSN_P_WASD_UI_JK,				/**< W/A/S/D, U/I, and J/K. */
+			LSN_P_ARROW_KEYS_QW_AS,			/**< The arrow keys, Q/W, and A/S. */
+			LSN_P_HORI_SWITCH_Y_B_LAYOUT,	/**< HORI Switch controller, Y/B layout. */
+			LSN_P_HORI_SWITCH_B_A_LAYOUT,	/**< HORI Switch controller, B/A layout. */
+			LSN_P_TOTAL,					/**< The number of presets. */
 		};
 
 		/**
@@ -334,27 +354,27 @@ namespace lsn {
 		 */
 		static std::vector<LSN_UI_CHOICE>						PresetChoices();
 
-		static std::function<std::string ( uint32_t )>			m_fKeyName;
+		static std::function<std::string ( uint32_t )>			m_fKeyName;														/**< Gets the name of a native key code (set by the front end). */
 
 	protected :
-		LSN_INPUT_EVENT											m_ieMain[IPeripheralBase::LSN_B_TOTAL];
-		LSN_INPUT_EVENT											m_ieTurbo[IPeripheralBase::LSN_B_TOTAL];
-		std::u16string											m_u16TurboPatterns[IPeripheralBase::LSN_B_TOTAL];
-		std::function<std::vector<CUsbControllerBase *> ()>		m_fControllers;
-		std::vector<CUsbControllerBase *>						m_vListening;
-		std::mutex												m_mCapture;
-		CUsbControllerBase *									m_pucbCaptured = nullptr;
-		CUsbControllerBase::LSN_INPUT_EVENT						m_ieCaptured = {};
-		size_t													m_sPlayer = 0;
-		size_t													m_sConfig = 0;
-		size_t													m_sListeningIdx = 0;
-		size_t													m_sAutoStart = 0;
-		size_t													m_sAutoEnd = 0;
-		bool													m_bListening = false;
-		bool													m_bAutoSet = false;
-		bool													m_bManualListen = false;
-		static LSN_INPUT_EVENT									m_ieNormalPresets[LSN_P_TOTAL][IPeripheralBase::LSN_B_TOTAL];
-		static LSN_INPUT_EVENT									m_ieTurboPresets[LSN_P_TOTAL][IPeripheralBase::LSN_B_TOTAL];
+		LSN_INPUT_EVENT											m_ieMain[IPeripheralBase::LSN_B_TOTAL];							/**< The inputs of the buttons. */
+		LSN_INPUT_EVENT											m_ieTurbo[IPeripheralBase::LSN_B_TOTAL];						/**< The inputs of the turbo buttons. */
+		std::u16string											m_u16TurboPatterns[IPeripheralBase::LSN_B_TOTAL];				/**< The names of the turbo patterns of the turbo buttons. */
+		std::function<std::vector<CUsbControllerBase *> ()>		m_fControllers;													/**< Gets the connected USB controllers. */
+		std::vector<CUsbControllerBase *>						m_vListening;													/**< The USB controllers being listened to. */
+		std::mutex												m_mCapture;														/**< Guards m_pucbCaptured and m_ieCaptured (written by the controller threads). */
+		CUsbControllerBase *									m_pucbCaptured = nullptr;										/**< The controller whose input was captured, or nullptr. */
+		CUsbControllerBase::LSN_INPUT_EVENT						m_ieCaptured = {};												/**< The input that was captured. */
+		size_t													m_sPlayer = 0;													/**< The player index (0-3). */
+		size_t													m_sConfig = 0;													/**< The configuration index (0-7). */
+		size_t													m_sListeningIdx = 0;											/**< The index of the button being listened for (turbo buttons follow the normal buttons). */
+		size_t													m_sAutoStart = 0;												/**< During a quick set, the button being set. */
+		size_t													m_sAutoEnd = 0;													/**< During a quick set, the button at which it ends. */
+		bool													m_bListening = false;											/**< Whether input is being listened for. */
+		bool													m_bAutoSet = false;												/**< Whether a quick set (setting every button in turn) is in progress. */
+		bool													m_bManualListen = false;										/**< Whether the listening was started by clicking a button (rather than by a quick set). */
+		static LSN_INPUT_EVENT									m_ieNormalPresets[LSN_P_TOTAL][IPeripheralBase::LSN_B_TOTAL];	/**< The inputs of the normal buttons of the presets. */
+		static LSN_INPUT_EVENT									m_ieTurboPresets[LSN_P_TOTAL][IPeripheralBase::LSN_B_TOTAL];	/**< The inputs of the turbo buttons of the presets. */
 
 		/**
 		 * Starts listening for the input of a button on the keyboard and on every connected USB controller.
@@ -404,6 +424,12 @@ namespace lsn {
 		static bool												SameEvent( const LSN_INPUT_EVENT &_ieLeft, const LSN_INPUT_EVENT &_ieRight );
 	};
 
+	/**
+	 * Class CControllerSetupModel
+	 * \brief The platform-independent logic of the controller-setup dialog:
+	 *
+	 * Description: The platform-independent logic of the controller-setup dialog: the configuration pages of one player.
+	 */
 	class CControllerSetupModel {
 	public :
 		/**
@@ -433,19 +459,26 @@ namespace lsn {
 		 */
 		inline CStdControllerModel &							Page( size_t _sIdx ) { return m_scmPages[_sIdx&7]; }
 
-		std::string												sSpeed;
+		std::string												sSpeed;												/**< The text of the turbo-speed field. */
 
 	protected :
-		CStdControllerModel										m_scmPages[IPeripheralBase::LSN_IS_INPUT_SETS];
-		LSN_INPUT_OPTIONS *										m_pioOptions = nullptr;
+		CStdControllerModel										m_scmPages[IPeripheralBase::LSN_IS_INPUT_SETS];		/**< The models of the configuration pages. */
+		LSN_INPUT_OPTIONS *										m_pioOptions = nullptr;								/**< The input options being edited. */
 	};
 
+	/**
+	 * Class CTurboConfigModel
+	 * \brief The platform-independent logic of the Turbo Configuration window.
+	 *
+	 * Description: The platform-independent logic of the Turbo Configuration window.
+	 */
 	class CTurboConfigModel {
 	public :
+		/** The answers to a Yes/No/Cancel question. */
 		enum LSN_ANSWER {
-			LSN_A_YES,
-			LSN_A_NO,
-			LSN_A_CANCEL,
+			LSN_A_YES,		/**< Yes. */
+			LSN_A_NO,		/**< No. */
+			LSN_A_CANCEL,	/**< Cancel. */
 		};
 
 		/**
@@ -576,34 +609,35 @@ namespace lsn {
 		 */
 		bool													ResolveUnsaved();
 
-		std::u16string											sName;
-		std::u16string											sStates;
-		std::u16string											sLength;
-		std::u16string											sFps;
-		bool													bLoop = true;
-		bool													bRestart = false;
-		bool													bHold = false;
-		bool													bGlobal = true;
-		int														iFocus = -1;
-		std::function<LSN_ANSWER ( const std::string & )>		fAskYesNoCancel;
-		std::function<bool ( const std::string & )>				fAskYesNo;
-		std::function<void ( const std::string & )>				fError;
+		std::u16string											sName;				/**< The name of the pattern being edited. */
+		std::u16string											sStates;			/**< The text of the number of states. */
+		std::u16string											sLength;			/**< The text of the pattern length. */
+		std::u16string											sFps;				/**< The text of the FPS field. */
+		bool													bLoop = true;		/**< The Loop playback mode. */
+		bool													bRestart = false;	/**< The Restart playback mode. */
+		bool													bHold = false;		/**< The Hold playback mode. */
+		bool													bGlobal = true;		/**< Whether the pattern is global (rather than per-game). */
+		int														iFocus = -1;		/**< The field to focus after an error (an LSN_FIELDS value). */
+		std::function<LSN_ANSWER ( const std::string & )>		fAskYesNoCancel;	/**< Asks a Yes/No/Cancel question (set by the front end). */
+		std::function<bool ( const std::string & )>				fAskYesNo;			/**< Asks a Yes/No question (set by the front end). */
+		std::function<void ( const std::string & )>				fError;				/**< Shows an error (set by the front end). */
 
+		/** The fields of the Turbo Configuration window. */
 		enum LSN_FIELDS {
-			LSN_F_NONE = -1,
-			LSN_F_NAME,
-			LSN_F_STATES,
-			LSN_F_LENGTH,
-			LSN_F_FPS,
+			LSN_F_NONE = -1,														/**< No field. */
+			LSN_F_NAME,																/**< The name. */
+			LSN_F_STATES,															/**< The number of states. */
+			LSN_F_LENGTH,															/**< The pattern length. */
+			LSN_F_FPS,																/**< The FPS. */
 		};
 
 	protected :
-		CTurboPatterns *										m_ptpPatterns = nullptr;
-		LSN_TURBO_PLAYBACK										m_tpCurrent;
-		LSN_TURBO_PLAYBACK										m_tpBaseline;
-		std::u16string											m_u16Editing;
-		std::u16string											m_u16BaselineName;
-		std::u16string											m_u16ListSelect;
+		CTurboPatterns *										m_ptpPatterns = nullptr;	/**< The turbo patterns. */
+		LSN_TURBO_PLAYBACK										m_tpCurrent;				/**< The pattern being edited. */
+		LSN_TURBO_PLAYBACK										m_tpBaseline;				/**< The pattern as it was loaded or last saved (to detect unsaved changes). */
+		std::u16string											m_u16Editing;				/**< The name of the pattern being edited. */
+		std::u16string											m_u16BaselineName;			/**< The name of the pattern as it was loaded or last saved. */
+		std::u16string											m_u16ListSelect;			/**< The name of the pattern to select in the list. */
 
 		/**
 		 * Shows a pattern in the editor and records it as the unchanged state.

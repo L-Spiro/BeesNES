@@ -41,20 +41,35 @@ namespace lsn {
 		CFilterBase::LSN_FILTERS						fFilter = CFilterBase::LSN_F_AUTO_LSPIRO;
 		/** The global audio options. */
 		LSN_AUDIO_OPTIONS								aoAudio;
+		/** The region. */
 		LSN_PPU_METRICS									pmRegion = LSN_PM_UNKNOWN;
+		/** The options of the raw-APU recording stream. */
 		CWavFile::LSN_STREAM_TO_FILE_OPTIONS			stfRaw;
+		/** The options of the output recording stream. */
 		CWavFile::LSN_STREAM_TO_FILE_OPTIONS			stfOut;
+		/** The folder of the raw-APU recordings. */
 		std::wstring									wsRawFolder;
+		/** The folder of the output recordings. */
 		std::wstring									wsOutFolder;
+		/** The history of the start conditions of the raw-APU stream. */
 		std::vector<std::wstring>						vRawStart;
+		/** The history of the end conditions of the raw-APU stream. */
 		std::vector<std::wstring>						vRawEnd;
+		/** The history of the start conditions of the output stream. */
 		std::vector<std::wstring>						vOutStart;
+		/** The history of the end conditions of the output stream. */
 		std::vector<std::wstring>						vOutEnd;
+		/** The folder last used for the ROM in the Patch window. */
 		std::wstring									wsPatchRomFolder;
+		/** The folder last used for patches in the Patch window. */
 		std::wstring									wsPatchFolder;
+		/** The folder last used for patched ROMs in the Patch window. */
 		std::wstring									wsPatchOutFolder;
+		/** The palettes of each region. */
 		LSN_PALETTE_OPTIONS								poPalettes[LSN_PM_CONSOLE_TOTAL];
+		/** The global video-filter options. */
 		LSN_VIDEO_FILTER_OPTIONS						vfoFilters;
+		/** The host display options. */
 		LSN_HOST_DISPLAY_OPTIONS						hdoHost;
 
 
@@ -139,8 +154,11 @@ namespace lsn {
 		 */
 		void											FromOptions( const LSN_OPTIONS &_oOptions );
 
+		/** The magic number of the input-settings files. */
 		static constexpr uint32_t						LSN_INPUT_MAGIC = 0x4E494E42;
+		/** The version of the input-settings files. */
 		static constexpr uint32_t						LSN_INPUT_VERSION = 1;
+		/** The magic number of the video-settings files. */
 		static constexpr uint32_t						LSN_VIDEO_MAGIC = 0x4F564E42;
 
 		/**

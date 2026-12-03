@@ -8,40 +8,64 @@
 
 namespace lsn {
 
+	/**
+	 * Class CPortableVideoLayout
+	 * \brief The layout of the Video Options dialog of the portable front ends, built from the video fields.
+	 *
+	 * Description: The layout of the Video Options dialog of the portable front ends, built from the video fields.
+	 */
 	class CPortableVideoLayout {
 	public :
+		/**
+		 * Struct LSN_ROW_RECTS
+		 * \brief The layout of one row (a label, a control, and an optional description).
+		 *
+		 * Description: The layout of one row (a label, a control, and an optional description).
+		 */
 		struct LSN_ROW_RECTS {
-			CVideoOptionsFields::LSN_VIDEO_FIELD				vfField = CVideoOptionsFields::LSN_VF_TOTAL;
-			LSN_UI_RECT											rLabel;
-			LSN_UI_RECT											rControl;
-			LSN_UI_RECT											rDesc;
-			bool												bDesc = false;
+			CVideoOptionsFields::LSN_VIDEO_FIELD				vfField = CVideoOptionsFields::LSN_VF_TOTAL;	/**< The field shown in the row. */
+			LSN_UI_RECT											rLabel;											/**< The rectangle of the label. */
+			LSN_UI_RECT											rControl;										/**< The rectangle of the control. */
+			LSN_UI_RECT											rDesc;											/**< The rectangle of the description. */
+			bool												bDesc = false;									/**< Whether the row has a description. */
 		};
 
+		/**
+		 * Struct LSN_GROUP_RECTS
+		 * \brief The layout of one group box and its rows.
+		 *
+		 * Description: The layout of one group box and its rows.
+		 */
 		struct LSN_GROUP_RECTS {
-			LSN_UI_RECT											rGroup;
-			std::vector<LSN_ROW_RECTS>							vRows;
-			LSN_UI_RECT											rDefaults;
-			bool												bDefaults = false;
-			std::string											sLabel;
+			LSN_UI_RECT											rGroup;				/**< The rectangle of the group box. */
+			std::vector<LSN_ROW_RECTS>							vRows;				/**< The rows. */
+			LSN_UI_RECT											rDefaults;			/**< The rectangle of the Defaults button. */
+			bool												bDefaults = false;	/**< Whether the group has a Defaults button. */
+			std::string											sLabel;				/**< The UTF-8 title of the group box. */
 		};
 
+		/**
+		 * Struct LSN_PAGE_RECTS
+		 * \brief The layout of one page.
+		 *
+		 * Description: The layout of one page.
+		 */
 		struct LSN_PAGE_RECTS {
-			LSN_UI_RECT											rPresetLabel;
-			LSN_UI_RECT											rPreset;
-			bool												bPresets = false;
-			std::vector<LSN_GROUP_RECTS>						vGroups;
-			LSN_UI_RECT											rDefaults;
-			int													iW = 0;
-			int													iH = 0;
+			LSN_UI_RECT											rPresetLabel;			/**< The rectangle of the preset label. */
+			LSN_UI_RECT											rPreset;				/**< The rectangle of the preset combo box. */
+			bool												bPresets = false;		/**< Whether the page has presets. */
+			std::vector<LSN_GROUP_RECTS>						vGroups;				/**< The group boxes. */
+			LSN_UI_RECT											rDefaults;				/**< The rectangle of the page's Defaults button. */
+			int													iW = 0;					/**< The width. */
+			int													iH = 0;					/**< The height. */
 		};
 
-		static constexpr int									LSN_LABEL_W = 176;
-		static constexpr int									LSN_CONTROL_W = 208;
-		static constexpr int									LSN_DESC_W = 430;
-		static constexpr int									LSN_DISPLAY_W = 384;
-		static constexpr int									LSN_DISPLAY_H = 128;
-		static constexpr int									LSN_DEFAULTS_W = 150;
+		static constexpr int									LSN_LABEL_W = 176;		/**< The width of the labels. */
+		static constexpr int									LSN_CONTROL_W = 208;	/**< The width of the controls. */
+		static constexpr int									LSN_DESC_W = 430;		/**< The width of the descriptions. */
+		static constexpr int									LSN_DISPLAY_W = 384;	/**< The width of the display (preview) area. */
+		static constexpr int									LSN_DISPLAY_H = 128;	/**< The height of the display (preview) area. */
+		static constexpr int									LSN_DEFAULTS_W = 150;	/**< The width of the Defaults buttons. */
 
 		/**
 		 * Gets the width of a column of groups.

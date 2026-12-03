@@ -59,6 +59,8 @@ set( LSN_CORE_SOURCES
 	Src/Audio/OpenAL/LSNOpenAlGetError.cpp
 	Src/Audio/OpenAL/LSNOpenAlSource.cpp
 	Src/Bus/LSNBus.cpp
+	Src/Cheats/LSNCheatConverter.cpp
+	Src/Cheats/LSNCheatManager.cpp
 	Src/ColorSpace/LSNColorSpace.cpp
 	Src/Cpu/LSNCpu6502.cpp
 	Src/Crc/LSNCrc.cpp
@@ -134,6 +136,7 @@ set( LSN_CORE_SOURCES
 	Src/Portable/LSNPortablePalMSystem.cpp
 	Src/Portable/LSNPortablePalNSystem.cpp
 	Src/Portable/LSNPortablePalSystem.cpp
+	Src/Portable/LSNPortableCheatsModel.cpp
 	Src/Portable/LSNPortablePatchModel.cpp
 	Src/Portable/LSNPortableSettings.cpp
 	Src/Portable/LSNPortableStrings.cpp
@@ -211,8 +214,8 @@ find_package( Threads REQUIRED )
 target_link_libraries( BeesNESCore PUBLIC Threads::Threads )
 
 if ( APPLE )
-	add_executable( BeesNES MACOSX_BUNDLE Src/MacOs/LSNMacMain.mm Src/MacOs/LSNMacAboutWindow.mm Src/MacOs/LSNMacAudioWindow.mm Src/MacOs/LSNMacInputWindows.mm Src/MacOs/LSNMacPatchWindow.mm Src/MacOs/LSNMacVideoWindow.mm Src/MacOs/LSNMacControllers.cpp )
-	set_source_files_properties( Src/MacOs/LSNMacMain.mm Src/MacOs/LSNMacAboutWindow.mm Src/MacOs/LSNMacAudioWindow.mm Src/MacOs/LSNMacInputWindows.mm Src/MacOs/LSNMacPatchWindow.mm Src/MacOs/LSNMacVideoWindow.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc" )
+	add_executable( BeesNES MACOSX_BUNDLE Src/MacOs/LSNMacMain.mm Src/MacOs/LSNMacAboutWindow.mm Src/MacOs/LSNMacAudioWindow.mm Src/MacOs/LSNMacCheatsWindow.mm Src/MacOs/LSNMacInputWindows.mm Src/MacOs/LSNMacPatchWindow.mm Src/MacOs/LSNMacVideoWindow.mm Src/MacOs/LSNMacControllers.cpp )
+	set_source_files_properties( Src/MacOs/LSNMacMain.mm Src/MacOs/LSNMacAboutWindow.mm Src/MacOs/LSNMacAudioWindow.mm Src/MacOs/LSNMacCheatsWindow.mm Src/MacOs/LSNMacInputWindows.mm Src/MacOs/LSNMacPatchWindow.mm Src/MacOs/LSNMacVideoWindow.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc" )
 	set_target_properties( BeesNES PROPERTIES
 		MACOSX_BUNDLE_GUI_IDENTIFIER "com.lspiro.beesnes"
 		MACOSX_BUNDLE_BUNDLE_NAME "BeesNES"
@@ -225,6 +228,8 @@ if ( APPLE )
 		COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/Palettes/2C02G_wiki.fpal" "${CMAKE_SOURCE_DIR}/Palettes/2C07_wiki.fpal" "$<TARGET_BUNDLE_CONTENT_DIR:BeesNES>/Resources/Palettes/"
 		COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_CONTENT_DIR:BeesNES>/Resources/Database"
 		COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/Database/nes20db.zip" "$<TARGET_BUNDLE_CONTENT_DIR:BeesNES>/Resources/Database/"
+		COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_CONTENT_DIR:BeesNES>/Resources/Cheats"
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/Cheats/Cheats.zip" "$<TARGET_BUNDLE_CONTENT_DIR:BeesNES>/Resources/Cheats/"
 	)
 else ()
 	find_package( X11 REQUIRED )
@@ -237,5 +242,7 @@ else ()
 		COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/Palettes/2C02G_wiki.fpal" "${CMAKE_SOURCE_DIR}/Palettes/2C07_wiki.fpal" "$<TARGET_FILE_DIR:BeesNES>/Palettes/"
 		COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:BeesNES>/Database"
 		COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/Database/nes20db.zip" "$<TARGET_FILE_DIR:BeesNES>/Database/"
+		COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:BeesNES>/Cheats"
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/Cheats/Cheats.zip" "$<TARGET_FILE_DIR:BeesNES>/Cheats/"
 	)
 endif ()

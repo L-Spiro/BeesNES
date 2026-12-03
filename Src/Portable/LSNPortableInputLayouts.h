@@ -6,95 +6,131 @@
 
 namespace lsn {
 
+	/**
+	 * Struct LSN_UI_RECT
+	 * \brief A rectangle in a layout (points from the top-left of the parent).
+	 *
+	 * Description: A rectangle in a layout (points from the top-left of the parent).
+	 */
 	struct LSN_UI_RECT {
-		int														iX = 0;
-		int														iY = 0;
-		int														iW = 0;
-		int														iH = 0;
+		int														iX = 0;		/**< The left edge. */
+		int														iY = 0;		/**< The top edge. */
+		int														iW = 0;		/**< The width. */
+		int														iH = 0;		/**< The height. */
 	};
 
+	/**
+	 * Class CPortableInputLayouts
+	 * \brief The layouts of the Input dialogs of the portable front ends.
+	 *
+	 * Description: The layouts of the Input dialogs of the portable front ends.
+	 */
 	class CPortableInputLayouts {
 	public :
+		/**
+		 * Struct LSN_INPUT_PAGE
+		 * \brief The layout of the main Input page.
+		 *
+		 * Description: The layout of the main Input page.
+		 */
 		struct LSN_INPUT_PAGE {
-			LSN_UI_RECT											rGeneralGroup;
-			LSN_UI_RECT											rConsoleLabel;
-			LSN_UI_RECT											rConsoleCombo;
-			LSN_UI_RECT											rSettingsGroup;
-			LSN_UI_RECT											rPlayerLabel[4];
-			LSN_UI_RECT											rPlayerCombo[4];
-			LSN_UI_RECT											rPlayerButton[4];
-			LSN_UI_RECT											rFourScore;
-			LSN_UI_RECT											rExpansionLabel;
-			LSN_UI_RECT											rExpansionCombo;
-			LSN_UI_RECT											rExpansionButton;
-			int													iW = 0;
-			int													iH = 0;
+			LSN_UI_RECT											rGeneralGroup;		/**< The rectangle of the general group box. */
+			LSN_UI_RECT											rConsoleLabel;		/**< The rectangle of the console label. */
+			LSN_UI_RECT											rConsoleCombo;		/**< The rectangle of the console combo box. */
+			LSN_UI_RECT											rSettingsGroup;		/**< The rectangle of the settings group box. */
+			LSN_UI_RECT											rPlayerLabel[4];	/**< The rectangles of the player label controls. */
+			LSN_UI_RECT											rPlayerCombo[4];	/**< The rectangles of the player combo box controls. */
+			LSN_UI_RECT											rPlayerButton[4];	/**< The rectangles of the player button controls. */
+			LSN_UI_RECT											rFourScore;			/**< The rectangle of the Four Score check box. */
+			LSN_UI_RECT											rExpansionLabel;	/**< The rectangle of the expansion label. */
+			LSN_UI_RECT											rExpansionCombo;	/**< The rectangle of the expansion combo box. */
+			LSN_UI_RECT											rExpansionButton;	/**< The rectangle of the expansion button. */
+			int													iW = 0;				/**< The width. */
+			int													iH = 0;				/**< The height. */
 		};
 
+		/**
+		 * Struct LSN_BUTTON_GROUP
+		 * \brief The layout of one controller button (its group box, key button, turbo button, and dead-zone controls).
+		 *
+		 * Description: The layout of one controller button (its group box, key button, turbo button, and dead-zone controls).
+		 */
 		struct LSN_BUTTON_GROUP {
-			LSN_UI_RECT											rGroup;
-			LSN_UI_RECT											rButtonLabel;
-			LSN_UI_RECT											rButton;
-			LSN_UI_RECT											rTurboLabel;
-			LSN_UI_RECT											rTurbo;
-			LSN_UI_RECT											rCombo;
-			LSN_UI_RECT											rDeadLabel;
-			LSN_UI_RECT											rDead;
+			LSN_UI_RECT											rGroup;			/**< The rectangle of the group box. */
+			LSN_UI_RECT											rButtonLabel;	/**< The rectangle of the button's label. */
+			LSN_UI_RECT											rButton;		/**< The rectangle of the button that listens for the input. */
+			LSN_UI_RECT											rTurboLabel;	/**< The rectangle of the turbo label. */
+			LSN_UI_RECT											rTurbo;			/**< The rectangle of the turbo button that listens for the input. */
+			LSN_UI_RECT											rCombo;			/**< The rectangle of the turbo-pattern combo box. */
+			LSN_UI_RECT											rDeadLabel;		/**< The rectangle of the dead-zone label. */
+			LSN_UI_RECT											rDead;			/**< The rectangle of the dead-zone track bar. */
 		};
 
+		/**
+		 * Struct LSN_STD_PAGE
+		 * \brief The layout of a standard-controller configuration page.
+		 *
+		 * Description: The layout of a standard-controller configuration page.
+		 */
 		struct LSN_STD_PAGE {
-			LSN_UI_RECT											rDpadGroup;
-			LSN_UI_RECT											rSsGroup;
-			LSN_UI_RECT											rButtonsGroup;
-			LSN_BUTTON_GROUP									bgButtons[8];
-			LSN_UI_RECT											rDevicesGroup;
-			LSN_UI_RECT											rDevicesList;
-			LSN_UI_RECT											rQuickGroup;
-			LSN_UI_RECT											rSetNormal;
-			LSN_UI_RECT											rSetTurbo;
-			LSN_UI_RECT											rClearAll;
-			LSN_UI_RECT											rPresetGroup;
-			LSN_UI_RECT											rPresetCombo;
-			LSN_UI_RECT											rTurboGroup;
-			LSN_UI_RECT											rTurboConfigure;
-			LSN_UI_RECT											rTurboSpeedLabel;
-			LSN_UI_RECT											rTurboSpeed;
-			LSN_UI_RECT											rTurboHint;
-			int													iW = 0;
-			int													iH = 0;
+			LSN_UI_RECT											rDpadGroup;			/**< The rectangle of the D-pad group box. */
+			LSN_UI_RECT											rSsGroup;			/**< The rectangle of the Select/Start group box. */
+			LSN_UI_RECT											rButtonsGroup;		/**< The rectangle of the A/B group box. */
+			LSN_BUTTON_GROUP									bgButtons[8];		/**< The layouts of the 8 controller buttons. */
+			LSN_UI_RECT											rDevicesGroup;		/**< The rectangle of the devices group box. */
+			LSN_UI_RECT											rDevicesList;		/**< The rectangle of the list of connected devices. */
+			LSN_UI_RECT											rQuickGroup;		/**< The rectangle of the Quick Setup group box. */
+			LSN_UI_RECT											rSetNormal;			/**< The rectangle of the Set Normal button. */
+			LSN_UI_RECT											rSetTurbo;			/**< The rectangle of the Set Turbo button. */
+			LSN_UI_RECT											rClearAll;			/**< The rectangle of the Clear All button. */
+			LSN_UI_RECT											rPresetGroup;		/**< The rectangle of the preset group box. */
+			LSN_UI_RECT											rPresetCombo;		/**< The rectangle of the preset combo box. */
+			LSN_UI_RECT											rTurboGroup;		/**< The rectangle of the turbo group box. */
+			LSN_UI_RECT											rTurboConfigure;	/**< The rectangle of the turbo configure. */
+			LSN_UI_RECT											rTurboSpeedLabel;	/**< The rectangle of the turbo speed label. */
+			LSN_UI_RECT											rTurboSpeed;		/**< The rectangle of the turbo speed. */
+			LSN_UI_RECT											rTurboHint;			/**< The rectangle of the turbo hint. */
+			int													iW = 0;				/**< The width. */
+			int													iH = 0;				/**< The height. */
 		};
 
+		/**
+		 * Struct LSN_TURBO_WINDOW
+		 * \brief The layout of the Turbo Configuration window.
+		 *
+		 * Description: The layout of the Turbo Configuration window.
+		 */
 		struct LSN_TURBO_WINDOW {
-			LSN_UI_RECT											rPresetsGroup;
-			LSN_UI_RECT											rList;
-			LSN_UI_RECT											rNew;
-			LSN_UI_RECT											rDuplicate;
-			LSN_UI_RECT											rDelete;
-			LSN_UI_RECT											rPatternGroup;
-			LSN_UI_RECT											rNameLabel;
-			LSN_UI_RECT											rName;
-			LSN_UI_RECT											rStatesLabel;
-			LSN_UI_RECT											rStates;
-			LSN_UI_RECT											rLengthLabel;
-			LSN_UI_RECT											rLength;
-			LSN_UI_RECT											rIndex[64];
-			LSN_UI_RECT											rCheck[64];
-			LSN_UI_RECT											rAllOff;
-			LSN_UI_RECT											rAllOn;
-			LSN_UI_RECT											rAlternate;
-			LSN_UI_RECT											rPlaybackGroup;
-			LSN_UI_RECT											rLoop;
-			LSN_UI_RECT											rRestart;
-			LSN_UI_RECT											rOnce;
-			LSN_UI_RECT											rHold;
-			LSN_UI_RECT											rFpsLabel;
-			LSN_UI_RECT											rFps;
-			LSN_UI_RECT											rGlobal;
-			LSN_UI_RECT											rInfo;
-			LSN_UI_RECT											rSave;
-			LSN_UI_RECT											rClose;
-			int													iW = 0;
-			int													iH = 0;
+			LSN_UI_RECT											rPresetsGroup;		/**< The rectangle of the presets group box. */
+			LSN_UI_RECT											rList;				/**< The rectangle of the list. */
+			LSN_UI_RECT											rNew;				/**< The rectangle of the New button. */
+			LSN_UI_RECT											rDuplicate;			/**< The rectangle of the Duplicate button. */
+			LSN_UI_RECT											rDelete;			/**< The rectangle of the Delete button. */
+			LSN_UI_RECT											rPatternGroup;		/**< The rectangle of the pattern group box. */
+			LSN_UI_RECT											rNameLabel;			/**< The rectangle of the name label. */
+			LSN_UI_RECT											rName;				/**< The rectangle of the name. */
+			LSN_UI_RECT											rStatesLabel;		/**< The rectangle of the states label. */
+			LSN_UI_RECT											rStates;			/**< The rectangle of the states. */
+			LSN_UI_RECT											rLengthLabel;		/**< The rectangle of the pattern-length label. */
+			LSN_UI_RECT											rLength;			/**< The rectangle of the pattern-length field. */
+			LSN_UI_RECT											rIndex[64];			/**< The rectangles of the step numbers. */
+			LSN_UI_RECT											rCheck[64];			/**< The rectangles of the step check boxes. */
+			LSN_UI_RECT											rAllOff;			/**< The rectangle of the All Off button. */
+			LSN_UI_RECT											rAllOn;				/**< The rectangle of the All On button. */
+			LSN_UI_RECT											rAlternate;			/**< The rectangle of the Alternate button. */
+			LSN_UI_RECT											rPlaybackGroup;		/**< The rectangle of the playback group box. */
+			LSN_UI_RECT											rLoop;				/**< The rectangle of the Loop radio button. */
+			LSN_UI_RECT											rRestart;			/**< The rectangle of the Restart radio button. */
+			LSN_UI_RECT											rOnce;				/**< The rectangle of the Once radio button. */
+			LSN_UI_RECT											rHold;				/**< The rectangle of the Hold radio button. */
+			LSN_UI_RECT											rFpsLabel;			/**< The rectangle of the FPS label. */
+			LSN_UI_RECT											rFps;				/**< The rectangle of the FPS. */
+			LSN_UI_RECT											rGlobal;			/**< The rectangle of the Global check box. */
+			LSN_UI_RECT											rInfo;				/**< The rectangle of the information text. */
+			LSN_UI_RECT											rSave;				/**< The rectangle of the Save button. */
+			LSN_UI_RECT											rClose;				/**< The rectangle of the Close button. */
+			int													iW = 0;				/**< The width. */
+			int													iH = 0;				/**< The height. */
 		};
 
 		/**
@@ -267,16 +303,16 @@ namespace lsn {
 			return twRet;
 		}
 
-		static constexpr int									LSN_M = 8;
-		static constexpr int									LSN_TITLE = 22;
-		static constexpr int									LSN_CTRL = 24;
-		static constexpr int									LSN_ROW = 30;
-		static constexpr int									LSN_LABEL = 16;
-		static constexpr int									LSN_TRACK = 20;
-		static constexpr int									LSN_SMALL_W = 180;
-		static constexpr int									LSN_SMALL_LABEL = 52;
-		static constexpr int									LSN_TAB_H = 28;
-		static constexpr int									LSN_BUTTON_W = 90;
+		static constexpr int									LSN_M = 8;				/**< The margin between controls. */
+		static constexpr int									LSN_TITLE = 22;			/**< The height of the title of a group box. */
+		static constexpr int									LSN_CTRL = 24;			/**< The height of a control. */
+		static constexpr int									LSN_ROW = 30;			/**< The distance from one row of controls to the next. */
+		static constexpr int									LSN_LABEL = 16;			/**< The height of a label. */
+		static constexpr int									LSN_TRACK = 20;			/**< The height of a track bar. */
+		static constexpr int									LSN_SMALL_W = 180;		/**< The width of the small dialogs. */
+		static constexpr int									LSN_SMALL_LABEL = 52;	/**< The width of the labels in the small dialogs. */
+		static constexpr int									LSN_TAB_H = 28;			/**< The height of the tabs of a tab view. */
+		static constexpr int									LSN_BUTTON_W = 90;		/**< The width of a button. */
 	};
 
 }

@@ -10,39 +10,48 @@
 
 namespace lsn {
 
+	/**
+	 * Class CAudioPageModel
+	 * \brief The platform-independent logic of the General page of the Audio Options dialog.
+	 *
+	 * Description: The platform-independent logic of the General page of the Audio Options dialog.
+	 */
 	class CAudioPageModel {
 	public :
+		/** The track bars of the General page. */
 		enum LSN_TRACKS {
-			LSN_TR_VOLUME,
-			LSN_TR_BG_VOL,
-			LSN_TR_CHAR_VOLUME,
-			LSN_TR_PULSE1,
-			LSN_TR_PULSE2,
-			LSN_TR_TRIANGLE,
-			LSN_TR_NOISE,
-			LSN_TR_DMC,
-			LSN_TR_TOTAL
+			LSN_TR_VOLUME,			/**< The master volume. */
+			LSN_TR_BG_VOL,			/**< The volume while in the background. */
+			LSN_TR_CHAR_VOLUME,		/**< The volume of the characteristics (the output filters). */
+			LSN_TR_PULSE1,			/**< The volume of pulse 1. */
+			LSN_TR_PULSE2,			/**< The volume of pulse 2. */
+			LSN_TR_TRIANGLE,		/**< The volume of the triangle. */
+			LSN_TR_NOISE,			/**< The volume of the noise. */
+			LSN_TR_DMC,				/**< The volume of the DMC. */
+			LSN_TR_TOTAL			/**< The number of track bars. */
 		};
 
+		/** The filter fields of the General page. */
 		enum LSN_FILTERS {
-			LSN_FE_LPF,
-			LSN_FE_HPF0,
-			LSN_FE_HPF1,
-			LSN_FE_HPF2,
-			LSN_FE_TOTAL
+			LSN_FE_LPF,		/**< The low-pass filter. */
+			LSN_FE_HPF0,	/**< The first high-pass filter. */
+			LSN_FE_HPF1,	/**< The second high-pass filter. */
+			LSN_FE_HPF2,	/**< The third high-pass filter. */
+			LSN_FE_TOTAL	/**< The number of filter fields. */
 		};
 
+		/** The check boxes of the General page. */
 		enum LSN_CHECKS {
-			LSN_CH_ENABLED,
-			LSN_CH_DITHER,
-			LSN_CH_LPF,
-			LSN_CH_HPF0,
-			LSN_CH_HPF1,
-			LSN_CH_HPF2,
-			LSN_CH_INVERT,
-			LSN_CH_NOISE,
-			LSN_CH_RP2A02,
-			LSN_CH_TOTAL
+			LSN_CH_ENABLED,		/**< Enabled. */
+			LSN_CH_DITHER,		/**< Dither. */
+			LSN_CH_LPF,			/**< The low-pass filter. */
+			LSN_CH_HPF0,		/**< The first high-pass filter. */
+			LSN_CH_HPF1,		/**< The second high-pass filter. */
+			LSN_CH_HPF2,		/**< The third high-pass filter. */
+			LSN_CH_INVERT,		/**< Invert. */
+			LSN_CH_NOISE,		/**< Noise. */
+			LSN_CH_RP2A02,		/**< The RP2A02/RP2A03 setting. */
+			LSN_CH_TOTAL		/**< The number of check boxes. */
 		};
 
 		/**
@@ -233,14 +242,14 @@ namespace lsn {
 		static std::string										WideToUtf8( const wchar_t * _pwcText );
 
 	protected :
-		LSN_AUDIO_OPTIONS *										m_paoOptions = nullptr;
-		uint32_t												m_ui32Device = 0;
-		uint32_t												m_ui32FormatCode = 0;
-		int														m_iTrack[LSN_TR_TOTAL] = {};
-		std::string												m_sTrackText[LSN_TR_TOTAL];
-		std::string												m_sFilter[LSN_FE_TOTAL];
-		bool													m_bCheck[LSN_CH_TOTAL] = {};
-		std::vector<uint32_t>									m_vFormats;
+		LSN_AUDIO_OPTIONS *										m_paoOptions = nullptr;			/**< The audio options being edited. */
+		uint32_t												m_ui32Device = 0;				/**< The index of the output device. */
+		uint32_t												m_ui32FormatCode = 0;			/**< The output format and rate:  the sample format in the top 8 bits and the rate / 25 in the low 24 bits. */
+		int														m_iTrack[LSN_TR_TOTAL] = {};	/**< The positions of the track bars. */
+		std::string												m_sTrackText[LSN_TR_TOTAL];		/**< The texts of the fields beside the track bars. */
+		std::string												m_sFilter[LSN_FE_TOTAL];		/**< The texts of the filter fields. */
+		bool													m_bCheck[LSN_CH_TOTAL] = {};	/**< The states of the check boxes. */
+		std::vector<uint32_t>									m_vFormats;						/**< The format codes the device supports (see m_ui32FormatCode). */
 
 		/**
 		 * Reads the filter fields into an audio profile.
@@ -285,45 +294,60 @@ namespace lsn {
 		static bool												ParseLpf( const std::string &_sText, float &_fPole, float &_fZero );
 	};
 
+	/**
+	 * Class CAudioRecordingModel
+	 * \brief The platform-independent logic of the Recording page of the Audio Options dialog.
+	 *
+	 * Description: The platform-independent logic of the Recording page of the Audio Options dialog.
+	 */
 	class CAudioRecordingModel {
 	public :
+		/** The streams that can be recorded. */
 		enum LSN_STREAMS {
-			LSN_S_RAW,
-			LSN_S_OUT,
-			LSN_S_TOTAL
+			LSN_S_RAW,		/**< The raw APU output. */
+			LSN_S_OUT,		/**< The final (filtered) output. */
+			LSN_S_TOTAL		/**< The number of streams. */
 		};
 
+		/** The metadata check boxes. */
 		enum LSN_META {
-			LSN_M_PULSE1,
-			LSN_M_PULSE2,
-			LSN_M_TRIANGLE,
-			LSN_M_NOISE,
-			LSN_M_DMC,
-			LSN_M_STATUS,
-			LSN_M_FRAME,
-			LSN_M_REDUNDANT,
-			LSN_M_TOTAL
+			LSN_M_PULSE1,		/**< Pulse 1. */
+			LSN_M_PULSE2,		/**< Pulse 2. */
+			LSN_M_TRIANGLE,		/**< The triangle. */
+			LSN_M_NOISE,		/**< The noise. */
+			LSN_M_DMC,			/**< The DMC. */
+			LSN_M_STATUS,		/**< The status register. */
+			LSN_M_FRAME,		/**< The frame counter. */
+			LSN_M_REDUNDANT,	/**< Redundant writes. */
+			LSN_M_TOTAL			/**< The number of metadata check boxes. */
 		};
 
+		/** The results of verifying the page. */
 		enum LSN_VERIFY {
-			LSN_V_OK,
-			LSN_V_PATH,
-			LSN_V_START,
-			LSN_V_END,
+			LSN_V_OK,		/**< The page is valid. */
+			LSN_V_PATH,		/**< A path is invalid. */
+			LSN_V_START,	/**< A start condition is invalid. */
+			LSN_V_END,		/**< An end condition is invalid. */
 		};
 
+		/**
+		 * Struct LSN_STREAM
+		 * \brief The settings of one recording stream.
+		 *
+		 * Description: The settings of one recording stream.
+		 */
 		struct LSN_STREAM {
-			std::string											sPath;
-			std::string											sStart;
-			std::string											sEnd;
-			int64_t												i64Format = 0;
-			int64_t												i64Bits = 16;
-			int64_t												i64Start = 0;
-			int64_t												i64End = 0;
-			bool												bEnabled = false;
-			bool												bDither = false;
-			bool												bMeta = false;
-			bool												bMetaFlags[LSN_M_TOTAL] = {};
+			std::string											sPath;							/**< The UTF-8 path of the file. */
+			std::string											sStart;							/**< The text of the start-condition parameter. */
+			std::string											sEnd;							/**< The text of the end-condition parameter. */
+			int64_t												i64Format = 0;					/**< The format of the file. */
+			int64_t												i64Bits = 16;					/**< The bits per sample. */
+			int64_t												i64Start = 0;					/**< The start condition. */
+			int64_t												i64End = 0;						/**< The end condition. */
+			bool												bEnabled = false;				/**< Whether the stream is recorded. */
+			bool												bDither = false;				/**< Whether dithering is applied. */
+			bool												bMeta = false;					/**< Whether metadata is written. */
+			bool												bMetaFlags[LSN_M_TOTAL] = {};	/**< Which metadata is written (indexed by LSN_META). */
 		};
 
 		/**
@@ -498,9 +522,9 @@ namespace lsn {
 		static std::wstring										ToWide( const std::string &_sText );
 
 	protected :
-		LSN_OPTIONS *											m_poOptions = nullptr;
-		double													m_dApuHz = 0.0;
-		LSN_STREAM												m_sStreams[LSN_S_TOTAL];
+		LSN_OPTIONS *											m_poOptions = nullptr;		/**< The options being edited. */
+		double													m_dApuHz = 0.0;				/**< The rate of the APU, in Hz. */
+		LSN_STREAM												m_sStreams[LSN_S_TOTAL];	/**< The streams being edited. */
 
 		/**
 		 * Copies stream-to-file options into the editable fields of a stream.

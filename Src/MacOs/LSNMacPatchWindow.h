@@ -6,6 +6,12 @@
 
 namespace lsn {
 
+	/**
+	 * Class CMacPatchDialog
+	 * \brief The Patch dialog on macOS.
+	 *
+	 * Description: The Patch dialog on macOS.
+	 */
 	class CMacPatchDialog {
 	public :
 		/**

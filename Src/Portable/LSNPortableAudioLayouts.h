@@ -7,63 +7,87 @@
 
 namespace lsn {
 
+	/**
+	 * Class CPortableAudioLayouts
+	 * \brief The layouts of the Audio Options dialog of the portable front ends.
+	 *
+	 * Description: The layouts of the Audio Options dialog of the portable front ends.
+	 */
 	class CPortableAudioLayouts {
 	public :
+		/**
+		 * Struct LSN_GENERAL_PAGE
+		 * \brief The layout of the General page.
+		 *
+		 * Description: The layout of the General page.
+		 */
 		struct LSN_GENERAL_PAGE {
-			LSN_UI_RECT											rGeneralGroup;
-			LSN_UI_RECT											rDeviceLabel;
-			LSN_UI_RECT											rDevice;
-			LSN_UI_RECT											rEnabled;
-			LSN_UI_RECT											rFormatLabel;
-			LSN_UI_RECT											rFormat;
-			LSN_UI_RECT											rDither;
-			LSN_UI_RECT											rTrackLabel[CAudioPageModel::LSN_TR_TOTAL];
-			LSN_UI_RECT											rTrack[CAudioPageModel::LSN_TR_TOTAL];
-			LSN_UI_RECT											rTrackEdit[CAudioPageModel::LSN_TR_TOTAL];
-			LSN_UI_RECT											rCharGroup;
-			LSN_UI_RECT											rPresetLabel;
-			LSN_UI_RECT											rPreset;
-			LSN_UI_RECT											rFilterLabel[CAudioPageModel::LSN_FE_TOTAL];
-			LSN_UI_RECT											rFilter[CAudioPageModel::LSN_FE_TOTAL];
-			LSN_UI_RECT											rFilterCheck[CAudioPageModel::LSN_FE_TOTAL];
-			LSN_UI_RECT											rInvert;
-			LSN_UI_RECT											rNoise;
-			LSN_UI_RECT											rRp2A03;
-			int													iW = 0;
-			int													iH = 0;
+			LSN_UI_RECT											rGeneralGroup;									/**< The rectangle of the general group box. */
+			LSN_UI_RECT											rDeviceLabel;									/**< The rectangle of the device label. */
+			LSN_UI_RECT											rDevice;										/**< The rectangle of the output-device combo box. */
+			LSN_UI_RECT											rEnabled;										/**< The rectangle of the Enabled check box. */
+			LSN_UI_RECT											rFormatLabel;									/**< The rectangle of the format label. */
+			LSN_UI_RECT											rFormat;										/**< The rectangle of the output-format combo box. */
+			LSN_UI_RECT											rDither;										/**< The rectangle of the Dither check box. */
+			LSN_UI_RECT											rTrackLabel[CAudioPageModel::LSN_TR_TOTAL];		/**< The rectangles of the track-bar labels. */
+			LSN_UI_RECT											rTrack[CAudioPageModel::LSN_TR_TOTAL];			/**< The rectangles of the track bars (volume, etc.). */
+			LSN_UI_RECT											rTrackEdit[CAudioPageModel::LSN_TR_TOTAL];		/**< The rectangles of the fields beside the track bars. */
+			LSN_UI_RECT											rCharGroup;										/**< The rectangle of the Characteristics group box. */
+			LSN_UI_RECT											rPresetLabel;									/**< The rectangle of the preset label. */
+			LSN_UI_RECT											rPreset;										/**< The rectangle of the preset combo box. */
+			LSN_UI_RECT											rFilterLabel[CAudioPageModel::LSN_FE_TOTAL];	/**< The rectangles of the filter labels. */
+			LSN_UI_RECT											rFilter[CAudioPageModel::LSN_FE_TOTAL];			/**< The rectangles of the filter fields. */
+			LSN_UI_RECT											rFilterCheck[CAudioPageModel::LSN_FE_TOTAL];	/**< The rectangles of the filter check boxes. */
+			LSN_UI_RECT											rInvert;										/**< The rectangle of the Invert check box. */
+			LSN_UI_RECT											rNoise;											/**< The rectangle of the Noise check box. */
+			LSN_UI_RECT											rRp2A03;										/**< The rectangle of the RP2A03 check box. */
+			int													iW = 0;											/**< The width. */
+			int													iH = 0;											/**< The height. */
 		};
 
+		/**
+		 * Struct LSN_STREAM_RECTS
+		 * \brief The layout of the controls of one recording stream.
+		 *
+		 * Description: The layout of the controls of one recording stream.
+		 */
 		struct LSN_STREAM_RECTS {
-			LSN_UI_RECT											rGroup;
-			LSN_UI_RECT											rPathLabel;
-			LSN_UI_RECT											rPath;
-			LSN_UI_RECT											rBrowse;
-			LSN_UI_RECT											rHzLabel;
-			LSN_UI_RECT											rHz;
-			LSN_UI_RECT											rEnabled;
-			LSN_UI_RECT											rFormatLabel;
-			LSN_UI_RECT											rFormat;
-			LSN_UI_RECT											rBitsLabel;
-			LSN_UI_RECT											rBits;
-			LSN_UI_RECT											rDither;
-			LSN_UI_RECT											rStartLabel;
-			LSN_UI_RECT											rStart;
-			LSN_UI_RECT											rEndLabel;
-			LSN_UI_RECT											rEnd;
-			LSN_UI_RECT											rStartParm;
-			LSN_UI_RECT											rEndParm;
+			LSN_UI_RECT											rGroup;			/**< The rectangle of the group box. */
+			LSN_UI_RECT											rPathLabel;		/**< The rectangle of the path label. */
+			LSN_UI_RECT											rPath;			/**< The rectangle of the path field. */
+			LSN_UI_RECT											rBrowse;		/**< The rectangle of the Browse button. */
+			LSN_UI_RECT											rHzLabel;		/**< The rectangle of the Hz label. */
+			LSN_UI_RECT											rHz;			/**< The rectangle of the sample-rate field. */
+			LSN_UI_RECT											rEnabled;		/**< The rectangle of the Enabled check box. */
+			LSN_UI_RECT											rFormatLabel;	/**< The rectangle of the format label. */
+			LSN_UI_RECT											rFormat;		/**< The rectangle of the format combo box. */
+			LSN_UI_RECT											rBitsLabel;		/**< The rectangle of the bits label. */
+			LSN_UI_RECT											rBits;			/**< The rectangle of the bits combo box. */
+			LSN_UI_RECT											rDither;		/**< The rectangle of the Dither check box. */
+			LSN_UI_RECT											rStartLabel;	/**< The rectangle of the start label. */
+			LSN_UI_RECT											rStart;			/**< The rectangle of the start-condition combo box. */
+			LSN_UI_RECT											rEndLabel;		/**< The rectangle of the end label. */
+			LSN_UI_RECT											rEnd;			/**< The rectangle of the end-condition combo box. */
+			LSN_UI_RECT											rStartParm;		/**< The rectangle of the start-condition parameter field. */
+			LSN_UI_RECT											rEndParm;		/**< The rectangle of the end-condition parameter field. */
 		};
 
+		/**
+		 * Struct LSN_RECORDING_PAGE
+		 * \brief The layout of the Recording page.
+		 *
+		 * Description: The layout of the Recording page.
+		 */
 		struct LSN_RECORDING_PAGE {
-			LSN_STREAM_RECTS									srStreams[CAudioRecordingModel::LSN_S_TOTAL];
-			LSN_UI_RECT											rMetaGroup;
-			LSN_UI_RECT											rMetaFormat;
-			LSN_UI_RECT											rMetaEnabled;
-			LSN_UI_RECT											rMetaAll;
-			LSN_UI_RECT											rMetaNone;
-			LSN_UI_RECT											rMeta[CAudioRecordingModel::LSN_M_TOTAL];
-			int													iW = 0;
-			int													iH = 0;
+			LSN_STREAM_RECTS									srStreams[CAudioRecordingModel::LSN_S_TOTAL];	/**< The layouts of the streams. */
+			LSN_UI_RECT											rMetaGroup;										/**< The rectangle of the meta group box. */
+			LSN_UI_RECT											rMetaFormat;									/**< The rectangle of the metadata-format combo box. */
+			LSN_UI_RECT											rMetaEnabled;									/**< The rectangle of the metadata Enabled check box. */
+			LSN_UI_RECT											rMetaAll;										/**< The rectangle of the All button. */
+			LSN_UI_RECT											rMetaNone;										/**< The rectangle of the None button. */
+			LSN_UI_RECT											rMeta[CAudioRecordingModel::LSN_M_TOTAL];		/**< The rectangles of the metadata check boxes. */
+			int													iW = 0;											/**< The width. */
+			int													iH = 0;											/**< The height. */
 		};
 
 		/**
@@ -198,18 +222,18 @@ namespace lsn {
 			return rpRet;
 		}
 
-		static constexpr int									LSN_M = CPortableInputLayouts::LSN_M;
-		static constexpr int									LSN_TITLE = CPortableInputLayouts::LSN_TITLE;
-		static constexpr int									LSN_CTRL = CPortableInputLayouts::LSN_CTRL;
-		static constexpr int									LSN_ROW = CPortableInputLayouts::LSN_ROW;
-		static constexpr int									LSN_LABEL = CPortableInputLayouts::LSN_LABEL;
-		static constexpr int									LSN_TRACK = CPortableInputLayouts::LSN_TRACK;
-		static constexpr int									LSN_TRACK_ROW = 28;
-		static constexpr int									LSN_CHECK_ROW = 24;
-		static constexpr int									LSN_LABEL_W = 110;
-		static constexpr int									LSN_CTRL_W = 340;
-		static constexpr int									LSN_CHECK_W = 100;
-		static constexpr int									LSN_EDIT_W = 90;
+		static constexpr int									LSN_M = CPortableInputLayouts::LSN_M;			/**< The margin between controls. */
+		static constexpr int									LSN_TITLE = CPortableInputLayouts::LSN_TITLE;	/**< The height of the title of a group box. */
+		static constexpr int									LSN_CTRL = CPortableInputLayouts::LSN_CTRL;		/**< The height of a control. */
+		static constexpr int									LSN_ROW = CPortableInputLayouts::LSN_ROW;		/**< The distance from one row of controls to the next. */
+		static constexpr int									LSN_LABEL = CPortableInputLayouts::LSN_LABEL;	/**< The height of a label. */
+		static constexpr int									LSN_TRACK = CPortableInputLayouts::LSN_TRACK;	/**< The height of a track bar. */
+		static constexpr int									LSN_TRACK_ROW = 28;								/**< The distance from one track-bar row to the next. */
+		static constexpr int									LSN_CHECK_ROW = 24;								/**< The distance from one check-box row to the next. */
+		static constexpr int									LSN_LABEL_W = 110;								/**< The width of the labels. */
+		static constexpr int									LSN_CTRL_W = 340;								/**< The width of the controls. */
+		static constexpr int									LSN_CHECK_W = 100;								/**< The width of the check boxes. */
+		static constexpr int									LSN_EDIT_W = 90;								/**< The width of the fields. */
 	};
 
 }

@@ -1239,62 +1239,66 @@ namespace lsn {
 
 	namespace {
 
+		/** The IDs of the controls shared by the dialogs. */
 		enum LSN_IDS : int {
-			LSN_ID_OK											= 1,
-			LSN_ID_CANCEL,
-			LSN_ID_TABS,
-			LSN_ID_PAGE_BASE									= 100,
-			LSN_ID_PAGE_STRIDE									= 100,
+			LSN_ID_OK											= 1,	/**< The OK button. */
+			LSN_ID_CANCEL,												/**< The Cancel button. */
+			LSN_ID_TABS,												/**< The tabs of the pages. */
+			LSN_ID_PAGE_BASE									= 100,	/**< The base ID of the controls of the first page. */
+			LSN_ID_PAGE_STRIDE									= 100,	/**< The distance between the IDs of one page and the next. */
 		};
 
+		/** The IDs of the controls of an Input page (added to the page's base ID). */
 		enum LSN_INPUT_PAGE_IDS : int {
-			LSN_IP_GENERAL,
-			LSN_IP_CONSOLE_LABEL,
-			LSN_IP_CONSOLE,
-			LSN_IP_SETTINGS,
-			LSN_IP_PLAYER_LABEL,
-			LSN_IP_PLAYER										= LSN_IP_PLAYER_LABEL + 4,
-			LSN_IP_PLAYER_BUTTON								= LSN_IP_PLAYER + 4,
-			LSN_IP_FOUR_SCORE									= LSN_IP_PLAYER_BUTTON + 4,
-			LSN_IP_EXP_LABEL,
-			LSN_IP_EXP,
-			LSN_IP_EXP_BUTTON,
+			LSN_IP_GENERAL,																		/**< The General group box. */
+			LSN_IP_CONSOLE_LABEL,																/**< The console label. */
+			LSN_IP_CONSOLE,																		/**< The console combo box. */
+			LSN_IP_SETTINGS,																	/**< The Settings group box. */
+			LSN_IP_PLAYER_LABEL,																/**< The first player label. */
+			LSN_IP_PLAYER										= LSN_IP_PLAYER_LABEL + 4,		/**< The first player combo box. */
+			LSN_IP_PLAYER_BUTTON								= LSN_IP_PLAYER + 4,			/**< The first player Configure button. */
+			LSN_IP_FOUR_SCORE									= LSN_IP_PLAYER_BUTTON + 4,		/**< The Four Score check box. */
+			LSN_IP_EXP_LABEL,																	/**< The expansion-port label. */
+			LSN_IP_EXP,																			/**< The expansion-port combo box. */
+			LSN_IP_EXP_BUTTON,																	/**< The expansion-port Configure button. */
 		};
 
+		/** The IDs of the controls of a controller-setup page (added to the page's base ID). */
 		enum LSN_STD_PAGE_IDS : int {
-			LSN_SP_BUTTON										= 1,
-			LSN_SP_TURBO										= LSN_SP_BUTTON + 8,
-			LSN_SP_COMBO										= LSN_SP_TURBO + 8,
-			LSN_SP_DEVICES										= LSN_SP_COMBO + 8,
-			LSN_SP_SET_NORMAL,
-			LSN_SP_SET_TURBO,
-			LSN_SP_CLEAR_ALL,
-			LSN_SP_PRESET,
-			LSN_SP_TURBO_CONFIGURE,
-			LSN_SP_TURBO_SPEED,
+			LSN_SP_BUTTON										= 1,					/**< The first button that listens for input. */
+			LSN_SP_TURBO										= LSN_SP_BUTTON + 8,	/**< The first turbo button that listens for input. */
+			LSN_SP_COMBO										= LSN_SP_TURBO + 8,		/**< The first turbo-pattern combo box. */
+			LSN_SP_DEVICES										= LSN_SP_COMBO + 8,		/**< The list of connected devices. */
+			LSN_SP_SET_NORMAL,															/**< The Set Normal button. */
+			LSN_SP_SET_TURBO,															/**< The Set Turbo button. */
+			LSN_SP_CLEAR_ALL,															/**< The Clear All button. */
+			LSN_SP_PRESET,																/**< The preset combo box. */
+			LSN_SP_TURBO_CONFIGURE,														/**< The turbo Configure button. */
+			LSN_SP_TURBO_SPEED,															/**< The turbo-speed field. */
 		};
 
+		/** The IDs of the controls of the Turbo Configuration window. */
 		enum LSN_TURBO_IDS : int {
-			LSN_TC_LIST											= 10,
-			LSN_TC_NEW,
-			LSN_TC_DUPLICATE,
-			LSN_TC_DELETE,
-			LSN_TC_NAME,
-			LSN_TC_STATES,
-			LSN_TC_LENGTH,
-			LSN_TC_ALL_OFF,
-			LSN_TC_ALL_ON,
-			LSN_TC_ALTERNATE,
-			LSN_TC_LOOP,
-			LSN_TC_RESTART,
-			LSN_TC_ONCE,
-			LSN_TC_HOLD,
-			LSN_TC_FPS,
-			LSN_TC_GLOBAL,
-			LSN_TC_INFO,
-			LSN_TC_SAVE,
-			LSN_TC_CLOSE,
-			LSN_TC_CHECK										= 100,
+			LSN_TC_LIST											= 10,	/**< The list of patterns. */
+			LSN_TC_NEW,													/**< The New button. */
+			LSN_TC_DUPLICATE,											/**< The Duplicate button. */
+			LSN_TC_DELETE,												/**< The Delete button. */
+			LSN_TC_NAME,												/**< The Name field. */
+			LSN_TC_STATES,												/**< The States field. */
+			LSN_TC_LENGTH,												/**< The Length field. */
+			LSN_TC_ALL_OFF,												/**< The All Off button. */
+			LSN_TC_ALL_ON,												/**< The All On button. */
+			LSN_TC_ALTERNATE,											/**< The Alternate button. */
+			LSN_TC_LOOP,												/**< The Loop radio button. */
+			LSN_TC_RESTART,												/**< The Restart radio button. */
+			LSN_TC_ONCE,												/**< The Once radio button. */
+			LSN_TC_HOLD,												/**< The Hold radio button. */
+			LSN_TC_FPS,													/**< The FPS field. */
+			LSN_TC_GLOBAL,												/**< The Global check box. */
+			LSN_TC_INFO,												/**< The information text. */
+			LSN_TC_SAVE,												/**< The Save button. */
+			LSN_TC_CLOSE,												/**< The Close button. */
+			LSN_TC_CHECK										= 100,	/**< The first step check box. */
 		};
 
 		/**
@@ -1833,45 +1837,46 @@ namespace lsn {
 
 	namespace {
 
+		/** The IDs of the controls of the Audio Options dialog (added to the page's base ID). */
 		enum LSN_AUDIO_IDS : int {
-			LSN_AI_DEVICE										= 1,
-			LSN_AI_ENABLED,
-			LSN_AI_FORMAT,
-			LSN_AI_DITHER,
-			LSN_AI_PRESET,
-			LSN_AI_INVERT,
-			LSN_AI_NOISE,
-			LSN_AI_RP2A03,
-			LSN_AI_TRACK										= 10,
-			LSN_AI_TRACK_EDIT									= 20,
-			LSN_AI_FILTER										= 30,
-			LSN_AI_FILTER_CHECK									= 35,
-			LSN_AI_LABEL										= 40,
-			LSN_AI_GROUP										= 70,
+			LSN_AI_DEVICE										= 1,	/**< The output-device combo box. */
+			LSN_AI_ENABLED,												/**< The Enabled check box. */
+			LSN_AI_FORMAT,												/**< The output-format combo box. */
+			LSN_AI_DITHER,												/**< The Dither check box. */
+			LSN_AI_PRESET,												/**< The preset combo box. */
+			LSN_AI_INVERT,												/**< The Invert check box. */
+			LSN_AI_NOISE,												/**< The Noise check box. */
+			LSN_AI_RP2A03,												/**< The RP2A03 check box. */
+			LSN_AI_TRACK										= 10,	/**< The first track bar. */
+			LSN_AI_TRACK_EDIT									= 20,	/**< The first field beside a track bar. */
+			LSN_AI_FILTER										= 30,	/**< The first filter field. */
+			LSN_AI_FILTER_CHECK									= 35,	/**< The first filter check box. */
+			LSN_AI_LABEL										= 40,	/**< The first label. */
+			LSN_AI_GROUP										= 70,	/**< The first group box. */
 
-			LSN_AR_PATH											= 1,
-			LSN_AR_BROWSE,
-			LSN_AR_HZ,
-			LSN_AR_ENABLED,
-			LSN_AR_FORMAT,
-			LSN_AR_BITS,
-			LSN_AR_DITHER,
-			LSN_AR_START,
-			LSN_AR_END,
-			LSN_AR_START_PARM,
-			LSN_AR_END_PARM,
-			LSN_AR_PATH_LABEL,
-			LSN_AR_HZ_LABEL,
-			LSN_AR_FORMAT_LABEL,
-			LSN_AR_BITS_LABEL,
-			LSN_AR_START_LABEL,
-			LSN_AR_END_LABEL,
-			LSN_AR_STRIDE										= 20,
-			LSN_AR_META_FORMAT									= 60,
-			LSN_AR_META_ENABLED,
-			LSN_AR_META_ALL,
-			LSN_AR_META_NONE,
-			LSN_AR_META											= 70,
+			LSN_AR_PATH											= 1,	/**< The path field of a stream. */
+			LSN_AR_BROWSE,												/**< The Browse button of a stream. */
+			LSN_AR_HZ,													/**< The sample-rate field of a stream. */
+			LSN_AR_ENABLED,												/**< The Enabled check box of a stream. */
+			LSN_AR_FORMAT,												/**< The format combo box of a stream. */
+			LSN_AR_BITS,												/**< The bits combo box of a stream. */
+			LSN_AR_DITHER,												/**< The Dither check box of a stream. */
+			LSN_AR_START,												/**< The start-condition combo box of a stream. */
+			LSN_AR_END,													/**< The end-condition combo box of a stream. */
+			LSN_AR_START_PARM,											/**< The start-condition parameter field of a stream. */
+			LSN_AR_END_PARM,											/**< The end-condition parameter field of a stream. */
+			LSN_AR_PATH_LABEL,											/**< The path label of a stream. */
+			LSN_AR_HZ_LABEL,											/**< The sample-rate label of a stream. */
+			LSN_AR_FORMAT_LABEL,										/**< The format label of a stream. */
+			LSN_AR_BITS_LABEL,											/**< The bits label of a stream. */
+			LSN_AR_START_LABEL,											/**< The start-condition label of a stream. */
+			LSN_AR_END_LABEL,											/**< The end-condition label of a stream. */
+			LSN_AR_STRIDE										= 20,	/**< The distance between the IDs of one stream and the next. */
+			LSN_AR_META_FORMAT									= 60,	/**< The metadata-format combo box. */
+			LSN_AR_META_ENABLED,										/**< The metadata Enabled check box. */
+			LSN_AR_META_ALL,											/**< The All button of the metadata. */
+			LSN_AR_META_NONE,											/**< The None button of the metadata. */
+			LSN_AR_META											= 70,	/**< The first metadata check box. */
 		};
 
 	}
@@ -2174,24 +2179,25 @@ namespace lsn {
 
 	namespace {
 
+		/** The IDs of the controls and context-menu items of the Patch dialog. */
 		enum LSN_PATCH_IDS : int {
-			LSN_PI_ROM											= 1,
-			LSN_PI_ROM_BROWSE,
-			LSN_PI_TREE,
-			LSN_PI_PATCH_BROWSE,
-			LSN_PI_QUICK,
-			LSN_PI_DETAILS_TABS,
-			LSN_PI_DETAILS,
-			LSN_PI_INFO_NAME									= 20,
-			LSN_PI_INFO_VALUE									= 40,
+			LSN_PI_ROM											= 1,	/**< The ROM path field. */
+			LSN_PI_ROM_BROWSE,											/**< The ROM Browse button. */
+			LSN_PI_TREE,												/**< The tree of patches. */
+			LSN_PI_PATCH_BROWSE,										/**< The patch Browse button. */
+			LSN_PI_QUICK,												/**< The Quick Patch button. */
+			LSN_PI_DETAILS_TABS,										/**< The tabs of the details. */
+			LSN_PI_DETAILS,												/**< The details. */
+			LSN_PI_INFO_NAME									= 20,	/**< The first name of the ROM information. */
+			LSN_PI_INFO_VALUE									= 40,	/**< The first value of the ROM information. */
 
-			LSN_PM_REVEAL_COMPATIBLE							= 1,
-			LSN_PM_SELECT_COMPATIBLE,
-			LSN_PM_REVEAL_CRC,
-			LSN_PM_EXPAND_SELECTED,
-			LSN_PM_EXPAND_ALL,
-			LSN_PM_COLLAPSE_SELECTED,
-			LSN_PM_COLLAPSE_ALL,
+			LSN_PM_REVEAL_COMPATIBLE							= 1,	/**< Reveal Compatible (context menu). */
+			LSN_PM_SELECT_COMPATIBLE,									/**< Select Compatible (context menu). */
+			LSN_PM_REVEAL_CRC,											/**< Reveal BPS by CRC (context menu). */
+			LSN_PM_EXPAND_SELECTED,										/**< Expand Selected (context menu). */
+			LSN_PM_EXPAND_ALL,											/**< Expand All (context menu). */
+			LSN_PM_COLLAPSE_SELECTED,									/**< Collapse Selected (context menu). */
+			LSN_PM_COLLAPSE_ALL,										/**< Collapse All (context menu). */
 		};
 
 		/**

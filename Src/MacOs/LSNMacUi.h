@@ -285,11 +285,14 @@ namespace lsn {
 		 * \param _sTitle The UTF-8 title.
 		 * \param _sSize The size of the content area.
 		 * \param _pvContent The content view.
+		 * \param _bResizable If true, the window can be resized.
 		 * \return Returns the window.
 		 */
-		inline NSWindow *											MakeWindow( const std::string &_sTitle, NSSize _sSize, NSView * _pvContent ) {
+		inline NSWindow *											MakeWindow( const std::string &_sTitle, NSSize _sSize, NSView * _pvContent, bool _bResizable = false ) {
+			NSWindowStyleMask wsmStyle = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable;
+			if ( _bResizable ) { wsmStyle |= NSWindowStyleMaskResizable; }
 			NSWindow * pwRet = [[NSWindow alloc] initWithContentRect:NSMakeRect( 0, 0, _sSize.width, _sSize.height )
-				styleMask:(NSWindowStyleMaskTitled | NSWindowStyleMaskClosable) backing:NSBackingStoreBuffered defer:NO];
+				styleMask:wsmStyle backing:NSBackingStoreBuffered defer:NO];
 			pwRet.title = Ns( _sTitle );
 			pwRet.releasedWhenClosed = NO;
 			pwRet.contentView = _pvContent;

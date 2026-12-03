@@ -16,7 +16,9 @@
 #include "LSNCheatConverter.h"
 #include "LSNCheatEntry.h"
 
+#ifdef LSN_USE_WINDOWS
 #include <Helpers/LSWHelpers.h>
+#endif	// #ifdef LSN_USE_WINDOWS
 
 #include <atomic>
 #include <filesystem>
@@ -49,6 +51,22 @@ namespace lsn {
 
 
 		// == Types.
+#ifndef LSN_USE_WINDOWS
+		/** Modifier keys of a portable cheat hotkey. */
+		enum LSN_KEY_MODIFIERS : uint8_t {
+			LSN_KM_SHIFT							= (1 << 0),					/**< Shift. */
+			LSN_KM_CONTROL							= (1 << 1),					/**< Control. */
+			LSN_KM_ALT								= (1 << 2),					/**< Alt (Option on macOS). */
+			LSN_KM_SUPER							= (1 << 3),					/**< Command on macOS, Super on Linux. */
+		};
+
+		/** A cheat hotkey on platforms other than Windows:  a native key code and modifier keys. */
+		struct LSN_CHEAT_KEY {
+			uint32_t								ui32Code = 0;				/**< The native key code + 1.  0 means no key. */
+			uint8_t									ui8Modifiers = 0;			/**< The LSN_KEY_MODIFIERS held with the key. */
+		};
+#endif	// #ifndef LSN_USE_WINDOWS
+
 		/**
 		 * The run-time state of a cheat:  whether it is enabled and which hotkeys control it.  Only cheats that are enabled or that have a
 		 *	hotkey have one of these (see CCheatManager::SetActiveCheat()), so cheats that are never touched cost nothing extra.
@@ -62,6 +80,9 @@ namespace lsn {
 #ifdef LSN_USE_WINDOWS
 			lsw::LSW_KEY							kToggleOrEnable = {};		/**< The Toggle key, or the Enable key in Enable/Disable mode.  A bKeyCode of 0 means no key. */
 			lsw::LSW_KEY							kDisable = {};				/**< The Disable key in Enable/Disable mode.  A bKeyCode of 0 means no key. */
+#else
+			LSN_CHEAT_KEY							kToggleOrEnable = {};		/**< The Toggle key, or the Enable key in Enable/Disable mode.  A ui32Code of 0 means no key. */
+			LSN_CHEAT_KEY							kDisable = {};				/**< The Disable key in Enable/Disable mode.  A ui32Code of 0 means no key. */
 #endif	// #ifdef LSN_USE_WINDOWS
 
 
@@ -85,7 +106,7 @@ namespace lsn {
 #ifdef LSN_USE_WINDOWS
 				return kToggleOrEnable.bKeyCode != 0 || kDisable.bKeyCode != 0;
 #else
-				return false;
+				return kToggleOrEnable.ui32Code != 0 || kDisable.ui32Code != 0;
 #endif	// #ifdef LSN_USE_WINDOWS
 			}
 
@@ -480,6 +501,25 @@ namespace lsn {
 		 **/
 		void										UpdateHotkeys();
 
+#ifndef LSN_USE_WINDOWS
+		/**
+		 * Handles a key press for the cheat hotkeys (on platforms without a hotkey manager, the front end passes every key press here).
+		 *	Cheats applied to the running ROM that use the key are turned on, off, or toggled.  Call from the UI thread.
+		 *
+		 * \param _kKey The key that was pressed, with the modifier keys held at the time.
+		 **/
+		void										KeyPressed( const LSN_CHEAT_KEY &_kKey ) { HandleHotkey( PackKey( _kKey ) ); }
+
+		/**
+		 * Sets the folder in which the custom-cheats file and the cache of the built-in cheats are kept.  By default they are next to the
+		 *	built-in cheats, which on some platforms is a read-only folder (inside the application bundle).  Call before
+		 *	InitializeCheatLibrary().
+		 *
+		 * \param _pFolder The writable folder, or an empty path to use the folder of the built-in cheats.
+		 **/
+		void										SetWritableFolder( const std::filesystem::path &_pFolder ) { m_pWritableFolder = _pFolder; }
+#endif	// #ifndef LSN_USE_WINDOWS
+
 
 	protected :
 		// == Types.
@@ -543,6 +583,9 @@ namespace lsn {
 		std::wstring								m_wsImportFolder;				/**< The folder from which cheats were last imported. */
 		std::wstring								m_wsExportFolder;				/**< The folder to which cheats were last exported. */
 		std::filesystem::path						m_pCustomPath;					/**< The path of the custom-cheats file. */
+#ifndef LSN_USE_WINDOWS
+		std::filesystem::path						m_pWritableFolder;				/**< If not empty, the folder of the custom-cheats file and the cache (see SetWritableFolder()). */
+#endif	// #ifndef LSN_USE_WINDOWS
 		std::vector<uint8_t>						m_vLastSavedCustom;				/**< The contents of the custom-cheats file as last loaded or saved (to skip writing it when nothing changed). */
 
 
@@ -622,6 +665,17 @@ namespace lsn {
 		static inline uint64_t						PackKey( const lsw::LSW_KEY &_kKey ) {
 			if ( !_kKey.bKeyCode ) { return 0; }
 			return (uint64_t( _kKey.dwScanCode ) << 16) | (uint64_t( _kKey.bKeyModifier ) << 8) | _kKey.bKeyCode;
+		}
+#else
+		/**
+		 * Packs a key into 64 bits for comparison.
+		 *
+		 * \param _kKey The key to pack.
+		 * \return Returns the packed key, or 0 if no key is assigned.
+		 **/
+		static inline uint64_t						PackKey( const LSN_CHEAT_KEY &_kKey ) {
+			if ( !_kKey.ui32Code ) { return 0; }
+			return (uint64_t( _kKey.ui8Modifiers ) << 32) | _kKey.ui32Code;
 		}
 #endif	// #ifdef LSN_USE_WINDOWS
 

@@ -35,6 +35,12 @@ namespace {
 
 }
 
+/**
+ * Class LSNInputFlippedView
+ * \brief A view with a top-left origin, like the layouts.
+ *
+ * Description: A view with a top-left origin, like the layouts.
+ */
 @interface LSNInputFlippedView : NSView
 @end
 
@@ -47,25 +53,31 @@ namespace {
 - ( BOOL )												isFlipped { return YES; }
 @end
 
+/**
+ * Class LSNTurboDialog
+ * \brief The Turbo Configuration window.
+ *
+ * Description: The Turbo Configuration window.
+ */
 @interface LSNTurboDialog : NSObject <NSWindowDelegate, NSTextFieldDelegate, NSTableViewDataSource, NSTableViewDelegate> {
-	lsn::CTurboConfigModel								m_tcmModel;
-	NSWindow *											m_pwWindow;
-	NSTableView *										m_ptvList;
-	NSButton *											m_pbDelete;
-	NSTextField *										m_ptfName;
-	NSTextField *										m_ptfStates;
-	NSTextField *										m_ptfLength;
-	NSTextField *										m_ptfFps;
-	NSTextField *										m_ptfInfo;
-	NSButton *											m_pbLoop;
-	NSButton *											m_pbOnce;
-	NSButton *											m_pbRestart;
-	NSButton *											m_pbHold;
-	NSButton *											m_pbGlobal;
-	NSMutableArray<NSButton *> *						m_paChecks;
-	NSMutableArray<NSTextField *> *						m_paIndices;
-	std::vector<std::string>							m_vItems;
-	BOOL												m_bUpdating;
+	lsn::CTurboConfigModel								m_tcmModel;		/**< The model of the window. */
+	NSWindow *											m_pwWindow;		/**< The window. */
+	NSTableView *										m_ptvList;		/**< The list of patterns. */
+	NSButton *											m_pbDelete;		/**< The Delete button. */
+	NSTextField *										m_ptfName;		/**< The Name field. */
+	NSTextField *										m_ptfStates;	/**< The States field. */
+	NSTextField *										m_ptfLength;	/**< The Length field. */
+	NSTextField *										m_ptfFps;		/**< The FPS field. */
+	NSTextField *										m_ptfInfo;		/**< The information text. */
+	NSButton *											m_pbLoop;		/**< The Loop radio button. */
+	NSButton *											m_pbOnce;		/**< The Once radio button. */
+	NSButton *											m_pbRestart;	/**< The Restart radio button. */
+	NSButton *											m_pbHold;		/**< The Hold radio button. */
+	NSButton *											m_pbGlobal;		/**< The Global check box. */
+	NSMutableArray<NSButton *> *						m_paChecks;		/**< The step check boxes. */
+	NSMutableArray<NSTextField *> *						m_paIndices;	/**< The step numbers. */
+	std::vector<std::string>							m_vItems;		/**< The items of the list of patterns. */
+	BOOL												m_bUpdating;	/**< Set while the controls are updated from the model. */
 }
 /**
  * Shows the Turbo Patterns dialog (modal).
@@ -348,25 +360,31 @@ namespace {
 
 @end
 
+/**
+ * Class LSNControllerSetupDialog
+ * \brief The controller-setup dialog (the configuration pages of one player).
+ *
+ * Description: The controller-setup dialog (the configuration pages of one player).
+ */
 @interface LSNControllerSetupDialog : NSObject <NSWindowDelegate, NSTextFieldDelegate, NSTableViewDataSource, NSTabViewDelegate> {
-	lsn::CControllerSetupModel							m_csmModel;
-	lsn::CControllerManager *							m_pcmManager;
-	lsn::CTurboPatterns *								m_ptpPatterns;
-	size_t												m_sPlayer;
-	NSWindow *											m_pwWindow;
-	NSTabView *											m_ptvTabs;
-	NSMutableArray<NSButton *> *						m_paButtons;
-	NSMutableArray<NSPopUpButton *> *					m_paCombos;
-	NSMutableArray<NSPopUpButton *> *					m_paPresets;
-	NSMutableArray<NSTextField *> *						m_paSpeeds;
-	NSMutableArray<NSTableView *> *						m_paDevices;
-	std::vector<std::array<std::string, 3>>				m_vDevices;
-	std::vector<lsn::LSN_UI_CHOICE>						m_vPresets;
-	NSTimer *											m_ptTimer;
-	id													m_idMonitor;
-	uint64_t											m_ui64Generation;
-	BOOL												m_bOk;
-	BOOL												m_bUpdating;
+	lsn::CControllerSetupModel							m_csmModel;			/**< The model of the dialog. */
+	lsn::CControllerManager *							m_pcmManager;		/**< The controller manager. */
+	lsn::CTurboPatterns *								m_ptpPatterns;		/**< The turbo patterns. */
+	size_t												m_sPlayer;			/**< The player index (0-3). */
+	NSWindow *											m_pwWindow;			/**< The window. */
+	NSTabView *											m_ptvTabs;			/**< The tabs of the configuration pages. */
+	NSMutableArray<NSButton *> *						m_paButtons;		/**< The buttons that listen for input (16 per page:  8 normal and 8 turbo). */
+	NSMutableArray<NSPopUpButton *> *					m_paCombos;			/**< The turbo-pattern combo boxes. */
+	NSMutableArray<NSPopUpButton *> *					m_paPresets;		/**< The preset combo boxes. */
+	NSMutableArray<NSTextField *> *						m_paSpeeds;			/**< The turbo-speed fields. */
+	NSMutableArray<NSTableView *> *						m_paDevices;		/**< The lists of connected devices. */
+	std::vector<std::array<std::string, 3>>				m_vDevices;			/**< The rows of the lists of connected devices. */
+	std::vector<lsn::LSN_UI_CHOICE>						m_vPresets;			/**< The presets. */
+	NSTimer *											m_ptTimer;			/**< The timer that polls for captured input. */
+	id													m_idMonitor;		/**< The event monitor that listens for keys. */
+	uint64_t											m_ui64Generation;	/**< The generation of the controller list last shown. */
+	BOOL												m_bOk;				/**< Set when the dialog is closed with OK. */
+	BOOL												m_bUpdating;		/**< Set while the controls are updated from the model. */
 }
 /**
  * Shows the controller setup dialog of a player (modal).
@@ -744,28 +762,35 @@ namespace {
 
 @end
 
+/** The controls of an Input page (indices into m_paControls). */
 enum LSN_INPUT_CONTROLS : NSInteger {
-	LSN_IC_CONSOLE,
-	LSN_IC_PLAYER_LABEL,
-	LSN_IC_PLAYER											= LSN_IC_PLAYER_LABEL + 4,
-	LSN_IC_PLAYER_BUTTON									= LSN_IC_PLAYER + 4,
-	LSN_IC_FOUR_SCORE										= LSN_IC_PLAYER_BUTTON + 4,
-	LSN_IC_EXP_LABEL,
-	LSN_IC_EXP,
-	LSN_IC_EXP_BUTTON,
-	LSN_IC_TOTAL,
+	LSN_IC_CONSOLE,																			/**< The console combo box. */
+	LSN_IC_PLAYER_LABEL,																	/**< The first player label. */
+	LSN_IC_PLAYER											= LSN_IC_PLAYER_LABEL + 4,		/**< The first player combo box. */
+	LSN_IC_PLAYER_BUTTON									= LSN_IC_PLAYER + 4,			/**< The first player Configure button. */
+	LSN_IC_FOUR_SCORE										= LSN_IC_PLAYER_BUTTON + 4,		/**< The Four Score check box. */
+	LSN_IC_EXP_LABEL,																		/**< The expansion-port label. */
+	LSN_IC_EXP,																				/**< The expansion-port combo box. */
+	LSN_IC_EXP_BUTTON,																		/**< The expansion-port Configure button. */
+	LSN_IC_TOTAL,																			/**< The number of controls of a page. */
 };
 
+/**
+ * Class LSNInputDialog
+ * \brief The Input dialog.
+ *
+ * Description: The Input dialog.
+ */
 @interface LSNInputDialog : NSObject <NSWindowDelegate, NSTabViewDelegate> {
-	lsn::CInputPageModel								m_ipmPages[2];
-	lsn::CControllerManager *							m_pcmManager;
-	lsn::CTurboPatterns *								m_ptpPatterns;
-	NSWindow *											m_pwWindow;
-	NSTabView *											m_ptvTabs;
-	NSButton *											m_pbPerGame;
-	NSMutableArray<NSView *> *							m_paControls;
-	BOOL												m_bOk;
-	BOOL												m_bUpdating;
+	lsn::CInputPageModel								m_ipmPages[2];	/**< The models of the pages (global and per-game). */
+	lsn::CControllerManager *							m_pcmManager;	/**< The controller manager. */
+	lsn::CTurboPatterns *								m_ptpPatterns;	/**< The turbo patterns. */
+	NSWindow *											m_pwWindow;		/**< The window. */
+	NSTabView *											m_ptvTabs;		/**< The tabs of the pages. */
+	NSButton *											m_pbPerGame;	/**< The Per-Game check box. */
+	NSMutableArray<NSView *> *							m_paControls;	/**< The controls of the pages (LSN_IC_TOTAL per page). */
+	BOOL												m_bOk;			/**< Set when the dialog is closed with OK. */
+	BOOL												m_bUpdating;	/**< Set while the controls are updated from the models. */
 }
 /**
  * Shows the Input dialog (modal).

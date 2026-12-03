@@ -14,53 +14,63 @@ using namespace lsn::macui;
 
 namespace {
 
+	/**
+	 * The tags of the controls of the Audio Options dialog.  A control's tag is its page's base (LSN_AT_PAGE * (page + 1), or
+	 *	LSN_AT_RECORDING) plus its LSN_AI_* or LSN_AR_* offset.
+	 */
 	enum LSN_AUDIO_TAGS : NSInteger {
-		LSN_AT_OK												= 1,
-		LSN_AT_CANCEL,
-		LSN_AT_PAGE												= 100,
-		LSN_AT_RECORDING										= 300,
+		LSN_AT_OK												= 1,	/**< The OK button. */
+		LSN_AT_CANCEL,													/**< The Cancel button. */
+		LSN_AT_PAGE												= 100,	/**< The base tag of the General pages (global, then per-game). */
+		LSN_AT_RECORDING										= 300,	/**< The base tag of the Recording page. */
 
-		LSN_AI_DEVICE											= 1,
-		LSN_AI_ENABLED,
-		LSN_AI_FORMAT,
-		LSN_AI_DITHER,
-		LSN_AI_PRESET,
-		LSN_AI_INVERT,
-		LSN_AI_NOISE,
-		LSN_AI_RP2A03,
-		LSN_AI_TRACK											= 10,
-		LSN_AI_TRACK_EDIT										= 20,
-		LSN_AI_FILTER											= 30,
-		LSN_AI_FILTER_CHECK										= 35,
-		LSN_AI_LABEL											= 40,
+		LSN_AI_DEVICE											= 1,	/**< The output-device combo box. */
+		LSN_AI_ENABLED,													/**< The Enabled check box. */
+		LSN_AI_FORMAT,													/**< The output-format combo box. */
+		LSN_AI_DITHER,													/**< The Dither check box. */
+		LSN_AI_PRESET,													/**< The preset combo box. */
+		LSN_AI_INVERT,													/**< The Invert check box. */
+		LSN_AI_NOISE,													/**< The Noise check box. */
+		LSN_AI_RP2A03,													/**< The RP2A03 check box. */
+		LSN_AI_TRACK											= 10,	/**< The first track bar. */
+		LSN_AI_TRACK_EDIT										= 20,	/**< The first field beside a track bar. */
+		LSN_AI_FILTER											= 30,	/**< The first filter field. */
+		LSN_AI_FILTER_CHECK										= 35,	/**< The first filter check box. */
+		LSN_AI_LABEL											= 40,	/**< The first label. */
 
-		LSN_AR_PATH												= 1,
-		LSN_AR_BROWSE,
-		LSN_AR_HZ,
-		LSN_AR_ENABLED,
-		LSN_AR_FORMAT,
-		LSN_AR_BITS,
-		LSN_AR_DITHER,
-		LSN_AR_START,
-		LSN_AR_END,
-		LSN_AR_START_PARM,
-		LSN_AR_END_PARM,
-		LSN_AR_PATH_LABEL,
-		LSN_AR_HZ_LABEL,
-		LSN_AR_FORMAT_LABEL,
-		LSN_AR_BITS_LABEL,
-		LSN_AR_START_LABEL,
-		LSN_AR_END_LABEL,
-		LSN_AR_STRIDE											= 20,
-		LSN_AR_META_FORMAT										= 60,
-		LSN_AR_META_ENABLED,
-		LSN_AR_META_ALL,
-		LSN_AR_META_NONE,
-		LSN_AR_META												= 70,
+		LSN_AR_PATH												= 1,	/**< The path field of a stream. */
+		LSN_AR_BROWSE,													/**< The Browse button of a stream. */
+		LSN_AR_HZ,														/**< The sample-rate field of a stream. */
+		LSN_AR_ENABLED,													/**< The Enabled check box of a stream. */
+		LSN_AR_FORMAT,													/**< The format combo box of a stream. */
+		LSN_AR_BITS,													/**< The bits combo box of a stream. */
+		LSN_AR_DITHER,													/**< The Dither check box of a stream. */
+		LSN_AR_START,													/**< The start-condition combo box of a stream. */
+		LSN_AR_END,														/**< The end-condition combo box of a stream. */
+		LSN_AR_START_PARM,												/**< The start-condition parameter field of a stream. */
+		LSN_AR_END_PARM,												/**< The end-condition parameter field of a stream. */
+		LSN_AR_PATH_LABEL,												/**< The path label of a stream. */
+		LSN_AR_HZ_LABEL,												/**< The sample-rate label of a stream. */
+		LSN_AR_FORMAT_LABEL,											/**< The format label of a stream. */
+		LSN_AR_BITS_LABEL,												/**< The bits label of a stream. */
+		LSN_AR_START_LABEL,												/**< The start-condition label of a stream. */
+		LSN_AR_END_LABEL,												/**< The end-condition label of a stream. */
+		LSN_AR_STRIDE											= 20,	/**< The distance between the tags of one stream and the next. */
+		LSN_AR_META_FORMAT										= 60,	/**< The metadata-format combo box. */
+		LSN_AR_META_ENABLED,											/**< The metadata Enabled check box. */
+		LSN_AR_META_ALL,												/**< The All button of the metadata. */
+		LSN_AR_META_NONE,												/**< The None button of the metadata. */
+		LSN_AR_META												= 70,	/**< The first metadata check box. */
 	};
 
 }
 
+/**
+ * Class LSNAudioFlippedView
+ * \brief A view with a top-left origin, like the layouts.
+ *
+ * Description: A view with a top-left origin, like the layouts.
+ */
 @interface LSNAudioFlippedView : NSView
 @end
 
@@ -73,16 +83,22 @@ namespace {
 - ( BOOL )												isFlipped { return YES; }
 @end
 
+/**
+ * Class LSNAudioDialog
+ * \brief The Audio Options dialog.
+ *
+ * Description: The Audio Options dialog.
+ */
 @interface LSNAudioDialog : NSObject <NSWindowDelegate, NSTextFieldDelegate> {
-	lsn::CAudioPageModel								m_apmPages[2];
-	lsn::CAudioRecordingModel							m_armRecording;
-	lsn::LSN_OPTIONS *									m_poOptions;
-	NSWindow *											m_pwWindow;
-	NSTabView *											m_ptvTabs;
-	NSButton *											m_pbPerGame;
-	NSMutableDictionary<NSNumber *, NSView *> *			m_pdControls;
-	BOOL												m_bOk;
-	BOOL												m_bUpdating;
+	lsn::CAudioPageModel								m_apmPages[2];		/**< The models of the General pages (global and per-game). */
+	lsn::CAudioRecordingModel							m_armRecording;		/**< The model of the Recording page. */
+	lsn::LSN_OPTIONS *									m_poOptions;		/**< The options being edited. */
+	NSWindow *											m_pwWindow;			/**< The window. */
+	NSTabView *											m_ptvTabs;			/**< The tabs of the pages. */
+	NSButton *											m_pbPerGame;		/**< The Per-Game check box. */
+	NSMutableDictionary<NSNumber *, NSView *> *			m_pdControls;		/**< The controls, by tag. */
+	BOOL												m_bOk;				/**< Set when the dialog is closed with OK. */
+	BOOL												m_bUpdating;		/**< Set while the controls are updated from the models. */
 }
 /**
  * Shows the Audio dialog (modal).

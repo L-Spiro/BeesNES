@@ -13,28 +13,48 @@ namespace lsn {
 
 	class CPortableEmulator;
 
+	/**
+	 * Class CVideoOptionsModel
+	 * \brief The platform-independent logic of the Video Options dialog:
+	 *
+	 * Description: The platform-independent logic of the Video Options dialog: its pages (host, filters, and palettes), their fields, and
+	 *	the backups used by Cancel.
+	 */
 	class CVideoOptionsModel {
 	public :
+		/** The results of choosing an entry of a combo box. */
 		enum LSN_COMBO_RESULT {
-			LSN_CR_NONE,
-			LSN_CR_CHANGED,
-			LSN_CR_FROM_FILE,
+			LSN_CR_NONE,		/**< Nothing changed. */
+			LSN_CR_CHANGED,		/**< The value changed. */
+			LSN_CR_FROM_FILE,	/**< The entry asks for a palette file (the front end shows a file dialog). */
 		};
 
+		/**
+		 * Struct LSN_GROUP
+		 * \brief A group box of a page.
+		 *
+		 * Description: A group box of a page.
+		 */
 		struct LSN_GROUP {
-			std::string											sLabel;
-			std::vector<CVideoOptionsFields::LSN_VIDEO_FIELD>	vFields;
-			bool												bDefaults = false;
+			std::string											sLabel;				/**< The UTF-8 title of the group box. */
+			std::vector<CVideoOptionsFields::LSN_VIDEO_FIELD>	vFields;			/**< The fields in the group box. */
+			bool												bDefaults = false;	/**< Whether the group box has a Defaults button. */
 		};
 
+		/**
+		 * Struct LSN_PAGE
+		 * \brief A page of the dialog.
+		 *
+		 * Description: A page of the dialog.
+		 */
 		struct LSN_PAGE {
-			CVideoOptionsFields::LSN_VIDEO_PAGE_KIND			vpkKind = CVideoOptionsFields::LSN_VPK_HOST;
-			bool												bGlobal = true;
-			std::string											sName;
-			std::vector<LSN_GROUP>								vLeft;
-			std::vector<LSN_GROUP>								vRight;
-			std::vector<LSN_PPU_METRICS>						vPresets;
-			LSN_PPU_METRICS										pmRegion = LSN_PM_NTSC_M;
+			CVideoOptionsFields::LSN_VIDEO_PAGE_KIND			vpkKind = CVideoOptionsFields::LSN_VPK_HOST;	/**< The kind of page. */
+			bool												bGlobal = true;									/**< Whether the page edits the global (rather than per-game) settings. */
+			std::string											sName;											/**< The UTF-8 name of the page. */
+			std::vector<LSN_GROUP>								vLeft;											/**< The group boxes of the left column. */
+			std::vector<LSN_GROUP>								vRight;											/**< The group boxes of the right column. */
+			std::vector<LSN_PPU_METRICS>						vPresets;										/**< The regions the preset combo box offers. */
+			LSN_PPU_METRICS										pmRegion = LSN_PM_NTSC_M;						/**< The region of the page (palette pages). */
 		};
 
 		/**
@@ -297,17 +317,17 @@ namespace lsn {
 		static bool												IsRow( CVideoOptionsFields::LSN_VIDEO_FIELD _vfField );
 
 	protected :
-		CPortableEmulator *										m_ppeEmu = nullptr;
-		std::vector<LSN_PAGE>									m_vPages;
-		std::unique_ptr<LSN_VIDEO_FILTER_OPTIONS>				m_pvfoGlobalBackup;
-		std::unique_ptr<LSN_VIDEO_FILTER_OPTIONS>				m_pvfoPerGameBackup;
-		LSN_HOST_DISPLAY_OPTIONS								m_hdoHostBackup;
-		std::vector<LSN_PALETTE_OPTIONS>						m_vGlobalPaletteBackup;
-		std::vector<LSN_PALETTE_OPTIONS>						m_vPerGamePaletteBackup;
-		CNesPalette												m_npPreview;
-		std::wstring											m_wsPreviewKey;
-		bool													m_bPreviewLoaded = false;
-		bool													m_bPerGameAvailable = false;
+		CPortableEmulator *										m_ppeEmu = nullptr;				/**< The emulator. */
+		std::vector<LSN_PAGE>									m_vPages;						/**< The pages. */
+		std::unique_ptr<LSN_VIDEO_FILTER_OPTIONS>				m_pvfoGlobalBackup;				/**< The global filter options as they were when the dialog opened (restored by Cancel). */
+		std::unique_ptr<LSN_VIDEO_FILTER_OPTIONS>				m_pvfoPerGameBackup;			/**< The per-game filter options as they were when the dialog opened (restored by Cancel). */
+		LSN_HOST_DISPLAY_OPTIONS								m_hdoHostBackup;				/**< The host display options as they were when the dialog opened (restored by Cancel). */
+		std::vector<LSN_PALETTE_OPTIONS>						m_vGlobalPaletteBackup;			/**< The global palettes as they were when the dialog opened (restored by Cancel). */
+		std::vector<LSN_PALETTE_OPTIONS>						m_vPerGamePaletteBackup;		/**< The per-game palettes as they were when the dialog opened (restored by Cancel). */
+		CNesPalette												m_npPreview;					/**< The palette shown in the preview. */
+		std::wstring											m_wsPreviewKey;					/**< The key of the palette loaded into m_npPreview. */
+		bool													m_bPreviewLoaded = false;		/**< Whether m_npPreview is loaded. */
+		bool													m_bPerGameAvailable = false;	/**< Whether the loaded ROM has per-game video settings. */
 
 		/**
 		 * Gets the options a page edits.

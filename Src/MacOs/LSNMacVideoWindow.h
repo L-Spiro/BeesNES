@@ -6,6 +6,12 @@
 
 namespace lsn {
 
+	/**
+	 * Class CMacVideoDialog
+	 * \brief The Video Options dialog on macOS.
+	 *
+	 * Description: The Video Options dialog on macOS.
+	 */
 	class CMacVideoDialog {
 	public :
 		/**

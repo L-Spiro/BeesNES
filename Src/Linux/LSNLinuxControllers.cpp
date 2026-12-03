@@ -45,26 +45,44 @@ namespace lsn {
 
 	}
 
+	/**
+	 * Struct CControllerManager
+	 * \brief The Linux (evdev) implementation of the controller manager.
+	 *
+	 * Description: The Linux (evdev) implementation of the controller manager.
+	 */
 	struct CControllerManager::LSN_IMPL {
+		/**
+		 * Struct LSN_DEVICE
+		 * \brief A connected evdev device.
+		 *
+		 * Description: A connected evdev device.
+		 */
 		struct LSN_DEVICE {
-			int												iFd = -1;
-			CStateController *								pscController = nullptr;
-			std::map<uint16_t, size_t>						mButtons;
+			int												iFd = -1;					/**< The file descriptor of the device. */
+			CStateController *								pscController = nullptr;	/**< The controller that receives the device's input. */
+			std::map<uint16_t, size_t>						mButtons;					/**< The indices of the buttons, by evdev key code. */
+			/**
+			 * Struct LSN_ABS
+			 * \brief The range and value of an absolute axis.
+			 *
+			 * Description: The range and value of an absolute axis.
+			 */
 			struct LSN_ABS {
-				int32_t										i32Min = 0;
-				int32_t										i32Max = 0;
-				int32_t										i32Value = 0;
+				int32_t										i32Min = 0;					/**< The minimum value. */
+				int32_t										i32Max = 0;					/**< The maximum value. */
+				int32_t										i32Value = 0;				/**< The current value. */
 			};
-			LSN_ABS											aAbs[ABS_CNT];
-			bool											bDpad[4] = {};
-			bool											bHasDpadButtons = false;
+			LSN_ABS											aAbs[ABS_CNT];				/**< The absolute axes, by evdev axis code. */
+			bool											bDpad[4] = {};				/**< The states of the D-pad (up, right, down, left). */
+			bool											bHasDpadButtons = false;	/**< Whether the device reports its D-pad as buttons (rather than as a hat). */
 		};
 
-		CControllerManager *								pcmManager = nullptr;
-		std::thread											tThread;
-		std::atomic<bool>									abStop{ false };
-		int													iWake[2] = { -1, -1 };
-		std::map<std::string, LSN_DEVICE>					mDevices;
+		CControllerManager *								pcmManager = nullptr;		/**< The controller manager. */
+		std::thread											tThread;					/**< The thread that reads the devices. */
+		std::atomic<bool>									abStop{ false };			/**< Set to stop the thread. */
+		int													iWake[2] = { -1, -1 };		/**< The pipe that wakes the thread (read end, write end). */
+		std::map<std::string, LSN_DEVICE>					mDevices;					/**< The connected devices, by device path. */
 
 		/**
 		 * The body of the controller thread:  rescans /dev/input every second and reads the devices until told to stop.

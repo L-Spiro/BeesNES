@@ -17,63 +17,78 @@
 
 namespace lsn {
 
+	/**
+	 * Class CLinuxDialog
+	 * \brief A simple dialog drawn with Xlib:
+	 *
+	 * Description: A simple dialog drawn with Xlib:  labels, buttons, check boxes, radio buttons, combo boxes, edits, lists, group boxes,
+	 *	tabs, track bars, and swatches, with keyboard focus and modal loops.
+	 */
 	class CLinuxDialog {
 	public :
 		CLinuxDialog( Display * _pdDisplay, const CLinuxFont &_fFont );
 		~CLinuxDialog();
 
+		/** The types of controls. */
 		enum LSN_TYPE {
-			LSN_T_LABEL,
-			LSN_T_BUTTON,
-			LSN_T_CHECK,
-			LSN_T_RADIO,
-			LSN_T_COMBO,
-			LSN_T_EDIT,
-			LSN_T_LIST,
-			LSN_T_GROUP,
-			LSN_T_TABS,
-			LSN_T_TRACK,
-			LSN_T_SWATCHES,
+			LSN_T_LABEL,		/**< A label. */
+			LSN_T_BUTTON,		/**< A push button. */
+			LSN_T_CHECK,		/**< A check box. */
+			LSN_T_RADIO,		/**< A radio button. */
+			LSN_T_COMBO,		/**< A combo box. */
+			LSN_T_EDIT,			/**< A single-line edit. */
+			LSN_T_LIST,			/**< A list (optionally with columns, tree toggles, and multiple selection). */
+			LSN_T_GROUP,		/**< A group box. */
+			LSN_T_TABS,			/**< Tabs. */
+			LSN_T_TRACK,		/**< A track bar. */
+			LSN_T_SWATCHES,		/**< Palette swatches. */
 		};
 
+		/** The events sent to fCommand. */
 		enum LSN_EVENT {
-			LSN_E_CLICK,
-			LSN_E_CHANGE,
-			LSN_E_CHECK,
+			LSN_E_CLICK,	/**< A button was clicked. */
+			LSN_E_CHANGE,	/**< The value or text changed. */
+			LSN_E_CHECK,	/**< A check box or radio button was checked or unchecked. */
 		};
 
+		/**
+		 * Struct LSN_CONTROL
+		 * \brief A control.
+		 *
+		 * Description: A control.
+		 */
 		struct LSN_CONTROL {
-			LSN_TYPE											tType = LSN_T_LABEL;
-			int													iId = 0;
-			int													iX = 0;
-			int													iY = 0;
-			int													iW = 0;
-			int													iH = 0;
-			std::string											sText;
-			std::vector<std::string>							vItems;
-			std::vector<int>									vColumns;
-			int													iSel = -1;
-			int													iMax = 100;
-			int													iClickX = 0;
-			int													iAnchor = -1;
-			std::vector<uint8_t>								vMarked;
-			std::vector<uint32_t>								vRowColors;
-			bool												bMulti = false;
-			int													iScroll = 0;
-			size_t												sCaret = 0;
-			size_t												sMaxLen = 256;
-			int													iGroup = 0;
-			int													iPage = -1;
-			int													iTabs = 0;
-			int													iCheckTab = -1;
-			bool												bTabChecked = false;
-			bool												bChecked = false;
-			bool												bEnabled = true;
-			bool												bVisible = true;
-			bool												bSelectAll = false;
-			bool												bHot = false;
-			bool												bCenter = false;
-			bool												bWrap = false;
+			LSN_TYPE											tType = LSN_T_LABEL;	/**< The type of the control. */
+			int													iId = 0;				/**< The ID of the control. */
+			int													iX = 0;					/**< The left of the control. */
+			int													iY = 0;					/**< The top of the control. */
+			int													iW = 0;					/**< The width of the control. */
+			int													iH = 0;					/**< The height of the control. */
+			std::string											sText;					/**< The UTF-8 text of the control. */
+			std::vector<std::string>							vItems;					/**< The UTF-8 items of a combo box or list (columns separated by tabs). */
+			std::vector<int>									vColumns;				/**< The widths of the columns of a list. */
+			int													iSel = -1;				/**< The selected item, the selected tab, or the position of a track bar. */
+			int													iMax = 100;				/**< The maximum position of a track bar. */
+			int													iClickX = 0;			/**< The horizontal position of the last click, relative to the control. */
+			int													iAnchor = -1;			/**< The anchor row of a Shift+click range in a multi-selection list. */
+			std::vector<uint8_t>								vMarked;				/**< The selected rows of a multi-selection list. */
+			std::vector<uint32_t>								vRowColors;				/**< The colors of the rows of a list (0xRRGGBBAA; an alpha of 0 means no color), or of the swatches (0xRRGGBB). */
+			bool												bMulti = false;			/**< Whether a list allows multiple selection. */
+			int													iScroll = 0;			/**< The first visible row of a list. */
+			size_t												sCaret = 0;				/**< The position of the caret in an edit. */
+			size_t												sMaxLen = 256;			/**< The maximum length of the text of an edit. */
+			int													iGroup = 0;				/**< The group of a radio button (radio buttons of the same group uncheck each other). */
+			int													iPage = -1;				/**< The tab page on which the control is shown, or -1 for all pages. */
+			int													iTabs = 0;				/**< The ID of the tabs that own the control's page. */
+			int													iCheckTab = -1;			/**< The tab that has a check box, or -1. */
+			bool												bTabChecked = false;	/**< Whether the check box of the tab is checked. */
+			bool												bChecked = false;		/**< Whether a check box or radio button is checked. */
+			bool												bEnabled = true;		/**< Whether the control is enabled. */
+			bool												bVisible = true;		/**< Whether the control is visible. */
+			bool												bSelectAll = false;		/**< Whether all the text of an edit is selected (it is replaced by typing). */
+			bool												bHot = false;			/**< Whether a button is drawn highlighted (while it listens for input). */
+			bool												bCenter = false;		/**< Whether a label is centered. */
+			bool												bWrap = false;			/**< Whether a label wraps. */
 		};
 
 		/**
@@ -218,35 +233,35 @@ namespace lsn {
 		static int												MessageBox( Display * _pdDisplay, Window _wParent, const CLinuxFont &_fFont, const std::string &_sTitle,
 			const std::string &_sText, const std::vector<std::string> &_vButtons, const std::function<void ()> &_fAppIdle, const std::function<void ( XEvent & )> &_fOther );
 
-		std::function<void ( int, LSN_EVENT )>					fCommand;
-		std::function<bool ( XKeyEvent & )>						fKey;
-		std::function<void ( int )>								fMouseDown;
-		std::function<void ( int, int, int )>					fContext;
-		std::function<void ()>									fIdle;
-		std::function<void ()>									fAppIdle;
-		std::function<void ( XEvent & )>						fOther;
-		std::function<void ()>									fClose;
-		int														iDefault = 0;
-		int														iCancel = 0;
+		std::function<void ( int, LSN_EVENT )>					fCommand;			/**< Receives the commands of the controls. */
+		std::function<bool ( XKeyEvent & )>						fKey;				/**< Receives key presses before the dialog handles them (returns true if the key was handled). */
+		std::function<void ( int )>								fMouseDown;			/**< Receives mouse presses on controls. */
+		std::function<void ( int, int, int )>					fContext;			/**< Receives context-menu requests (the control ID and the position). */
+		std::function<void ()>									fIdle;				/**< Called on each pass of the modal loop. */
+		std::function<void ()>									fAppIdle;			/**< Called while waiting, to keep the application updated. */
+		std::function<void ( XEvent & )>						fOther;				/**< Receives events for other windows. */
+		std::function<void ()>									fClose;				/**< Called when the dialog is closed. */
+		int														iDefault = 0;		/**< The ID of the default button (Return). */
+		int														iCancel = 0;		/**< The ID of the cancel button (Escape). */
 
 	protected :
-		Display *												m_pdDisplay;
-		const CLinuxFont &										m_fFont;
-		Window													m_wWindow = 0;
-		Window													m_wParent = 0;
-		Pixmap													m_pBack = 0;
-		GC														m_gcGc = nullptr;
-		Atom													m_aDelete = 0;
-		int														m_iW = 1;
-		int														m_iH = 1;
-		std::vector<std::unique_ptr<LSN_CONTROL>>				m_vControls;
-		int														m_iFocus = 0;
-		int														m_iPressed = 0;
-		int														m_iDragTrack = 0;
-		int														m_iResult = 0;
-		bool													m_bDirty = true;
-		bool													m_bDone = false;
-		static std::vector<CLinuxDialog *>						s_vOpen;
+		Display *												m_pdDisplay;		/**< The display. */
+		const CLinuxFont &										m_fFont;			/**< The font. */
+		Window													m_wWindow = 0;		/**< The window of the dialog. */
+		Window													m_wParent = 0;		/**< The parent window. */
+		Pixmap													m_pBack = 0;		/**< The back buffer. */
+		GC														m_gcGc = nullptr;	/**< The graphics context. */
+		Atom													m_aDelete = 0;		/**< The WM_DELETE_WINDOW atom. */
+		int														m_iW = 1;			/**< The width of the dialog. */
+		int														m_iH = 1;			/**< The height of the dialog. */
+		std::vector<std::unique_ptr<LSN_CONTROL>>				m_vControls;		/**< The controls. */
+		int														m_iFocus = 0;		/**< The ID of the control with the keyboard focus. */
+		int														m_iPressed = 0;		/**< The ID of the button being pressed. */
+		int														m_iDragTrack = 0;	/**< The ID of the track bar being dragged. */
+		int														m_iResult = 0;		/**< The result of the modal loop. */
+		bool													m_bDirty = true;	/**< Set when the dialog must be redrawn. */
+		bool													m_bDone = false;	/**< Set when the modal loop must end. */
+		static std::vector<CLinuxDialog *>						s_vOpen;			/**< The dialogs that are open. */
 
 		/**
 		 * Determines whether a control is visible:  it is not hidden and its tab page is selected.
@@ -392,23 +407,35 @@ namespace lsn {
 		int														ListRowH() const { return m_fFont.Height() + 4; }
 	};
 
+	/**
+	 * Class CLinuxInputDialogs
+	 * \brief The Input, Audio, Video, and Patch dialogs of the Linux front end.
+	 *
+	 * Description: The Input, Audio, Video, and Patch dialogs of the Linux front end.
+	 */
 	class CLinuxInputDialogs {
 	public :
+		/**
+		 * Struct LSN_CONTEXT
+		 * \brief What the dialogs need from the main window.
+		 *
+		 * Description: What the dialogs need from the main window.
+		 */
 		struct LSN_CONTEXT {
-			Display *											pdDisplay = nullptr;
-			Window												wParent = 0;
-			const CLinuxFont *									pfFont = nullptr;
-			CControllerManager *								pcmManager = nullptr;
-			CTurboPatterns *									ptpPatterns = nullptr;
-			std::function<void ()>								fAppIdle;
-			std::function<void ( XEvent & )>					fOther;
-			std::function<std::string ( const std::string & )>	fSaveWav;
+			Display *											pdDisplay = nullptr;	/**< The display. */
+			Window												wParent = 0;			/**< The parent window. */
+			const CLinuxFont *									pfFont = nullptr;		/**< The font. */
+			CControllerManager *								pcmManager = nullptr;	/**< The controller manager. */
+			CTurboPatterns *									ptpPatterns = nullptr;	/**< The turbo patterns. */
+			std::function<void ()>								fAppIdle;				/**< Called while waiting, to keep the application updated. */
+			std::function<void ( XEvent & )>					fOther;					/**< Receives events for other windows. */
+			std::function<std::string ( const std::string & )>	fSaveWav;				/**< Asks for the path of a WAV file to save. */
 			std::function<std::string ( const std::string &, const std::string &, const std::string &, const std::string & )>
-																fOpenFile;
+																fOpenFile;				/**< Asks for a file to open (title, folder, filter name, extension). */
 			std::function<std::string ( const std::string &, const std::string &, const std::string &, const std::string &, const std::string & )>
-																fSaveFile;
+																fSaveFile;				/**< Asks for a file to save (title, folder, default name, filter name, extension). */
 			std::function<std::string ( const std::string &, const std::string & )>
-																fPickFolder;
+																fPickFolder;			/**< Asks for a folder (title, starting folder). */
 		};
 
 		/**

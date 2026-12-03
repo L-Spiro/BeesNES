@@ -4,36 +4,48 @@
 
 namespace lsn {
 
+	/**
+	 * Class CPortablePatchLayout
+	 * \brief The layout of the Patch window of the portable front ends.
+	 *
+	 * Description: The layout of the Patch window of the portable front ends.
+	 */
 	class CPortablePatchLayout {
 	public :
-		static constexpr int									LSN_INFO_LINES = 8;
-		static constexpr int									LSN_M = CPortableInputLayouts::LSN_M;
-		static constexpr int									LSN_TITLE = CPortableInputLayouts::LSN_TITLE;
-		static constexpr int									LSN_CTRL = CPortableInputLayouts::LSN_CTRL;
-		static constexpr int									LSN_ROW = CPortableInputLayouts::LSN_ROW;
-		static constexpr int									LSN_LABEL = CPortableInputLayouts::LSN_LABEL;
-		static constexpr int									LSN_BUTTON_W = 110;
-		static constexpr int									LSN_LABEL_W = 110;
-		static constexpr int									LSN_INFO_NAME_W = 160;
-		static constexpr int									LSN_TREE_H = 270;
-		static constexpr int									LSN_DETAILS_H = 170;
-		static constexpr int									LSN_W = 820;
+		static constexpr int									LSN_INFO_LINES = 8;								/**< The number of lines of ROM information. */
+		static constexpr int									LSN_M = CPortableInputLayouts::LSN_M;			/**< The margin between controls. */
+		static constexpr int									LSN_TITLE = CPortableInputLayouts::LSN_TITLE;	/**< The height of the title of a group box. */
+		static constexpr int									LSN_CTRL = CPortableInputLayouts::LSN_CTRL;		/**< The height of a control. */
+		static constexpr int									LSN_ROW = CPortableInputLayouts::LSN_ROW;		/**< The distance from one row of controls to the next. */
+		static constexpr int									LSN_LABEL = CPortableInputLayouts::LSN_LABEL;	/**< The height of a label. */
+		static constexpr int									LSN_BUTTON_W = 110;								/**< The width of the buttons. */
+		static constexpr int									LSN_LABEL_W = 110;								/**< The width of the labels. */
+		static constexpr int									LSN_INFO_NAME_W = 160;							/**< The width of the names of the ROM information. */
+		static constexpr int									LSN_TREE_H = 270;								/**< The height of the tree of patches. */
+		static constexpr int									LSN_DETAILS_H = 170;							/**< The height of the details. */
+		static constexpr int									LSN_W = 820;									/**< The width of the window. */
 
+		/**
+		 * Struct LSN_PATCH_WINDOW
+		 * \brief The layout of the Patch window.
+		 *
+		 * Description: The layout of the Patch window.
+		 */
 		struct LSN_PATCH_WINDOW {
-			LSN_UI_RECT											rFileGroup;
-			LSN_UI_RECT											rRomLabel;
-			LSN_UI_RECT											rRom;
-			LSN_UI_RECT											rRomBrowse;
-			LSN_UI_RECT											rPatchLabel;
-			LSN_UI_RECT											rTree;
-			LSN_UI_RECT											rPatchBrowse;
-			LSN_UI_RECT											rQuick;
-			LSN_UI_RECT											rInfoGroup;
-			LSN_UI_RECT											rInfoName[LSN_INFO_LINES];
-			LSN_UI_RECT											rInfoValue[LSN_INFO_LINES];
-			LSN_UI_RECT											rDetails;
-			int													iW = 0;
-			int													iH = 0;
+			LSN_UI_RECT											rFileGroup;										/**< The rectangle of the file group box. */
+			LSN_UI_RECT											rRomLabel;										/**< The rectangle of the ROM label. */
+			LSN_UI_RECT											rRom;											/**< The rectangle of the ROM path field. */
+			LSN_UI_RECT											rRomBrowse;										/**< The rectangle of the ROM Browse button. */
+			LSN_UI_RECT											rPatchLabel;									/**< The rectangle of the patch label. */
+			LSN_UI_RECT											rTree;											/**< The rectangle of the tree of patches. */
+			LSN_UI_RECT											rPatchBrowse;									/**< The rectangle of the patch Browse button. */
+			LSN_UI_RECT											rQuick;											/**< The rectangle of the Quick Patch button. */
+			LSN_UI_RECT											rInfoGroup;										/**< The rectangle of the info group box. */
+			LSN_UI_RECT											rInfoName[LSN_INFO_LINES];						/**< The rectangles of the names of the ROM information. */
+			LSN_UI_RECT											rInfoValue[LSN_INFO_LINES];						/**< The rectangles of the values of the ROM information. */
+			LSN_UI_RECT											rDetails;										/**< The rectangle of the details. */
+			int													iW = 0;											/**< The width. */
+			int													iH = 0;											/**< The height. */
 		};
 
 		/**

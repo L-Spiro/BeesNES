@@ -24,30 +24,49 @@ namespace lsn {
 
 	}
 
+	/**
+	 * Struct CControllerManager
+	 * \brief The macOS (IOKit HID) implementation of the controller manager.
+	 *
+	 * Description: The macOS (IOKit HID) implementation of the controller manager.
+	 */
 	struct CControllerManager::LSN_IMPL {
+		/** The kinds of HID elements. */
 		enum LSN_KIND : uint8_t {
-			LSN_K_BUTTON,
-			LSN_K_AXIS,
-			LSN_K_HAT,
-			LSN_K_DPAD,
+			LSN_K_BUTTON,	/**< A button. */
+			LSN_K_AXIS,		/**< An axis. */
+			LSN_K_HAT,		/**< A hat switch. */
+			LSN_K_DPAD,		/**< A D-pad button. */
 		};
 
+		/**
+		 * Struct LSN_ELEMENT
+		 * \brief A HID element of a device.
+		 *
+		 * Description: A HID element of a device.
+		 */
 		struct LSN_ELEMENT {
-			LSN_KIND										kKind = LSN_K_BUTTON;
-			size_t											sIdx = 0;
-			long											lMin = 0;
-			long											lMax = 0;
+			LSN_KIND										kKind = LSN_K_BUTTON;	/**< The kind of element. */
+			size_t											sIdx = 0;				/**< The index of the button or axis. */
+			long											lMin = 0;				/**< The minimum value of the element. */
+			long											lMax = 0;				/**< The maximum value of the element. */
 		};
 
+		/**
+		 * Struct LSN_DEVICE
+		 * \brief A connected HID device.
+		 *
+		 * Description: A connected HID device.
+		 */
 		struct LSN_DEVICE {
-			CStateController *								pscController = nullptr;
-			std::map<IOHIDElementRef, LSN_ELEMENT>			mElements;
-			bool											bDpad[4] = {};
+			CStateController *								pscController = nullptr;	/**< The controller that receives the device's input. */
+			std::map<IOHIDElementRef, LSN_ELEMENT>			mElements;					/**< The elements of the device. */
+			bool											bDpad[4] = {};				/**< The states of the D-pad buttons (up, right, down, left). */
 		};
 
-		CControllerManager *								pcmManager = nullptr;
-		IOHIDManagerRef										hmrManager = nullptr;
-		std::map<IOHIDDeviceRef, LSN_DEVICE>				mDevices;
+		CControllerManager *								pcmManager = nullptr;		/**< The controller manager. */
+		IOHIDManagerRef										hmrManager = nullptr;		/**< The HID manager. */
+		std::map<IOHIDDeviceRef, LSN_DEVICE>				mDevices;					/**< The connected devices. */
 
 		/**
 		 * Creates an IOHIDManager matching dictionary for a usage.
