@@ -142,6 +142,11 @@
 		67C78043265B9FD1CBAD9351 /* LSNVideoSettingsIo.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4D459B8A1DC68ABA8BEEADF9 /* LSNVideoSettingsIo.cpp */; };
 		ABAFA0D69027CBF4B4C39404 /* LSNPortableVideoModel.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D67F11FE4F3C72E5AEA8E0C8 /* LSNPortableVideoModel.cpp */; };
 		9D023CF36BBEEBBD083ADCB4 /* LSNMacVideoWindow.mm in Sources */ = {isa = PBXBuildFile; fileRef = 4033D8B4DC72226AB7A64D73 /* LSNMacVideoWindow.mm */; };
+		7F06C6C966CA32BD96C1A70C /* LSNCheatConverter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2D53812E72CD335671E3F6B1 /* LSNCheatConverter.cpp */; };
+		2087E71FA80A82F9BE4B4BF2 /* LSNCheatManager.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9727C7FF8D9907654ACC670C /* LSNCheatManager.cpp */; };
+		1AFE41256E31DBFB65FAA790 /* LSNPortableCheatsModel.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ACCB1B730FAE5BBC8411240A /* LSNPortableCheatsModel.cpp */; };
+		5E55A74CFF240DEA1715F780 /* LSNMacCheatsWindow.mm in Sources */ = {isa = PBXBuildFile; fileRef = D481A10916F868E0EF44B6FD /* LSNMacCheatsWindow.mm */; };
+		308DC6B5844A4667F994A8F2 /* Cheats.zip in Copy Cheats */ = {isa = PBXBuildFile; fileRef = 3C99506EBEE69270B4B69607 /* Cheats.zip */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -166,6 +171,17 @@
 				4E9ECEA12734B0BD85689DBC /* 2C07_wiki.fpal in Copy Palettes */,
 			);
 			name = "Copy Palettes";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		48B8AB5BDC42C0B642AB6B7F /* Copy Cheats */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = Cheats;
+			dstSubfolderSpec = 7;
+			files = (
+				308DC6B5844A4667F994A8F2 /* Cheats.zip in Copy Cheats */,
+			);
+			name = "Copy Cheats";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -668,6 +684,13 @@
 		849637BC96FF182AB3117FA2 /* LSNPortableVideoLayout.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNPortableVideoLayout.h; sourceTree = "<group>"; };
 		4033D8B4DC72226AB7A64D73 /* LSNMacVideoWindow.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = LSNMacVideoWindow.mm; sourceTree = "<group>"; };
 		9DE28A2A2243D7450B08734A /* LSNMacVideoWindow.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMacVideoWindow.h; sourceTree = "<group>"; };
+		2D53812E72CD335671E3F6B1 /* LSNCheatConverter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNCheatConverter.cpp; sourceTree = "<group>"; };
+		9727C7FF8D9907654ACC670C /* LSNCheatManager.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNCheatManager.cpp; sourceTree = "<group>"; };
+		ACCB1B730FAE5BBC8411240A /* LSNPortableCheatsModel.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNPortableCheatsModel.cpp; sourceTree = "<group>"; };
+		B13C95D7D66CB56E32388878 /* LSNPortableCheatsModel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNPortableCheatsModel.h; sourceTree = "<group>"; };
+		EB6C7F68440F33AC676CA190 /* LSNMacCheatsWindow.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMacCheatsWindow.h; sourceTree = "<group>"; };
+		D481A10916F868E0EF44B6FD /* LSNMacCheatsWindow.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = LSNMacCheatsWindow.mm; sourceTree = "<group>"; };
+		3C99506EBEE69270B4B69607 /* Cheats.zip */ = {isa = PBXFileReference; lastKnownFileType = archive.zip; path = Cheats.zip; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -807,6 +830,8 @@
 		2CAFD86787CD15FA72609789 /* Cheats */ = {
 			isa = PBXGroup;
 			children = (
+				9727C7FF8D9907654ACC670C /* LSNCheatManager.cpp */,
+				2D53812E72CD335671E3F6B1 /* LSNCheatConverter.cpp */,
 				29256D21E5905B8D66D7A7D3 /* LSNCheatConverter.h */,
 				89441EC6214531EB631E7049 /* LSNCheatEntry.h */,
 				F7888D538EF1CD5CD4285D57 /* LSNCheatManager.h */,
@@ -842,6 +867,7 @@
 		3E7FC767603F3C493AB1FAE6 = {
 			isa = PBXGroup;
 			children = (
+				A0454D7B6B0690D64B05C394 /* Cheats */,
 				2EFBDE1AAB8C3EB237C8B014 /* Database */,
 				8724C44535927EF55EDADE60 /* Libraries */,
 				73EEFAB9DFAE25A491578752 /* Palettes */,
@@ -855,6 +881,8 @@
 		40BA2F13EC4FBD60FB98F504 /* Portable */ = {
 			isa = PBXGroup;
 			children = (
+				B13C95D7D66CB56E32388878 /* LSNPortableCheatsModel.h */,
+				ACCB1B730FAE5BBC8411240A /* LSNPortableCheatsModel.cpp */,
 				76541F87CE051B3E1C2E7CE0 /* LSNPortableAudioLayouts.h */,
 				D89BC9FABBB6BC742FD9020A /* LSNPortableAudioModels.cpp */,
 				4E0B0F489A7B6AAB0650D0EE /* LSNPortableAudioModels.h */,
@@ -1043,6 +1071,8 @@
 		7122A363EF7E8CAA30B47B91 /* MacOs */ = {
 			isa = PBXGroup;
 			children = (
+				D481A10916F868E0EF44B6FD /* LSNMacCheatsWindow.mm */,
+				EB6C7F68440F33AC676CA190 /* LSNMacCheatsWindow.h */,
 				68A64DDB18130C3E86C431F3 /* LSNMacAboutWindow.h */,
 				314E692837AC2CB34A21F719 /* LSNMacAboutWindow.mm */,
 				22A573359627C190D3FDE145 /* LSNMacAudioWindow.h */,
@@ -1589,6 +1619,14 @@
 			path = Options;
 			sourceTree = "<group>";
 		};
+		A0454D7B6B0690D64B05C394 /* Cheats */ = {
+			isa = PBXGroup;
+			children = (
+				3C99506EBEE69270B4B69607 /* Cheats.zip */,
+			);
+			path = Cheats;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -1600,6 +1638,7 @@
 				AD4F9179DEDCBEF41159C858 /* Frameworks */,
 				FADCD3691C66F2930E9746A3 /* Copy Palettes */,
 				969E56402A639D70745E9364 /* Copy Database */,
+				48B8AB5BDC42C0B642AB6B7F /* Copy Cheats */,
 			);
 			buildRules = (
 			);
@@ -1647,6 +1686,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7F06C6C966CA32BD96C1A70C /* LSNCheatConverter.cpp in Sources */,
+				2087E71FA80A82F9BE4B4BF2 /* LSNCheatManager.cpp in Sources */,
+				1AFE41256E31DBFB65FAA790 /* LSNPortableCheatsModel.cpp in Sources */,
+				5E55A74CFF240DEA1715F780 /* LSNMacCheatsWindow.mm in Sources */,
 				9D023CF36BBEEBBD083ADCB4 /* LSNMacVideoWindow.mm in Sources */,
 				ABAFA0D69027CBF4B4C39404 /* LSNPortableVideoModel.cpp in Sources */,
 				67C78043265B9FD1CBAD9351 /* LSNVideoSettingsIo.cpp in Sources */,
