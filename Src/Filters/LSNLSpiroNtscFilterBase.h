@@ -1411,7 +1411,7 @@ namespace lsn {
 		else
 #endif	// #ifdef __AVX__
 #ifdef LSN_SSE4_1_OR_NEON
-		if ( CUtilities::IsSse4OrNeonSupported() ) {
+		if LSN_LIKELY( CUtilities::IsSse4OrNeonSupported() ) {
 			__m128 m0 = _mm_set1_ps( 0.0f );
 			__m128 m299 = _mm_set1_ps( uint32_t( LSN_SRGB_RES ) - 1.0f );
 			__m128 mPhosInitDecay;

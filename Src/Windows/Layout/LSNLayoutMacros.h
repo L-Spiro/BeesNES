@@ -28,6 +28,16 @@
 #define LSN_LOCK_RIGHT					"??::SR+(??::P::R-??::P::SR)", 0
 #endif	// LSN_LOCK_RIGHT
 
+#ifndef LSN_LOCK_LEFT_HALF
+// Moves the left edge by half of the amount by which the parent has grown (for the right one of 2 side-by-side controls that share the extra width).
+#define LSN_LOCK_LEFT_HALF				"??::SL+(??::P::L-??::P::SL)+(??::P::W-??::P::SW)/2", 0
+#endif	// LSN_LOCK_LEFT_HALF
+
+#ifndef LSN_LOCK_RIGHT_HALF
+// Moves the right edge by half of the amount by which the parent has grown (for the left one of 2 side-by-side controls that share the extra width).
+#define LSN_LOCK_RIGHT_HALF				"??::SR+(??::P::L-??::P::SL)+(??::P::W-??::P::SW)/2", 0
+#endif	// LSN_LOCK_RIGHT_HALF
+
 #ifndef LSN_LOCK_TOP
 #define LSN_LOCK_TOP					"??::ST+(??::P::T-??::P::ST)", 0
 #endif	// LSN_LOCK_TOP

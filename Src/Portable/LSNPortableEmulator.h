@@ -218,7 +218,7 @@ namespace lsn {
 
 		/**
 		 * Sets the video filter (one of the software filters, LSN_F_INDEXED through LSN_F_DENDY_CRT_FULL).  It takes effect at the next
-		 *	frame.  Thread-safe.
+		 *	frame, or right away while the game is paused (see ShowFilterChange()).  Thread-safe.
 		 *
 		 * \param _fFilter The filter to use.
 		 */
@@ -1068,6 +1068,16 @@ namespace lsn {
 		 */
 		bool											RenderGpu( CFilterBase * _pfbFilter, uint8_t * _pui8Src, uint32_t _ui32W, uint32_t _ui32H, uint16_t _ui16Bits, uint32_t _ui32Stride,
 			uint64_t _ui64PpuFrame, uint64_t _ui64StartCycle );
+
+		/**
+		 * Shows the filter set by SetFilter() right away while the game is paused (as CBeesNes::ShowFilterChange() on Windows), since no
+		 *	new frame (Swap()) is coming to switch filters.  If the new filter takes the same PPU output (format and size) as the filter
+		 *	that rendered the last frame, the last frame is passed to the new filter and rendered again; otherwise the new filter renders
+		 *	black.  The PPU moves to the new filter (as Swap() would).  Call with m_mFilter and m_mRender locked.
+		 *
+		 * \return Returns true if a frame was queued for rendering.
+		 */
+		bool											ShowFilterChange();
 
 		/**
 		 * Scales m_pui8Filtered to the given size into m_vWork.  Call on the render thread with m_mFilter locked.

@@ -184,8 +184,63 @@ namespace lsn {
 			::SendMessageW( pwNotes->Wnd(), EM_SETCUEBANNER, FALSE, reinterpret_cast<LPARAM>(LSN_LSTR( LSN_STR_NOTES ) ) );
 		}
 
-		UpdateRects();
 		UpdateSelection();
+		UpdateRectsRecursive();
+		if ( plvToolBar && plvRebar ) {
+			LSW_RECT rSearch;
+			if ( plvToolBar->GetRect( Layout::LSN_CWI_SEARCH_BUTTON_PLACHOLDER, rSearch ) ) {
+				m_lSearchStartWidth = rSearch.Width();
+				m_lRebarStartWidth = plvRebar->ClientRect( this ).Width();
+			}
+		}
+		m_bInit = true;
+		return LSW_H_CONTINUE;
+	}
+
+	/**
+	 * The WM_SIZE handler.
+	 *
+	 * \param _wParam The type of resizing requested.
+	 * \param _lWidth The new width of the client area.
+	 * \param _lHeight The new height of the client area.
+	 * \return Returns a LSW_HANDLED enumeration.
+	 */
+	CWidget::LSW_HANDLED CCheatsWindow::Size( WPARAM _wParam, LONG _lWidth, LONG _lHeight ) {
+		if ( !m_bInit ) { return LSW_H_CONTINUE; }
+		lsw::CWidget::LSW_SETREDRAW srRedraw( this, false, true, RDW_INVALIDATE | RDW_ERASE | RDW_UPDATENOW | RDW_ALLCHILDREN );
+		LSW_HANDLED hRet = Parent::Size( _wParam, _lWidth, _lHeight );
+		auto ptlvTree = reinterpret_cast<CTreeListView *>(FindChild( Layout::LSN_CWI_CHEAT_TREELISTVIEW ));
+		if ( ptlvTree ) {
+			ptlvTree->FitColumndsToControlWidth( 0 );
+		}
+		FitSearchToRebar();
+		return hRet;
+	}
+
+	/**
+	 * The WM_MOVE handler.
+	 *
+	 * \param _lX The x coordinate of the upper-left corner of the client area of the window.
+	 * \param _lY The y coordinate of the upper-left corner of the client area of the window.
+	 * \return Returns a LSW_HANDLED enumeration.
+	 */
+	CWidget::LSW_HANDLED CCheatsWindow::Move( LONG _lX, LONG _lY ) {
+		if ( !m_bInit ) { return LSW_H_CONTINUE; }
+		return Parent::Move( _lX, _lY );
+	}
+
+	/**
+	 * Handles the WM_GETMINMAXINFO message.
+	 * 
+	 * \param _pmmiInfo The min/max info structure to fill out.
+	 * \return Returns an LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CCheatsWindow::GetMinMaxInfo( MINMAXINFO * _pmmiInfo ) {
+		if ( m_bInit ) {
+			_pmmiInfo->ptMinTrackSize.x = m_rStartingRect.Width();
+			_pmmiInfo->ptMinTrackSize.y = m_rStartingRect.Height();
+			return LSW_H_HANDLED;
+		}
 		return LSW_H_CONTINUE;
 	}
 
@@ -1027,6 +1082,27 @@ namespace lsn {
 		}
 		catch ( ... ) {
 			lsw::CBase::MessageBoxError( Wnd(), LSN_LSTR( LSN_OUT_OF_MEMORY ), LSN_LSTR( LSN_ERROR ) );
+		}
+	}
+
+	/**
+	 * Widens the Search toolbar edit by as much as the rebar has grown since WM_INITDIALOG, so that it extends to the right when the
+	 *	dialog is resized.
+	 **/
+	void CCheatsWindow::FitSearchToRebar() {
+		CToolBar * ptbToolBar = static_cast<CToolBar *>(FindChild( Layout::LSN_CWI_TOOLBAR ));
+		CRebar * prRebar = static_cast<CRebar *>(FindChild( Layout::LSN_CWI_REBAR ));
+		if ( !ptbToolBar || !prRebar || !m_peSearchEdit || !m_lSearchStartWidth ) { return; }
+		LONG lWidth = std::max<LONG>( m_lSearchStartWidth + (prRebar->ClientRect( this ).Width() - m_lRebarStartWidth), m_lSearchStartWidth );
+
+		TBBUTTONINFOW tbiInfo = { sizeof( tbiInfo ) };
+		tbiInfo.dwMask = TBIF_SIZE;
+		tbiInfo.cx = WORD( lWidth );
+		::SendMessageW( ptbToolBar->Wnd(), TB_SETBUTTONINFOW, WPARAM( Layout::LSN_CWI_SEARCH_BUTTON_PLACHOLDER ), reinterpret_cast<LPARAM>(&tbiInfo) );
+
+		LSW_RECT rSearch;
+		if ( ptbToolBar->GetRect( Layout::LSN_CWI_SEARCH_BUTTON_PLACHOLDER, rSearch ) ) {
+			::MoveWindow( m_peSearchEdit->Wnd(), int( rSearch.left ), int( rSearch.top ), int( rSearch.Width() ), int( rSearch.Height() ), TRUE );
 		}
 	}
 

@@ -114,16 +114,49 @@ namespace lsn {
 		 **/
 		virtual LSW_HANDLED									ContextMenu( CWidget * _pwControl, INT _iX, INT _iY );
 
+		/**
+		 * The WM_SIZE handler.
+		 *
+		 * \param _wParam The type of resizing requested.
+		 * \param _lWidth The new width of the client area.
+		 * \param _lHeight The new height of the client area.
+		 * \return Returns a LSW_HANDLED enumeration.
+		 */
+		virtual LSW_HANDLED									Size( WPARAM _wParam, LONG _lWidth, LONG _lHeight );
+
+		/**
+		 * The WM_MOVE handler.
+		 *
+		 * \param _lX The x coordinate of the upper-left corner of the client area of the window.
+		 * \param _lY The y coordinate of the upper-left corner of the client area of the window.
+		 * \return Returns a LSW_HANDLED enumeration.
+		 */
+		virtual LSW_HANDLED									Move( LONG _lX, LONG _lY );
+
+		/**
+		 * Handles the WM_GETMINMAXINFO message.
+		 * 
+		 * \param _pmmiInfo The min/max info structure to fill out.
+		 * \return Returns an LSW_HANDLED code.
+		 **/
+		virtual LSW_HANDLED									GetMinMaxInfo( MINMAXINFO * _pmmiInfo );
+
 
 	protected :
 		// == Members.
 		CCheatManager *										m_pcmCheatManager = nullptr;				/**< The pointer to the cheat manager. */
+		/** Set once WM_INITDIALOG has put the controls in their final places (the size expressions work from those places). */
+		bool												m_bInit = false;
 		CImageList											m_iImages;									/**< the image list for the toolbar. */
 		CBitmap												m_bBitmaps24[LSN_I_TOTAL];					/**< Images for the toolbar. */
 		INT													m_iImageMap[LSN_I_TOTAL];					/**< Toolbar image mapping. */
 		CBitmap												m_bBitmaps16[LSN_I_TOTAL];					/**< Images for the toolbar. */
 		CEdit *												m_peFilterEdit = nullptr;					/**< The Filter toolbar edit. */
 		CEdit *												m_peSearchEdit = nullptr;					/**< The Search toolbar edit. */
+		/** The width of the Search toolbar edit once WM_INITDIALOG has finished (its minimum width). */
+		LONG												m_lSearchStartWidth = 0;
+		/** The width of the rebar once WM_INITDIALOG has finished (the Search edit grows by as much as the rebar does). */
+		LONG												m_lRebarStartWidth = 0;
 		std::wstring										m_wsSearch;									/**< The lower-case text of the Search toolbar edit (shown cheats must contain it). */
 		std::map<LPARAM, std::wstring>						m_mGameNameAssociation;						/**< Associates an LPARAM ID with a name of a game. */
 
@@ -209,6 +242,12 @@ namespace lsn {
 		 *	the TreeListView and the dialog to match.
 		 **/
 		void												FitToToolBar();
+
+		/**
+		 * Widens the Search toolbar edit by as much as the rebar has grown since WM_INITDIALOG, so that it extends to the right when the
+		 *	dialog is resized.
+		 **/
+		void												FitSearchToRebar();
 
 		/**
 		 * Enables the selected cheats, or disables them if they are all enabled already.

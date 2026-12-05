@@ -813,8 +813,7 @@ namespace {
 	pbClose.autoresizingMask = NSViewMinXMargin | NSViewMinYMargin;
 	pbClose.keyEquivalent = @"\033";
 
-	m_pwWindow = MakeWindow( CPortableStrings::m_pcWeWavEditor, NSMakeSize( fW, fH ), pvContent, true );
-	m_pwWindow.contentMinSize = NSMakeSize( fW, fH );
+	m_pwWindow = MakeWindow( CPortableStrings::m_pcWeWavEditor, NSMakeSize( fW, fH ), pvContent, false );
 	m_pwWindow.delegate = self;
 	[self reloadFiles];
 	[m_pwWindow makeFirstResponder:m_povFiles];

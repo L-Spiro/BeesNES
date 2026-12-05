@@ -92,6 +92,33 @@ namespace lsn {
 		 */
 		virtual bool													StopListening_Keyboard( CWidget * _pwControl, bool _bSuccess );
 
+		/**
+		 * The WM_SIZE handler.
+		 *
+		 * \param _wParam The type of resizing requested.
+		 * \param _lWidth The new width of the client area.
+		 * \param _lHeight The new height of the client area.
+		 * \return Returns a LSW_HANDLED enumeration.
+		 */
+		virtual LSW_HANDLED												Size( WPARAM _wParam, LONG _lWidth, LONG _lHeight );
+
+		/**
+		 * The WM_MOVE handler.
+		 *
+		 * \param _lX The x coordinate of the upper-left corner of the client area of the window.
+		 * \param _lY The y coordinate of the upper-left corner of the client area of the window.
+		 * \return Returns a LSW_HANDLED enumeration.
+		 */
+		virtual LSW_HANDLED												Move( LONG _lX, LONG _lY );
+
+		/**
+		 * Handles the WM_GETMINMAXINFO message.
+		 * 
+		 * \param _pmmiInfo The min/max info structure to fill out.
+		 * \return Returns an LSW_HANDLED code.
+		 **/
+		virtual LSW_HANDLED												GetMinMaxInfo( MINMAXINFO * _pmmiInfo );
+
 
 	protected :
 		// == Members.
@@ -107,6 +134,8 @@ namespace lsn {
 		int																m_iListening = 0;
 		/** Set while one code edit is being updated from the other, so that the update does not echo back. */
 		bool															m_bSyncingCodes = false;
+		/** Set once WM_INITDIALOG has put the controls in their final places (the size expressions work from those places). */
+		bool															m_bInit = false;
 
 
 		// == Functions.

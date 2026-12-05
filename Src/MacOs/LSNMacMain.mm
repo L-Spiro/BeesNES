@@ -539,12 +539,14 @@ namespace {
 	[pmBar addItem:pmiTools];
 	NSMenu * pmTools = [[NSMenu alloc] initWithTitle:ToNs( lsn::CPortableStrings::m_pcTools )];
 	[self addItem:pmTools title:lsn::CPortableStrings::m_pcPatchMenu action:@selector( showPatch: ) tag:0];
-	[self addItem:pmTools title:lsn::CPortableStrings::m_pcCheatsMenu action:@selector( showCheats: ) tag:0];
 	[self addItem:pmTools title:lsn::CPortableStrings::m_pcWeWavEditor action:@selector( showWavEditor: ) tag:0];
+	[self addItem:pmTools title:lsn::CPortableStrings::m_pcCheatsMenu action:@selector( showCheats: ) tag:0];
 	[pmTools addItem:[NSMenuItem separatorItem]];
 	NSMenuItem * pmiRecord = [self addItem:pmTools title:lsn::CPortableStrings::m_pcVrRecordVideo action:nil tag:0];
 	NSMenu * pmRecord = [[NSMenu alloc] initWithTitle:ToNs( lsn::CPortableStrings::m_pcVrRecordVideo )];
-	[self addItem:pmRecord title:lsn::CPortableStrings::m_pcVrRecord action:@selector( toggleRecording: ) tag:0];
+	NSMenuItem * pmiRecordToggle = [self addItem:pmRecord title:lsn::CPortableStrings::m_pcVrRecord action:@selector( toggleRecording: ) tag:0];
+	pmiRecordToggle.keyEquivalent = [NSString stringWithFormat:@"%C", unichar( NSF9FunctionKey )];
+	pmiRecordToggle.keyEquivalentModifierMask = 0;
 	[pmRecord addItem:[NSMenuItem separatorItem]];
 	[self addItem:pmRecord title:lsn::CPortableStrings::m_pcVrRecordingSettings action:@selector( showRecordingSettings: ) tag:0];
 	[pmiRecord setSubmenu:pmRecord];
@@ -926,6 +928,8 @@ namespace {
  */
 - ( void )												toggleRecording:( id )_pSender {
 	if ( !m_ppeEmu ) { return; }
+	NSEvent * peEvent = [NSApp currentEvent];
+	if ( peEvent && peEvent.type == NSEventTypeKeyDown && peEvent.isARepeat ) { return; }
 	std::string sError;
 	const bool bOk = m_ppeEmu->IsRecordingVideo() ? m_ppeEmu->StopVideoRecording( sError ) : m_ppeEmu->StartVideoRecording( sError );
 	if ( !bOk || sError.size() ) { [self showError:lsn::CPortableStrings::m_pcVeTitle text:sError]; }

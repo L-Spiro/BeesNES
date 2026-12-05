@@ -272,6 +272,17 @@ namespace lsn {
 			return ((((_ui32RowWidth * _ui32BitDepth) + 31) & ~31) >> 3);
 		}
 
+		/**
+		 * Fills a PPU render target with black (palette entry 0x0F, or RGB 0 with opaque alpha).
+		 *
+		 * \param _pui8Dst The render target to fill.
+		 * \param _ui32W The width of the render target in pixels.
+		 * \param _ui32H The height of the render target in pixels.
+		 * \param _ui32Stride The stride of the render target in bytes.
+		 * \param _pofFormat The format of the render target.
+		 */
+		static void											FillPpuBlack( uint8_t * _pui8Dst, uint32_t _ui32W, uint32_t _ui32H, uint32_t _ui32Stride, CDisplayClient::LSN_PPU_OUT_FORMAT _pofFormat );
+
 
 	protected :
 		// == Members.

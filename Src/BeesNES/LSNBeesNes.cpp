@@ -1017,45 +1017,6 @@ namespace lsn {
 	}
 
 	/**
-	 * Fills a PPU render target with black (palette entry 0x0F, or RGB 0 with opaque alpha).
-	 *
-	 * \param _pui8Dst The render target to fill.
-	 * \param _ui32W The width of the render target in pixels.
-	 * \param _ui32H The height of the render target in pixels.
-	 * \param _ui32Stride The stride of the render target in bytes.
-	 * \param _pofFormat The format of the render target.
-	 */
-	static void FillPpuBlack( uint8_t * _pui8Dst, uint32_t _ui32W, uint32_t _ui32H, uint32_t _ui32Stride, CDisplayClient::LSN_PPU_OUT_FORMAT _pofFormat ) {
-		if ( !_pui8Dst ) { return; }
-		for ( uint32_t Y = 0; Y < _ui32H; ++Y ) {
-			uint8_t * pui8Row = &_pui8Dst[size_t( Y )*_ui32Stride];
-			switch ( _pofFormat ) {
-				case CDisplayClient::LSN_POF_6BIT_PALETTE : {
-					std::memset( pui8Row, 0x0F, _ui32W );
-					break;
-				}
-				case CDisplayClient::LSN_POF_9BIT_PALETTE : {
-					uint16_t * pui16Row = reinterpret_cast<uint16_t *>(pui8Row);
-					for ( uint32_t X = 0; X < _ui32W; ++X ) { pui16Row[X] = 0x0F; }
-					break;
-				}
-				case CDisplayClient::LSN_POF_RGB32 : {
-					for ( uint32_t X = 0; X < _ui32W; ++X ) {
-						pui8Row[X*4+0] = 0;
-						pui8Row[X*4+1] = 0;
-						pui8Row[X*4+2] = 0;
-						pui8Row[X*4+3] = 0xFF;
-					}
-					break;
-				}
-				default : {
-					std::memset( pui8Row, 0, size_t( _ui32W ) * 3 );
-				}
-			}
-		}
-	}
-
-	/**
 	 * Prepares a black frame (palette entry 0x0F) for the next Render():  a temporary buffer in the input format of the selected filter
 	 *	(the pending one if a filter change is pending), filled with black, becomes the render target and the selected filter renders
 	 *	it.  Unless forced, does nothing once anything has been rendered (it is then only for start-up).  Should be called inside the
@@ -1075,7 +1036,7 @@ namespace lsn {
 			m_vBlankFrame.assign( size_t( ui32Stride ) * ui32H, 0 );
 		}
 		catch ( ... ) { return false; }
-		FillPpuBlack( m_vBlankFrame.data(), ui32W, ui32H, ui32Stride, pfbFilter->InputFormat() );
+		CFilterBase::FillPpuBlack( m_vBlankFrame.data(), ui32W, ui32H, ui32Stride, pfbFilter->InputFormat() );
 		m_cfartCurFilterAndTargets.pfbPrevFilter = pfbFilter;
 		m_cfartCurFilterAndTargets.pui8CurRenderTarget = m_vBlankFrame.data();
 		m_cfartCurFilterAndTargets.pui8LastFilteredResult = nullptr;
@@ -1120,7 +1081,7 @@ namespace lsn {
 		if ( cfartInfo.pfbCurFilter && cfartInfo.pfbCurFilter != pfbNew && GetDisplayClient() ) {
 			cfartInfo.pfbCurFilter = pfbNew;
 			pfbNew->Swap();
-			FillPpuBlack( pfbNew->CurTarget(), pfbNew->OutputWidth(), pfbNew->OutputHeight(), uint32_t( pfbNew->OutputStride() ), pfbNew->InputFormat() );
+			CFilterBase::FillPpuBlack( pfbNew->CurTarget(), pfbNew->OutputWidth(), pfbNew->OutputHeight(), uint32_t( pfbNew->OutputStride() ), pfbNew->InputFormat() );
 			GetDisplayClient()->SetRenderTarget( pfbNew->CurTarget(), pfbNew->OutputStride(), pfbNew->InputFormat(), pfbNew->FlipInput() );
 		}
 		return PrepareBlankFrame( true );
@@ -1214,7 +1175,6 @@ namespace lsn {
 		// The new filter must take the same input as the old one (the PPU writes the same frame for both).
 		if ( pfbOld->InputFormat() != pfbNew->InputFormat() ) { return false; }
 		if ( pfbOld->OutputStride() != pfbNew->OutputStride() || pfbOld->OutputHeight() != pfbNew->OutputHeight() ) { return false; }
-		if ( pfbOld->OutputWidth() != pfbNew->OutputWidth() || pfbOld->OutputBits() != pfbNew->OutputBits() ) { return false; }
 		const size_t sStride = pfbNew->OutputStride();
 		const size_t sRows = pfbNew->OutputHeight();
 		if ( !sStride || !sRows ) { return false; }

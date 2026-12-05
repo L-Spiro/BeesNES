@@ -67,7 +67,51 @@ namespace lsn {
 
 		auto pwStart = FindChild( Layout::LSN_WFLI_START_EDIT );
 		if ( pwStart ) { ::SetFocus( pwStart->Wnd() ); }
+		UpdateRectsRecursive();
+		m_bInit = true;
 		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * The WM_SIZE handler.
+	 *
+	 * \param _wParam The type of resizing requested.
+	 * \param _lWidth The new width of the client area.
+	 * \param _lHeight The new height of the client area.
+	 * \return Returns a LSW_HANDLED enumeration.
+	 */
+	CWidget::LSW_HANDLED CWavEditorFindLoopsWindow::Size( WPARAM _wParam, LONG _lWidth, LONG _lHeight ) {
+		if ( !m_bInit ) { return LSW_H_CONTINUE; }
+		lsw::CWidget::LSW_SETREDRAW srRedraw( this, false, true, RDW_INVALIDATE | RDW_ERASE | RDW_UPDATENOW | RDW_ALLCHILDREN );
+		LSW_HANDLED hRet = Parent::Size( _wParam, _lWidth, _lHeight );
+		return hRet;
+	}
+
+	/**
+	 * The WM_MOVE handler.
+	 *
+	 * \param _lX The x coordinate of the upper-left corner of the client area of the window.
+	 * \param _lY The y coordinate of the upper-left corner of the client area of the window.
+	 * \return Returns a LSW_HANDLED enumeration.
+	 */
+	CWidget::LSW_HANDLED CWavEditorFindLoopsWindow::Move( LONG _lX, LONG _lY ) {
+		if ( !m_bInit ) { return LSW_H_CONTINUE; }
+		return Parent::Move( _lX, _lY );
+	}
+
+	/**
+	 * Handles the WM_GETMINMAXINFO message.
+	 * 
+	 * \param _pmmiInfo The min/max info structure to fill out.
+	 * \return Returns an LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CWavEditorFindLoopsWindow::GetMinMaxInfo( MINMAXINFO * _pmmiInfo ) {
+		if ( m_bInit ) {
+			_pmmiInfo->ptMinTrackSize.x = m_rStartingRect.Width();
+			_pmmiInfo->ptMinTrackSize.y = m_rStartingRect.Height();
+			return LSW_H_HANDLED;
+		}
+		return LSW_H_CONTINUE;
 	}
 
 	/**

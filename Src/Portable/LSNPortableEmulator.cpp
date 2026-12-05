@@ -656,7 +656,7 @@ namespace lsn {
 
 	/**
 	 * Sets the video filter (one of the software filters, LSN_F_INDEXED through LSN_F_DENDY_CRT_FULL).  It takes effect at the next
-	 *	frame.  Thread-safe.
+	 *	frame, or right away while the game is paused (see ShowFilterChange()).  Thread-safe.
 	 *
 	 * \param _fFilter The filter to use.
 	 */
@@ -679,6 +679,7 @@ namespace lsn {
 #ifdef LSN_VULKAN1
 			m_bGpuResized = true;
 #endif
+			if ( m_psbSystem->RomIsPaused() ) { ShowFilterChange(); }
 		}
 		UpdateNoise();
 	}
@@ -1099,6 +1100,78 @@ namespace lsn {
 				m_bPubNew = true;
 			}
 		}
+	}
+
+	/**
+	 * Shows the filter set by SetFilter() right away while the game is paused (as CBeesNes::ShowFilterChange() on Windows), since no
+	 *	new frame (Swap()) is coming to switch filters.  If the new filter takes the same PPU output (format and size) as the filter
+	 *	that rendered the last frame, the last frame is passed to the new filter and rendered again; otherwise the new filter renders
+	 *	black.  The PPU moves to the new filter (as Swap() would).  Call with m_mFilter and m_mRender locked.
+	 *
+	 * \return Returns true if a frame was queued for rendering.
+	 */
+	bool CPortableEmulator::ShowFilterChange() {
+		CDisplayClient * pdcClient = m_psbSystem ? m_psbSystem->GetDisplayClient() : nullptr;
+		CFilterBase * pfbOld = m_pfbPrevFilter;
+		CFilterBase * pfbNew = m_pfbNextFilter;
+		if ( !pdcClient || !pfbOld || !pfbNew || !m_pfbCurFilter || !m_pui8LastTarget ) { return false; }
+		if ( pfbOld == pfbNew && m_pfbCurFilter == pfbNew ) { return false; }
+		const size_t sStride = pfbNew->OutputStride();
+		const size_t sRows = pfbNew->OutputHeight();
+		if ( !sStride || !sRows ) { return false; }
+
+		auto aSameInput = []( CFilterBase * _pfbLeft, CFilterBase * _pfbRight ) {
+			return _pfbLeft->InputFormat() == _pfbRight->InputFormat() &&
+				_pfbLeft->OutputStride() == _pfbRight->OutputStride() && _pfbLeft->OutputHeight() == _pfbRight->OutputHeight();
+		};
+		auto aCopy = [sStride, sRows]( uint8_t * _pui8Dst, const uint8_t * _pui8Src, bool _bFlip ) {
+			if ( !_pui8Dst || !_pui8Src || _pui8Dst == _pui8Src ) { return; }
+			if ( !_bFlip ) {
+				std::memcpy( _pui8Dst, _pui8Src, sStride * sRows );
+				return;
+			}
+			for ( size_t Y = 0; Y < sRows; ++Y ) {
+				std::memcpy( _pui8Dst + Y * sStride, _pui8Src + (sRows - 1 - Y) * sStride, sStride );
+			}
+		};
+		const bool bSame = aSameInput( pfbOld, pfbNew );
+		uint8_t * pui8LastFrame = m_pui8LastTarget;
+
+		if ( m_pfbCurFilter != pfbNew ) {
+			CFilterBase * pfbPpuFilter = m_pfbCurFilter;
+			m_pfbCurFilter = pfbNew;
+			for ( size_t I = 0; I < 3; ++I ) {
+				pfbNew->Swap();
+				const uint8_t * pui8Next = pfbNew->CurTarget();
+				if LSN_LIKELY( pui8Next != m_pui8Busy && pui8Next != pui8LastFrame ) { break; }
+			}
+			if ( aSameInput( pfbPpuFilter, pfbNew ) ) {
+				aCopy( pfbNew->CurTarget(), pfbPpuFilter->CurTarget(), pfbPpuFilter->FlipInput() != pfbNew->FlipInput() );
+			}
+			else {
+				CFilterBase::FillPpuBlack( pfbNew->CurTarget(), pfbNew->OutputWidth(), pfbNew->OutputHeight(), uint32_t( sStride ), pfbNew->InputFormat() );
+			}
+			pdcClient->SetRenderTarget( pfbNew->CurTarget(), pfbNew->OutputStride(), pfbNew->InputFormat(), pfbNew->FlipInput() );
+		}
+
+		uint8_t * pui8Dst = pfbNew->NextTarget();
+		if ( bSame ) {
+			if ( pui8Dst != pui8LastFrame ) { aCopy( pui8Dst, pui8LastFrame, pfbOld->FlipInput() != pfbNew->FlipInput() ); }
+		}
+		else {
+			CFilterBase::FillPpuBlack( pui8Dst, pfbNew->OutputWidth(), pfbNew->OutputHeight(), uint32_t( sStride ), pfbNew->InputFormat() );
+		}
+
+		m_pfbPrevFilter = pfbNew;
+		m_pui8LastTarget = pui8Dst;
+		m_ui16TargetBits = uint16_t( pfbNew->OutputBits() );
+		m_ui32TargetW = pfbNew->OutputWidth();
+		m_ui32TargetH = pfbNew->OutputHeight();
+		m_ui32TargetStride = uint32_t( sStride );
+		m_bMirrored = pfbNew->FlipInput();
+		m_bDirty = true;
+		m_cvRender.notify_one();
+		return true;
 	}
 
 	/**

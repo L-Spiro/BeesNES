@@ -951,6 +951,7 @@ namespace lsn {
 					break;
 				}
 				case KeyPress : {
+					const bool bRepeat = CKeyboardState::KeyDown( CKeyboardState::FromNative( _eEvent.xkey.keycode ) );
 					CKeyboardState::SetKey( CKeyboardState::FromNative( _eEvent.xkey.keycode ), true );
 					const KeySym ksKey = ::XLookupKeysym( &_eEvent.xkey, 0 );
 					const bool bAlt = (_eEvent.xkey.state & Mod1Mask) != 0;
@@ -962,6 +963,9 @@ namespace lsn {
 					else if ( ksKey == XK_F2 ) { Command( LSN_C_PAUSE ); }
 					else if ( bCtrl && ksKey == XK_F1 ) { Command( LSN_C_POWER_CYCLE ); }
 					else if ( ksKey == XK_F1 ) { Command( LSN_C_RESET ); }
+					else if ( ksKey == XK_F9 && !bCtrl && !bAlt && !(_eEvent.xkey.state & ShiftMask) ) {
+						if ( !bRepeat ) { Command( LSN_C_RECORD ); }
+					}
 					break;
 				}
 				case ClientMessage : {

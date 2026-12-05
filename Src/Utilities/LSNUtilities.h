@@ -33,9 +33,9 @@
 #if !defined( _WIN32 )
 #include <unistd.h>
 #endif	// #if !defined( _WIN32 )
-#if ( defined( __aarch64__ ) || defined( __arm64__ ) ) && !defined( _MSC_VER )
+#if (defined( __aarch64__ ) || defined( __arm64__ )) && !defined( _MSC_VER )
 #include <arm_neon.h>
-#endif	// #if ( defined( __aarch64__ ) || defined( __arm64__ ) ) && !defined( _MSC_VER )
+#endif	// #if (defined( __aarch64__ ) || defined( __arm64__ )) && !defined( _MSC_VER )
 
 
 #ifndef LSN_PI
@@ -1005,7 +1005,7 @@ namespace lsn {
 		}
 #endif	// #ifdef __SSE4_1__
 
-#if ( defined( __aarch64__ ) || defined( __arm64__ ) ) && !defined( _MSC_VER )
+#if (defined( __aarch64__ ) || defined( __arm64__ )) && !defined( _MSC_VER )
 		/**
 		 * NEON integer-based linear interpolation between 2 sets of 4 ARGB values (the NEON version of LinearSample_SSE4()).
 		 * 
@@ -1029,7 +1029,7 @@ namespace lsn {
 			uint32x4_t mAgResult		= vshlq_n_u32( vandq_u32( vshrq_n_u32( mAgSum, 8 ), mMaskRB ), 8 );
 			vst1q_u32( _pui32Result, vorrq_u32( mRbResult, mAgResult ) );
 		}
-#endif	// #if ( defined( __aarch64__ ) || defined( __arm64__ ) ) && !defined( _MSC_VER )
+#endif	// #if (defined( __aarch64__ ) || defined( __arm64__ )) && !defined( _MSC_VER )
 
 #ifdef __AVX2__
 		/**
@@ -1357,7 +1357,7 @@ namespace lsn {
 					}
 				}
 #endif	// #ifdef __SSE4_1__
-#if ( defined( __aarch64__ ) || defined( __arm64__ ) ) && !defined( _MSC_VER )
+#if (defined( __aarch64__ ) || defined( __arm64__ )) && !defined( _MSC_VER )
 				while ( _ui32Width >= 4 ) {
 					LinearSample_NEON( _pui32SrcRow0, _pui32SrcRow1, _pui32DstRow, _ui32Factor );
 					_ui32Width -= 4;
@@ -1365,7 +1365,7 @@ namespace lsn {
 					_pui32SrcRow1 += 4;
 					_pui32DstRow += 4;
 				}
-#endif	// #if ( defined( __aarch64__ ) || defined( __arm64__ ) ) && !defined( _MSC_VER )
+#endif	// #if (defined( __aarch64__ ) || defined( __arm64__ )) && !defined( _MSC_VER )
 			NoSimd :
 				while ( _ui32Width >= 2 ) {
 					(*reinterpret_cast<uint64_t *>(_pui32DstRow)) = LinearSample_Int64( (*reinterpret_cast<const uint64_t *>(_pui32SrcRow0)), (*reinterpret_cast<const uint64_t *>(_pui32SrcRow1)), _ui32Factor );
@@ -2064,7 +2064,7 @@ namespace lsn {
 			}
 		}
 #endif	// #ifdef __SSE4_1__
-#if ( defined( __aarch64__ ) || defined( __arm64__ ) ) && !defined( _MSC_VER )
+#if (defined( __aarch64__ ) || defined( __arm64__ )) && !defined( _MSC_VER )
 		/**
 		 * Horizontally adds all the floats in a given NEON register.
 		 * 
@@ -2074,7 +2074,7 @@ namespace lsn {
 		static inline float									HorizontalSum( const float32x4_t &_mReg ) {
 			return vaddvq_f32( _mReg );
 		}
-#endif	// #if ( defined( __aarch64__ ) || defined( __arm64__ ) ) && !defined( _MSC_VER )
+#endif	// #if (defined( __aarch64__ ) || defined( __arm64__ )) && !defined( _MSC_VER )
 
 		/**
 		 * Sums a pair of arrays of floats to a given destination.
@@ -2532,11 +2532,11 @@ namespace lsn {
 		 * \return Returns true if the LSN_SSE4_1_OR_NEON paths can run.
 		 **/
 		static inline bool									IsSse4OrNeonSupported() {
-#if ( defined( __aarch64__ ) || defined( __arm64__ ) ) && !defined( _MSC_VER )
+#if (defined( __aarch64__ ) || defined( __arm64__ )) && !defined( _MSC_VER )
 			return true;
 #else
 			return IsSse4Supported();
-#endif	// #if ( defined( __aarch64__ ) || defined( __arm64__ ) ) && !defined( _MSC_VER )
+#endif	// #if (defined( __aarch64__ ) || defined( __arm64__ )) && !defined( _MSC_VER )
 		}
 		
 		/**

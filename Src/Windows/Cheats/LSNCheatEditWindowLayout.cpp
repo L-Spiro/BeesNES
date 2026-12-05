@@ -58,7 +58,7 @@ namespace lsn {
 			0,												// iTop
 			LSN_CE_W,										// dwWidth
 			LSN_CE_H,										// dwHeight
-			WS_CAPTION | WS_POPUP | WS_VISIBLE | WS_CLIPSIBLINGS | WS_SYSMENU | DS_3DLOOK | DS_FIXEDSYS | DS_MODALFRAME | DS_CENTER,	// dwStyle
+			WS_CAPTION | WS_POPUP | WS_VISIBLE | WS_CLIPSIBLINGS | WS_SYSMENU | WS_THICKFRAME | WS_MAXIMIZEBOX | DS_3DLOOK | DS_FIXEDSYS | DS_CENTER,	// dwStyle
 			WS_EX_LEFT | WS_EX_LTRREADING | WS_EX_RIGHTSCROLLBAR | WS_EX_WINDOWEDGE | WS_EX_CONTROLPARENT,	// dwStyleEx
 			LSN_LSTR( LSN_STR_EDIT_CHEAT ),					// pwcText
 			0,												// sTextLen
@@ -79,6 +79,13 @@ namespace lsn {
 			LSN_LSTR( LSN_STR_CHEATS ),						// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_CEWI_DIALOG,					// dwParentId
+
+			LSN_LOCK_LEFT,									// pcLeftSizeExp
+			LSN_LOCK_RIGHT,									// pcRightSizeExp
+			LSN_LOCK_TOP,									// pcTopSizeExp
+			LSN_LOCK_BOTTOM,								// pcBottomSizeExp
+			nullptr, 0,										// pcWidthSizeExp
+			nullptr, 0,										// pcHeightSizeExp
 		},
 		{
 			LSW_LT_LABEL,									// ltType
@@ -111,6 +118,13 @@ namespace lsn {
 			nullptr,										// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_CEWI_DIALOG,					// dwParentId
+
+			LSN_LOCK_LEFT,									// pcLeftSizeExp
+			LSN_LOCK_RIGHT,									// pcRightSizeExp
+			nullptr, 0,										// pcTopSizeExp
+			nullptr, 0,										// pcBottomSizeExp
+			nullptr, 0,										// pcWidthSizeExp
+			nullptr, 0,										// pcHeightSizeExp
 		},
 		{
 			LSW_LT_LABEL,									// ltType
@@ -127,6 +141,13 @@ namespace lsn {
 			LSN_LSTR( LSN_STR_DESCRIPTION_ ),				// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_CEWI_DIALOG,					// dwParentId
+
+			LSN_LOCK_LEFT,									// pcLeftSizeExp
+			LSN_LOCK_RIGHT,									// pcRightSizeExp
+			nullptr, 0,										// pcTopSizeExp
+			nullptr, 0,										// pcBottomSizeExp
+			nullptr, 0,										// pcWidthSizeExp
+			nullptr, 0,										// pcHeightSizeExp
 		},
 		{
 			LSW_LT_EDIT,									// ltType
@@ -143,6 +164,13 @@ namespace lsn {
 			nullptr,										// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_CEWI_DIALOG,					// dwParentId
+
+			LSN_LOCK_LEFT,									// pcLeftSizeExp
+			LSN_LOCK_RIGHT,									// pcRightSizeExp
+			LSN_LOCK_TOP,									// pcTopSizeExp
+			LSN_LOCK_BOTTOM,								// pcBottomSizeExp
+			nullptr, 0,										// pcWidthSizeExp
+			nullptr, 0,										// pcHeightSizeExp
 		},
 		{
 			LSW_LT_LABEL,									// ltType
@@ -159,6 +187,13 @@ namespace lsn {
 			LSN_LSTR( LSN_STR_GAME_GENIE ),					// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_CEWI_DIALOG,					// dwParentId
+
+			LSN_LOCK_LEFT,									// pcLeftSizeExp
+			LSN_LOCK_RIGHT_HALF,							// pcRightSizeExp
+			nullptr, 0,										// pcTopSizeExp
+			LSN_LOCK_BOTTOM,								// pcBottomSizeExp
+			nullptr, 0,										// pcWidthSizeExp
+			LSN_FIXED_HEIGHT,								// pcHeightSizeExp
 		},
 		{
 			LSW_LT_LABEL,									// ltType
@@ -175,6 +210,13 @@ namespace lsn {
 			LSN_LSTR( LSN_STR_RAW_CODE_FORMAT ),			// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_CEWI_DIALOG,					// dwParentId
+
+			LSN_LOCK_LEFT_HALF,								// pcLeftSizeExp
+			LSN_LOCK_RIGHT,									// pcRightSizeExp
+			nullptr, 0,										// pcTopSizeExp
+			LSN_LOCK_BOTTOM,								// pcBottomSizeExp
+			nullptr, 0,										// pcWidthSizeExp
+			LSN_FIXED_HEIGHT,								// pcHeightSizeExp
 		},
 		{
 			LSW_LT_EDIT,									// ltType
@@ -191,6 +233,13 @@ namespace lsn {
 			nullptr,										// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_CEWI_DIALOG,					// dwParentId
+
+			LSN_LOCK_LEFT,									// pcLeftSizeExp
+			LSN_LOCK_RIGHT_HALF,							// pcRightSizeExp
+			nullptr, 0,										// pcTopSizeExp
+			LSN_LOCK_BOTTOM,								// pcBottomSizeExp
+			nullptr, 0,										// pcWidthSizeExp
+			LSN_FIXED_HEIGHT,								// pcHeightSizeExp
 		},
 		{
 			LSW_LT_EDIT,									// ltType
@@ -207,6 +256,13 @@ namespace lsn {
 			nullptr,										// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_CEWI_DIALOG,					// dwParentId
+
+			LSN_LOCK_LEFT_HALF,								// pcLeftSizeExp
+			LSN_LOCK_RIGHT,									// pcRightSizeExp
+			nullptr, 0,										// pcTopSizeExp
+			LSN_LOCK_BOTTOM,								// pcBottomSizeExp
+			nullptr, 0,										// pcWidthSizeExp
+			LSN_FIXED_HEIGHT,								// pcHeightSizeExp
 		},
 		{
 			LSW_LT_LABEL,									// ltType
@@ -223,6 +279,13 @@ namespace lsn {
 			LSN_LSTR( LSN_STR_CHEAT_EDIT_HINT ),			// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_CEWI_DIALOG,					// dwParentId
+
+			LSN_LOCK_LEFT,									// pcLeftSizeExp
+			LSN_LOCK_RIGHT,									// pcRightSizeExp
+			nullptr, 0,										// pcTopSizeExp
+			LSN_LOCK_BOTTOM,								// pcBottomSizeExp
+			nullptr, 0,										// pcWidthSizeExp
+			LSN_FIXED_HEIGHT,								// pcHeightSizeExp
 		},
 		{
 			LSW_LT_CHECK,									// ltType
@@ -239,6 +302,13 @@ namespace lsn {
 			LSN_LSTR( LSN_STR_ENABLED ),					// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_CEWI_DIALOG,					// dwParentId
+
+			nullptr, 0,										// pcLeftSizeExp
+			nullptr, 0,										// pcRightSizeExp
+			nullptr, 0,										// pcTopSizeExp
+			LSN_LOCK_BOTTOM,								// pcBottomSizeExp
+			nullptr, 0,										// pcWidthSizeExp
+			LSN_FIXED_HEIGHT,								// pcHeightSizeExp
 		},
 		{
 			LSW_LT_GROUPBOX,								// ltType
@@ -255,6 +325,13 @@ namespace lsn {
 			LSN_LSTR( LSN_STR_HOTKEYS ),					// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_CEWI_DIALOG,					// dwParentId
+
+			LSN_LOCK_LEFT,									// pcLeftSizeExp
+			LSN_LOCK_RIGHT,									// pcRightSizeExp
+			nullptr, 0,										// pcTopSizeExp
+			LSN_LOCK_BOTTOM,								// pcBottomSizeExp
+			nullptr, 0,										// pcWidthSizeExp
+			LSN_FIXED_HEIGHT,								// pcHeightSizeExp
 		},
 		{
 			LSW_LT_RADIO,									// ltType
@@ -271,6 +348,13 @@ namespace lsn {
 			LSN_LSTR( LSN_STR_TOGGLE ),						// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_CEWI_DIALOG,					// dwParentId
+
+			nullptr, 0,										// pcLeftSizeExp
+			nullptr, 0,										// pcRightSizeExp
+			nullptr, 0,										// pcTopSizeExp
+			LSN_LOCK_BOTTOM,								// pcBottomSizeExp
+			nullptr, 0,										// pcWidthSizeExp
+			LSN_FIXED_HEIGHT,								// pcHeightSizeExp
 		},
 		{
 			LSW_LT_RADIO,									// ltType
@@ -287,6 +371,13 @@ namespace lsn {
 			LSN_LSTR( LSN_STR_ENABLE_DISABLE ),				// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_CEWI_DIALOG,					// dwParentId
+
+			nullptr, 0,										// pcLeftSizeExp
+			nullptr, 0,										// pcRightSizeExp
+			nullptr, 0,										// pcTopSizeExp
+			LSN_LOCK_BOTTOM,								// pcBottomSizeExp
+			nullptr, 0,										// pcWidthSizeExp
+			LSN_FIXED_HEIGHT,								// pcHeightSizeExp
 		},
 		{
 			LSW_LT_BUTTON,									// ltType
@@ -303,6 +394,13 @@ namespace lsn {
 			LSN_LSTR( LSN_STR_CLEAR_HOTKEYS ),				// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_CEWI_DIALOG,					// dwParentId
+
+			nullptr, 0,										// pcLeftSizeExp
+			LSN_LOCK_RIGHT,									// pcRightSizeExp
+			nullptr, 0,										// pcTopSizeExp
+			LSN_LOCK_BOTTOM,								// pcBottomSizeExp
+			LSN_FIXED_WIDTH,								// pcWidthSizeExp
+			LSN_FIXED_HEIGHT,								// pcHeightSizeExp
 		},
 		{
 			LSW_LT_LABEL,									// ltType
@@ -319,6 +417,13 @@ namespace lsn {
 			LSN_LSTR( LSN_STR_TOGGLE_KEY_ ),				// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_CEWI_DIALOG,					// dwParentId
+
+			nullptr, 0,										// pcLeftSizeExp
+			nullptr, 0,										// pcRightSizeExp
+			nullptr, 0,										// pcTopSizeExp
+			LSN_LOCK_BOTTOM,								// pcBottomSizeExp
+			nullptr, 0,										// pcWidthSizeExp
+			LSN_FIXED_HEIGHT,								// pcHeightSizeExp
 		},
 		{
 			LSW_LT_BUTTON,									// ltType
@@ -335,6 +440,13 @@ namespace lsn {
 			LSN_LSTR( LSN_STR_NO_HOTKEY ),					// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_CEWI_DIALOG,					// dwParentId
+
+			LSN_LOCK_LEFT,									// pcLeftSizeExp
+			LSN_LOCK_RIGHT_HALF,							// pcRightSizeExp
+			nullptr, 0,										// pcTopSizeExp
+			LSN_LOCK_BOTTOM,								// pcBottomSizeExp
+			nullptr, 0,										// pcWidthSizeExp
+			LSN_FIXED_HEIGHT,								// pcHeightSizeExp
 		},
 		{
 			LSW_LT_LABEL,									// ltType
@@ -351,6 +463,13 @@ namespace lsn {
 			LSN_LSTR( LSN_STR_DISABLE_KEY_ ),				// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_CEWI_DIALOG,					// dwParentId
+
+			LSN_LOCK_LEFT_HALF,								// pcLeftSizeExp
+			nullptr, 0,										// pcRightSizeExp
+			nullptr, 0,										// pcTopSizeExp
+			LSN_LOCK_BOTTOM,								// pcBottomSizeExp
+			LSN_FIXED_WIDTH,								// pcWidthSizeExp
+			LSN_FIXED_HEIGHT,								// pcHeightSizeExp
 		},
 		{
 			LSW_LT_BUTTON,									// ltType
@@ -367,6 +486,13 @@ namespace lsn {
 			LSN_LSTR( LSN_STR_NO_HOTKEY ),					// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_CEWI_DIALOG,					// dwParentId
+
+			LSN_LOCK_LEFT_HALF,								// pcLeftSizeExp
+			LSN_LOCK_RIGHT,									// pcRightSizeExp
+			nullptr, 0,										// pcTopSizeExp
+			LSN_LOCK_BOTTOM,								// pcBottomSizeExp
+			nullptr, 0,										// pcWidthSizeExp
+			LSN_FIXED_HEIGHT,								// pcHeightSizeExp
 		},
 		{
 			LSW_LT_BUTTON,									// ltType
@@ -383,6 +509,13 @@ namespace lsn {
 			LSN_LSTR( LSN_OK ),								// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_CEWI_DIALOG,					// dwParentId
+
+			nullptr, 0,										// pcLeftSizeExp
+			LSN_LOCK_RIGHT,									// pcRightSizeExp
+			nullptr, 0,										// pcTopSizeExp
+			LSN_LOCK_BOTTOM,								// pcBottomSizeExp
+			LSN_FIXED_WIDTH,								// pcWidthSizeExp
+			LSN_FIXED_HEIGHT,								// pcHeightSizeExp
 		},
 		{
 			LSW_LT_BUTTON,									// ltType
@@ -399,6 +532,13 @@ namespace lsn {
 			LSN_LSTR( LSN_CANCEL ),							// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_CEWI_DIALOG,					// dwParentId
+
+			nullptr, 0,										// pcLeftSizeExp
+			LSN_LOCK_RIGHT,									// pcRightSizeExp
+			nullptr, 0,										// pcTopSizeExp
+			LSN_LOCK_BOTTOM,								// pcBottomSizeExp
+			LSN_FIXED_WIDTH,								// pcWidthSizeExp
+			LSN_FIXED_HEIGHT,								// pcHeightSizeExp
 		},
 	};
 

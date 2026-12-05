@@ -600,7 +600,7 @@ namespace lsn {
 			}
 #endif	// #ifdef __AVX__
 #ifdef LSN_SSE4_1_OR_NEON
-			if ( CUtilities::IsSse4OrNeonSupported() ) {
+			if LSN_LIKELY( CUtilities::IsSse4OrNeonSupported() ) {
 				__m128 mSin = _mm_set1_ps( 0.0f ), mCos = _mm_set1_ps( 0.0f ), mSig = _mm_set1_ps( 0.0f );
 				while ( i16End - J >= 4 ) {
 					uint16_t ui16CosIdx;
