@@ -691,7 +691,6 @@ namespace {
 	LSNWavEditorFlippedView * pvContent = [[LSNWavEditorFlippedView alloc] initWithFrame:NSMakeRect( 0.0, 0.0, 2000.0, 2000.0 )];
 	m_ptvPages = Tabs( pvContent, NSMakePoint( fTabsX, fTabsY ), { pvSeq, pvSet, pvOut },
 		{ CPortableStrings::m_pcWeSequencing, CPortableStrings::m_pcWeFileSettings, CPortableStrings::m_pcWeOutput }, int( LSN_PAGE_W ), int( LSN_PAGE_H ) );
-	m_ptvPages.autoresizingMask = NSViewMinXMargin | NSViewMaxYMargin;
 	const CGFloat fW = fTabsX + m_ptvPages.frame.size.width + LSN_M;
 	const CGFloat fButtonsY = fTabsY + m_ptvPages.frame.size.height + LSN_M;
 	const CGFloat fH = fButtonsY + LSN_BUTTON_H + LSN_M;
@@ -717,7 +716,6 @@ namespace {
 		};
 		for ( const auto & tThis : sTools ) {
 			NSButton * pbButton = AddButton( pvContent, NSMakeRect( fX, LSN_M, tThis.fW, LSN_BUTTON_H ), tThis.pcText, self, tThis.iTag, tThis.pcTip );
-			pbButton.autoresizingMask = NSViewMaxXMargin | NSViewMaxYMargin;
 			if ( tThis.bNeedsSelection ) { [m_paSelectionButtons addObject:pbButton]; }
 			fX += tThis.fW + tThis.fGapAfter;
 		}
@@ -727,7 +725,6 @@ namespace {
 	{
 		const CGFloat fBoxH = m_ptvPages.frame.size.height;
 		NSBox * pbFiles = AddGroup( pvContent, NSMakeRect( LSN_M, fTabsY, LSN_FILES_W, fBoxH ), CPortableStrings::m_pcWeFiles );
-		pbFiles.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
 		const CGFloat fInX = LSN_M * 2.0;
 		const CGFloat fInW = LSN_FILES_W - LSN_M * 2.0;
 		const CGFloat fButtonsBottom = fTabsY + fBoxH - LSN_M;
@@ -738,7 +735,6 @@ namespace {
 		psvFiles.hasVerticalScroller = YES;
 		psvFiles.hasHorizontalScroller = YES;
 		psvFiles.borderType = NSBezelBorder;
-		psvFiles.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
 		psvFiles.toolTip = Loc( CPortableStrings::m_pcWeTtTreeview );
 		m_povFiles = [[NSOutlineView alloc] initWithFrame:psvFiles.bounds];
 		NSTableColumn * ptcFiles = [[NSTableColumn alloc] initWithIdentifier:@"0"];
@@ -794,23 +790,18 @@ namespace {
 
 		// The buttons below the list.
 		const CGFloat fHalfW = (fInW - 8.0) / 2.0;
-		NSButton * pbAdd = AddButton( pvContent, NSMakeRect( fInX, fRow1Y, fHalfW, LSN_BUTTON_H ), CPortableStrings::m_pcWeAddWav, self, LSN_WT_ADD_WAV, CPortableStrings::m_pcWeTtLoadWav );
+		AddButton( pvContent, NSMakeRect( fInX, fRow1Y, fHalfW, LSN_BUTTON_H ), CPortableStrings::m_pcWeAddWav, self, LSN_WT_ADD_WAV, CPortableStrings::m_pcWeTtLoadWav );
 		NSButton * pbMeta = AddButton( pvContent, NSMakeRect( fInX + fHalfW + 8.0, fRow1Y, fHalfW, LSN_BUTTON_H ), CPortableStrings::m_pcWeAddMetadata, self, LSN_WT_ADD_METADATA, CPortableStrings::m_pcWeTtLoadMeta );
 		const CGFloat fThirdW = (fInW - 16.0) / 3.0;
 		NSButton * pbRemove = AddButton( pvContent, NSMakeRect( fInX, fRow2Y, fThirdW, LSN_BUTTON_H ), CPortableStrings::m_pcWeRemove, self, LSN_WT_REMOVE, CPortableStrings::m_pcWeTtRemove );
 		NSButton * pbUp = AddButton( pvContent, NSMakeRect( fInX + fThirdW + 8.0, fRow2Y, fThirdW, LSN_BUTTON_H ), CPortableStrings::m_pcWeMoveUp, self, LSN_WT_MOVE_UP, CPortableStrings::m_pcWeTtMoveUp );
 		NSButton * pbDown = AddButton( pvContent, NSMakeRect( fInX + (fThirdW + 8.0) * 2.0, fRow2Y, fThirdW, LSN_BUTTON_H ), CPortableStrings::m_pcWeMoveDown, self, LSN_WT_MOVE_DOWN, CPortableStrings::m_pcWeTtMoveDown );
-		for ( NSButton * pbThis in @[ pbAdd, pbMeta, pbRemove, pbUp, pbDown ] ) {
-			pbThis.autoresizingMask = NSViewMaxXMargin | NSViewMinYMargin;
-		}
 		[m_paSelectionButtons addObjectsFromArray:@[ pbMeta, pbRemove, pbUp, pbDown ]];
 	}
 
 	// == Export All and Close.
 	NSButton * pbExport = AddButton( pvContent, NSMakeRect( fW - LSN_M - 100.0 - LSN_M - 120.0, fButtonsY, 120.0, LSN_BUTTON_H ), CPortableStrings::m_pcWeExportAll, self, LSN_WT_EXPORT );
-	pbExport.autoresizingMask = NSViewMinXMargin | NSViewMinYMargin;
 	NSButton * pbClose = AddButton( pvContent, NSMakeRect( fW - LSN_M - 100.0, fButtonsY, 100.0, LSN_BUTTON_H ), CPortableStrings::m_pcWeGenClose, self, LSN_WT_CLOSE );
-	pbClose.autoresizingMask = NSViewMinXMargin | NSViewMinYMargin;
 	pbClose.keyEquivalent = @"\033";
 
 	m_pwWindow = MakeWindow( CPortableStrings::m_pcWeWavEditor, NSMakeSize( fW, fH ), pvContent, false );

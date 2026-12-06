@@ -350,7 +350,9 @@ namespace {
 	NSButton * pbCancel = PushButton( pvContent, NSMakeRect( fW - LSN_M - 100.0, fY, 100.0, LSN_BUTTON_H ), CPortableStrings::m_pcCancel, self, LSN_CE_CANCEL, armBottomRight );
 	pbCancel.keyEquivalent = @"\033";
 	fY += LSN_BUTTON_H + LSN_M;
+	pvContent.autoresizesSubviews = NO;
 	[pvContent setFrameSize:NSMakeSize( fW, fY )];
+	pvContent.autoresizesSubviews = YES;
 
 	if ( m_pcemModel->bReadOnlyContent ) {
 		// Built-in cheats:  only the enabled state and hotkeys can change.
