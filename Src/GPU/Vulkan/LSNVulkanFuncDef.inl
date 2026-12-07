@@ -76,6 +76,8 @@ PFN_vkGetPhysicalDeviceProperties CVulkan::m_pfGetPhysicalDeviceProperties = nul
 PFN_vkCreateWin32SurfaceKHR CVulkan::m_pfCreateWin32SurfaceKHR = nullptr;
 #elif defined( LSN_APPLE )
 PFN_vkCreateMetalSurfaceEXT CVulkan::m_pfCreateMetalSurfaceEXT = nullptr;
+#else
+PFN_vkCreateXlibSurfaceKHR CVulkan::m_pfCreateXlibSurfaceKHR = nullptr;
 #endif
 
 /**

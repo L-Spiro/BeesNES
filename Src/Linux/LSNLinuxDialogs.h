@@ -8,8 +8,11 @@
 #include "../Portable/LSNPortableInputLayouts.h"
 #include "../Portable/LSNPortableInputModels.h"
 #include "../Portable/LSNPortableEmulator.h"
+#include "../Cheats/LSNCheatManager.h"
 #include "LSNLinuxGui.h"
 
+#include <chrono>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <string>
@@ -46,7 +49,7 @@ namespace lsn {
 
 		/** The events sent to fCommand. */
 		enum LSN_EVENT {
-			LSN_E_CLICK,	/**< A button was clicked. */
+			LSN_E_CLICK,	/**< A button was clicked, or a row of a list was double-clicked. */
 			LSN_E_CHANGE,	/**< The value or text changed. */
 			LSN_E_CHECK,	/**< A check box or radio button was checked or unchecked. */
 		};
@@ -90,6 +93,36 @@ namespace lsn {
 			bool												bCenter = false;		/**< Whether a label is centered. */
 			bool												bWrap = false;			/**< Whether a label wraps. */
 			std::string											sCue;					/**< The UTF-8 cue an empty edit shows (an example of what to enter). */
+			bool												bMultiLine = false;		/**< Whether an edit has more than one line (Return starts a new line). */
+			bool												bReadOnly = false;		/**< Whether the text of an edit can only be read, selected, and copied. */
+			bool												bDoubleClick = false;	/**< Whether double-clicking a row of a list sends LSN_E_CLICK. */
+			float												fMoveL = 0.0f;			/**< How much of the growth of a resizable dialog's width moves the left edge (0 to 1). */
+			float												fMoveR = 0.0f;			/**< How much of the growth of a resizable dialog's width moves the right edge (0 to 1). */
+			float												fMoveT = 0.0f;			/**< How much of the growth of a resizable dialog's height moves the top edge (0 to 1). */
+			float												fMoveB = 0.0f;			/**< How much of the growth of a resizable dialog's height moves the bottom edge (0 to 1). */
+			LSN_UI_RECT											rBase;					/**< The rectangle of the control at the dialog's original size. */
+			std::vector<int>									vBaseColumns;			/**< The widths of the columns of a list at the dialog's original size. */
+			bool												bMixed = false;			/**< Whether a check box shows the mixed state (clicking it clears the mixed state and checks it). */
+			int32_t												i32Color = -1;			/**< The color of the text of a label (0xRRGGBB), or -1 for the normal color. */
+			std::string											sTip;					/**< The UTF-8 tooltip shown while the pointer rests over the control. */
+
+			/**
+			 * Sets how the edges of the control follow a resizable dialog:  0 keeps an edge where it is, 1 moves it by as much as the dialog
+			 *	grows, and 0.5 by half as much (for 2 controls that share the extra space).
+			 *
+			 * \param _fLeft How much the left edge moves with the width.
+			 * \param _fTop How much the top edge moves with the height.
+			 * \param _fRight How much the right edge moves with the width.
+			 * \param _fBottom How much the bottom edge moves with the height.
+			 * \return Returns this control.
+			 */
+			LSN_CONTROL &										Anchor( float _fLeft, float _fTop, float _fRight, float _fBottom ) {
+				fMoveL = _fLeft;
+				fMoveT = _fTop;
+				fMoveR = _fRight;
+				fMoveB = _fBottom;
+				return (*this);
+			}
 		};
 
 		/**
@@ -120,8 +153,9 @@ namespace lsn {
 		 * \param _sTitle The UTF-8 title.
 		 * \param _iW The width of the client area.
 		 * \param _iH The height of the client area.
+		 * \param _bResizable If true, the dialog can be made larger (never smaller), and its controls follow their Anchor() settings.
 		 */
-		void													Create( Window _wParent, const std::string &_sTitle, int _iW, int _iH );
+		void													Create( Window _wParent, const std::string &_sTitle, int _iW, int _iH, bool _bResizable = false );
 
 		/**
 		 * Runs the modal loop of the dialog until End() is called, keeping the application updated through fAppIdle and fOther.
@@ -234,6 +268,25 @@ namespace lsn {
 		static int												MessageBox( Display * _pdDisplay, Window _wParent, const CLinuxFont &_fFont, const std::string &_sTitle,
 			const std::string &_sText, const std::vector<std::string> &_vButtons, const std::function<void ()> &_fAppIdle, const std::function<void ( XEvent & )> &_fOther );
 
+		/**
+		 * Handles the X events that serve the clipboard (requests for the text copied from an edit).  Every event loop of the application
+		 *	passes its events here first.
+		 *
+		 * \param _eEvent The event.
+		 * \return Returns true if the event was a clipboard event (and was handled).
+		 */
+		static bool												HandleClipboardEvent( XEvent &_eEvent );
+
+		/**
+		 * Wraps text to a width at spaces and line breaks.
+		 *
+		 * \param _fFont The font with which the text is measured.
+		 * \param _sText The UTF-8 text.
+		 * \param _iWidth The width, in pixels.
+		 * \return Returns the lines.
+		 */
+		static std::vector<std::string>							WrapText( const CLinuxFont &_fFont, const std::string &_sText, int _iWidth );
+
 		std::function<void ( int, LSN_EVENT )>					fCommand;			/**< Receives the commands of the controls. */
 		std::function<bool ( XKeyEvent & )>						fKey;				/**< Receives key presses before the dialog handles them (returns true if the key was handled). */
 		std::function<void ( int )>								fMouseDown;			/**< Receives mouse presses on controls. */
@@ -255,6 +308,12 @@ namespace lsn {
 		Atom													m_aDelete = 0;		/**< The WM_DELETE_WINDOW atom. */
 		int														m_iW = 1;			/**< The width of the dialog. */
 		int														m_iH = 1;			/**< The height of the dialog. */
+		int														m_iBaseW = 1;		/**< The original width of the dialog. */
+		int														m_iBaseH = 1;		/**< The original height of the dialog. */
+		bool													m_bResizable = false;	/**< Whether the dialog can be resized. */
+		Time													m_tLastClick = 0;	/**< The time of the last click on a row of a list. */
+		int														m_iLastClickId = 0;	/**< The list of the last click on a row. */
+		int														m_iLastClickRow = -1;	/**< The row of the last click on a list. */
 		std::vector<std::unique_ptr<LSN_CONTROL>>				m_vControls;		/**< The controls. */
 		int														m_iFocus = 0;		/**< The ID of the control with the keyboard focus. */
 		int														m_iPressed = 0;		/**< The ID of the button being pressed. */
@@ -263,6 +322,88 @@ namespace lsn {
 		bool													m_bDirty = true;	/**< Set when the dialog must be redrawn. */
 		bool													m_bDone = false;	/**< Set when the modal loop must end. */
 		static std::vector<CLinuxDialog *>						s_vOpen;			/**< The dialogs that are open. */
+		Window													m_wTip = 0;			/**< The tooltip window, or 0. */
+		int														m_iTipCtrl = -1;	/**< The index of the control under the pointer that has a tooltip, or -1. */
+		bool													m_bTipBlocked = false;	/**< Set after a click or key press until the pointer moves to another control. */
+		int														m_iTipRootX = 0;	/**< The horizontal position of the pointer on the root window. */
+		int														m_iTipRootY = 0;	/**< The vertical position of the pointer on the root window. */
+		std::chrono::steady_clock::time_point					m_tpHover;			/**< When the pointer came to rest over m_iTipCtrl. */
+		std::vector<std::string>								m_vTipLines;		/**< The lines of the shown tooltip. */
+		static std::string										s_sClipboard;		/**< The UTF-8 text on the clipboard while this application owns it. */
+		static Window											s_wClipboard;		/**< The hidden window that owns the clipboard. */
+		static Display *										s_pdClipboard;		/**< The display of s_wClipboard. */
+
+		/**
+		 * Puts text on the clipboard (CLIPBOARD).
+		 *
+		 * \param _sText The UTF-8 text.
+		 */
+		void													CopyText( const std::string &_sText );
+
+		/**
+		 * Gets the text on the clipboard (CLIPBOARD), waiting briefly for its owner to send it.
+		 *
+		 * \return Returns the UTF-8 text, or an empty string if there is none.
+		 */
+		std::string												PasteText();
+
+		/**
+		 * Tracks the pointer for tooltips.
+		 *
+		 * \param _iX The horizontal position of the pointer in the dialog.
+		 * \param _iY The vertical position of the pointer in the dialog.
+		 * \param _iRootX The horizontal position of the pointer on the root window.
+		 * \param _iRootY The vertical position of the pointer on the root window.
+		 */
+		void													TipMotion( int _iX, int _iY, int _iRootX, int _iRootY );
+
+		/**
+		 * Shows the tooltip of m_iTipCtrl once the pointer has rested over it long enough.
+		 */
+		void													TipIdle();
+
+		/**
+		 * Hides the tooltip.
+		 *
+		 * \param _bBlock If true, the tooltip is not shown again until the pointer moves to another control.
+		 */
+		void													HideTip( bool _bBlock );
+
+		/**
+		 * Draws the tooltip window.
+		 */
+		void													DrawTip();
+
+		/**
+		 * Shows a scrolling drop-down list for a combo box with many items and waits for a choice.
+		 *
+		 * \param _cControl The combo box.
+		 * \return Returns the index of the chosen item, or -1 if the list was dismissed.
+		 */
+		int														ListPopup( const LSN_CONTROL &_cControl );
+
+		/**
+		 * Moves and sizes the controls of a resizable dialog for a new size of the dialog.
+		 *
+		 * \param _iW The new width.
+		 * \param _iH The new height.
+		 */
+		void													Resize( int _iW, int _iH );
+
+		/**
+		 * Scrolls a multi-line edit so that its caret is visible.
+		 *
+		 * \param _cControl The edit control.
+		 */
+		void													ShowCaret( LSN_CONTROL &_cControl );
+
+		/**
+		 * Gets the number of lines that fit in a multi-line edit.
+		 *
+		 * \param _cControl The edit control.
+		 * \return Returns the number of visible lines (at least 1).
+		 */
+		int														EditLines( const LSN_CONTROL &_cControl ) const { return std::max( (_cControl.iH - 4) / m_fFont.Height(), 1 ); }
 
 		/**
 		 * Determines whether a control is visible:  it is not hidden and its tab page is selected.
@@ -437,6 +578,8 @@ namespace lsn {
 																fSaveFile;				/**< Asks for a file to save (title, folder, default name, filter name, extension). */
 			std::function<std::string ( const std::string &, const std::string & )>
 																fPickFolder;			/**< Asks for a folder (title, starting folder). */
+			std::function<std::vector<std::string> ( const std::string &, const std::string &, const std::string &, const std::string & )>
+																fOpenFiles;				/**< Asks for any number of files to open (title, filter name, patterns, folder). */
 		};
 
 		/**
@@ -507,6 +650,38 @@ namespace lsn {
 		 */
 		static bool												ShowVideoRecording( const LSN_CONTEXT &_cContext, LSN_VIDEO_EXPORT_OPTIONS &_veoOptions, CVideoExporter::LSN_RATE _rConsoleRate,
 			const std::string &_sDefaultFolder );
+
+		/**
+		 * Shows the Cheats dialog.
+		 *
+		 * \param _cContext The application context.
+		 * \param _cmManager The cheat manager.
+		 */
+		static void												ShowCheats( const LSN_CONTEXT &_cContext, CCheatManager &_cmManager );
+
+		/**
+		 * After a ROM is loaded, asks whether to keep the cheats that are still enabled for the previous ROM (as on Windows).
+		 *
+		 * \param _cContext The application context.
+		 * \param _cmManager The cheat manager.
+		 */
+		static void												ResolveCheatsFromOtherRom( const LSN_CONTEXT &_cContext, CCheatManager &_cmManager );
+
+		/**
+		 * Converts the modifier state of an X key event to the modifiers of a cheat hotkey.
+		 *
+		 * \param _uiState The state of the event.
+		 * \return Returns the CCheatManager::LSN_KEY_MODIFIERS held.
+		 */
+		static uint8_t											CheatModifiers( unsigned int _uiState );
+
+		/**
+		 * Shows the WAV Editor dialog.
+		 *
+		 * \param _cContext The application context.
+		 * \param _pDataFolder The folder in which the WAV Editor keeps its settings.
+		 */
+		static void												ShowWavEditor( const LSN_CONTEXT &_cContext, const std::filesystem::path &_pDataFolder );
 	};
 
 }

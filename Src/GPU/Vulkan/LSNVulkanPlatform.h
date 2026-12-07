@@ -16,6 +16,12 @@
 #include <vulkan/vulkan.h>
 #ifdef LSN_APPLE
 #include <vulkan/vulkan_metal.h>
+#elif defined( __linux__ )
+typedef struct _XDisplay						Display;
+typedef unsigned long							XID;
+typedef XID										Window;
+typedef unsigned long							VisualID;
+#include <vulkan/vulkan_xlib.h>
 #endif
 
 #ifndef TRUE
@@ -129,6 +135,20 @@ namespace lsw {
 	};
 
 	class CWidget;
+
+#if defined( __linux__ ) && !defined( LSN_APPLE )
+	/**
+	 * Struct LSW_XLIB_TARGET
+	 * \brief The X11 window into which Vulkan presents (the "HWND" of the Linux build).
+	 *
+	 * Description: The X11 window into which Vulkan presents (the "HWND" of the Linux build).  The display should be a connection used
+	 *	only by Vulkan, since Vulkan presents from the render thread.
+	 */
+	struct LSW_XLIB_TARGET {
+		Display *								pdDisplay = nullptr;									/**< The display connection. */
+		Window									wWindow = 0;											/**< The window. */
+	};
+#endif
 
 }
 

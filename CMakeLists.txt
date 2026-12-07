@@ -1,6 +1,7 @@
 # BeesNES for Linux and macOS (software rendering and filters, OpenAL audio, keyboard and USB controller input).  Windows builds still use the .sln.
 #
-# Linux needs the X11 and OpenAL development packages (e.g. libx11-dev and libopenal-dev).
+# Linux needs the X11 and OpenAL development packages (e.g. libx11-dev and libopenal-dev).  The Vulkan filters are built when the Vulkan
+# headers are found (e.g. libvulkan-dev); using them needs a Vulkan driver and glslc (e.g. the glslc or shaderc package) at run time.
 #
 #	cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 #	cmake --build build -j
@@ -221,6 +222,20 @@ if ( APPLE )
 		target_include_directories( BeesNESCore SYSTEM PUBLIC ${LSN_VULKAN_INCLUDE_DIR} )
 	endif ()
 	target_compile_options( BeesNESCore PUBLIC "SHELL:-include ${CMAKE_SOURCE_DIR}/Src/OS/LSNApplePrefix.h" )
+else ()
+	# The Vulkan (GPU) filters need only the Vulkan headers to build; the loader (libvulkan.so.1) is opened at run time.
+	option( BEESNES_VULKAN "Build the Vulkan (GPU) filters when the Vulkan headers are found." ON )
+	if ( BEESNES_VULKAN )
+		find_path( LSN_VULKAN_INCLUDE_DIR vulkan/vulkan.h HINTS "$ENV{VULKAN_SDK}/include" PATHS /usr/include /usr/local/include )
+		if ( LSN_VULKAN_INCLUDE_DIR AND EXISTS "${LSN_VULKAN_INCLUDE_DIR}/vulkan/vulkan_xlib.h" )
+			target_include_directories( BeesNESCore SYSTEM PUBLIC ${LSN_VULKAN_INCLUDE_DIR} )
+			target_compile_definitions( BeesNESCore PUBLIC LSN_VULKAN1 )
+			target_link_libraries( BeesNESCore PUBLIC ${CMAKE_DL_LIBS} )
+			message( STATUS "BeesNES: Vulkan filters enabled (${LSN_VULKAN_INCLUDE_DIR})." )
+		else ()
+			message( STATUS "BeesNES: Vulkan headers not found; building without the Vulkan filters." )
+		endif ()
+	endif ()
 endif ()
 if ( CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU" )
 	target_compile_options( BeesNESCore PUBLIC $<$<COMPILE_LANGUAGE:CXX,OBJCXX>:-Wno-deprecated-declarations> )
@@ -252,7 +267,7 @@ if ( APPLE )
 	)
 else ()
 	find_package( X11 REQUIRED )
-	add_executable( BeesNES Src/Linux/LSNLinuxMain.cpp Src/Linux/LSNLinuxGui.cpp Src/Linux/LSNLinuxDialogs.cpp Src/Linux/LSNLinuxControllers.cpp )
+	add_executable( BeesNES Src/Linux/LSNLinuxMain.cpp Src/Linux/LSNLinuxGui.cpp Src/Linux/LSNLinuxDialogs.cpp Src/Linux/LSNLinuxControllers.cpp Src/Linux/LSNLinuxCheatsDialogs.cpp Src/Linux/LSNLinuxWavEditorDialogs.cpp )
 	target_compile_definitions( BeesNES PRIVATE LSN_SOURCE_DIR="${CMAKE_SOURCE_DIR}" )
 	target_link_libraries( BeesNES PRIVATE BeesNESCore X11::X11 )
 	# Palettes and the ROM database go next to the executable.

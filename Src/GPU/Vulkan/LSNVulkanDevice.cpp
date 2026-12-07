@@ -101,8 +101,11 @@ namespace lsn {
 			sciSurfaceCreateInfo.pLayer = _hWnd; // Opaque pointer evaluated as CAMetalLayer
 			CVulkan::LSN_SURFACE sSurface( iInstance.iInstance, &sciSurfaceCreateInfo );
 #else
+			const lsw::LSW_XLIB_TARGET * pxtTarget = static_cast<const lsw::LSW_XLIB_TARGET *>(_hWnd);
+			if ( !pxtTarget || !pxtTarget->pdDisplay || !pxtTarget->wWindow ) { return false; }
 			VkXlibSurfaceCreateInfoKHR sciSurfaceCreateInfo = { VK_STRUCTURE_TYPE_XLIB_SURFACE_CREATE_INFO_KHR };
-			// Assign Xlib Display/Window parameters from _hWnd opaque pointer.
+			sciSurfaceCreateInfo.dpy = pxtTarget->pdDisplay;
+			sciSurfaceCreateInfo.window = pxtTarget->wWindow;
 			CVulkan::LSN_SURFACE sSurface( iInstance.iInstance, &sciSurfaceCreateInfo );
 #endif
 			if ( !sSurface.Valid() ) { return false; }

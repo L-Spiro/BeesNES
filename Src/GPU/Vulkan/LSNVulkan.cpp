@@ -142,6 +142,8 @@ namespace lsn {
 		LSN_LOAD_FUNC( CreateWin32SurfaceKHR );
 #elif defined( LSN_APPLE )
 		LSN_LOAD_FUNC( CreateMetalSurfaceEXT );
+#else
+		LSN_LOAD_FUNC( CreateXlibSurfaceKHR );
 #endif
 		LSN_LOAD_FUNC( DestroySurfaceKHR );
 		LSN_LOAD_FUNC( CreateSwapchainKHR );
@@ -602,6 +604,13 @@ namespace lsn {
 		std::string sDir = std::string( (pcHome && *pcHome) ? pcHome : "/tmp" ) + "/Library/Caches/BeesNES/ShaderBin/";
 		return std::wstring( sDir.begin(), sDir.end() );
 #else
+		const char * pcCache = std::getenv( "XDG_CACHE_HOME" );
+		const char * pcHomeDir = std::getenv( "HOME" );
+		if ( (pcCache && *pcCache) || (pcHomeDir && *pcHomeDir) ) {
+			const std::string sCache = (pcCache && *pcCache) ? std::string( pcCache ) : (std::string( pcHomeDir ) + "/.cache");
+			const std::string sCacheDir = sCache + "/BeesNES/ShaderBin/";
+			return std::wstring( sCacheDir.begin(), sCacheDir.end() );
+		}
 		char szBuffer[PATH_MAX];
 		std::string sPathStr;
 		ssize_t sLen = ::readlink( "/proc/self/exe", szBuffer, sizeof( szBuffer ) - 1 );

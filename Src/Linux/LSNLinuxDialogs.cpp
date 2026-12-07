@@ -12,13 +12,18 @@
 #include <X11/keysym.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <thread>
 
 namespace lsn {
 
 	std::vector<CLinuxDialog *> CLinuxDialog::s_vOpen;
+	std::string CLinuxDialog::s_sClipboard;
+	Window CLinuxDialog::s_wClipboard = 0;
+	Display * CLinuxDialog::s_pdClipboard = nullptr;
 
 	namespace {
 
@@ -93,6 +98,87 @@ namespace lsn {
 		}
 
 		/**
+		 * Finds the start of the line that holds a position in multi-line text.
+		 *
+		 * \param _sText The text.
+		 * \param _sPos The position.
+		 * \return Returns the position of the first character of the line.
+		 */
+		size_t												LineStart( const std::string &_sText, size_t _sPos ) {
+			const size_t sNl = _sPos ? _sText.rfind( '\n', _sPos - 1 ) : std::string::npos;
+			return sNl == std::string::npos ? 0 : sNl + 1;
+		}
+
+		/**
+		 * Finds the end of the line that holds a position in multi-line text.
+		 *
+		 * \param _sText The text.
+		 * \param _sPos The position.
+		 * \return Returns the position of the line break that ends the line, or the size of the text.
+		 */
+		size_t												LineEnd( const std::string &_sText, size_t _sPos ) {
+			const size_t sNl = _sText.find( '\n', _sPos );
+			return sNl == std::string::npos ? _sText.size() : sNl;
+		}
+
+		/**
+		 * Gets the index of the line that holds a position in multi-line text.
+		 *
+		 * \param _sText The text.
+		 * \param _sPos The position.
+		 * \return Returns the 0-based line index.
+		 */
+		int													LineIndex( const std::string &_sText, size_t _sPos ) {
+			return int( std::count( _sText.begin(), _sText.begin() + std::min( _sPos, _sText.size() ), '\n' ) );
+		}
+
+		/**
+		 * Finds the position in a line of text closest to a horizontal offset.
+		 *
+		 * \param _fFont The font.
+		 * \param _sText The text.
+		 * \param _sStart The start of the line.
+		 * \param _sEnd The end of the line.
+		 * \param _iX The offset from the left of the line, in pixels.
+		 * \return Returns the position in _sText.
+		 */
+		size_t												PosAtX( const CLinuxFont &_fFont, const std::string &_sText, size_t _sStart, size_t _sEnd, int _iX ) {
+			size_t sRet = _sStart;
+			int iBest = 0;
+			size_t sPos = _sStart;
+			while ( sPos < _sEnd ) {
+				const size_t sNext = NextChar( _sText, sPos );
+				const int iW = _fFont.TextWidth( _sText.substr( _sStart, sNext - _sStart ) );
+				if ( iW - (iW - iBest) / 2 > _iX ) { break; }
+				iBest = iW;
+				sPos = sNext;
+				sRet = sPos;
+			}
+			return sRet;
+		}
+
+		/**
+		 * Converts UTF-8 text to Latin-1, replacing characters that Latin-1 lacks with '?'.
+		 *
+		 * \param _sText The UTF-8 text.
+		 * \return Returns the Latin-1 text.
+		 */
+		std::string											Utf8ToLatin1( const std::string &_sText ) {
+			std::string sRet;
+			for ( size_t I = 0; I < _sText.size(); ) {
+				const unsigned char ucThis = static_cast<unsigned char>(_sText[I]);
+				const size_t sNext = NextChar( _sText, I );
+				if ( ucThis < 0x80 ) { sRet += char( ucThis ); }
+				else if ( (ucThis & 0xE0) == 0xC0 && sNext - I == 2 && ucThis <= 0xC3 ) {
+					sRet += char( ((ucThis & 0x1F) << 6) | (static_cast<unsigned char>(_sText[I+1]) & 0x3F) );
+				}
+				else { sRet += '?'; }
+				I = sNext;
+			}
+			return sRet;
+		}
+
+		/**
 		 * Wraps text to a width at spaces and line breaks.
 		 *
 		 * \param _fFont The font with which the text is measured.
@@ -133,6 +219,7 @@ namespace lsn {
 		m_fFont( _fFont ) {
 	}
 	CLinuxDialog::~CLinuxDialog() {
+		HideTip( false );
 		auto aThis = std::find( s_vOpen.begin(), s_vOpen.end(), this );
 		if ( aThis != s_vOpen.end() ) { s_vOpen.erase( aThis ); }
 		if ( m_pBack ) { ::XFreePixmap( m_pdDisplay, m_pBack ); }
@@ -193,10 +280,15 @@ namespace lsn {
 	 * \param _iW The width of the client area.
 	 * \param _iH The height of the client area.
 	 */
-	void CLinuxDialog::Create( Window _wParent, const std::string &_sTitle, int _iW, int _iH ) {
+	void CLinuxDialog::Create( Window _wParent, const std::string &_sTitle, int _iW, int _iH, bool _bResizable ) {
 		m_wParent = _wParent;
-		m_iW = _iW;
-		m_iH = _iH;
+		m_iW = m_iBaseW = _iW;
+		m_iH = m_iBaseH = _iH;
+		m_bResizable = _bResizable;
+		for ( auto & upThis : m_vControls ) {
+			upThis->rBase = { upThis->iX, upThis->iY, upThis->iW, upThis->iH };
+			upThis->vBaseColumns = upThis->vColumns;
+		}
 		int iParentX = 0, iParentY = 0;
 		unsigned int uiParentW = 0, uiParentH = 0;
 		{
@@ -213,14 +305,15 @@ namespace lsn {
 
 		XSetWindowAttributes swaAttr;
 		swaAttr.background_pixmap = None;
-		swaAttr.event_mask = ExposureMask | ButtonPressMask | ButtonReleaseMask | PointerMotionMask | KeyPressMask | KeyReleaseMask | StructureNotifyMask | FocusChangeMask;
+		swaAttr.event_mask = ExposureMask | ButtonPressMask | ButtonReleaseMask | PointerMotionMask | KeyPressMask | KeyReleaseMask | StructureNotifyMask | FocusChangeMask |
+			LeaveWindowMask;
 		m_wWindow = ::XCreateWindow( m_pdDisplay, RootWindow( m_pdDisplay, iScreen ), iX, iY, unsigned( m_iW ), unsigned( m_iH ), 0,
 			CopyFromParent, InputOutput, CopyFromParent, CWBackPixmap | CWEventMask, &swaAttr );
 		::Xutf8SetWMProperties( m_pdDisplay, m_wWindow, _sTitle.c_str(), _sTitle.c_str(), nullptr, 0, nullptr, nullptr, nullptr );
 		::XSetTransientForHint( m_pdDisplay, m_wWindow, _wParent );
 		XSizeHints * pshHints = ::XAllocSizeHints();
 		if ( pshHints ) {
-			pshHints->flags = PMinSize | PMaxSize | PPosition;
+			pshHints->flags = PMinSize | PPosition | (m_bResizable ? 0 : PMaxSize);
 			pshHints->min_width = pshHints->max_width = m_iW;
 			pshHints->min_height = pshHints->max_height = m_iH;
 			pshHints->x = iX;
@@ -253,15 +346,25 @@ namespace lsn {
 			while ( !m_bDone && ::XPending( m_pdDisplay ) ) {
 				XEvent eEvent;
 				::XNextEvent( m_pdDisplay, &eEvent );
+				if ( HandleClipboardEvent( eEvent ) ) { continue; }
 				if ( eEvent.xany.window == m_wWindow ) { HandleEvent( eEvent ); }
+				else if ( m_wTip && eEvent.xany.window == m_wTip ) {
+					if ( eEvent.type == Expose && eEvent.xexpose.count == 0 ) { DrawTip(); }
+				}
 				else { Route( eEvent ); }
 			}
 			if ( m_bDone ) { break; }
+			TipIdle();
 			if ( fIdle ) { fIdle(); }
 			if ( fAppIdle ) { fAppIdle(); }
 			if ( m_bDirty ) { Draw(); }
+			for ( auto pdThis : s_vOpen ) {
+				if ( pdThis != this && pdThis->m_bDirty && pdThis->m_wWindow ) { pdThis->Draw(); }
+			}
 			CLinuxGui::WaitForEvents( m_pdDisplay, 4 );
 		}
+		HideTip( false );
+		m_iTipCtrl = -1;
 		if ( m_wParent ) { ::XSetInputFocus( m_pdDisplay, m_wParent, RevertToParent, CurrentTime ); }
 		::XUnmapWindow( m_pdDisplay, m_wWindow );
 		::XFlush( m_pdDisplay );
@@ -287,6 +390,18 @@ namespace lsn {
 	}
 
 	/**
+	 * Wraps text to a width at spaces and line breaks.
+	 *
+	 * \param _fFont The font with which the text is measured.
+	 * \param _sText The UTF-8 text.
+	 * \param _iWidth The width, in pixels.
+	 * \return Returns the lines.
+	 */
+	std::vector<std::string> CLinuxDialog::WrapText( const CLinuxFont &_fFont, const std::string &_sText, int _iWidth ) {
+		return Wrap( _fFont, _sText, _iWidth );
+	}
+
+	/**
 	 * Sets the text of a control.
 	 *
 	 * \param _iId The ID of the control.
@@ -297,7 +412,13 @@ namespace lsn {
 		if ( !pcThis || pcThis->sText == _sText ) { return; }
 		pcThis->sText = _sText;
 		pcThis->sCaret = std::min( pcThis->sCaret, pcThis->sText.size() );
-		if ( pcThis->tType == LSN_T_EDIT ) { pcThis->sCaret = pcThis->sText.size(); }
+		if ( pcThis->tType == LSN_T_EDIT ) {
+			pcThis->sCaret = (pcThis->bMultiLine && pcThis->bReadOnly) ? 0 : pcThis->sText.size();
+			if ( pcThis->bMultiLine ) {
+				pcThis->iScroll = 0;
+				ShowCaret( (*pcThis) );
+			}
+		}
 		m_bDirty = true;
 	}
 
@@ -547,8 +668,9 @@ namespace lsn {
 		const bool bFocus = m_iFocus && m_iFocus == _cControl.iId;
 		switch ( _cControl.tType ) {
 			case LSN_T_LABEL : {
+				const uint32_t ui32Label = (_cControl.i32Color >= 0 && _cControl.bEnabled) ? uint32_t( _cControl.i32Color ) : ui32Text;
 				if ( !_cControl.bWrap ) {
-					DrawText( _cControl.iX, _cControl.iY, _cControl.iW, _cControl.iH, _cControl.sText, ui32Text, _cControl.bCenter );
+					DrawText( _cControl.iX, _cControl.iY, _cControl.iW, _cControl.iH, _cControl.sText, ui32Label, _cControl.bCenter );
 					break;
 				}
 				const int iLineH = m_fFont.Height();
@@ -561,14 +683,14 @@ namespace lsn {
 					const std::string sWord = _cControl.sText.substr( sPos, sEnd - sPos );
 					const std::string sTry = sLine.empty() ? sWord : sLine + " " + sWord;
 					if ( !sLine.empty() && m_fFont.TextWidth( sTry ) > _cControl.iW ) {
-						DrawText( _cControl.iX, iY, _cControl.iW, iLineH, sLine, ui32Text, false );
+						DrawText( _cControl.iX, iY, _cControl.iW, iLineH, sLine, ui32Label, false );
 						iY += iLineH;
 						sLine = sWord;
 					}
 					else { sLine = sTry; }
 					sPos = sEnd + 1;
 				}
-				if ( !sLine.empty() && iY + iLineH <= _cControl.iY + _cControl.iH + iLineH / 2 ) { DrawText( _cControl.iX, iY, _cControl.iW, iLineH, sLine, ui32Text, false ); }
+				if ( !sLine.empty() && iY + iLineH <= _cControl.iY + _cControl.iH + iLineH / 2 ) { DrawText( _cControl.iX, iY, _cControl.iW, iLineH, sLine, ui32Label, false ); }
 				break;
 			}
 			case LSN_T_SWATCHES : {
@@ -630,7 +752,11 @@ namespace lsn {
 				const int iBy = _cControl.iY + (_cControl.iH - iBox) / 2;
 				if ( _cControl.tType == LSN_T_CHECK ) {
 					Frame( _cControl.iX, iBy, iBox, iBox, _cControl.bEnabled ? CLinuxGui::LSN_C_LIGHT : LSN_C_DISABLED_FACE, bFocus ? LSN_C_FOCUS : (_cControl.bEnabled ? 0x333333 : LSN_C_DISABLED_BORDER) );
-					if ( _cControl.bChecked ) {
+					if ( _cControl.bMixed ) {
+						CLinuxGui::SetColor( m_pdDisplay, m_gcGc, _cControl.bEnabled ? 0x333333 : CLinuxGui::LSN_C_DISABLED );
+						::XFillRectangle( m_pdDisplay, m_pBack, m_gcGc, _cControl.iX + 3, iBy + 5, unsigned( iBox - 6 ), 3 );
+					}
+					else if ( _cControl.bChecked ) {
 						CLinuxGui::SetColor( m_pdDisplay, m_gcGc, _cControl.bEnabled ? 0x333333 : CLinuxGui::LSN_C_DISABLED );
 						XPoint pPoints[] = { { short( _cControl.iX + 3 ), short( iBy + 6 ) }, { short( _cControl.iX + 5 ), short( iBy + 9 ) }, { short( _cControl.iX + 10 ), short( iBy + 3 ) } };
 						::XSetLineAttributes( m_pdDisplay, m_gcGc, 2, LineSolid, CapRound, JoinRound );
@@ -665,6 +791,47 @@ namespace lsn {
 			case LSN_T_EDIT : {
 				Frame( _cControl.iX, _cControl.iY, _cControl.iW, _cControl.iH, _cControl.bEnabled ? CLinuxGui::LSN_C_LIGHT : LSN_C_DISABLED_FACE,
 					bFocus ? LSN_C_FOCUS : (_cControl.bEnabled ? LSN_C_BUTTON_BORDER : LSN_C_DISABLED_BORDER) );
+				if ( _cControl.bMultiLine ) {
+					const int iInnerX = _cControl.iX + 4, iInnerW = _cControl.iW - 8, iLineH = m_fFont.Height();
+					const size_t sCaretLine = LineStart( _cControl.sText, _cControl.sCaret );
+					const int iCaretPx = m_fFont.TextWidth( _cControl.sText.substr( sCaretLine, _cControl.sCaret - sCaretLine ) );
+					const int iShift = std::max( iCaretPx - iInnerW + 2, 0 );
+					const int iCaretLine = LineIndex( _cControl.sText, _cControl.sCaret );
+					const int iVisible = EditLines( _cControl );
+					XRectangle rClip = { short( _cControl.iX + 2 ), short( _cControl.iY + 2 ), static_cast<unsigned short>( std::max( _cControl.iW - 4, 1 ) ),
+						static_cast<unsigned short>( std::max( _cControl.iH - 4, 1 ) ) };
+					::XSetClipRectangles( m_pdDisplay, m_gcGc, 0, 0, &rClip, 1, Unsorted );
+					if ( _cControl.sText.empty() && _cControl.sCue.size() ) {
+						CLinuxGui::SetColor( m_pdDisplay, m_gcGc, CLinuxGui::LSN_C_DISABLED );
+						m_fFont.Draw( m_pBack, m_gcGc, iInnerX, _cControl.iY + 2 + m_fFont.Ascent(), _cControl.sCue );
+					}
+					int iLine = 0;
+					size_t sPos = 0;
+					while ( true ) {
+						const size_t sEnd = LineEnd( _cControl.sText, sPos );
+						if ( iLine >= _cControl.iScroll && iLine < _cControl.iScroll + iVisible ) {
+							const int iY = _cControl.iY + 2 + (iLine - _cControl.iScroll) * iLineH;
+							const std::string sLine = _cControl.sText.substr( sPos, sEnd - sPos );
+							const bool bSel = bFocus && _cControl.bSelectAll && _cControl.sText.size();
+							if ( bSel ) {
+								CLinuxGui::SetColor( m_pdDisplay, m_gcGc, LSN_C_SELECTION );
+								::XFillRectangle( m_pdDisplay, m_pBack, m_gcGc, iInnerX - iShift, iY, unsigned( std::max( m_fFont.TextWidth( sLine ), 4 ) ), unsigned( iLineH ) );
+							}
+							CLinuxGui::SetColor( m_pdDisplay, m_gcGc, bSel ? CLinuxGui::LSN_C_HIGHLIGHT_TEXT : ui32Text );
+							m_fFont.Draw( m_pBack, m_gcGc, iInnerX - iShift, iY + m_fFont.Ascent(), sLine );
+							if ( bFocus && !_cControl.bSelectAll && !_cControl.bReadOnly && iLine == iCaretLine ) {
+								CLinuxGui::SetColor( m_pdDisplay, m_gcGc, CLinuxGui::LSN_C_TEXT );
+								const int iCx = iInnerX + iCaretPx - iShift;
+								::XDrawLine( m_pdDisplay, m_pBack, m_gcGc, iCx, iY + 1, iCx, iY + iLineH - 2 );
+							}
+						}
+						if ( sEnd >= _cControl.sText.size() ) { break; }
+						sPos = sEnd + 1;
+						++iLine;
+					}
+					::XSetClipMask( m_pdDisplay, m_gcGc, None );
+					break;
+				}
 				const int iInnerX = _cControl.iX + 4, iInnerW = _cControl.iW - 8;
 				const int iCaretPx = m_fFont.TextWidth( _cControl.sText.substr( 0, _cControl.sCaret ) );
 				const int iShift = std::max( iCaretPx - iInnerW + 2, 0 );
@@ -687,7 +854,7 @@ namespace lsn {
 					}
 					::XSetClipMask( m_pdDisplay, m_gcGc, None );
 				}
-				if ( bFocus && !_cControl.bSelectAll ) {
+				if ( bFocus && !_cControl.bSelectAll && !_cControl.bReadOnly ) {
 					CLinuxGui::SetColor( m_pdDisplay, m_gcGc, CLinuxGui::LSN_C_TEXT );
 					const int iCx = iInnerX + iCaretPx - iShift;
 					::XDrawLine( m_pdDisplay, m_pBack, m_gcGc, iCx, _cControl.iY + 4, iCx, _cControl.iY + _cControl.iH - 5 );
@@ -796,6 +963,12 @@ namespace lsn {
 				::XSetInputFocus( m_pdDisplay, m_wWindow, RevertToParent, CurrentTime );
 				break;
 			}
+			case ConfigureNotify : {
+				if ( m_bResizable && (_eEvent.xconfigure.width != m_iW || _eEvent.xconfigure.height != m_iH) ) {
+					Resize( _eEvent.xconfigure.width, _eEvent.xconfigure.height );
+				}
+				break;
+			}
 			case ClientMessage : {
 				if ( Atom( _eEvent.xclient.data.l[0] ) == m_aDelete ) {
 					if ( fClose ) { fClose(); }
@@ -804,7 +977,13 @@ namespace lsn {
 				break;
 			}
 			case ButtonPress : {
+				HideTip( true );
 				Press( _eEvent.xbutton );
+				break;
+			}
+			case LeaveNotify : {
+				HideTip( false );
+				m_iTipCtrl = -1;
 				break;
 			}
 			case ButtonRelease : {
@@ -816,9 +995,11 @@ namespace lsn {
 				if ( m_iDragTrack ) {
 					if ( LSN_CONTROL * pcTrack = Find( m_iDragTrack ) ) { TrackTo( (*pcTrack), _eEvent.xmotion.x ); }
 				}
+				TipMotion( _eEvent.xmotion.x, _eEvent.xmotion.y, _eEvent.xmotion.x_root, _eEvent.xmotion.y_root );
 				break;
 			}
 			case KeyPress : {
+				HideTip( true );
 				OnKeyPress( _eEvent.xkey );
 				break;
 			}
@@ -840,6 +1021,11 @@ namespace lsn {
 				pcHit->iScroll = std::min( pcHit->iScroll, std::max( int( pcHit->vItems.size() ) - iVisible, 0 ) );
 				m_bDirty = true;
 			}
+			else if ( pcHit && pcHit->tType == LSN_T_EDIT && pcHit->bMultiLine ) {
+				const int iLines = LineIndex( pcHit->sText, pcHit->sText.size() ) + 1;
+				pcHit->iScroll = std::clamp( pcHit->iScroll + (_beEvent.button == Button4 ? -3 : 3), 0, std::max( iLines - EditLines( (*pcHit) ), 0 ) );
+				m_bDirty = true;
+			}
 			return;
 		}
 		if ( _beEvent.button == Button3 ) {
@@ -859,7 +1045,8 @@ namespace lsn {
 			}
 			case LSN_T_CHECK : {
 				SetFocus( iId );
-				pcHit->bChecked = !pcHit->bChecked;
+				pcHit->bChecked = pcHit->bMixed || !pcHit->bChecked;
+				pcHit->bMixed = false;
 				Notify( iId, LSN_E_CHANGE );
 				break;
 			}
@@ -885,6 +1072,17 @@ namespace lsn {
 				break;
 			}
 			case LSN_T_EDIT : {
+				if ( pcHit->bMultiLine ) {
+					SetFocus( iId );
+					const int iLines = LineIndex( pcHit->sText, pcHit->sText.size() ) + 1;
+					const int iLine = std::clamp( pcHit->iScroll + (_beEvent.y - pcHit->iY - 2) / m_fFont.Height(), 0, iLines - 1 );
+					size_t sStart = 0;
+					for ( int I = 0; I < iLine; ++I ) { sStart = LineEnd( pcHit->sText, sStart ) + 1; }
+					pcHit->sCaret = PosAtX( m_fFont, pcHit->sText, sStart, LineEnd( pcHit->sText, sStart ), _beEvent.x - (pcHit->iX + 4) );
+					ShowCaret( (*pcHit) );
+					m_bDirty = true;
+					break;
+				}
 				SetFocus( iId );
 				int iBest = 0;
 				const int iRel = _beEvent.x - (pcHit->iX + 4);
@@ -906,6 +1104,15 @@ namespace lsn {
 				if ( iRowY < 0 ) { break; }
 				const int iRow = pcHit->iScroll + iRowY / ListRowH();
 				pcHit->iClickX = _beEvent.x - pcHit->iX;
+				const bool bDouble = pcHit->bDoubleClick && m_iLastClickId == iId && m_iLastClickRow == iRow && _beEvent.time - m_tLastClick < 400 &&
+					iRow < int( pcHit->vItems.size() );
+				m_iLastClickId = iId;
+				m_iLastClickRow = bDouble ? -1 : iRow;
+				m_tLastClick = _beEvent.time;
+				if ( bDouble ) {
+					Notify( iId, LSN_E_CLICK );
+					break;
+				}
 				if ( pcHit->bMulti ) {
 					if ( iRow >= int( pcHit->vItems.size() ) ) { break; }
 					pcHit->vMarked.resize( pcHit->vItems.size() );
@@ -1038,7 +1245,8 @@ namespace lsn {
 			switch ( pcFocus->tType ) {
 				case LSN_T_BUTTON : { Notify( pcFocus->iId, LSN_E_CLICK ); break; }
 				case LSN_T_CHECK : {
-					pcFocus->bChecked = !pcFocus->bChecked;
+					pcFocus->bChecked = pcFocus->bMixed || !pcFocus->bChecked;
+					pcFocus->bMixed = false;
 					m_bDirty = true;
 					Notify( pcFocus->iId, LSN_E_CHANGE );
 					break;
@@ -1052,6 +1260,11 @@ namespace lsn {
 			if ( pcFocus->tType == LSN_T_LIST || pcFocus->tType == LSN_T_COMBO ) {
 				int iNew = std::clamp( pcFocus->iSel + (ksKey == XK_Up ? -1 : 1), 0, int( pcFocus->vItems.size() ) - 1 );
 				if ( iNew != pcFocus->iSel && iNew >= 0 ) {
+					if ( pcFocus->tType == LSN_T_LIST && pcFocus->bMulti ) {
+						pcFocus->vMarked.assign( pcFocus->vItems.size(), 0 );
+						pcFocus->vMarked[size_t( iNew )] = 1;
+						pcFocus->iAnchor = iNew;
+					}
 					SetItems( pcFocus->iId, pcFocus->vItems, iNew );
 					Notify( pcFocus->iId, LSN_E_CHANGE );
 				}
@@ -1070,6 +1283,7 @@ namespace lsn {
 		KeySym ksKey = 0;
 		const int iLen = ::XLookupString( &_keEvent, szBuffer, sizeof( szBuffer ) - 1, &ksKey, nullptr );
 		const std::string sOld = _cControl.sText;
+		const bool bCtrl = (_keEvent.state & ControlMask) != 0;
 		auto aDeleteSelection = [&]() {
 			if ( _cControl.bSelectAll ) {
 				_cControl.sText.clear();
@@ -1079,62 +1293,295 @@ namespace lsn {
 			}
 			return false;
 		};
-		switch ( ksKey ) {
-			case XK_Return : {}				LSN_FALLTHROUGH
-			case XK_KP_Enter : {
-				if ( iDefault ) { Notify( iDefault, LSN_E_CLICK ); }
-				return;
+		auto aInsert = [&]( std::string _sIns ) {
+			_sIns.erase( std::remove( _sIns.begin(), _sIns.end(), '\r' ), _sIns.end() );
+			for ( auto & cThis : _sIns ) {
+				if ( cThis == '\t' || (cThis == '\n' && !_cControl.bMultiLine) ) { cThis = ' '; }
 			}
-			case XK_Left : {
-				_cControl.bSelectAll = false;
-				_cControl.sCaret = PrevChar( _cControl.sText, _cControl.sCaret );
-				break;
+			if ( _sIns.empty() ) { return; }
+			aDeleteSelection();
+			if ( _cControl.sText.size() + _sIns.size() > _cControl.sMaxLen ) {
+				_sIns.resize( _cControl.sMaxLen > _cControl.sText.size() ? _cControl.sMaxLen - _cControl.sText.size() : 0 );
+				while ( _sIns.size() && (static_cast<unsigned char>(_sIns.back()) & 0xC0) == 0x80 ) { _sIns.pop_back(); }
+				if ( _sIns.size() && (static_cast<unsigned char>(_sIns.back()) & 0xC0) == 0xC0 ) { _sIns.pop_back(); }
 			}
-			case XK_Right : {
-				_cControl.bSelectAll = false;
-				_cControl.sCaret = NextChar( _cControl.sText, _cControl.sCaret );
-				break;
-			}
-			case XK_Home : {
-				_cControl.bSelectAll = false;
-				_cControl.sCaret = 0;
-				break;
-			}
-			case XK_End : {
-				_cControl.bSelectAll = false;
-				_cControl.sCaret = _cControl.sText.size();
-				break;
-			}
-			case XK_BackSpace : {
-				if ( !aDeleteSelection() && _cControl.sCaret ) {
-					size_t sPrev = PrevChar( _cControl.sText, _cControl.sCaret );
-					_cControl.sText.erase( sPrev, _cControl.sCaret - sPrev );
-					_cControl.sCaret = sPrev;
+			_cControl.sText.insert( _cControl.sCaret, _sIns );
+			_cControl.sCaret += _sIns.size();
+		};
+		auto aVertical = [&]( int _iLines ) {
+			_cControl.bSelectAll = false;
+			const size_t sStart = LineStart( _cControl.sText, _cControl.sCaret );
+			const int iX = m_fFont.TextWidth( _cControl.sText.substr( sStart, _cControl.sCaret - sStart ) );
+			size_t sTarget = sStart;
+			for ( int I = 0; I < std::abs( _iLines ); ++I ) {
+				if ( _iLines < 0 ) {
+					if ( !sTarget ) { break; }
+					sTarget = LineStart( _cControl.sText, sTarget - 1 );
 				}
-				break;
-			}
-			case XK_Delete : {
-				if ( !aDeleteSelection() && _cControl.sCaret < _cControl.sText.size() ) {
-					size_t sNext = NextChar( _cControl.sText, _cControl.sCaret );
-					_cControl.sText.erase( _cControl.sCaret, sNext - _cControl.sCaret );
+				else {
+					const size_t sEnd = LineEnd( _cControl.sText, sTarget );
+					if ( sEnd >= _cControl.sText.size() ) { break; }
+					sTarget = sEnd + 1;
 				}
-				break;
 			}
-			default : {
-				if ( (_keEvent.state & ControlMask) && (ksKey == XK_a || ksKey == XK_A) ) {
-					_cControl.bSelectAll = true;
-					break;
-				}
-				if ( iLen <= 0 || static_cast<unsigned char>(szBuffer[0]) < 0x20 || szBuffer[0] == 0x7F ) { return; }
-				std::string sIns = Latin1ToUtf8( szBuffer, iLen );
-				aDeleteSelection();
-				if ( _cControl.sText.size() + sIns.size() > _cControl.sMaxLen ) { return; }
-				_cControl.sText.insert( _cControl.sCaret, sIns );
-				_cControl.sCaret += sIns.size();
+			_cControl.sCaret = PosAtX( m_fFont, _cControl.sText, sTarget, LineEnd( _cControl.sText, sTarget ), iX );
+		};
+		if ( bCtrl && (ksKey == XK_a || ksKey == XK_A) ) {
+			_cControl.bSelectAll = true;
+			m_bDirty = true;
+			return;
+		}
+		if ( bCtrl && (ksKey == XK_c || ksKey == XK_C || ksKey == XK_Insert) ) {
+			if ( _cControl.bSelectAll && _cControl.sText.size() ) { CopyText( _cControl.sText ); }
+			return;
+		}
+		if ( bCtrl && (ksKey == XK_x || ksKey == XK_X) ) {
+			if ( _cControl.bSelectAll && _cControl.sText.size() ) {
+				CopyText( _cControl.sText );
+				if ( !_cControl.bReadOnly ) { aDeleteSelection(); }
 			}
 		}
+		else if ( (bCtrl && (ksKey == XK_v || ksKey == XK_V)) || ((_keEvent.state & ShiftMask) && ksKey == XK_Insert) ) {
+			if ( !_cControl.bReadOnly ) { aInsert( PasteText() ); }
+		}
+		else {
+			switch ( ksKey ) {
+				case XK_Return : {}				LSN_FALLTHROUGH
+				case XK_KP_Enter : {
+					if ( _cControl.bMultiLine ) {
+						if ( !_cControl.bReadOnly ) { aInsert( "\n" ); }
+						break;
+					}
+					if ( iDefault ) { Notify( iDefault, LSN_E_CLICK ); }
+					return;
+				}
+				case XK_Left : {
+					_cControl.bSelectAll = false;
+					_cControl.sCaret = PrevChar( _cControl.sText, _cControl.sCaret );
+					break;
+				}
+				case XK_Right : {
+					_cControl.bSelectAll = false;
+					_cControl.sCaret = NextChar( _cControl.sText, _cControl.sCaret );
+					break;
+				}
+				case XK_Up : {
+					if ( !_cControl.bMultiLine ) { return; }
+					aVertical( -1 );
+					break;
+				}
+				case XK_Down : {
+					if ( !_cControl.bMultiLine ) { return; }
+					aVertical( 1 );
+					break;
+				}
+				case XK_Page_Up : {
+					if ( !_cControl.bMultiLine ) { return; }
+					aVertical( -EditLines( _cControl ) );
+					break;
+				}
+				case XK_Page_Down : {
+					if ( !_cControl.bMultiLine ) { return; }
+					aVertical( EditLines( _cControl ) );
+					break;
+				}
+				case XK_Home : {
+					_cControl.bSelectAll = false;
+					_cControl.sCaret = (_cControl.bMultiLine && !bCtrl) ? LineStart( _cControl.sText, _cControl.sCaret ) : 0;
+					break;
+				}
+				case XK_End : {
+					_cControl.bSelectAll = false;
+					_cControl.sCaret = (_cControl.bMultiLine && !bCtrl) ? LineEnd( _cControl.sText, _cControl.sCaret ) : _cControl.sText.size();
+					break;
+				}
+				case XK_BackSpace : {
+					if ( _cControl.bReadOnly ) { return; }
+					if ( !aDeleteSelection() && _cControl.sCaret ) {
+						size_t sPrev = PrevChar( _cControl.sText, _cControl.sCaret );
+						_cControl.sText.erase( sPrev, _cControl.sCaret - sPrev );
+						_cControl.sCaret = sPrev;
+					}
+					break;
+				}
+				case XK_Delete : {
+					if ( _cControl.bReadOnly ) { return; }
+					if ( !aDeleteSelection() && _cControl.sCaret < _cControl.sText.size() ) {
+						size_t sNext = NextChar( _cControl.sText, _cControl.sCaret );
+						_cControl.sText.erase( _cControl.sCaret, sNext - _cControl.sCaret );
+					}
+					break;
+				}
+				default : {
+					if ( _cControl.bReadOnly || bCtrl ) { return; }
+					if ( iLen <= 0 || static_cast<unsigned char>(szBuffer[0]) < 0x20 || szBuffer[0] == 0x7F ) { return; }
+					aInsert( Latin1ToUtf8( szBuffer, iLen ) );
+				}
+			}
+		}
+		if ( _cControl.bMultiLine ) { ShowCaret( _cControl ); }
 		m_bDirty = true;
 		if ( sOld != _cControl.sText ) { Notify( _cControl.iId, LSN_E_CHANGE ); }
+	}
+
+	/**
+	 * Moves and sizes the controls of a resizable dialog for a new size of the dialog.
+	 *
+	 * \param _iW The new width.
+	 * \param _iH The new height.
+	 */
+	void CLinuxDialog::Resize( int _iW, int _iH ) {
+		m_iW = std::max( _iW, 1 );
+		m_iH = std::max( _iH, 1 );
+		const float fDx = float( std::max( m_iW - m_iBaseW, 0 ) );
+		const float fDy = float( std::max( m_iH - m_iBaseH, 0 ) );
+		for ( auto & upThis : m_vControls ) {
+			LSN_CONTROL & cThis = (*upThis);
+			const int iLeft = cThis.rBase.iX + int( fDx * cThis.fMoveL );
+			const int iRight = cThis.rBase.iX + cThis.rBase.iW + int( fDx * cThis.fMoveR );
+			const int iTop = cThis.rBase.iY + int( fDy * cThis.fMoveT );
+			const int iBottom = cThis.rBase.iY + cThis.rBase.iH + int( fDy * cThis.fMoveB );
+			cThis.iX = iLeft;
+			cThis.iY = iTop;
+			cThis.iW = std::max( iRight - iLeft, 1 );
+			cThis.iH = std::max( iBottom - iTop, 1 );
+			if ( cThis.vBaseColumns.size() && cThis.vColumns.size() == cThis.vBaseColumns.size() ) {
+				cThis.vColumns = cThis.vBaseColumns;
+				cThis.vColumns[0] += cThis.iW - cThis.rBase.iW;
+			}
+			if ( cThis.tType == LSN_T_EDIT && cThis.bMultiLine ) { ShowCaret( cThis ); }
+		}
+		if ( m_pBack ) { ::XFreePixmap( m_pdDisplay, m_pBack ); }
+		m_pBack = ::XCreatePixmap( m_pdDisplay, m_wWindow, unsigned( m_iW ), unsigned( m_iH ), unsigned( DefaultDepth( m_pdDisplay, DefaultScreen( m_pdDisplay ) ) ) );
+		m_bDirty = true;
+	}
+
+	/**
+	 * Scrolls a multi-line edit so that its caret is visible.
+	 *
+	 * \param _cControl The edit control.
+	 */
+	void CLinuxDialog::ShowCaret( LSN_CONTROL &_cControl ) {
+		if ( !_cControl.bMultiLine ) { return; }
+		const int iLine = LineIndex( _cControl.sText, _cControl.sCaret );
+		const int iVisible = EditLines( _cControl );
+		if ( iLine < _cControl.iScroll ) { _cControl.iScroll = iLine; }
+		else if ( iLine >= _cControl.iScroll + iVisible ) { _cControl.iScroll = iLine - iVisible + 1; }
+		const int iLines = LineIndex( _cControl.sText, _cControl.sText.size() ) + 1;
+		_cControl.iScroll = std::clamp( _cControl.iScroll, 0, std::max( iLines - iVisible, 0 ) );
+	}
+
+	/**
+	 * Puts text on the clipboard (CLIPBOARD).
+	 *
+	 * \param _sText The UTF-8 text.
+	 */
+	void CLinuxDialog::CopyText( const std::string &_sText ) {
+		if ( !s_wClipboard ) {
+			s_pdClipboard = m_pdDisplay;
+			s_wClipboard = ::XCreateSimpleWindow( m_pdDisplay, DefaultRootWindow( m_pdDisplay ), 0, 0, 1, 1, 0, 0, 0 );
+		}
+		s_sClipboard = _sText;
+		::XSetSelectionOwner( m_pdDisplay, ::XInternAtom( m_pdDisplay, "CLIPBOARD", False ), s_wClipboard, CurrentTime );
+		::XFlush( m_pdDisplay );
+	}
+
+	/**
+	 * Gets the text on the clipboard (CLIPBOARD), waiting briefly for its owner to send it.
+	 *
+	 * \return Returns the UTF-8 text, or an empty string if there is none.
+	 */
+	std::string CLinuxDialog::PasteText() {
+		const Atom aClipboard = ::XInternAtom( m_pdDisplay, "CLIPBOARD", False );
+		const Window wOwner = ::XGetSelectionOwner( m_pdDisplay, aClipboard );
+		if ( wOwner == None ) { return std::string(); }
+		if ( s_wClipboard && wOwner == s_wClipboard ) { return s_sClipboard; }
+		const Atom aProp = ::XInternAtom( m_pdDisplay, "LSN_PASTE", False );
+		const Atom aIncr = ::XInternAtom( m_pdDisplay, "INCR", False );
+		auto aFetch = [&]( Atom _aTarget, std::string &_sOut ) -> bool {
+			::XConvertSelection( m_pdDisplay, aClipboard, _aTarget, aProp, m_wWindow, CurrentTime );
+			::XFlush( m_pdDisplay );
+			for ( int I = 0; I < 200; ++I ) {
+				XEvent eEvent;
+				if ( ::XCheckTypedWindowEvent( m_pdDisplay, m_wWindow, SelectionNotify, &eEvent ) ) {
+					if ( eEvent.xselection.property == None ) { return false; }
+					Atom aType = None;
+					int iFormat = 0;
+					unsigned long ulItems = 0, ulAfter = 0;
+					unsigned char * pucData = nullptr;
+					bool bRet = false;
+					if ( ::XGetWindowProperty( m_pdDisplay, m_wWindow, aProp, 0, 0x400000, True, AnyPropertyType, &aType, &iFormat, &ulItems, &ulAfter,
+						&pucData ) == Success && pucData ) {
+						if ( iFormat == 8 && aType != aIncr ) {
+							_sOut.assign( reinterpret_cast<const char *>(pucData), ulItems );
+							bRet = true;
+						}
+						::XFree( pucData );
+					}
+					return bRet;
+				}
+				std::this_thread::sleep_for( std::chrono::milliseconds( 5 ) );
+			}
+			return false;
+		};
+		std::string sRet;
+		if ( aFetch( ::XInternAtom( m_pdDisplay, "UTF8_STRING", False ), sRet ) ) { return sRet; }
+		if ( aFetch( XA_STRING, sRet ) ) { return Latin1ToUtf8( sRet.data(), int( sRet.size() ) ); }
+		return std::string();
+	}
+
+	/**
+	 * Handles the X events that serve the clipboard (requests for the text copied from an edit).  Every event loop of the application
+	 *	passes its events here first.
+	 *
+	 * \param _eEvent The event.
+	 * \return Returns true if the event was a clipboard event (and was handled).
+	 */
+	bool CLinuxDialog::HandleClipboardEvent( XEvent &_eEvent ) {
+		if ( !s_wClipboard || _eEvent.xany.window != s_wClipboard ) { return false; }
+		Display * pdDisplay = s_pdClipboard;
+		switch ( _eEvent.type ) {
+			case SelectionClear : {
+				s_sClipboard.clear();
+				return true;
+			}
+			case SelectionRequest : {
+				const XSelectionRequestEvent & sreRequest = _eEvent.xselectionrequest;
+				const Atom aUtf8 = ::XInternAtom( pdDisplay, "UTF8_STRING", False );
+				const Atom aTargets = ::XInternAtom( pdDisplay, "TARGETS", False );
+				const Atom aText = ::XInternAtom( pdDisplay, "TEXT", False );
+				const Atom aProp = sreRequest.property != None ? sreRequest.property : sreRequest.target;
+				XEvent eReply = {};
+				eReply.xselection.type = SelectionNotify;
+				eReply.xselection.display = pdDisplay;
+				eReply.xselection.requestor = sreRequest.requestor;
+				eReply.xselection.selection = sreRequest.selection;
+				eReply.xselection.target = sreRequest.target;
+				eReply.xselection.time = sreRequest.time;
+				eReply.xselection.property = None;
+				if ( sreRequest.target == aTargets ) {
+					const Atom aList[] = { aTargets, aUtf8, XA_STRING, aText };
+					::XChangeProperty( pdDisplay, sreRequest.requestor, aProp, XA_ATOM, 32, PropModeReplace, reinterpret_cast<const unsigned char *>(aList),
+						int( std::size( aList ) ) );
+					eReply.xselection.property = aProp;
+				}
+				else if ( sreRequest.target == aUtf8 || sreRequest.target == aText ) {
+					::XChangeProperty( pdDisplay, sreRequest.requestor, aProp, aUtf8, 8, PropModeReplace,
+						reinterpret_cast<const unsigned char *>(s_sClipboard.data()), int( s_sClipboard.size() ) );
+					eReply.xselection.property = aProp;
+				}
+				else if ( sreRequest.target == XA_STRING ) {
+					const std::string sLatin1 = Utf8ToLatin1( s_sClipboard );
+					::XChangeProperty( pdDisplay, sreRequest.requestor, aProp, XA_STRING, 8, PropModeReplace,
+						reinterpret_cast<const unsigned char *>(sLatin1.data()), int( sLatin1.size() ) );
+					eReply.xselection.property = aProp;
+				}
+				::XSendEvent( pdDisplay, sreRequest.requestor, False, NoEventMask, &eReply );
+				::XFlush( pdDisplay );
+				return true;
+			}
+			default : { return true; }
+		}
 	}
 
 	/**
@@ -1169,12 +1616,306 @@ namespace lsn {
 	}
 
 	/**
+	 * Tracks the pointer for tooltips.
+	 *
+	 * \param _iX The horizontal position of the pointer in the dialog.
+	 * \param _iY The vertical position of the pointer in the dialog.
+	 * \param _iRootX The horizontal position of the pointer on the root window.
+	 * \param _iRootY The vertical position of the pointer on the root window.
+	 */
+	void CLinuxDialog::TipMotion( int _iX, int _iY, int _iRootX, int _iRootY ) {
+		int iFound = -1;
+		for ( size_t I = m_vControls.size(); I--; ) {
+			const LSN_CONTROL & cThis = (*m_vControls[I]);
+			if ( cThis.sTip.empty() || cThis.tType == LSN_T_GROUP || !Visible( cThis ) ) { continue; }
+			if ( _iX >= cThis.iX && _iY >= cThis.iY && _iX < cThis.iX + cThis.iW && _iY < cThis.iY + cThis.iH ) {
+				iFound = int( I );
+				break;
+			}
+		}
+		if ( iFound != m_iTipCtrl ) {
+			HideTip( false );
+			m_bTipBlocked = false;
+			m_iTipCtrl = iFound;
+			m_tpHover = std::chrono::steady_clock::now();
+		}
+		else if ( !m_wTip ) {
+			m_tpHover = std::chrono::steady_clock::now();
+		}
+		m_iTipRootX = _iRootX;
+		m_iTipRootY = _iRootY;
+	}
+
+	/**
+	 * Shows the tooltip of m_iTipCtrl once the pointer has rested over it long enough.
+	 */
+	void CLinuxDialog::TipIdle() {
+		if ( m_wTip || m_bTipBlocked || m_iTipCtrl < 0 || size_t( m_iTipCtrl ) >= m_vControls.size() ) { return; }
+		if ( std::chrono::steady_clock::now() - m_tpHover < std::chrono::milliseconds( 600 ) ) { return; }
+		const LSN_CONTROL & cThis = (*m_vControls[size_t( m_iTipCtrl )]);
+		if ( cThis.sTip.empty() || !Visible( cThis ) ) { return; }
+		m_vTipLines = Wrap( m_fFont, cThis.sTip, 420 );
+		int iTextW = 0;
+		for ( const auto & sLine : m_vTipLines ) { iTextW = std::max( iTextW, m_fFont.TextWidth( sLine ) ); }
+		const int iW = iTextW + 12;
+		const int iH = int( m_vTipLines.size() ) * m_fFont.Height() + 8;
+		const int iScreen = DefaultScreen( m_pdDisplay );
+		int iX = m_iTipRootX + 12, iY = m_iTipRootY + 20;
+		if ( iX + iW > DisplayWidth( m_pdDisplay, iScreen ) ) { iX = std::max( DisplayWidth( m_pdDisplay, iScreen ) - iW, 0 ); }
+		if ( iY + iH > DisplayHeight( m_pdDisplay, iScreen ) ) { iY = std::max( m_iTipRootY - iH - 4, 0 ); }
+		XSetWindowAttributes swaAttr;
+		swaAttr.override_redirect = True;
+		swaAttr.save_under = True;
+		swaAttr.background_pixel = CLinuxGui::Pixel( DefaultVisual( m_pdDisplay, iScreen ), 0xFFFFE1 );
+		swaAttr.border_pixel = CLinuxGui::Pixel( DefaultVisual( m_pdDisplay, iScreen ), 0x767676 );
+		swaAttr.event_mask = ExposureMask;
+		m_wTip = ::XCreateWindow( m_pdDisplay, RootWindow( m_pdDisplay, iScreen ), iX, iY, unsigned( iW ), unsigned( iH ), 1,
+			CopyFromParent, InputOutput, CopyFromParent, CWOverrideRedirect | CWSaveUnder | CWBackPixel | CWBorderPixel | CWEventMask, &swaAttr );
+		::XMapRaised( m_pdDisplay, m_wTip );
+		DrawTip();
+	}
+
+	/**
+	 * Hides the tooltip.
+	 *
+	 * \param _bBlock If true, the tooltip is not shown again until the pointer moves to another control.
+	 */
+	void CLinuxDialog::HideTip( bool _bBlock ) {
+		if ( _bBlock ) { m_bTipBlocked = true; }
+		if ( m_wTip ) {
+			::XDestroyWindow( m_pdDisplay, m_wTip );
+			::XFlush( m_pdDisplay );
+			m_wTip = 0;
+		}
+	}
+
+	/**
+	 * Draws the tooltip window.
+	 */
+	void CLinuxDialog::DrawTip() {
+		if ( !m_wTip || !m_gcGc ) { return; }
+		CLinuxGui::SetColor( m_pdDisplay, m_gcGc, CLinuxGui::LSN_C_TEXT );
+		int iY = 4 + m_fFont.Ascent();
+		for ( const auto & sLine : m_vTipLines ) {
+			m_fFont.Draw( m_wTip, m_gcGc, 6, iY, sLine );
+			iY += m_fFont.Height();
+		}
+		::XFlush( m_pdDisplay );
+	}
+
+	/**
+	 * Shows a scrolling drop-down list for a combo box with many items and waits for a choice.
+	 *
+	 * \param _cControl The combo box.
+	 * \return Returns the index of the chosen item, or -1 if the list was dismissed.
+	 */
+	int CLinuxDialog::ListPopup( const LSN_CONTROL &_cControl ) {
+		const std::vector<std::string> vItems = _cControl.vItems;
+		if ( vItems.empty() ) { return -1; }
+		const int iRowH = m_fFont.Height() + 4;
+		const int iBarW = 14;
+		const int iVisible = std::min( int( vItems.size() ), 20 );
+		int iTextW = 0;
+		for ( const auto & sThis : vItems ) { iTextW = std::max( iTextW, m_fFont.TextWidth( sThis ) ); }
+		const int iScreen = DefaultScreen( m_pdDisplay );
+		const int iScrW = DisplayWidth( m_pdDisplay, iScreen ), iScrH = DisplayHeight( m_pdDisplay, iScreen );
+		const int iW = std::min( std::max( _cControl.iW, iTextW + 16 + iBarW ), iScrW );
+		const int iH = iVisible * iRowH + 2;
+		int iRootX = 0, iRootY = 0;
+		CLinuxGui::RootPos( m_pdDisplay, m_wWindow, iRootX, iRootY );
+		int iX = std::clamp( iRootX + _cControl.iX, 0, std::max( iScrW - iW, 0 ) );
+		int iY = iRootY + _cControl.iY + _cControl.iH;
+		if ( iY + iH > iScrH ) { iY = std::max( iRootY + _cControl.iY - iH, 0 ); }
+		const int iMaxScroll = std::max( int( vItems.size() ) - iVisible, 0 );
+		int iHot = std::clamp( _cControl.iSel, 0, int( vItems.size() ) - 1 );
+		int iScroll = std::clamp( iHot - iVisible / 2, 0, iMaxScroll );
+		bool bDragBar = false;
+
+		XSetWindowAttributes swaAttr;
+		swaAttr.override_redirect = True;
+		swaAttr.save_under = True;
+		swaAttr.background_pixel = CLinuxGui::Pixel( DefaultVisual( m_pdDisplay, iScreen ), CLinuxGui::LSN_C_LIGHT );
+		swaAttr.event_mask = ExposureMask;
+		Window wList = ::XCreateWindow( m_pdDisplay, RootWindow( m_pdDisplay, iScreen ), iX, iY, unsigned( iW ), unsigned( iH ), 0,
+			CopyFromParent, InputOutput, CopyFromParent, CWOverrideRedirect | CWSaveUnder | CWBackPixel | CWEventMask, &swaAttr );
+		::XMapRaised( m_pdDisplay, wList );
+		Pixmap pBack = ::XCreatePixmap( m_pdDisplay, wList, unsigned( iW ), unsigned( iH ), unsigned( DefaultDepth( m_pdDisplay, iScreen ) ) );
+		::XSync( m_pdDisplay, False );
+		for ( int I = 0; I < 50; ++I ) {
+			if ( ::XGrabPointer( m_pdDisplay, wList, False, ButtonPressMask | ButtonReleaseMask | PointerMotionMask,
+				GrabModeAsync, GrabModeAsync, None, None, CurrentTime ) == GrabSuccess ) { break; }
+			CLinuxGui::WaitForEvents( m_pdDisplay, 2 );
+		}
+		::XGrabKeyboard( m_pdDisplay, wList, False, GrabModeAsync, GrabModeAsync, CurrentTime );
+
+		auto aDraw = [&]() {
+			CLinuxGui::SetColor( m_pdDisplay, m_gcGc, CLinuxGui::LSN_C_LIGHT );
+			::XFillRectangle( m_pdDisplay, pBack, m_gcGc, 0, 0, unsigned( iW ), unsigned( iH ) );
+			for ( int I = 0; I < iVisible && iScroll + I < int( vItems.size() ); ++I ) {
+				const int iRow = iScroll + I;
+				const int iRy = 1 + I * iRowH;
+				uint32_t ui32Color = CLinuxGui::LSN_C_TEXT;
+				if ( iRow == iHot ) {
+					CLinuxGui::SetColor( m_pdDisplay, m_gcGc, LSN_C_SELECTION );
+					::XFillRectangle( m_pdDisplay, pBack, m_gcGc, 1, iRy, unsigned( iW - iBarW - 2 ), unsigned( iRowH ) );
+					ui32Color = CLinuxGui::LSN_C_HIGHLIGHT_TEXT;
+				}
+				CLinuxGui::SetColor( m_pdDisplay, m_gcGc, ui32Color );
+				m_fFont.Draw( pBack, m_gcGc, 6, iRy + (iRowH - m_fFont.Height()) / 2 + m_fFont.Ascent(), vItems[size_t( iRow )] );
+			}
+			CLinuxGui::SetColor( m_pdDisplay, m_gcGc, CLinuxGui::LSN_C_FACE );
+			::XFillRectangle( m_pdDisplay, pBack, m_gcGc, iW - iBarW - 1, 1, unsigned( iBarW ), unsigned( iH - 2 ) );
+			const int iTrackH = iH - 2;
+			const int iThumbH = std::max( iTrackH * iVisible / int( vItems.size() ), 16 );
+			const int iThumbY = 1 + (iMaxScroll ? (iTrackH - iThumbH) * iScroll / iMaxScroll : 0);
+			CLinuxGui::SetColor( m_pdDisplay, m_gcGc, LSN_C_BUTTON_BORDER );
+			::XFillRectangle( m_pdDisplay, pBack, m_gcGc, iW - iBarW + 2, iThumbY + 1, unsigned( iBarW - 5 ), unsigned( std::max( iThumbH - 2, 1 ) ) );
+			CLinuxGui::SetColor( m_pdDisplay, m_gcGc, LSN_C_BUTTON_BORDER );
+			::XDrawRectangle( m_pdDisplay, pBack, m_gcGc, 0, 0, unsigned( iW - 1 ), unsigned( iH - 1 ) );
+			::XCopyArea( m_pdDisplay, pBack, wList, m_gcGc, 0, 0, unsigned( iW ), unsigned( iH ), 0, 0 );
+			::XFlush( m_pdDisplay );
+		};
+		auto aEnsureVisible = [&]() {
+			if ( iHot < iScroll ) { iScroll = iHot; }
+			if ( iHot >= iScroll + iVisible ) { iScroll = iHot - iVisible + 1; }
+			iScroll = std::clamp( iScroll, 0, iMaxScroll );
+		};
+		auto aBarTo = [&]( int _iY ) {
+			if ( !iMaxScroll ) { return; }
+			iScroll = std::clamp( (_iY - 1) * (iMaxScroll + 1) / std::max( iH - 2, 1 ), 0, iMaxScroll );
+		};
+		auto aRowAt = [&]( int _iY ) {
+			const int iRow = iScroll + (_iY - 1) / iRowH;
+			return (_iY >= 1 && iRow < int( vItems.size() )) ? iRow : -1;
+		};
+
+		int iRet = -1;
+		bool bDone = false;
+		aDraw();
+		while ( !bDone ) {
+			while ( !bDone && ::XPending( m_pdDisplay ) ) {
+				XEvent eEvent;
+				::XNextEvent( m_pdDisplay, &eEvent );
+				if ( HandleClipboardEvent( eEvent ) ) { continue; }
+				if ( eEvent.xany.window != wList ) {
+					if ( eEvent.xany.window == m_wWindow ) {
+						if ( eEvent.type == Expose ) { m_bDirty = true; }
+					}
+					else { Route( eEvent ); }
+					continue;
+				}
+				switch ( eEvent.type ) {
+					case Expose : {
+						aDraw();
+						break;
+					}
+					case MotionNotify : {
+						const int iMx = eEvent.xmotion.x, iMy = eEvent.xmotion.y;
+						if ( bDragBar ) {
+							aBarTo( iMy );
+							aDraw();
+							break;
+						}
+						if ( iMx >= 0 && iMx < iW - iBarW && iMy >= 0 && iMy < iH ) {
+							const int iRow = aRowAt( iMy );
+							if ( iRow >= 0 && iRow != iHot ) {
+								iHot = iRow;
+								aDraw();
+							}
+						}
+						break;
+					}
+					case ButtonPress : {
+						const int iMx = eEvent.xbutton.x, iMy = eEvent.xbutton.y;
+						if ( eEvent.xbutton.button == Button4 || eEvent.xbutton.button == Button5 ) {
+							iScroll = std::clamp( iScroll + (eEvent.xbutton.button == Button4 ? -3 : 3), 0, iMaxScroll );
+							aDraw();
+							break;
+						}
+						if ( iMx < 0 || iMy < 0 || iMx >= iW || iMy >= iH ) {
+							bDone = true;
+							break;
+						}
+						if ( iMx >= iW - iBarW && eEvent.xbutton.button == Button1 ) {
+							bDragBar = true;
+							aBarTo( iMy );
+							aDraw();
+						}
+						break;
+					}
+					case ButtonRelease : {
+						if ( eEvent.xbutton.button > Button3 ) { break; }
+						if ( bDragBar ) {
+							bDragBar = false;
+							break;
+						}
+						const int iMx = eEvent.xbutton.x, iMy = eEvent.xbutton.y;
+						if ( iMx >= 0 && iMx < iW - iBarW && iMy >= 0 && iMy < iH ) {
+							const int iRow = aRowAt( iMy );
+							if ( iRow >= 0 ) {
+								iRet = iRow;
+								bDone = true;
+							}
+						}
+						break;
+					}
+					case KeyPress : {
+						const KeySym ksKey = ::XLookupKeysym( &eEvent.xkey, 0 );
+						switch ( ksKey ) {
+							case XK_Escape : { bDone = true; break; }
+							case XK_Return : {}			LSN_FALLTHROUGH
+							case XK_KP_Enter : {
+								iRet = iHot;
+								bDone = true;
+								break;
+							}
+							case XK_Up : { iHot = std::max( iHot - 1, 0 ); break; }
+							case XK_Down : { iHot = std::min( iHot + 1, int( vItems.size() ) - 1 ); break; }
+							case XK_Prior : { iHot = std::max( iHot - iVisible, 0 ); break; }
+							case XK_Next : { iHot = std::min( iHot + iVisible, int( vItems.size() ) - 1 ); break; }
+							case XK_Home : { iHot = 0; break; }
+							case XK_End : { iHot = int( vItems.size() ) - 1; break; }
+							default : {}
+						}
+						aEnsureVisible();
+						if ( !bDone ) { aDraw(); }
+						break;
+					}
+					default : {}
+				}
+			}
+			if ( bDone ) { break; }
+			if ( fIdle ) { fIdle(); }
+			if ( fAppIdle ) { fAppIdle(); }
+			if ( m_bDirty ) { Draw(); }
+			CLinuxGui::WaitForEvents( m_pdDisplay, 4 );
+		}
+		::XUngrabPointer( m_pdDisplay, CurrentTime );
+		::XUngrabKeyboard( m_pdDisplay, CurrentTime );
+		::XFreePixmap( m_pdDisplay, pBack );
+		::XDestroyWindow( m_pdDisplay, wList );
+		::XFlush( m_pdDisplay );
+		return iRet;
+	}
+
+	/**
 	 * Opens the drop-down list of a combo box and selects the chosen item.
 	 *
 	 * \param _cControl The combo box.
 	 */
 	void CLinuxDialog::OpenCombo( LSN_CONTROL &_cControl ) {
 		if ( _cControl.vItems.empty() ) { return; }
+		if ( _cControl.vItems.size() > 20 ) {
+			const int iId = _cControl.iId;
+			const int iChoice = ListPopup( _cControl );
+			LSN_CONTROL * pcThis = Find( iId );
+			if ( iChoice >= 0 && pcThis && iChoice != pcThis->iSel ) {
+				pcThis->iSel = iChoice;
+				Notify( iId, LSN_E_CHANGE );
+			}
+			m_bDirty = true;
+			return;
+		}
 		std::vector<LSN_MENU_ITEM> vItems;
 		for ( size_t I = 0; I < _cControl.vItems.size(); ++I ) {
 			LSN_MENU_ITEM miItem;
@@ -2236,26 +2977,31 @@ namespace lsn {
 		CPatchModel pmModel;
 		pmModel.Init( &_oOptions );
 		const auto pwLayout = CPortablePatchLayout::PatchWindow();
-		dDlg.Add( CLinuxDialog::LSN_T_GROUP, 0, pwLayout.rFileGroup, CPortableStrings::m_pcPatchFile );
+		dDlg.Add( CLinuxDialog::LSN_T_GROUP, 0, pwLayout.rFileGroup, CPortableStrings::m_pcPatchFile ).Anchor( 0.0f, 0.0f, 1.0f, 0.5f );
 		dDlg.Add( CLinuxDialog::LSN_T_LABEL, 0, pwLayout.rRomLabel, CPortableStrings::m_pcPatchRomToPatch );
-		dDlg.Add( CLinuxDialog::LSN_T_EDIT, LSN_PI_ROM, pwLayout.rRom, "" ).sMaxLen = 4096;
-		dDlg.Add( CLinuxDialog::LSN_T_BUTTON, LSN_PI_ROM_BROWSE, pwLayout.rRomBrowse, CPortableStrings::m_pcPatchBrowse );
+		auto & cRom = dDlg.Add( CLinuxDialog::LSN_T_EDIT, LSN_PI_ROM, pwLayout.rRom, "" );
+		cRom.sMaxLen = 4096;
+		cRom.Anchor( 0.0f, 0.0f, 1.0f, 0.0f );
+		dDlg.Add( CLinuxDialog::LSN_T_BUTTON, LSN_PI_ROM_BROWSE, pwLayout.rRomBrowse, CPortableStrings::m_pcPatchBrowse ).Anchor( 1.0f, 0.0f, 1.0f, 0.0f );
 		dDlg.Add( CLinuxDialog::LSN_T_LABEL, 0, pwLayout.rPatchLabel, CPortableStrings::m_pcPatchPatchFiles );
 		auto & cTree = dDlg.Add( CLinuxDialog::LSN_T_LIST, LSN_PI_TREE, pwLayout.rTree, std::string( CPortableStrings::m_pcPatchPatch ) + "\t" + CPortableStrings::m_pcPatchDetails );
 		cTree.vColumns = { pwLayout.rTree.iW * 11 / 20, pwLayout.rTree.iW * 9 / 20 };
 		cTree.bMulti = true;
-		dDlg.Add( CLinuxDialog::LSN_T_BUTTON, LSN_PI_PATCH_BROWSE, pwLayout.rPatchBrowse, CPortableStrings::m_pcPatchBrowse );
-		dDlg.Add( CLinuxDialog::LSN_T_BUTTON, LSN_PI_QUICK, pwLayout.rQuick, CPortableStrings::m_pcPatchQuickPatch );
-		dDlg.Add( CLinuxDialog::LSN_T_GROUP, 0, pwLayout.rInfoGroup, CPortableStrings::m_pcPatchSrcInfo );
+		cTree.Anchor( 0.0f, 0.0f, 1.0f, 0.5f );
+		dDlg.Add( CLinuxDialog::LSN_T_BUTTON, LSN_PI_PATCH_BROWSE, pwLayout.rPatchBrowse, CPortableStrings::m_pcPatchBrowse ).Anchor( 1.0f, 0.0f, 1.0f, 0.0f );
+		dDlg.Add( CLinuxDialog::LSN_T_BUTTON, LSN_PI_QUICK, pwLayout.rQuick, CPortableStrings::m_pcPatchQuickPatch ).Anchor( 1.0f, 0.5f, 1.0f, 0.5f );
+		dDlg.Add( CLinuxDialog::LSN_T_GROUP, 0, pwLayout.rInfoGroup, CPortableStrings::m_pcPatchSrcInfo ).Anchor( 0.0f, 0.5f, 1.0f, 0.5f );
 		for ( int I = 0; I < CPortablePatchLayout::LSN_INFO_LINES; ++I ) {
-			dDlg.Add( CLinuxDialog::LSN_T_LABEL, LSN_PI_INFO_NAME + I, pwLayout.rInfoName[I], "" );
-			dDlg.Add( CLinuxDialog::LSN_T_LABEL, LSN_PI_INFO_VALUE + I, pwLayout.rInfoValue[I], "" );
+			dDlg.Add( CLinuxDialog::LSN_T_LABEL, LSN_PI_INFO_NAME + I, pwLayout.rInfoName[I], "" ).Anchor( 0.0f, 0.5f, 0.0f, 0.5f );
+			dDlg.Add( CLinuxDialog::LSN_T_LABEL, LSN_PI_INFO_VALUE + I, pwLayout.rInfoValue[I], "" ).Anchor( 0.0f, 0.5f, 1.0f, 0.5f );
 		}
 		const int iTabsH = TabsHeight( (*_cContext.pfFont), { CPortableStrings::m_pcPatchDetails }, pwLayout.rDetails.iW, -1 );
 		auto & cTabs = dDlg.Add( CLinuxDialog::LSN_T_TABS, LSN_PI_DETAILS_TABS, pwLayout.rDetails );
 		cTabs.vItems = { CPortableStrings::m_pcPatchDetails };
 		cTabs.iSel = 0;
-		dDlg.Add( CLinuxDialog::LSN_T_LIST, LSN_PI_DETAILS, { pwLayout.rDetails.iX + 4, pwLayout.rDetails.iY + iTabsH + 4, pwLayout.rDetails.iW - 8, pwLayout.rDetails.iH - iTabsH - 8 }, "", 0, LSN_PI_DETAILS_TABS );
+		cTabs.Anchor( 0.0f, 0.5f, 1.0f, 1.0f );
+		dDlg.Add( CLinuxDialog::LSN_T_LIST, LSN_PI_DETAILS, { pwLayout.rDetails.iX + 4, pwLayout.rDetails.iY + iTabsH + 4, pwLayout.rDetails.iW - 8, pwLayout.rDetails.iH - iTabsH - 8 }, "", 0, LSN_PI_DETAILS_TABS ).Anchor( 0.0f, 0.5f, 1.0f, 1.0f );
+		int iDetailsW = pwLayout.rDetails.iW - 8;
 
 		std::vector<int> vRows;
 		auto aRefresh = [&]() {
@@ -2283,6 +3029,7 @@ namespace lsn {
 				dDlg.SetText( LSN_PI_INFO_VALUE + I, size_t( I ) < vInfo.size() ? vInfo[size_t( I )].second : std::string() );
 			}
 			auto * pcDetails = dDlg.Find( LSN_PI_DETAILS );
+			iDetailsW = pcDetails->iW;
 			pcDetails->vItems = Wrap( (*_cContext.pfFont), NoCr( pmModel.DetailsText() ), pcDetails->iW - 12 );
 			if ( pcDetails->vItems.size() == 1 && pcDetails->vItems[0].empty() ) { pcDetails->vItems.clear(); }
 			pcDetails->iScroll = 0;
@@ -2331,6 +3078,14 @@ namespace lsn {
 		dDlg.fAppIdle = _cContext.fAppIdle;
 		dDlg.fOther = _cContext.fOther;
 		dDlg.fClose = [&]() { dDlg.End( 0 ); };
+		dDlg.fIdle = [&]() {
+			auto * pcDetails = dDlg.Find( LSN_PI_DETAILS );
+			if ( !pcDetails || pcDetails->iW == iDetailsW ) { return; }
+			iDetailsW = pcDetails->iW;
+			pcDetails->vItems = Wrap( (*_cContext.pfFont), NoCr( pmModel.DetailsText() ), pcDetails->iW - 12 );
+			if ( pcDetails->vItems.size() == 1 && pcDetails->vItems[0].empty() ) { pcDetails->vItems.clear(); }
+			dDlg.Dirty();
+		};
 		dDlg.fContext = [&]( int _iId, int _iX, int _iY ) {
 			if ( _iId != LSN_PI_TREE ) { return; }
 			auto aItem = []( const char * _pcText, uint32_t _ui32Id, bool _bEnabled ) {
@@ -2420,7 +3175,7 @@ namespace lsn {
 			}
 		};
 		aRefresh();
-		dDlg.Create( _cContext.wParent, CPortableStrings::m_pcPatchTitle, pwLayout.iW, pwLayout.iH );
+		dDlg.Create( _cContext.wParent, CPortableStrings::m_pcPatchTitle, pwLayout.iW, pwLayout.iH, true );
 		dDlg.Run();
 	}
 

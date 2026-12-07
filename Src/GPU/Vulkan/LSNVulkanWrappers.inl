@@ -2056,6 +2056,12 @@ struct LSN_SURFACE {
 		iInstance( _iInstance ),
 		pacAllocCallbacks( _pacAllocator ) {
 	}
+#else
+	inline LSN_SURFACE( VkInstance _iInstance, const VkXlibSurfaceCreateInfoKHR * _psciCreateInfo, const VkAllocationCallbacks * _pacAllocator = nullptr ) :
+		rRes( CVulkan::m_pfCreateXlibSurfaceKHR( _iInstance, _psciCreateInfo, _pacAllocator, &sSurface ) ),
+		iInstance( _iInstance ),
+		pacAllocCallbacks( _pacAllocator ) {
+	}
 #endif	// #ifdef LSN_WINDOWS
 	inline LSN_SURFACE( LSN_SURFACE &&_iOther ) noexcept : LSN_SURFACE() {
 		(*this) = std::move( _iOther );

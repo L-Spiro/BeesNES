@@ -76,6 +76,17 @@ static PFN_vkGetPhysicalDeviceProperties				m_pfGetPhysicalDeviceProperties;
 static PFN_vkCreateWin32SurfaceKHR						m_pfCreateWin32SurfaceKHR;
 #elif defined( LSN_APPLE )
 static PFN_vkCreateMetalSurfaceEXT						m_pfCreateMetalSurfaceEXT;
+#else
+/**
+ * Create a VkSurfaceKHR object for an X11 window, using the Xlib client-side library.
+ * 
+ * \param _instance The instance to associate the surface with.
+ * \param _pCreateInfo A pointer to a VkXlibSurfaceCreateInfoKHR structure containing the parameters affecting the creation of the surface object.
+ * \param _pAllocator The allocator used for host memory allocated for the surface object when there is no more specific allocator available.
+ * \param _pSurface A pointer to a VkSurfaceKHR handle in which the created surface object is returned.
+ * \return On success, this command returns: VK_SUCCESS.  On failure, this command returns: VK_ERROR_OUT_OF_HOST_MEMORY, VK_ERROR_OUT_OF_DEVICE_MEMORY
+ **/
+static PFN_vkCreateXlibSurfaceKHR						m_pfCreateXlibSurfaceKHR;
 #endif
 
 /**

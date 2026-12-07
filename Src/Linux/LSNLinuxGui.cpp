@@ -147,6 +147,8 @@ namespace lsn {
 			{ "\xE2\x80\x99", "'" },
 			{ "\xE2\x80\x93", "-" },
 			{ "\xE2\x80\x94", "-" },
+			{ "\xE2\x96\xA0", "[x]" },
+			{ "\xE2\x96\xA1", "[  ]" },
 		};
 		for ( const auto & rThis : sReplace ) {
 			const size_t sLen = std::strlen( rThis.pcFrom );

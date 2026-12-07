@@ -55,6 +55,7 @@ namespace lsn {
 		~CLinuxWindow() {
 			DestroyImage();
 			if ( m_pdDisplay ) {
+				if ( m_wVideo ) { ::XDestroyWindow( m_pdDisplay, m_wVideo ); }
 				m_mbBar.Destroy();
 				m_fFont.Destroy();
 				if ( m_cBlank ) { ::XFreeCursor( m_pdDisplay, m_cBlank ); }
@@ -103,6 +104,12 @@ namespace lsn {
 			::XResizeWindow( m_pdDisplay, m_wWindow, m_ui32ClientW, m_ui32ClientH );
 			m_mbBar.SetWidth( int( m_ui32ClientW ) );
 			SetSizeHints();
+			{
+				XSetWindowAttributes swaAttr;
+				swaAttr.background_pixel = BlackPixel( m_pdDisplay, iScreen );
+				m_wVideo = ::XCreateWindow( m_pdDisplay, m_wWindow, 0, int( BarHeight() ), m_ui32ClientW, std::max( m_ui32ClientH - BarHeight(), 1U ), 0,
+					CopyFromParent, InputOutput, CopyFromParent, CWBackPixel, &swaAttr );
+			}
 
 			// An invisible cursor for full screen.
 			Pixmap pBlank = ::XCreatePixmap( m_pdDisplay, m_wWindow, 1, 1, 1 );
@@ -292,6 +299,52 @@ namespace lsn {
 		}
 
 		/**
+		 * Shows or hides the child window into which the Vulkan (GPU) filters present, and keeps it covering the area below the menu bar.
+		 *
+		 * \param _bVisible True to show the window.
+		 * \param _ui32W Receives the width of the window.
+		 * \param _ui32H Receives the height of the window.
+		 */
+		void											ShowVideo( bool _bVisible, uint32_t &_ui32W, uint32_t &_ui32H ) {
+			const uint32_t ui32Bar = BarHeight();
+			_ui32W = std::max( m_ui32ClientW, 1U );
+			_ui32H = m_ui32ClientH > ui32Bar ? (m_ui32ClientH - ui32Bar) : 1U;
+			if ( !m_wVideo ) { return; }
+			if ( _bVisible ) {
+				if ( _ui32W != m_ui32VideoW || _ui32H != m_ui32VideoH || ui32Bar != m_ui32VideoY ) {
+					::XMoveResizeWindow( m_pdDisplay, m_wVideo, 0, int( ui32Bar ), _ui32W, _ui32H );
+					m_ui32VideoW = _ui32W;
+					m_ui32VideoH = _ui32H;
+					m_ui32VideoY = ui32Bar;
+				}
+				if ( !m_bVideoMapped ) {
+					::XMapWindow( m_pdDisplay, m_wVideo );
+					m_bVideoMapped = true;
+				}
+			}
+			else if ( m_bVideoMapped ) {
+				::XUnmapWindow( m_pdDisplay, m_wVideo );
+				m_bVideoMapped = false;
+				m_bDirty = true;
+			}
+			::XFlush( m_pdDisplay );
+		}
+
+		/**
+		 * Gets the child window into which the Vulkan (GPU) filters present.
+		 *
+		 * \return Returns the window.
+		 */
+		inline Window									VideoWnd() const { return m_wVideo; }
+
+		/**
+		 * Gets the top of the area below the menu bar (the height of the menu bar, or 0 in full screen).
+		 *
+		 * \return Returns the top of the frame area.
+		 */
+		inline uint32_t									FrameTop() const { return BarHeight(); }
+
+		/**
 		 * Determines whether the window needs to be redrawn even without a new frame.
 		 *
 		 * \return Returns true if the window needs to be redrawn.
@@ -383,6 +436,16 @@ namespace lsn {
 		Visual *										m_pvVisual = nullptr;
 		/** The window. */
 		Window											m_wWindow = 0;
+		/** The child window into which the Vulkan (GPU) filters present. */
+		Window											m_wVideo = 0;
+		/** The width of m_wVideo. */
+		uint32_t										m_ui32VideoW = 0;
+		/** The height of m_wVideo. */
+		uint32_t										m_ui32VideoH = 0;
+		/** The top of m_wVideo. */
+		uint32_t										m_ui32VideoY = 0;
+		/** Set while m_wVideo is shown. */
+		bool											m_bVideoMapped = false;
 		/** The graphics context. */
 		GC												m_gcGc = nullptr;
 		/** The window-close message atom. */
@@ -660,6 +723,40 @@ namespace lsn {
 	}
 
 	/**
+	 * Asks for any number of files to open with zenity.
+	 *
+	 * \param _sTitle The UTF-8 title.
+	 * \param _sFilter The UTF-8 name of the filter.
+	 * \param _sPatterns The patterns of the filter, separated by spaces.
+	 * \param _sFolder The UTF-8 starting folder.
+	 * \return Returns the UTF-8 paths of the chosen files, or an empty vector.
+	 */
+	static std::vector<std::string>						AskForFiles( const std::string &_sTitle, const std::string &_sFilter, const std::string &_sPatterns, const std::string &_sFolder ) {
+		std::vector<std::string> vRet;
+		if ( ::system( "command -v zenity >/dev/null 2>&1" ) != 0 ) { return vRet; }
+		std::string sCmd = "zenity --file-selection --multiple --separator=" + ShellQuote( "\n" ) + " --title=" + ShellQuote( _sTitle ) +
+			" --file-filter=" + ShellQuote( _sFilter + " | " + _sPatterns );
+		if ( _sFolder.size() ) { sCmd += " --filename=" + ShellQuote( _sFolder + "/" ); }
+		sCmd += " 2>/dev/null";
+		FILE * pfPipe = ::popen( sCmd.c_str(), "r" );
+		if ( !pfPipe ) { return vRet; }
+		std::string sOut;
+		char szBuffer[1024];
+		while ( std::fgets( szBuffer, sizeof( szBuffer ), pfPipe ) ) { sOut += szBuffer; }
+		::pclose( pfPipe );
+		size_t sStart = 0;
+		while ( sStart < sOut.size() ) {
+			size_t sEnd = sOut.find( '\n', sStart );
+			if ( sEnd == std::string::npos ) { sEnd = sOut.size(); }
+			std::string sLine = sOut.substr( sStart, sEnd - sStart );
+			while ( sLine.size() && sLine.back() == '\r' ) { sLine.pop_back(); }
+			if ( sLine.size() ) { vRet.push_back( sLine ); }
+			sStart = sEnd + 1;
+		}
+		return vRet;
+	}
+
+	/**
 	 * Asks for a folder with zenity.
 	 *
 	 * \param _sTitle The UTF-8 title.
@@ -737,6 +834,8 @@ namespace lsn {
 			LSN_C_AUDIO,																		/**< Options > Audio. */
 			LSN_C_VIDEO,																		/**< Options > Video. */
 			LSN_C_PATCH,																		/**< Tools > Patch. */
+			LSN_C_WAV_EDITOR,																	/**< Tools > WAV Editor. */
+			LSN_C_CHEATS,																		/**< Tools > Cheats. */
 			LSN_C_RECORD,																		/**< Tools > Record Video > Record (or Stop Recording). */
 			LSN_C_RECORDING_SETTINGS,															/**< Tools > Record Video > Recording Settings. */
 			LSN_C_SIZE_BASE									= 100,								/**< Options > Video Size (+ the index into m_siSizes). */
@@ -771,6 +870,12 @@ namespace lsn {
 			m_ppeEmu->Options().pmRegion = m_psSettings.pmRegion;
 			m_ppeEmu->SetInputFolders( m_pData / "Turbo", m_pData / "GameSettings" );
 			m_ppeEmu->SetResourceFolder( m_pRes );
+			{
+				std::error_code ecError;
+				std::filesystem::path pCheats = ExeFolder() / "Cheats" / "Cheats.zip";
+				if ( !std::filesystem::exists( pCheats, ecError ) ) { pCheats = m_pRes / "Cheats" / "Cheats.zip"; }
+				m_ppeEmu->InitializeCheats( pCheats, m_pData / "Cheats" );
+			}
 			CPortableSettings::LoadInput( m_pData / "Input.bin", m_ppeEmu->Options().ioGlobalInputOptions );
 			m_cmControllers.Start();
 			m_ui64ControllerGen = m_cmControllers.Generation();
@@ -788,6 +893,7 @@ namespace lsn {
 				Display * pdDisplay = m_lwWindow.Disp();
 				CStdControllerModel::m_fKeyName = [pdDisplay]( uint32_t _ui32Code ) { return KeyName( pdDisplay, _ui32Code ); };
 			}
+			StartVulkan();
 
 			if ( _iArgC > 1 ) {
 				LoadRom( PathFromUtf8( _ppcArgV[1] ), std::u16string() );
@@ -818,6 +924,7 @@ namespace lsn {
 			}
 			m_ppeEmu->Stop();
 			m_ppeEmu.reset();
+			StopVulkan();
 			m_cmControllers.Stop();
 			CPortableEmulator::ShutdownAudio();
 
@@ -831,6 +938,12 @@ namespace lsn {
 		// == Members.
 		/** The main window. */
 		CLinuxWindow									m_lwWindow;
+#ifdef LSN_VULKAN1
+		/** The display connection used only by the Vulkan (GPU) filters. */
+		Display *										m_pdVulkan = nullptr;
+		/** The window into which the Vulkan (GPU) filters present. */
+		lsw::LSW_XLIB_TARGET							m_xtVulkan;
+#endif	// #ifdef LSN_VULKAN1
 		CControllerManager								m_cmControllers;			/**< The USB controller manager. */
 		uint64_t										m_ui64ControllerGen = 0;	/**< The generation of the controller list last given to the emulator. */
 		/** The emulator. */
@@ -889,6 +1002,14 @@ namespace lsn {
 			}
 			uint32_t ui32X, ui32Y, ui32W, ui32H;
 			m_lwWindow.FrameRect( ui32X, ui32Y, ui32W, ui32H );
+			{
+				const bool bGpu = m_bRunning && m_ppeEmu->IsRomLoaded() && m_ppeEmu->UsingGpuFilter();
+				uint32_t ui32TargetW, ui32TargetH;
+				m_lwWindow.ShowVideo( bGpu, ui32TargetW, ui32TargetH );
+				if ( bGpu ) {
+					m_ppeEmu->SetGpuViewport( ui32TargetW, ui32TargetH, int32_t( ui32X ), int32_t( ui32Y ) - int32_t( m_lwWindow.FrameTop() ), ui32W, ui32H );
+				}
+			}
 			const bool bNew = m_bRunning && m_ppeEmu->Render( ui32W, ui32H, m_vFrame, m_ui32FrameW, m_ui32FrameH, m_ui64Frame );
 			if ( m_bShowFps && bNew ) {
 				const auto aNow = std::chrono::steady_clock::now();
@@ -918,6 +1039,7 @@ namespace lsn {
 		 * \param _eEvent The event.
 		 */
 		void											HandleEvent( XEvent &_eEvent ) {
+			if ( CLinuxDialog::HandleClipboardEvent( _eEvent ) ) { return; }
 			m_lwWindow.HandleEvent( _eEvent );
 			if ( _eEvent.xany.window == m_lwWindow.Bar().Wnd() ) {
 				if ( _eEvent.type == ButtonPress && _eEvent.xbutton.button == Button1 ) {
@@ -953,6 +1075,7 @@ namespace lsn {
 				case KeyPress : {
 					const bool bRepeat = CKeyboardState::KeyDown( CKeyboardState::FromNative( _eEvent.xkey.keycode ) );
 					CKeyboardState::SetKey( CKeyboardState::FromNative( _eEvent.xkey.keycode ), true );
+					if ( !bRepeat ) { m_ppeEmu->CheatKeyPressed( uint32_t( _eEvent.xkey.keycode ), CLinuxInputDialogs::CheatModifiers( _eEvent.xkey.state ) ); }
 					const KeySym ksKey = ::XLookupKeysym( &_eEvent.xkey, 0 );
 					const bool bAlt = (_eEvent.xkey.state & Mod1Mask) != 0;
 					const bool bCtrl = (_eEvent.xkey.state & ControlMask) != 0;
@@ -1078,6 +1201,20 @@ namespace lsn {
 						if ( fiThis.bSeparatorBefore ) { miFilter.vSub.push_back( miSep ); }
 						miFilter.vSub.push_back( aItem( fiThis.pcText, uint32_t( LSN_C_FILTER_BASE ) + uint32_t( fiThis.fFilter ), m_ppeEmu->Filter() == fiThis.fFilter ) );
 					}
+#ifdef LSN_VULKAN1
+					{
+						miFilter.vSub.push_back( miSep );
+						LSN_MENU_ITEM miVulkan = aItem( CPortableStrings::m_pcVulkan, 0 );
+						const bool bAvailable = CPortableEmulator::VulkanAvailable();
+						for ( const auto & fiThis : CPortableStrings::m_fiVulkanFilters ) {
+							if ( fiThis.bSeparatorBefore ) { miVulkan.vSub.push_back( miSep ); }
+							LSN_MENU_ITEM miThis = aItem( fiThis.pcText, uint32_t( LSN_C_FILTER_BASE ) + uint32_t( fiThis.fFilter ), m_ppeEmu->Filter() == fiThis.fFilter );
+							miThis.bEnabled = bAvailable;
+							miVulkan.vSub.push_back( miThis );
+						}
+						miFilter.vSub.push_back( miVulkan );
+					}
+#endif
 					vRet.push_back( miFilter );
 					LSN_MENU_ITEM miRegion = aItem( CPortableStrings::m_pcRegion, 0 );
 					for ( size_t I = 0; I < std::size( CPortableStrings::m_riRegions ); ++I ) {
@@ -1094,6 +1231,8 @@ namespace lsn {
 				}
 				case 3 : {
 					vRet.push_back( aItem( CPortableStrings::m_pcPatchMenu, LSN_C_PATCH ) );
+					vRet.push_back( aItem( CPortableStrings::m_pcWeWavEditor, LSN_C_WAV_EDITOR ) );
+					vRet.push_back( aItem( CPortableStrings::m_pcCheatsMenu, LSN_C_CHEATS ) );
 					vRet.push_back( miSep );
 					LSN_MENU_ITEM miRecord = aItem( CPortableStrings::m_pcVrRecordVideo, 0 );
 					const char * pcRecord = m_ppeEmu->IsVideoRecordingPending() ? CPortableStrings::m_pcVrRecordingPending :
@@ -1141,7 +1280,7 @@ namespace lsn {
 			}
 			if ( _ui32Cmd >= LSN_C_FILTER_BASE ) {
 				const CFilterBase::LSN_FILTERS fFilter = CFilterBase::LSN_FILTERS( _ui32Cmd - LSN_C_FILTER_BASE );
-				if ( CPortableEmulator::IsSoftwareFilter( fFilter ) ) {
+				if ( CPortableEmulator::IsSoftwareFilter( fFilter ) || (CPortableEmulator::IsVulkanFilter( fFilter ) && CPortableEmulator::VulkanAvailable()) ) {
 					m_ppeEmu->SetFilter( fFilter );
 					m_psSettings.fFilter = fFilter;
 					m_psSettings.Save( m_pSettingsFile );
@@ -1219,6 +1358,14 @@ namespace lsn {
 				}
 				case LSN_C_PATCH : {
 					ShowPatch();
+					break;
+				}
+				case LSN_C_WAV_EDITOR : {
+					CLinuxInputDialogs::ShowWavEditor( Context(), m_pData );
+					break;
+				}
+				case LSN_C_CHEATS : {
+					CLinuxInputDialogs::ShowCheats( Context(), m_ppeEmu->CheatManager() );
 					break;
 				}
 				case LSN_C_RECORD : {
@@ -1357,6 +1504,70 @@ namespace lsn {
 		}
 
 		/**
+		 * Gives the Vulkan (GPU) filters the child window of the main window to present into, through a display connection of their own
+		 *	(they present from the render thread), then applies the saved filter again (a saved Vulkan filter needs the target).
+		 */
+		void											StartVulkan() {
+#ifdef LSN_VULKAN1
+			::XSync( m_lwWindow.Disp(), False );
+			m_pdVulkan = ::XOpenDisplay( nullptr );
+			if ( m_pdVulkan ) {
+				m_xtVulkan.pdDisplay = m_pdVulkan;
+				m_xtVulkan.wWindow = m_lwWindow.VideoWnd();
+				uint32_t ui32W, ui32H;
+				m_lwWindow.ShowVideo( false, ui32W, ui32H );
+				if ( !CPortableEmulator::SetVulkanTarget( &m_xtVulkan, ui32W, ui32H ) ) {
+					CPortableEmulator::SetVulkanTarget( nullptr, 0, 0 );
+					::XCloseDisplay( m_pdVulkan );
+					m_pdVulkan = nullptr;
+				}
+			}
+			m_ppeEmu->SetFilter( m_psSettings.fFilter );
+#endif
+		}
+
+		/**
+		 * Releases the target of the Vulkan (GPU) filters and its display connection.
+		 */
+		void											StopVulkan() {
+#ifdef LSN_VULKAN1
+			CPortableEmulator::SetVulkanTarget( nullptr, 0, 0 );
+			if ( m_pdVulkan ) {
+				::XCloseDisplay( m_pdVulkan );
+				m_pdVulkan = nullptr;
+			}
+#endif
+		}
+
+		/**
+		 * Makes the context that the dialogs need from the main window, with every callback set.
+		 *
+		 * \return Returns the context.
+		 */
+		CLinuxInputDialogs::LSN_CONTEXT					Context() {
+			CLinuxInputDialogs::LSN_CONTEXT cContext;
+			cContext.pdDisplay = m_lwWindow.Disp();
+			cContext.wParent = m_lwWindow.Wnd();
+			cContext.pfFont = &m_lwWindow.Font();
+			cContext.pcmManager = &m_cmControllers;
+			cContext.ptpPatterns = &m_ppeEmu->TurboPatterns();
+			cContext.fAppIdle = [this]() { Idle(); };
+			cContext.fOther = [this]( XEvent &_eOther ) { OtherEvent( _eOther ); };
+			cContext.fSaveWav = []( const std::string &_sFolder ) { return AskForWav( _sFolder ); };
+			cContext.fOpenFile = []( const std::string &_sTitle, const std::string &_sFilter, const std::string &_sPatterns, const std::string &_sFolder ) {
+				return AskForFile( _sTitle, _sFilter, _sPatterns, _sFolder, std::string(), false );
+			};
+			cContext.fSaveFile = []( const std::string &_sTitle, const std::string &_sFilter, const std::string &_sPatterns, const std::string &_sFolder, const std::string &_sName ) {
+				return AskForFile( _sTitle, _sFilter, _sPatterns, _sFolder, _sName, true );
+			};
+			cContext.fPickFolder = []( const std::string &_sTitle, const std::string &_sFolder ) { return AskForFolder( _sTitle, _sFolder ); };
+			cContext.fOpenFiles = []( const std::string &_sTitle, const std::string &_sFilter, const std::string &_sPatterns, const std::string &_sFolder ) {
+				return AskForFiles( _sTitle, _sFilter, _sPatterns, _sFolder );
+			};
+			return cContext;
+		}
+
+		/**
 		 * Shows the Patch dialog.
 		 */
 		void											ShowPatch() {
@@ -1479,6 +1690,7 @@ namespace lsn {
 			m_ui64Frame = ~0ULL;
 			m_vFrame.clear();
 			m_ppeEmu->SetInBackground( !m_lwWindow.Focused() );
+			CLinuxInputDialogs::ResolveCheatsFromOtherRom( Context(), m_ppeEmu->CheatManager() );
 			m_ppeEmu->Start();
 			m_bRunning = true;
 			return true;
