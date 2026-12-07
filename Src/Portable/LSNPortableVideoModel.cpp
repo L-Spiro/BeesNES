@@ -1,5 +1,6 @@
 #include "LSNPortableVideoModel.h"
 #include "LSNPortableAudioModels.h"
+#include "LSNPortableCheatsModel.h"
 #include "LSNPortableEmulator.h"
 #include "LSNPortableStrings.h"
 #include "../Utilities/LSNUtilities.h"
@@ -288,6 +289,11 @@ namespace lsn {
 	 * \return Returns the UTF-8 text.
 	 */
 	std::string CVideoOptionsModel::Text( size_t _sPage, CVideoOptionsFields::LSN_VIDEO_FIELD _vfField ) const {
+		if ( CVideoOptionsFields::Info( _vfField ).vftType == CVideoOptionsFields::LSN_VFT_TEXT ) {
+			std::wstring wsText;
+			if ( !CVideoOptionsFields::GetText( _vfField, Target( _sPage ), wsText ) ) { return std::string(); }
+			return CCheatsModel::ToUtf8( wsText );
+		}
 		double dValue = 0.0;
 		if ( !CVideoOptionsFields::GetValue( _vfField, Target( _sPage ), dValue ) ) { return std::string(); }
 		const std::wstring wsText = CVideoOptionsFields::FormatValue( _vfField, dValue );
@@ -304,12 +310,37 @@ namespace lsn {
 	 */
 	bool CVideoOptionsModel::SetText( size_t _sPage, CVideoOptionsFields::LSN_VIDEO_FIELD _vfField, const std::string &_sText ) {
 		if ( !Editable( _sPage, _vfField ) ) { return false; }
+		if ( CVideoOptionsFields::Info( _vfField ).vftType == CVideoOptionsFields::LSN_VFT_TEXT ) {
+			std::wstring wsText;
+			try {
+				const std::u16string u16Text = CUtilities::Utf8ToUtf16( reinterpret_cast<const char8_t *>(_sText.c_str()) );
+				wsText.assign( u16Text.begin(), u16Text.end() );
+			}
+			catch ( ... ) { return false; }
+			CVideoOptionsFields::LSN_FIELD_TARGET ftTarget = Target( _sPage );
+			if ( !CVideoOptionsFields::SetText( _vfField, ftTarget, wsText ) ) { return false; }
+			Apply();
+			std::vector<double> vRatios;
+			return CVideoOptionsFields::EvaluateAspect( wsText, vRatios );
+		}
 		double dValue = 0.0;
 		if ( !CAudioPageModel::ParseDouble( _sText, dValue ) ) { return false; }
 		CVideoOptionsFields::LSN_FIELD_TARGET ftTarget = Target( _sPage );
 		if ( !CVideoOptionsFields::SetValue( _vfField, ftTarget, dValue ) ) { return false; }
 		Apply();
 		return true;
+	}
+
+	/**
+	 * Gets the text of the label beside a text field (CVideoOptionsFields::LSN_VFT_TEXT):  the result of its expression.
+	 *
+	 * \param _sPage The page index.
+	 * \param _vfField The field.
+	 * \return Returns the UTF-8 text (with a "\n" between lines).
+	 */
+	std::string CVideoOptionsModel::ResultText( size_t _sPage, CVideoOptionsFields::LSN_VIDEO_FIELD _vfField ) const {
+		const std::wstring wsText = CVideoOptionsFields::ResultText( _vfField, Target( _sPage ) );
+		return CCheatsModel::ToUtf8( wsText );
 	}
 
 	/**
@@ -443,11 +474,11 @@ namespace lsn {
 	 */
 	std::string CVideoOptionsModel::ToUtf8( const wchar_t * _pwcText ) {
 		if ( !_pwcText ) { return std::string(); }
-		const std::u8string u8Text = CUtilities::XStringToU8String( _pwcText, std::wcslen( _pwcText ) );
+		const std::string u8Text = CCheatsModel::ToUtf8( std::wstring( _pwcText ) );
 		std::string sRet;
 		for ( size_t I = 0; I < u8Text.size(); ++I ) {
-			if ( u8Text[I] == u8'&' ) {
-				if ( I + 1 < u8Text.size() && u8Text[I+1] == u8'&' ) { sRet.push_back( '&' ); ++I; }
+			if ( u8Text[I] == '&' ) {
+				if ( I + 1 < u8Text.size() && u8Text[I+1] == '&' ) { sRet.push_back( '&' ); ++I; }
 				continue;
 			}
 			sRet.push_back( char( u8Text[I] ) );

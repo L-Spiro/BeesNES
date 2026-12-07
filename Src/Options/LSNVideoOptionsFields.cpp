@@ -15,6 +15,7 @@
 #include "../Filters/LSNNesPalette.h"
 #include "../Filters/LSNResamplerBase.h"
 #include "../Localization/LSNLocalization.h"
+#include "../Portable/LSNPortableExpression.h"
 
 #include <algorithm>
 #include <cmath>
@@ -22,6 +23,7 @@
 #include <cwchar>
 #include <cwctype>
 #include <filesystem>
+#include <format>
 #include <numbers>
 
 #if defined( LSN_DX9 ) || defined( LSN_DX12 ) || defined( LSN_VULKAN1 )
@@ -47,6 +49,8 @@ namespace lsn {
 		{ CVideoOptionsFields::LSN_VFT_COMBO,		LSN_LSTR( LSN_STR_VO_GAMUT ),					reinterpret_cast<const char *>(LSN_U8STR( LSN_STR_VO_TT_GAMUT )) },
 		{ CVideoOptionsFields::LSN_VFT_COMBO,		LSN_LSTR( LSN_STR_VO_OUTPUT_RANGE ),			reinterpret_cast<const char *>(LSN_U8STR( LSN_STR_VO_TT_OUTPUT_RANGE )) },
 		{ CVideoOptionsFields::LSN_VFT_CHECK,		LSN_LSTR( LSN_STR_VO_VSYNC ),					reinterpret_cast<const char *>(LSN_U8STR( LSN_STR_VO_TT_HOST_VSYNC )) },
+		{ CVideoOptionsFields::LSN_VFT_COMBO,		LSN_LSTR( LSN_STR_VO_ASPECT_RATIO ),			reinterpret_cast<const char *>(LSN_U8STR( LSN_STR_VO_TT_ASPECT_PRESET )) },
+		{ CVideoOptionsFields::LSN_VFT_TEXT,		L"",											reinterpret_cast<const char *>(LSN_U8STR( LSN_STR_VO_TT_ASPECT_RATIO )) },
 
 		// Common:  color correction.
 		{ CVideoOptionsFields::LSN_VFT_COMBO,		LSN_LSTR( LSN_STR_VO_TV_PRESET ),				reinterpret_cast<const char *>(LSN_U8STR( LSN_STR_VO_TT_TV_PRESET )) },
@@ -127,7 +131,7 @@ namespace lsn {
 	};
 	/** The Host Machine presentation fields. */
 	static const CVideoOptionsFields::LSN_VIDEO_FIELD		s_vfHostPresentation[] = {
-		CVideoOptionsFields::LSN_VF_VSYNC,
+		CVideoOptionsFields::LSN_VF_VSYNC, CVideoOptionsFields::LSN_VF_ASPECT_PRESET,
 	};
 	/** The color-correction fields. */
 	static const CVideoOptionsFields::LSN_VIDEO_FIELD		s_vfColorCorrection[] = {
@@ -741,6 +745,14 @@ namespace lsn {
 				AddEntry( vRet, LSN_LSTR( LSN_STR_VO_OR_LIMITED ), CColorSpace::LSN_OR_LIMITED );
 				break;
 			}
+			case LSN_VF_ASPECT_PRESET : {
+				AddEntry( vRet, LSN_LSTR( LSN_STR_VO_AR_AUTO ), LSN_HOST_DISPLAY_OPTIONS::LSN_AP_AUTO );
+				AddEntry( vRet, LSN_LSTR( LSN_STR_VO_AR_SQUARE ), LSN_HOST_DISPLAY_OPTIONS::LSN_AP_SQUARE );
+				AddEntry( vRet, LSN_LSTR( LSN_STR_VO_AR_NTSC ), LSN_HOST_DISPLAY_OPTIONS::LSN_AP_NTSC );
+				AddEntry( vRet, LSN_LSTR( LSN_STR_VO_AR_PAL ), LSN_HOST_DISPLAY_OPTIONS::LSN_AP_PAL );
+				AddEntry( vRet, LSN_LSTR( LSN_STR_VO_CUSTOM ), LSN_HOST_DISPLAY_OPTIONS::LSN_AP_CUSTOM );
+				break;
+			}
 			case LSN_VF_DEMODULATOR : {
 				for ( uint32_t I = 0; I < CColorSpace::LSN_DM_TOTAL; ++I ) {
 					AddEntry( vRet, CColorSpace::Demodulator( CColorSpace::LSN_DEMODULATOR( I ) ).pwcName, int64_t( I ) );
@@ -846,6 +858,7 @@ namespace lsn {
 				case LSN_VF_GAMUT : { _dValue = dsDisplay.gmGamutMapping; return true; }
 				case LSN_VF_OUTPUT_RANGE : { _dValue = dsDisplay.orOutputRange; return true; }
 				case LSN_VF_VSYNC : { _dValue = _ftTarget.phdoHost->bVSync ? 1.0 : 0.0; return true; }
+				case LSN_VF_ASPECT_PRESET : { _dValue = double( _ftTarget.phdoHost->apAspectPreset ); return true; }
 				default : {}
 			}
 		}
@@ -1046,6 +1059,17 @@ namespace lsn {
 				}
 				case LSN_VF_VSYNC : {
 					_ftTarget.phdoHost->bVSync = _dValue != 0.0;
+					return true;
+				}
+				case LSN_VF_ASPECT_PRESET : {
+					if ( ui32Enum >= LSN_HOST_DISPLAY_OPTIONS::LSN_AP_TOTAL ) { return false; }
+					_ftTarget.phdoHost->apAspectPreset = LSN_HOST_DISPLAY_OPTIONS::LSN_ASPECT_PRESETS( ui32Enum );
+					if ( const wchar_t * pwcText = LSN_HOST_DISPLAY_OPTIONS::AspectPresetText( _ftTarget.phdoHost->apAspectPreset ) ) {
+						try {
+							_ftTarget.phdoHost->wsAspectRatio = pwcText;
+						}
+						catch ( ... ) { return false; }
+					}
 					return true;
 				}
 				default : {}
@@ -1528,6 +1552,156 @@ namespace lsn {
 			case LSN_VPK_LMP_PAL : { return &froOptions.gfoLmpPal; }
 			default : { return nullptr; }
 		}
+	}
+
+	/**
+	 * Gets the field shown in the same row as a field, in the place of the field's description on the Host Machine page (the edit of
+	 *	the pixel aspect ratio beside its preset).  Such a field is not listed in a group of its own.
+	 *
+	 * \param _vfField The field.
+	 * \return Returns the field that shares the row, or LSN_VF_TOTAL if there is none.
+	 */
+	CVideoOptionsFields::LSN_VIDEO_FIELD CVideoOptionsFields::RowCompanion( LSN_VIDEO_FIELD _vfField ) {
+		return (_vfField == LSN_VF_ASPECT_PRESET) ? LSN_VF_ASPECT_RATIO : LSN_VF_TOTAL;
+	}
+
+	/**
+	 * Gets the text of a text field (LSN_VFT_TEXT).
+	 *
+	 * \param _vfField The field.
+	 * \param _ftTarget The settings being edited.
+	 * \param _wsText Holds the returned text.
+	 * \return Returns true if the field is a text field on the given kind of page.
+	 */
+	bool CVideoOptionsFields::GetText( LSN_VIDEO_FIELD _vfField, const LSN_FIELD_TARGET &_ftTarget, std::wstring &_wsText ) {
+		if ( _vfField != LSN_VF_ASPECT_RATIO || !_ftTarget.phdoHost ) { return false; }
+		try {
+			_wsText = _ftTarget.phdoHost->wsAspectRatio;
+		}
+		catch ( ... ) { return false; }
+		return true;
+	}
+
+	/**
+	 * Sets the text of a text field (LSN_VFT_TEXT).  The text is kept even if it is not a valid expression (the setting then acts as its
+	 *	default until it is valid), and a preset that the field belongs to is selected if the text is its text, otherwise Custom.
+	 *
+	 * \param _vfField The field.
+	 * \param _ftTarget The settings being edited.
+	 * \param _wsText The text.
+	 * \return Returns true if the text was set.
+	 */
+	bool CVideoOptionsFields::SetText( LSN_VIDEO_FIELD _vfField, LSN_FIELD_TARGET &_ftTarget, const std::wstring &_wsText ) {
+		if ( _vfField != LSN_VF_ASPECT_RATIO || !_ftTarget.phdoHost ) { return false; }
+		LSN_HOST_DISPLAY_OPTIONS & hdoHost = (*_ftTarget.phdoHost);
+		try {
+			hdoHost.wsAspectRatio = _wsText;
+		}
+		catch ( ... ) { return false; }
+		hdoHost.apAspectPreset = LSN_HOST_DISPLAY_OPTIONS::LSN_AP_CUSTOM;
+		for ( uint32_t I = 0; I < LSN_HOST_DISPLAY_OPTIONS::LSN_AP_TOTAL; ++I ) {
+			const wchar_t * pwcText = LSN_HOST_DISPLAY_OPTIONS::AspectPresetText( LSN_HOST_DISPLAY_OPTIONS::LSN_ASPECT_PRESETS( I ) );
+			if ( pwcText && _wsText == pwcText ) {
+				hdoHost.apAspectPreset = LSN_HOST_DISPLAY_OPTIONS::LSN_ASPECT_PRESETS( I );
+				break;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Gets the text of the label beside a text field:  the result of its expression.  For the pixel aspect ratio it is the ratio and the
+	 *	resolution it gives (such as "1.142857: 292.57142857×240"), one line per value.
+	 *
+	 * \param _vfField The field.
+	 * \param _ftTarget The settings being edited.
+	 * \return Returns the text of the label.
+	 */
+	std::wstring CVideoOptionsFields::ResultText( LSN_VIDEO_FIELD _vfField, const LSN_FIELD_TARGET &_ftTarget ) {
+		std::wstring wsText;
+		if ( !GetText( _vfField, _ftTarget, wsText ) ) { return std::wstring(); }
+		try {
+			std::vector<double> vRatios;
+			if ( !EvaluateAspect( wsText, vRatios ) ) { return LSN_LSTR( LSN_STR_VO_AR_INVALID ); }
+			auto aFormat = []( double _dValue, int _iDecimals, bool _bKeepPoint ) {
+				wchar_t wcBuffer[128] = {};
+				std::swprintf( wcBuffer, std::size( wcBuffer ), L"%.*f", _iDecimals, _dValue );
+				std::wstring wsRet = wcBuffer;
+				if ( wsRet.find( L'.' ) != std::wstring::npos ) {
+					while ( wsRet.size() && wsRet.back() == L'0' ) { wsRet.pop_back(); }
+					if ( wsRet.size() && wsRet.back() == L'.' ) {
+						if ( _bKeepPoint ) { wsRet.push_back( L'0' ); }
+						else { wsRet.pop_back(); }
+					}
+				}
+				return wsRet;
+			};
+			std::wstring wsRet;
+			for ( size_t I = 0; I < vRatios.size(); ++I ) {
+				if ( I ) { wsRet += L"\n"; }
+				const std::wstring wsRatio = aFormat( vRatios[I], 6, true );
+				const std::wstring wsWidth = aFormat( vRatios[I] * double( LSN_PM_NTSC_M_RENDER_WIDTH ), 8, false );
+				const std::wstring wsHeight = std::to_wstring( int32_t( LSN_PM_NTSC_M_RENDER_LINES ) );
+				wsRet += std::vformat( std::wstring_view( LSN_LSTR( LSN_STR_VO_AR_RESULT ) ), std::make_wformat_args( wsRatio, wsWidth, wsHeight ) );
+			}
+			return wsRet;
+		}
+		catch ( ... ) { return std::wstring(); }
+	}
+
+	/**
+	 * Evaluates the expression of a pixel aspect ratio:  a number (used in every region) or an array of 2 numbers (the ratio of the
+	 *	NTSC-M, NTSC-J, and PAL-M regions, then the ratio of the PAL, Dendy, and PAL-N regions).
+	 *
+	 * \param _wsText The expression.
+	 * \param _vRatios Holds the returned ratios (1 or 2), each finite and above 0.
+	 * \return Returns true if the expression is valid.
+	 */
+	bool CVideoOptionsFields::EvaluateAspect( const std::wstring &_wsText, std::vector<double> &_vRatios ) {
+		try {
+			_vRatios.clear();
+			std::string sText;
+			sText.reserve( _wsText.size() );
+			for ( wchar_t wcThis : _wsText ) {
+				if ( uint32_t( wcThis ) >= 0x80 ) { return false; }
+				sText.push_back( char( wcThis ) );
+			}
+			if ( !CPortableExpression::AsDoubles( sText, _vRatios ) ) { return false; }
+			if ( _vRatios.empty() || _vRatios.size() > 2 ) { return false; }
+			for ( double dThis : _vRatios ) {
+				if ( !std::isfinite( dThis ) || dThis <= 0.0 || dThis > 64.0 ) { return false; }
+			}
+			return true;
+		}
+		catch ( ... ) { return false; }
+	}
+
+	/**
+	 * Gets the pixel aspect ratio to use in a region.  An invalid expression gives the ratio of the region's console.
+	 *
+	 * \param _hdoHost The host-display settings.
+	 * \param _pmRegion The region.
+	 * \return Returns the width of a pixel divided by its height.
+	 */
+	double CVideoOptionsFields::PixelAspect( const LSN_HOST_DISPLAY_OPTIONS &_hdoHost, LSN_PPU_METRICS _pmRegion ) {
+		const bool bPal = _pmRegion == LSN_PM_PAL || _pmRegion == LSN_PM_DENDY || _pmRegion == LSN_PM_PALN;
+		std::vector<double> vRatios;
+		if ( EvaluateAspect( _hdoHost.wsAspectRatio, vRatios ) ) { return vRatios[(bPal && vRatios.size() > 1) ? 1 : 0]; }
+		return bPal ? (14750000.0 / 10640685.0) : (8.0 / 7.0);
+	}
+
+	/**
+	 * Gets the aspect ratio of the whole picture in a region:  the pixel aspect ratio times the width of the picture divided by its
+	 *	height.
+	 *
+	 * \param _hdoHost The host-display settings.
+	 * \param _pmRegion The region.
+	 * \param _ui32W The width of the picture, in pixels.
+	 * \param _ui32H The height of the picture, in pixels.
+	 * \return Returns the width of the picture as shown divided by its height.
+	 */
+	double CVideoOptionsFields::FrameAspect( const LSN_HOST_DISPLAY_OPTIONS &_hdoHost, LSN_PPU_METRICS _pmRegion, uint32_t _ui32W, uint32_t _ui32H ) {
+		return PixelAspect( _hdoHost, _pmRegion ) * double( std::max( _ui32W, 1U ) ) / double( std::max( _ui32H, 1U ) );
 	}
 
 	/**

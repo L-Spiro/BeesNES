@@ -10,6 +10,7 @@
 #include "../Cheats/LSNCheatManager.h"
 #include "../File/LSNStdFile.h"
 #include "../Filters/LSNGpuFilterBase.h"
+#include "../Options/LSNVideoOptionsFields.h"
 #include "../Peripherals/LSNStdController.h"
 
 #include <cmath>
@@ -2277,14 +2278,29 @@ namespace lsn {
 	}
 
 	/**
+	 * Sets the actual ratio from the pixel aspect ratio of the host-display settings (CVideoOptionsFields::FrameAspect()) and the
+	 *	picture of the current system.
+	 *
+	 * \return Returns true if the actual ratio changed.
+	 */
+	bool CBeesNes::UpdateRatioActual() {
+		if ( !m_psbSystem ) { return false; }
+		CDisplayClient * pdcClient = GetDisplayClient();
+		if ( !pdcClient ) { return false; }
+		const double dRatio = CVideoOptionsFields::FrameAspect( m_oOptions.hdoHostDisplay, pdcClient->PpuRegion(), pdcClient->DisplayWidth(), pdcClient->DisplayHeight() );
+		if ( dRatio == m_dRatioActual ) { return false; }
+		m_dRatioActual = dRatio;
+		return true;
+	}
+
+	/**
 	 * Updates the current system with render information, display hosts, etc.
 	 */
 	void CBeesNes::UpdateCurrentSystem() {
 		if ( !GetDisplayClient() ) { return; }
 		GetDisplayClient()->SetDisplayHost( m_pdhDisplayHost );
 
-		// Set ratios.
-		m_dRatioActual = GetDisplayClient()->DisplayRatio();
+		UpdateRatioActual();
 
 		// Prepare filters.
 		m_cfartCurFilterAndTargets.DeActivate();

@@ -1215,6 +1215,7 @@
 #define LSN_STR_VO_NOISE															Noise:
 #define LSN_STR_VO_BLEND															Blend
 #define LSN_STR_VO_VSYNC															V-Sync
+#define LSN_STR_VO_ASPECT_RATIO														Pixel Aspect Ratio:
 #define LSN_STR_VO_HSYNC															H-Sync
 #define LSN_STR_VO_CHROMA_CORRECTION												Chroma Correction
 
@@ -1247,6 +1248,12 @@
 #define LSN_STR_VO_GM_PRESERVE_HUE													Preserve Hue
 #define LSN_STR_VO_OR_FULL															Full (0-255)
 #define LSN_STR_VO_OR_LIMITED														Limited (16-235)
+#define LSN_STR_VO_AR_AUTO															Auto (Region)
+#define LSN_STR_VO_AR_SQUARE														1:1
+#define LSN_STR_VO_AR_NTSC															8:7 (LSN_NES/LSN_FAMICOM, Brazil Famiclone)
+#define LSN_STR_VO_AR_PAL															14750000:10640685 (PAL LSN_NES, Dendy, Argentina Famiclone)
+#define LSN_STR_VO_AR_RESULT														{}: {}\u00D7{}
+#define LSN_STR_VO_AR_INVALID														(Invalid Expression)
 #define LSN_STR_VO_NT_CUSTOM														Custom Amount
 #define LSN_STR_VO_NT_PHYSICAL														Physics-Based
 #define LSN_STR_VO_CF_DELAY_LINE													1H Chroma Delay Line
@@ -1318,6 +1325,8 @@
 #define LSN_STR_VO_TT_GAMUT															How colors that your monitor cannot show are brought into its range.  Preserve Hue desaturates such a color toward gray just enough to fit, keeping its hue.  Clip clamps each color channel separately, which keeps more saturation but can shift the hue.
 #define LSN_STR_VO_TT_OUTPUT_RANGE													The range of the values sent to your monitor.  PC monitors use Full (0-255).  Use Limited (16-235) only for a television or capture device that expects video levels; the wrong range makes blacks gray or crushes the shadows.  Applies only to GPU filters.
 #define LSN_STR_VO_TT_HOST_VSYNC													Waits for your monitor\u2019s vertical blank before showing each frame, which prevents tearing (a horizontal split between 2 frames) at the cost of a little latency.  Applies only to GPU filters.
+#define LSN_STR_VO_TT_ASPECT_PRESET													The shape of each pixel of the emulated console, which sets the width of the picture (its height stays 240 lines).  Auto (Region) uses 8:7 in the NTSC-M, NTSC-J (LSN_FAMICOM), and PAL-M regions and 14750000:10640685 in the PAL, Dendy, and PAL-N regions, as the consoles drew them.  1:1 shows square pixels (256\u00D7240).  Selecting a preset enters its division into the box to the right, where any ratio can be typed.
+#define LSN_STR_VO_TT_ASPECT_RATIO													The pixel aspect ratio as an expression, such as 8.0 / 7.0.  An array of 2 values, such as { 8.0 / 7.0, 14750000.0 / 10640685.0 }, gives the ratio of the NTSC-M, NTSC-J, and PAL-M regions and then the ratio of the PAL, Dendy, and PAL-N regions.  The result and the resolution it gives are shown to the right.
 #define LSN_STR_VO_TT_TV_PRESET														Select a physical television to model.  This fills in the color space, the saturation, and the decoder chip with the values of that television.  The region in each name is the market the television was made for (US, Japan, or PAL).
 #define LSN_STR_VO_TT_COLOR_SPACE													Select the CRT\u2019s color space.
 #define LSN_STR_VO_TT_DEMODULATOR													The decoder chip of the emulated television.  Televisions decoded the color-difference signals on moved axes with changed gains, which corrected the colors for their phosphors and white point (and gave each brand its look).  None decodes with the standard axes.  Selecting a TV Preset selects its decoder chip.

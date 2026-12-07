@@ -233,6 +233,14 @@ namespace lsn {
 		inline void								SetRatioActual( double _dRatio ) { m_dRatioActual = _dRatio; }
 
 		/**
+		 * Sets the actual ratio from the pixel aspect ratio of the host-display settings (CVideoOptionsFields::FrameAspect()) and the
+		 *	picture of the current system.
+		 *
+		 * \return Returns true if the actual ratio changed.
+		 */
+		bool									UpdateRatioActual();
+
+		/**
 		 * Gets the current filter.
 		 *
 		 * \return Returns the current filter.

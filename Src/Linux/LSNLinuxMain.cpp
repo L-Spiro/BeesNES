@@ -881,7 +881,8 @@ namespace lsn {
 			m_ui64ControllerGen = m_cmControllers.Generation();
 			m_ppeEmu->UpdatePeripherals( m_cmControllers.Controllers() );
 
-			if ( !m_lwWindow.Create( m_ppeEmu->Height(), m_ppeEmu->Ratio(), m_psSettings.dScale ) ) {
+			m_dShownRatio = m_ppeEmu->Ratio();
+			if ( !m_lwWindow.Create( m_ppeEmu->Height(), m_dShownRatio, m_psSettings.dScale ) ) {
 				std::fprintf( stderr, "Unable to open an X11 window (is DISPLAY set?).\n" );
 				m_ppeEmu.reset();
 				m_cmControllers.Stop();
@@ -938,6 +939,8 @@ namespace lsn {
 		// == Members.
 		/** The main window. */
 		CLinuxWindow									m_lwWindow;
+		/** The aspect ratio of the frame that the main window was last given. */
+		double											m_dShownRatio = 4.0 / 3.0;
 #ifdef LSN_VULKAN1
 		/** The display connection used only by the Vulkan (GPU) filters. */
 		Display *										m_pdVulkan = nullptr;
@@ -999,6 +1002,10 @@ namespace lsn {
 			if ( m_cmControllers.Generation() != m_ui64ControllerGen ) {
 				m_ui64ControllerGen = m_cmControllers.Generation();
 				m_ppeEmu->UpdatePeripherals( m_cmControllers.Controllers() );
+			}
+			if ( m_ppeEmu->Ratio() != m_dShownRatio ) {
+				m_dShownRatio = m_ppeEmu->Ratio();
+				m_lwWindow.SetSource( m_ppeEmu->Height(), m_dShownRatio );
 			}
 			uint32_t ui32X, ui32Y, ui32W, ui32H;
 			m_lwWindow.FrameRect( ui32X, ui32Y, ui32W, ui32H );
@@ -1686,7 +1693,8 @@ namespace lsn {
 			std::string sTitle = std::string( CPortableStrings::m_pcBeesNes ) + ": " + ToUtf8( CUtilities::NoExtension( m_ppeEmu->RomName() ) );
 			if ( const char * pcNote = m_ppeEmu->SupportNote() ) { sTitle += std::string( " (" ) + pcNote + ")"; }
 			m_lwWindow.SetTitle( sTitle );
-			m_lwWindow.SetSource( m_ppeEmu->Height(), m_ppeEmu->Ratio() );
+			m_dShownRatio = m_ppeEmu->Ratio();
+			m_lwWindow.SetSource( m_ppeEmu->Height(), m_dShownRatio );
 			m_ui64Frame = ~0ULL;
 			m_vFrame.clear();
 			m_ppeEmu->SetInBackground( !m_lwWindow.Focused() );

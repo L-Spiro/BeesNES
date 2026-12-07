@@ -15,7 +15,7 @@ namespace lsn {
 	static constexpr uint32_t LSN_HOST_DISPLAY_SECTION_TAG = 0x4448534C;
 
 	/** The layout version of the host-display section of the settings file. */
-	static constexpr uint32_t LSN_HOST_DISPLAY_SECTION_VERSION = 2;
+	static constexpr uint32_t LSN_HOST_DISPLAY_SECTION_VERSION = 3;
 
 	/**
 	 * Loads palette settings.
@@ -560,6 +560,16 @@ namespace lsn {
 		if ( ui32SectionVersion >= 2 ) {
 			if ( !ReadBoolSetting( _sFile, _hdoOptions.bVSync ) ) { return false; }
 		}
+		if ( ui32SectionVersion >= 3 ) {
+			LSN_HOST_DISPLAY_OPTIONS::LSN_ASPECT_PRESETS apPreset = _hdoOptions.apAspectPreset;
+			if ( !ReadRangedSetting<uint32_t>( _sFile, apPreset, 0, int64_t( LSN_HOST_DISPLAY_OPTIONS::LSN_AP_TOTAL ) - 1 ) ) { return false; }
+			std::wstring wsAspect;
+			if ( !_sFile.ReadStringU16( wsAspect ) ) { return false; }
+			if ( wsAspect.find_first_not_of( L" \t" ) != std::wstring::npos ) {
+				_hdoOptions.wsAspectRatio = wsAspect;
+				_hdoOptions.apAspectPreset = apPreset;
+			}
+		}
 		return true;
 	}
 
@@ -580,6 +590,8 @@ namespace lsn {
 		if ( !_sFile.Write( uint32_t( dsDisplay.gmGamutMapping ) ) ) { return false; }
 		if ( !_sFile.Write( uint32_t( dsDisplay.orOutputRange ) ) ) { return false; }
 		if ( !_sFile.Write( uint8_t( _hdoOptions.bVSync ? 1 : 0 ) ) ) { return false; }
+		if ( !_sFile.Write( uint32_t( _hdoOptions.apAspectPreset ) ) ) { return false; }
+		if ( !_sFile.WriteStringU16( _hdoOptions.wsAspectRatio ) ) { return false; }
 		return true;
 	}
 

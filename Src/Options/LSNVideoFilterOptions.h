@@ -20,6 +20,7 @@
 #include "../Utilities/LSNUtilities.h"
 
 #include <algorithm>
+#include <string>
 #include <numbers>
 
 
@@ -112,12 +113,44 @@ namespace lsn {
 	 * \brief The settings of the host machine's display.
 	 *
 	 * Description: The settings of the host machine's display (the monitor's color space, gamma curve, white-point adaptation, gamut
-	 *	mapping, and output range).  These are global only (not per-game).  The gamma curve also applies to the software palette; the rest
-	 *	apply only to the GPU filters.
+	 *	mapping, and output range) and of the presentation (V-Sync and the pixel aspect ratio).  These are global only (not per-game).  The
+	 *	gamma curve also applies to the software palette, and the pixel aspect ratio to every filter; the rest apply only to the GPU filters.
 	 */
 	struct LSN_HOST_DISPLAY_OPTIONS {
+		/** The presets of the pixel aspect ratio. */
+		enum LSN_ASPECT_PRESETS : uint32_t {
+			LSN_AP_AUTO,																										/**< By region:  8:7 for NTSC-M, NTSC-J, and PAL-M; 14750000:10640685 for PAL, Dendy, and PAL-N. */
+			LSN_AP_SQUARE,																										/**< 1:1 (square pixels). */
+			LSN_AP_NTSC,																										/**< 8:7. */
+			LSN_AP_PAL,																											/**< 14750000:10640685. */
+			LSN_AP_CUSTOM,																										/**< Typed by the user. */
+			LSN_AP_TOTAL,																										/**< The number of presets. */
+		};
+
+
+		// == Members.
 		CColorSpace::LSN_DISPLAY_SETTINGS					dsDisplay;													/**< The display settings. */
 		bool												bVSync = false;												/**< If true, the GPU filters wait for the vertical blank before presenting. */
+		std::wstring										wsAspectRatio = AspectPresetText( LSN_AP_AUTO );			/**< The pixel aspect ratio:  an expression whose result is a number, or an array of 2 numbers (the 8:7 regions, then the PAL regions). */
+		LSN_ASPECT_PRESETS									apAspectPreset = LSN_AP_AUTO;								/**< The preset of the pixel aspect ratio last chosen (LSN_AP_CUSTOM once the expression is typed). */
+
+
+		// == Functions.
+		/**
+		 * Gets the expression of a preset of the pixel aspect ratio.
+		 *
+		 * \param _apPreset The preset.
+		 * \return Returns the expression of the preset, or nullptr for LSN_AP_CUSTOM.
+		 */
+		static const wchar_t *								AspectPresetText( LSN_ASPECT_PRESETS _apPreset ) {
+			switch ( _apPreset ) {
+				case LSN_AP_AUTO : { return L"{ 8.0 / 7.0, 14750000.0 / 10640685.0 }"; }
+				case LSN_AP_SQUARE : { return L"1.0 / 1.0"; }
+				case LSN_AP_NTSC : { return L"8.0 / 7.0"; }
+				case LSN_AP_PAL : { return L"14750000.0 / 10640685.0"; }
+				default : { return nullptr; }
+			}
+		}
 	};
 
 

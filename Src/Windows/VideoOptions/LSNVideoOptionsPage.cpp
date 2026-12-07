@@ -50,6 +50,8 @@ namespace lsn {
 			for ( size_t J = 0; J < sGroups; ++J ) {
 				for ( size_t K = 0; K < pfgGroups[J].sTotal; ++K ) {
 					m_vFields.push_back( pfgGroups[J].pvfFields[K] );
+					const CVideoOptionsFields::LSN_VIDEO_FIELD vfCompanion = CVideoOptionsFields::RowCompanion( pfgGroups[J].pvfFields[K] );
+					if ( vfCompanion != CVideoOptionsFields::LSN_VF_TOTAL ) { m_vFields.push_back( vfCompanion ); }
 				}
 			}
 		}
@@ -164,6 +166,14 @@ namespace lsn {
 				RefreshDependents();
 				break;
 			}
+			case CVideoOptionsFields::LSN_VFT_TEXT : {
+				if ( _wCtrlCode != EN_CHANGE ) { break; }
+				if ( CVideoOptionsFields::SetText( vfField, ftTarget, _pwSrc->GetTextW() ) ) {
+					ApplyChanges();
+				}
+				RefreshDependents();
+				break;
+			}
 			default : {}
 		}
 		return LSW_H_CONTINUE;
@@ -203,6 +213,11 @@ namespace lsn {
 					pwCtrl->SetTextW( bHasValue ? CVideoOptionsFields::FormatValue( vfField, dValue ).c_str() : L"" );
 					break;
 				}
+				case CVideoOptionsFields::LSN_VFT_TEXT : {
+					std::wstring wsText;
+					if ( CVideoOptionsFields::GetText( vfField, ftTarget, wsText ) && pwCtrl->GetTextW() != wsText ) { pwCtrl->SetTextW( wsText.c_str() ); }
+					break;
+				}
 				default : {}
 			}
 		}
@@ -228,6 +243,11 @@ namespace lsn {
 				}
 			}
 			CWidget * pwLabel = FindChild( CVideoOptionsWindowLayout::LabelId( vfField ) );
+			if ( CVideoOptionsFields::Info( vfField ).vftType == CVideoOptionsFields::LSN_VFT_TEXT ) {
+				const std::wstring wsResult = CVideoOptionsFields::ResultText( vfField, ftTarget );
+				if ( pwLabel && pwLabel->GetTextW() != wsResult ) { pwLabel->SetTextW( wsResult.c_str() ); }
+				continue;
+			}
 			const wchar_t * pwcLabel = CVideoOptionsFields::Label( vfField, ftTarget );
 			if ( pwLabel && pwcLabel && pwLabel->GetTextW() != pwcLabel ) { pwLabel->SetTextW( pwcLabel ); }
 		}
@@ -403,7 +423,8 @@ namespace lsn {
 	}
 
 	/**
-	 * Fills in the descriptions of the Host Machine page and lays its rows out around their measured heights.
+	 * Fills in the descriptions of the Host Machine page and lays its rows out around their measured heights (a row whose setting has a
+	 *	row companion holds the companion's edit and the 2-line label of its result in the place of the description).
 	 */
 	void CVideoOptionsPage::LayOutDescriptions() {
 		size_t sGroups = 0;
@@ -412,6 +433,7 @@ namespace lsn {
 		const POINT pGroupBottom = DialogUnitsToPixels( 0, LSN_GROUP_BOTTOM );
 		const POINT pGap = DialogUnitsToPixels( 0, LSN_TOP_JUST * 2 );
 		const POINT pJust = DialogUnitsToPixels( 0, LSN_TOP_JUST );
+		const POINT pStatic = DialogUnitsToPixels( 0, LSN_DEF_STATIC_HEIGHT );
 		LONG lBottom = 0;
 		for ( size_t I = 0; I < sGroups; ++I ) {
 			const CVideoOptionsFields::LSN_FIELD_GROUP & fgGroup = pfgGroups[I];
@@ -422,43 +444,60 @@ namespace lsn {
 			for ( size_t J = 0; J < fgGroup.sTotal; ++J ) {
 				const CVideoOptionsFields::LSN_VIDEO_FIELD vfField = fgGroup.pvfFields[J];
 				CWidget * pwLabel = FindChild( CVideoOptionsWindowLayout::LabelId( vfField ) );
-				CWidget * pwCombo = FindChild( CVideoOptionsWindowLayout::ControlId( vfField ) );
+				CWidget * pwCtrl = FindChild( CVideoOptionsWindowLayout::ControlId( vfField ) );
+				if ( !pwCtrl ) { continue; }
 				CWidget * pwDesc = FindChild( CVideoOptionsWindowLayout::DescriptionId( vfField ) );
-				if ( !pwLabel || !pwCombo || !pwDesc ) { continue; }
+				const CVideoOptionsFields::LSN_VIDEO_FIELD vfCompanion = CVideoOptionsFields::RowCompanion( vfField );
+				CWidget * pwEdit = (vfCompanion != CVideoOptionsFields::LSN_VF_TOTAL) ? FindChild( CVideoOptionsWindowLayout::ControlId( vfCompanion ) ) : nullptr;
+				CWidget * pwResult = (vfCompanion != CVideoOptionsFields::LSN_VF_TOTAL) ? FindChild( CVideoOptionsWindowLayout::LabelId( vfCompanion ) ) : nullptr;
 
-				// The description is the tool tip of the field.
-				std::wstring wsDesc;
-				const char * pcDesc = CVideoOptionsFields::Info( vfField ).pcToolTip;
-				if ( pcDesc ) {
-					const int iLen = ::MultiByteToWideChar( CP_UTF8, 0, pcDesc, -1, nullptr, 0 );
-					if ( iLen > 1 ) {
-						wsDesc.resize( size_t( iLen ) );
-						::MultiByteToWideChar( CP_UTF8, 0, pcDesc, -1, wsDesc.data(), iLen );
-						wsDesc.resize( size_t( iLen - 1 ) );
+				const LSW_RECT rCtrl = ChildRect( pwCtrl );
+				const LONG lRowH = std::max<LONG>( rCtrl.Height(), pwEdit ? ChildRect( pwEdit ).Height() : 0 );
+				const LONG lTextTop = lY + (lRowH - pStatic.y) / 2;
+				LONG lRowBottom = lY + lRowH;
+				::SetWindowPos( pwCtrl->Wnd(), NULL, rCtrl.left, lY + (lRowH - rCtrl.Height()) / 2, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE );
+				if ( pwLabel ) {
+					const LSW_RECT rLabel = ChildRect( pwLabel );
+					::SetWindowPos( pwLabel->Wnd(), NULL, rLabel.left, lTextTop, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE );
+				}
+
+				if ( pwDesc ) {
+					std::wstring wsDesc;
+					const char * pcDesc = CVideoOptionsFields::Info( vfField ).pcToolTip;
+					if ( pcDesc ) {
+						const int iLen = ::MultiByteToWideChar( CP_UTF8, 0, pcDesc, -1, nullptr, 0 );
+						if ( iLen > 1 ) {
+							wsDesc.resize( size_t( iLen ) );
+							::MultiByteToWideChar( CP_UTF8, 0, pcDesc, -1, wsDesc.data(), iLen );
+							wsDesc.resize( size_t( iLen - 1 ) );
+						}
 					}
-				}
-				pwDesc->SetTextW( wsDesc.c_str() );
+					pwDesc->SetTextW( wsDesc.c_str() );
 
-				// Measure the description at its width.
-				LSW_RECT rDesc = ChildRect( pwDesc );
-				RECT rCalc = { 0, 0, rDesc.Width(), 0 };
-				HDC hDc = ::GetDC( pwDesc->Wnd() );
-				if ( hDc ) {
-					HFONT hFont = reinterpret_cast<HFONT>(::SendMessageW( pwDesc->Wnd(), WM_GETFONT, 0, 0 ));
-					HGDIOBJ hOld = hFont ? ::SelectObject( hDc, hFont ) : NULL;
-					::DrawTextW( hDc, wsDesc.c_str(), int( wsDesc.size() ), &rCalc, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX | DT_EXPANDTABS );
-					if ( hOld ) { ::SelectObject( hDc, hOld ); }
-					::ReleaseDC( pwDesc->Wnd(), hDc );
+					LSW_RECT rDesc = ChildRect( pwDesc );
+					RECT rCalc = { 0, 0, rDesc.Width(), 0 };
+					HDC hDc = ::GetDC( pwDesc->Wnd() );
+					if ( hDc ) {
+						HFONT hFont = reinterpret_cast<HFONT>(::SendMessageW( pwDesc->Wnd(), WM_GETFONT, 0, 0 ));
+						HGDIOBJ hOld = hFont ? ::SelectObject( hDc, hFont ) : NULL;
+						::DrawTextW( hDc, wsDesc.c_str(), int( wsDesc.size() ), &rCalc, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX | DT_EXPANDTABS );
+						if ( hOld ) { ::SelectObject( hDc, hOld ); }
+						::ReleaseDC( pwDesc->Wnd(), hDc );
+					}
+					const LONG lDescH = std::max<LONG>( rCalc.bottom - rCalc.top, pStatic.y );
+					::SetWindowPos( pwDesc->Wnd(), NULL, rDesc.left, lTextTop, rDesc.Width(), lDescH, SWP_NOZORDER | SWP_NOACTIVATE );
+					lRowBottom = std::max<LONG>( lRowBottom, lTextTop + lDescH );
 				}
-				const LSW_RECT rCombo = ChildRect( pwCombo );
-				const LSW_RECT rLabel = ChildRect( pwLabel );
-				// The first line of the description lines up with the label.
-				const LONG lTextTop = lY + (rCombo.Height() - rLabel.Height()) / 2;
-				const LONG lDescH = std::max<LONG>( rCalc.bottom - rCalc.top, rLabel.Height() );
-				::SetWindowPos( pwCombo->Wnd(), NULL, rCombo.left, lY, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE );
-				::SetWindowPos( pwLabel->Wnd(), NULL, rLabel.left, lTextTop, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE );
-				::SetWindowPos( pwDesc->Wnd(), NULL, rDesc.left, lTextTop, rDesc.Width(), lDescH, SWP_NOZORDER | SWP_NOACTIVATE );
-				lY = std::max<LONG>( lY + rCombo.Height(), lTextTop + lDescH );
+				if ( pwEdit ) {
+					const LSW_RECT rEdit = ChildRect( pwEdit );
+					::SetWindowPos( pwEdit->Wnd(), NULL, rEdit.left, lY + (lRowH - rEdit.Height()) / 2, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE );
+				}
+				if ( pwResult ) {
+					const LSW_RECT rResult = ChildRect( pwResult );
+					::SetWindowPos( pwResult->Wnd(), NULL, rResult.left, lTextTop, rResult.Width(), pStatic.y * 2, SWP_NOZORDER | SWP_NOACTIVATE );
+					lRowBottom = std::max<LONG>( lRowBottom, lTextTop + pStatic.y * 2 );
+				}
+				lY = lRowBottom;
 
 				// The separator.
 				CWidget * pwSep = FindChild( CVideoOptionsWindowLayout::SeparatorId( vfField ) );

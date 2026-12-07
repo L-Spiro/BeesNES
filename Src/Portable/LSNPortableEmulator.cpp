@@ -61,8 +61,7 @@ namespace lsn {
 		m_aui64RenderUs( 0 ),
 		m_aui64RenderFrames( 0 ),
 		m_ui32Width( 256 ),
-		m_ui32Height( 240 ),
-		m_dRatio( 4.0 / 3.0 ) {
+		m_ui32Height( 240 ) {
 		m_pPoller.m_ppeEmu = this;
 		m_oOptions.dApuHz = 0.0;
 		// The software rows of CBeesNes' filter table.
@@ -267,7 +266,6 @@ namespace lsn {
 		CDisplayClient * pdcClient = m_psbSystem->GetDisplayClient();
 		m_ui32Width = pdcClient->DisplayWidth();
 		m_ui32Height = pdcClient->DisplayHeight();
-		m_dRatio = pdcClient->DisplayRatio();
 		{
 			// As CBeesNes::UpdateCurrentSystem().
 			std::lock_guard<std::mutex> lgFilter( m_mFilter );
@@ -1777,6 +1775,16 @@ namespace lsn {
 		const LSN_PALETTE_OPTIONS & poGame = m_oOptions.poThisGamePalette[_pmRegion];
 		if ( !m_pPerGameVideo.empty() && !poGame.bUseGlobal ) { return poGame; }
 		return m_oOptions.poGlobalPalettes[_pmRegion];
+	}
+
+	/**
+	 * Gets the display aspect ratio of the output frame:  the pixel aspect ratio of the host-display settings in the current region
+	 *	(CVideoOptionsFields::FrameAspect()) times the width of the frame divided by its height.
+	 *
+	 * \return Returns the width-to-height ratio at which to display the frame.
+	 */
+	double CPortableEmulator::Ratio() const {
+		return CVideoOptionsFields::FrameAspect( m_oOptions.hdoHostDisplay, Region(), m_ui32Width, m_ui32Height );
 	}
 
 	/**

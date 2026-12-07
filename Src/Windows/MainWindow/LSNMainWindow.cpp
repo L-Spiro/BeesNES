@@ -2520,6 +2520,13 @@ namespace lsn {
 		}
 		if ( bWasRunning ) { StartThread(); }
 		if ( bDraw ) { RequestDraw(); }
+		if ( m_bnEmulator.UpdateRatioActual() ) {
+			UpdateRatio();
+			if ( !m_bMaximized ) {
+				LSW_RECT rFinal = FinalWindowRect();
+				::MoveWindow( Wnd(), rFinal.left, rFinal.top, rFinal.Width(), rFinal.Height(), TRUE );
+			}
+		}
 		::InvalidateRect( Wnd(), NULL, FALSE );
 	}
 

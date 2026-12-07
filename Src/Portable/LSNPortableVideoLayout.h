@@ -28,6 +28,9 @@ namespace lsn {
 			LSN_UI_RECT											rControl;										/**< The rectangle of the control. */
 			LSN_UI_RECT											rDesc;											/**< The rectangle of the description. */
 			bool												bDesc = false;									/**< Whether the row has a description. */
+			CVideoOptionsFields::LSN_VIDEO_FIELD				vfCompanion = CVideoOptionsFields::LSN_VF_TOTAL;	/**< The field shown in the place of the description (CVideoOptionsFields::RowCompanion()), or LSN_VF_TOTAL. */
+			LSN_UI_RECT											rCompanion;										/**< The rectangle of the edit of the companion field. */
+			LSN_UI_RECT											rResult;										/**< The rectangle of the label of the companion field's result (2 lines). */
 		};
 
 		/**
@@ -62,10 +65,11 @@ namespace lsn {
 
 		static constexpr int									LSN_LABEL_W = 176;		/**< The width of the labels. */
 		static constexpr int									LSN_CONTROL_W = 208;	/**< The width of the controls. */
-		static constexpr int									LSN_DESC_W = 430;		/**< The width of the descriptions. */
+		static constexpr int									LSN_DESC_W = 460;		/**< The width of the descriptions. */
 		static constexpr int									LSN_DISPLAY_W = 384;	/**< The width of the display (preview) area. */
 		static constexpr int									LSN_DISPLAY_H = 128;	/**< The height of the display (preview) area. */
 		static constexpr int									LSN_DEFAULTS_W = 150;	/**< The width of the Defaults buttons. */
+		static constexpr int									LSN_COMPANION_W = 270;	/**< The width of the edit of a companion field (the label of its result fills the rest of the row). */
 
 		/**
 		 * Gets the width of a column of groups.
@@ -146,16 +150,29 @@ namespace lsn {
 							rrRow.rControl = { iLabelX, iRowY, LSN_DISPLAY_W, LSN_DISPLAY_H };
 							iRowY += LSN_DISPLAY_H + iM;
 						}
-						else if ( vftType == CVideoOptionsFields::LSN_VFT_CHECK ) {
+						else if ( vftType == CVideoOptionsFields::LSN_VFT_CHECK && !bHost ) {
 							rrRow.rControl = { iLabelX, iRowY + (iCtrl - iLabel) / 2, iColW - iM * 2, iLabel };
 							iRowY += iRow;
 						}
 						else {
 							const int iCtrlW = bHost ? 200 : LSN_CONTROL_W;
-							rrRow.rLabel = { iLabelX, iRowY + (iCtrl - iLabel) / 2, LSN_LABEL_W, iLabel };
-							rrRow.rControl = { iCtrlX, iRowY, iCtrlW, iCtrl };
+							const CVideoOptionsFields::LSN_VIDEO_FIELD vfCompanion = bHost ? CVideoOptionsFields::RowCompanion( vfField ) : CVideoOptionsFields::LSN_VF_TOTAL;
+							if ( vftType == CVideoOptionsFields::LSN_VFT_CHECK ) {
+								rrRow.rControl = { iLabelX, iRowY + (iCtrl - iLabel) / 2, LSN_LABEL_W + iM + iCtrlW, iLabel };
+							}
+							else {
+								rrRow.rLabel = { iLabelX, iRowY + (iCtrl - iLabel) / 2, LSN_LABEL_W, iLabel };
+								rrRow.rControl = { iCtrlX, iRowY, iCtrlW, iCtrl };
+							}
 							int iH = iRow;
-							if ( bHost ) {
+							if ( vfCompanion != CVideoOptionsFields::LSN_VF_TOTAL ) {
+								const int iEditX = iCtrlX + iCtrlW + iM;
+								rrRow.vfCompanion = vfCompanion;
+								rrRow.rCompanion = { iEditX, iRowY, LSN_COMPANION_W, iCtrl };
+								rrRow.rResult = { iEditX + LSN_COMPANION_W + iM, iRowY + (iCtrl - iLabel) / 2, LSN_DESC_W - LSN_COMPANION_W - iM, iLabel * 2 };
+								iH = std::max( iRow, (iCtrl - iLabel) / 2 + iLabel * 2 + iM );
+							}
+							else if ( bHost ) {
 								const int iLines = DescLines( CVideoOptionsModel::ToolTip( vfField ) );
 								rrRow.bDesc = true;
 								rrRow.rDesc = { iCtrlX + iCtrlW + iM, iRowY + (iCtrl - iLabel) / 2, LSN_DESC_W, iLines * iLabel };

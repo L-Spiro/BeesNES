@@ -39,6 +39,8 @@ namespace lsn {
 #define LSN_VO_H										400
 /** The height of a description on the Host Machine page before the page measures it. */
 #define LSN_VO_DESC_H									(LSN_DEF_STATIC_HEIGHT * 3)
+/** The width of the label of the result of the pixel aspect ratio (its edit fills the rest of the row before it). */
+#define LSN_VO_ASPECT_RESULT_W							100
 
 	static_assert( CVideoOptionsFields::LSN_VF_TOTAL * 4 <= CWinUtilities::LSN_VOWI_FIELD_LAST - CWinUtilities::LSN_VOWI_FIELD_FIRST + 1, "Too many fields for the control IDs." );
 
@@ -287,8 +289,9 @@ namespace lsn {
 	}
 
 	/**
-	 * Builds the layout of the Host Machine page:  each setting on the left with its description on the right.  The page lays the
-	 *	rows out again once it knows the heights of the descriptions (see CVideoOptionsPage::LayOutDescriptions()).
+	 * Builds the layout of the Host Machine page:  each setting on the left with its description on the right (or, for a setting with a
+	 *	row companion (CVideoOptionsFields::RowCompanion()), the companion's edit and the label of its result).  The page lays the rows
+	 *	out again once it knows the heights of the descriptions (see CVideoOptionsPage::LayOutDescriptions()).
 	 *
 	 * \param _iRightW The width of the right column, in dialog units.
 	 * \param _vLayout Holds the returned layout.
@@ -340,48 +343,104 @@ namespace lsn {
 			for ( size_t J = 0; J < fgGroup.sTotal; ++J ) {
 				const CVideoOptionsFields::LSN_VIDEO_FIELD vfField = fgGroup.pvfFields[J];
 				const CVideoOptionsFields::LSN_FIELD_INFO & fiInfo = CVideoOptionsFields::Info( vfField );
+				const CVideoOptionsFields::LSN_VIDEO_FIELD vfCompanion = CVideoOptionsFields::RowCompanion( vfField );
 
-				// The label and the combo box (the description below replaces their tool tips).
-				LSW_WIDGET_LAYOUT wlLabel = {};
-				wlLabel.ltType = LSW_LT_LABEL;
-				wlLabel.wId = LabelId( vfField );
-				wlLabel.bEnabled = TRUE;
-				wlLabel.iLeft = iInnerL;
-				wlLabel.iTop = iRowTop + ((LSN_DEF_COMBO_HEIGHT - LSN_DEF_STATIC_HEIGHT) >> 1);
-				wlLabel.dwWidth = LSN_VO_LABEL_W;
-				wlLabel.dwHeight = LSN_DEF_STATIC_HEIGHT;
-				wlLabel.dwStyle = LSN_STATICSTYLE;
-				wlLabel.pwcText = fiInfo.pwcLabel;
-				wlLabel.dwParentId = CWinUtilities::LSN_VOWI_FIELD_PAGE;
-				_vLayout.push_back( wlLabel );
+				if ( fiInfo.vftType == CVideoOptionsFields::LSN_VFT_CHECK ) {
+					LSW_WIDGET_LAYOUT wlCheck = {};
+					wlCheck.ltType = LSW_LT_CHECK;
+					wlCheck.wId = ControlId( vfField );
+					wlCheck.lpwcClass = WC_BUTTONW;
+					wlCheck.bEnabled = TRUE;
+					wlCheck.iLeft = iInnerL;
+					wlCheck.iTop = iRowTop + ((LSN_DEF_COMBO_HEIGHT - LSN_DEF_CHECK_HEIGHT) >> 1);
+					wlCheck.dwWidth = DWORD( LSN_VO_LABEL_W + iCtrlW );
+					wlCheck.dwHeight = LSN_DEF_CHECK_HEIGHT;
+					wlCheck.dwStyle = LSN_CHECKSTYLE;
+					wlCheck.dwStyleEx = WS_EX_LEFT | WS_EX_LTRREADING | WS_EX_RIGHTSCROLLBAR | WS_EX_NOPARENTNOTIFY;
+					wlCheck.pwcText = fiInfo.pwcLabel;
+					wlCheck.dwParentId = CWinUtilities::LSN_VOWI_FIELD_PAGE;
+					_vLayout.push_back( wlCheck );
+				}
+				else {
+					LSW_WIDGET_LAYOUT wlLabel = {};
+					wlLabel.ltType = LSW_LT_LABEL;
+					wlLabel.wId = LabelId( vfField );
+					wlLabel.bEnabled = TRUE;
+					wlLabel.iLeft = iInnerL;
+					wlLabel.iTop = iRowTop + ((LSN_DEF_COMBO_HEIGHT - LSN_DEF_STATIC_HEIGHT) >> 1);
+					wlLabel.dwWidth = LSN_VO_LABEL_W;
+					wlLabel.dwHeight = LSN_DEF_STATIC_HEIGHT;
+					wlLabel.dwStyle = LSN_STATICSTYLE;
+					wlLabel.pwcText = fiInfo.pwcLabel;
+					wlLabel.dwParentId = CWinUtilities::LSN_VOWI_FIELD_PAGE;
+					_vLayout.push_back( wlLabel );
 
-				LSW_WIDGET_LAYOUT wlCombo = {};
-				wlCombo.ltType = LSW_LT_COMBOBOX;
-				wlCombo.wId = ControlId( vfField );
-				wlCombo.lpwcClass = WC_COMBOBOXW;
-				wlCombo.bEnabled = TRUE;
-				wlCombo.iLeft = iInnerL + LSN_VO_LABEL_W;
-				wlCombo.iTop = iRowTop;
-				wlCombo.dwWidth = DWORD( iCtrlW );
-				wlCombo.dwHeight = LSN_DEF_COMBO_HEIGHT;
-				wlCombo.dwStyle = LSN_COMBOSTYLE_LIST;
-				wlCombo.dwStyleEx = LSN_COMBOSTYLEEX_LIST;
-				wlCombo.dwParentId = CWinUtilities::LSN_VOWI_FIELD_PAGE;
-				_vLayout.push_back( wlCombo );
+					LSW_WIDGET_LAYOUT wlCombo = {};
+					wlCombo.ltType = LSW_LT_COMBOBOX;
+					wlCombo.wId = ControlId( vfField );
+					wlCombo.lpwcClass = WC_COMBOBOXW;
+					wlCombo.bEnabled = TRUE;
+					wlCombo.iLeft = iInnerL + LSN_VO_LABEL_W;
+					wlCombo.iTop = iRowTop;
+					wlCombo.dwWidth = DWORD( iCtrlW );
+					wlCombo.dwHeight = LSN_DEF_COMBO_HEIGHT;
+					wlCombo.dwStyle = LSN_COMBOSTYLE_LIST;
+					wlCombo.dwStyleEx = LSN_COMBOSTYLEEX_LIST;
+					wlCombo.dwParentId = CWinUtilities::LSN_VOWI_FIELD_PAGE;
+					if ( vfCompanion != CVideoOptionsFields::LSN_VF_TOTAL ) {
+						wlCombo.pcToolTip = fiInfo.pcToolTip;
+						wlCombo.dwToolTipStyleEx = WS_EX_TOPMOST;
+						wlCombo.dwToolTipStyle = LSN_TOOLTIP_STYLE;
+					}
+					_vLayout.push_back( wlCombo );
+				}
 
-				// The description (its text is set and its height measured by the page).
-				LSW_WIDGET_LAYOUT wlDesc = {};
-				wlDesc.ltType = LSW_LT_LABEL;
-				wlDesc.wId = DescriptionId( vfField );
-				wlDesc.bEnabled = TRUE;
-				wlDesc.iLeft = iDescL;
-				wlDesc.iTop = iRowTop + ((LSN_DEF_COMBO_HEIGHT - LSN_DEF_STATIC_HEIGHT) >> 1);
-				wlDesc.dwWidth = DWORD( iDescW );
-				wlDesc.dwHeight = LSN_VO_DESC_H;
-				wlDesc.dwStyle = LSN_STATICSTYLE | SS_NOPREFIX;
-				wlDesc.dwParentId = CWinUtilities::LSN_VOWI_FIELD_PAGE;
-				_vLayout.push_back( wlDesc );
-				iRowTop += std::max<INT>( LSN_VO_ROW_H, LSN_VO_DESC_H );
+				if ( vfCompanion != CVideoOptionsFields::LSN_VF_TOTAL ) {
+					const CVideoOptionsFields::LSN_FIELD_INFO & fiCompanion = CVideoOptionsFields::Info( vfCompanion );
+					const INT iEditW = std::max<INT>( iDescW - LSN_VO_ASPECT_RESULT_W - LSN_LEFT_JUST, iDescW / 2 );
+					LSW_WIDGET_LAYOUT wlEdit = {};
+					wlEdit.ltType = LSW_LT_EDIT;
+					wlEdit.wId = ControlId( vfCompanion );
+					wlEdit.bEnabled = TRUE;
+					wlEdit.iLeft = iDescL;
+					wlEdit.iTop = iRowTop;
+					wlEdit.dwWidth = DWORD( iEditW );
+					wlEdit.dwHeight = LSN_DEF_EDIT_HEIGHT;
+					wlEdit.dwStyle = LSN_EDITSTYLE;
+					wlEdit.dwStyleEx = WS_EX_CLIENTEDGE;
+					wlEdit.dwParentId = CWinUtilities::LSN_VOWI_FIELD_PAGE;
+					wlEdit.pcToolTip = fiCompanion.pcToolTip;
+					wlEdit.dwToolTipStyleEx = WS_EX_TOPMOST;
+					wlEdit.dwToolTipStyle = LSN_TOOLTIP_STYLE;
+					_vLayout.push_back( wlEdit );
+
+					LSW_WIDGET_LAYOUT wlResult = {};
+					wlResult.ltType = LSW_LT_LABEL;
+					wlResult.wId = LabelId( vfCompanion );
+					wlResult.bEnabled = TRUE;
+					wlResult.iLeft = iDescL + iEditW + LSN_LEFT_JUST;
+					wlResult.iTop = iRowTop + ((LSN_DEF_EDIT_HEIGHT - LSN_DEF_STATIC_HEIGHT) >> 1);
+					wlResult.dwWidth = DWORD( iDescL + iDescW - wlResult.iLeft );
+					wlResult.dwHeight = LSN_DEF_STATIC_HEIGHT * 2;
+					wlResult.dwStyle = LSN_STATICSTYLE | SS_NOPREFIX;
+					wlResult.dwParentId = CWinUtilities::LSN_VOWI_FIELD_PAGE;
+					_vLayout.push_back( wlResult );
+					iRowTop += std::max<INT>( LSN_VO_ROW_H, ((LSN_DEF_EDIT_HEIGHT - LSN_DEF_STATIC_HEIGHT) >> 1) + LSN_DEF_STATIC_HEIGHT * 2 );
+				}
+				else {
+					LSW_WIDGET_LAYOUT wlDesc = {};
+					wlDesc.ltType = LSW_LT_LABEL;
+					wlDesc.wId = DescriptionId( vfField );
+					wlDesc.bEnabled = TRUE;
+					wlDesc.iLeft = iDescL;
+					wlDesc.iTop = iRowTop + ((LSN_DEF_COMBO_HEIGHT - LSN_DEF_STATIC_HEIGHT) >> 1);
+					wlDesc.dwWidth = DWORD( iDescW );
+					wlDesc.dwHeight = LSN_VO_DESC_H;
+					wlDesc.dwStyle = LSN_STATICSTYLE | SS_NOPREFIX;
+					wlDesc.dwParentId = CWinUtilities::LSN_VOWI_FIELD_PAGE;
+					_vLayout.push_back( wlDesc );
+					iRowTop += std::max<INT>( LSN_VO_ROW_H, LSN_VO_DESC_H );
+				}
 
 				// A separator between settings.
 				if ( J + 1 < fgGroup.sTotal ) {

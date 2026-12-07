@@ -240,7 +240,8 @@ namespace lsn {
 		std::string												Text( size_t _sPage, CVideoOptionsFields::LSN_VIDEO_FIELD _vfField ) const;
 
 		/**
-		 * Sets the value of an edit field from text and applies the options if the text is valid.
+		 * Sets the value of an edit field from text and applies the options if the text is valid.  A text field
+		 *	(CVideoOptionsFields::LSN_VFT_TEXT) keeps its text even when it is not valid.
 		 *
 		 * \param _sPage The page index.
 		 * \param _vfField The field.
@@ -248,6 +249,15 @@ namespace lsn {
 		 * \return Returns true if the text was valid.
 		 */
 		bool													SetText( size_t _sPage, CVideoOptionsFields::LSN_VIDEO_FIELD _vfField, const std::string &_sText );
+
+		/**
+		 * Gets the text of the label beside a text field (CVideoOptionsFields::LSN_VFT_TEXT):  the result of its expression.
+		 *
+		 * \param _sPage The page index.
+		 * \param _vfField The field.
+		 * \return Returns the UTF-8 text (with a "\n" between lines).
+		 */
+		std::string												ResultText( size_t _sPage, CVideoOptionsFields::LSN_VIDEO_FIELD _vfField ) const;
 
 		/**
 		 * Restores the default values of a page and applies the options.

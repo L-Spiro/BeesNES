@@ -236,6 +236,17 @@ namespace {
 				[pvPage addSubview:ptfDesc];
 				[self keep:ptfDesc tag:iField + 2];
 			}
+			if ( rrRow.vfCompanion != CVideoOptionsFields::LSN_VF_TOTAL ) {
+				const NSInteger iCompanion = iBase + LSN_VT_FIELD + NSInteger( rrRow.vfCompanion ) * LSN_VT_FIELD_STRIDE;
+				NSTextField * ptfEdit = Edit( pvPage, rrRow.rCompanion, self, iCompanion );
+				ptfEdit.toolTip = Ns( CVideoOptionsModel::ToolTip( rrRow.vfCompanion ) );
+				[self keep:ptfEdit tag:iCompanion];
+				NSTextField * ptfResult = [NSTextField wrappingLabelWithString:@""];
+				ptfResult.frame = R( rrRow.rResult, 2 );
+				ptfResult.selectable = YES;
+				[pvPage addSubview:ptfResult];
+				[self keep:ptfResult tag:iCompanion + 1];
+			}
 		}
 		if ( grGroup.bDefaults ) {
 			NSButton * pbConv = Button( pvPage, grGroup.rDefaults, CPortableStrings::m_pcVoRestoreDefaults, self, sAction, iBase + LSN_VT_CONV_DEFAULTS );
@@ -348,6 +359,16 @@ namespace {
 		for ( const auto & rrRow : grGroup.vRows ) {
 			const NSInteger iField = iBase + LSN_VT_FIELD + NSInteger( rrRow.vfField ) * LSN_VT_FIELD_STRIDE;
 			const bool bEnabled = m_vomModel.Editable( _sPage, rrRow.vfField );
+			if ( rrRow.vfCompanion != CVideoOptionsFields::LSN_VF_TOTAL ) {
+				const NSInteger iCompanion = iBase + LSN_VT_FIELD + NSInteger( rrRow.vfCompanion ) * LSN_VT_FIELD_STRIDE;
+				const bool bCompanion = m_vomModel.Editable( _sPage, rrRow.vfCompanion );
+				NSTextField * ptfEdit = (NSTextField *)[self ctrl:iCompanion];
+				if ( !ptfEdit.currentEditor ) { SetText( ptfEdit, m_vomModel.Text( _sPage, rrRow.vfCompanion ) ); }
+				ptfEdit.enabled = bCompanion;
+				NSTextField * ptfResult = (NSTextField *)[self ctrl:iCompanion + 1];
+				SetText( ptfResult, m_vomModel.ResultText( _sPage, rrRow.vfCompanion ) );
+				ptfResult.textColor = bCompanion ? [NSColor labelColor] : [NSColor disabledControlTextColor];
+			}
 			NSView * pvCtrl = [self ctrl:iField];
 			NSTextField * ptfLabel = (NSTextField *)[self ctrl:iField + 1];
 			if ( ptfLabel ) {
@@ -490,7 +511,8 @@ namespace {
 				break;
 			}
 			case CVideoOptionsFields::LSN_VFT_FLOAT : {}		LSN_FALLTHROUGH
-			case CVideoOptionsFields::LSN_VFT_INT : {
+			case CVideoOptionsFields::LSN_VFT_INT : {}			LSN_FALLTHROUGH
+			case CVideoOptionsFields::LSN_VFT_TEXT : {
 				m_vomModel.SetText( sPage, vfField, Str( _pcSender.stringValue ) );
 				break;
 			}

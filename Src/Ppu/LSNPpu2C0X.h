@@ -2931,14 +2931,14 @@ namespace lsn {
 	/**
 	 * An NTSC PPU.
 	 */
-	typedef CPpu2C0X<LSN_PPU_TYPE( NTSC_M ), true, 128, 105>													CNtscPpu;
+	typedef CPpu2C0X<LSN_PPU_TYPE( NTSC_M ), true, 128, 105>												CNtscPpu;
 	// 292.57142857142857142857142857143�240
 
 	/**
 	 * An NTSC-J (Famicom) PPU.  Its timing matches the NTSC-M PPU, but it is a separate type so that it has its own cycle table and reports
 	 *	its own region (PpuRegion()).
 	 */
-	typedef CPpu2C0X<LSN_PPU_TYPE( NTSC_J ), true, 128, 105>													CNtscJPpu;
+	typedef CPpu2C0X<LSN_PPU_TYPE( NTSC_J ), true, 128, 105>												CNtscJPpu;
 	// 292.57142857142857142857142857143�240
 
 	/**

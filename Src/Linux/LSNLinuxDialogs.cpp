@@ -675,22 +675,11 @@ namespace lsn {
 				}
 				const int iLineH = m_fFont.Height();
 				int iY = _cControl.iY;
-				std::string sLine;
-				size_t sPos = 0;
-				while ( sPos <= _cControl.sText.size() ) {
-					size_t sEnd = _cControl.sText.find( ' ', sPos );
-					if ( sEnd == std::string::npos ) { sEnd = _cControl.sText.size(); }
-					const std::string sWord = _cControl.sText.substr( sPos, sEnd - sPos );
-					const std::string sTry = sLine.empty() ? sWord : sLine + " " + sWord;
-					if ( !sLine.empty() && m_fFont.TextWidth( sTry ) > _cControl.iW ) {
-						DrawText( _cControl.iX, iY, _cControl.iW, iLineH, sLine, ui32Label, false );
-						iY += iLineH;
-						sLine = sWord;
-					}
-					else { sLine = sTry; }
-					sPos = sEnd + 1;
+				for ( const auto & sLine : Wrap( m_fFont, _cControl.sText, _cControl.iW ) ) {
+					if ( iY + iLineH > _cControl.iY + _cControl.iH + iLineH / 2 ) { break; }
+					DrawText( _cControl.iX, iY, _cControl.iW, iLineH, sLine, ui32Label, false );
+					iY += iLineH;
 				}
-				if ( !sLine.empty() && iY + iLineH <= _cControl.iY + _cControl.iH + iLineH / 2 ) { DrawText( _cControl.iX, iY, _cControl.iW, iLineH, sLine, ui32Label, false ); }
 				break;
 			}
 			case LSN_T_SWATCHES : {
@@ -3290,6 +3279,16 @@ namespace lsn {
 					if ( rrRow.bDesc ) {
 						aAdd( CLinuxDialog::LSN_T_LABEL, iField + 2, rrRow.rDesc, CVideoOptionsModel::ToolTip( rrRow.vfField ) ).bWrap = true;
 					}
+					else if ( auto * pcCtrl = dDlg.Find( iField ) ) {
+						pcCtrl->sTip = NoCr( CVideoOptionsModel::ToolTip( rrRow.vfField ) );
+					}
+					if ( rrRow.vfCompanion != CVideoOptionsFields::LSN_VF_TOTAL ) {
+						const int iCompanion = LSN_VI_FIELD + int( rrRow.vfCompanion ) * LSN_VI_FIELD_STRIDE;
+						auto & cEdit = aAdd( CLinuxDialog::LSN_T_EDIT, iCompanion, rrRow.rCompanion, "" );
+						cEdit.sMaxLen = 1024;
+						cEdit.sTip = NoCr( CVideoOptionsModel::ToolTip( rrRow.vfCompanion ) );
+						aAdd( CLinuxDialog::LSN_T_LABEL, iCompanion + 1, rrRow.rResult, "" ).bWrap = true;
+					}
 				}
 				if ( grGroup.bDefaults ) { aAdd( CLinuxDialog::LSN_T_BUTTON, LSN_VI_CONV_DEFAULTS, grGroup.rDefaults, CPortableStrings::m_pcVoRestoreDefaults ); }
 			}
@@ -3321,6 +3320,14 @@ namespace lsn {
 				for ( const auto & rrRow : grGroup.vRows ) {
 					const int iField = iBase + LSN_VI_FIELD + int( rrRow.vfField ) * LSN_VI_FIELD_STRIDE;
 					const bool bEnabled = vomModel.Editable( _sPage, rrRow.vfField );
+					if ( rrRow.vfCompanion != CVideoOptionsFields::LSN_VF_TOTAL ) {
+						const int iCompanion = iBase + LSN_VI_FIELD + int( rrRow.vfCompanion ) * LSN_VI_FIELD_STRIDE;
+						const bool bCompanion = vomModel.Editable( _sPage, rrRow.vfCompanion );
+						if ( dDlg.Focus() != iCompanion ) { dDlg.SetText( iCompanion, vomModel.Text( _sPage, rrRow.vfCompanion ) ); }
+						dDlg.SetText( iCompanion + 1, vomModel.ResultText( _sPage, rrRow.vfCompanion ) );
+						dDlg.SetEnabled( iCompanion, bCompanion );
+						dDlg.SetEnabled( iCompanion + 1, bCompanion );
+					}
 					switch ( CVideoOptionsFields::Info( rrRow.vfField ).vftType ) {
 						case CVideoOptionsFields::LSN_VFT_COMBO : {
 							dDlg.SetItems( iField, vomModel.Choices( _sPage, rrRow.vfField ), vomModel.ChoiceIndex( _sPage, rrRow.vfField ) );
@@ -3404,8 +3411,9 @@ namespace lsn {
 						break;
 					}
 					case CVideoOptionsFields::LSN_VFT_FLOAT : {}	LSN_FALLTHROUGH
-					case CVideoOptionsFields::LSN_VFT_INT : {
-						vomModel.SetText( sPage, vfField, pcCtrl->sText );
+					case CVideoOptionsFields::LSN_VFT_INT : {}		LSN_FALLTHROUGH
+					case CVideoOptionsFields::LSN_VFT_TEXT : {
+						if ( _eEvent == CLinuxDialog::LSN_E_CHANGE ) { vomModel.SetText( sPage, vfField, pcCtrl->sText ); }
 						break;
 					}
 					default : {}

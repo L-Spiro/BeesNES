@@ -590,7 +590,7 @@ namespace {
 	m_ppeEmu->UpdatePeripherals( m_cmControllers.Controllers() );
 	m_ui64Frame = ~0ULL;
 	m_ui32SrcHeight = 240;
-	m_dRatio = 256.0 * 8.0 / 7.0 / 240.0;
+	m_dRatio = m_ppeEmu->Ratio();
 
 	[self createMenus];
 
@@ -1222,6 +1222,13 @@ namespace {
 	if ( m_cmControllers.Generation() != m_ui64ControllerGen ) {
 		m_ui64ControllerGen = m_cmControllers.Generation();
 		m_ppeEmu->UpdatePeripherals( m_cmControllers.Controllers() );
+	}
+	if ( m_ppeEmu->Ratio() != m_dRatio && self.window ) {
+		m_dRatio = m_ppeEmu->Ratio();
+		self.view.ratio = m_dRatio;
+		self.window.contentMinSize = [self contentSizeForScale:1.0 / lsn::CPortableSettings::LSN_PORTABLE_SCALE_STEPS];
+		if ( !m_bFullScreen ) { [self.window setContentSize:[self contentSizeForScale:m_psSettings.dScale]]; }
+		[self.view setNeedsDisplay:YES];
 	}
 	const NSRect rPixels = [self.view convertRectToBacking:[self.view frameRect]];
 	const uint32_t ui32W = uint32_t( std::max( std::lround( rPixels.size.width ), 1L ) );

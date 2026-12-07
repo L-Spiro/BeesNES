@@ -357,11 +357,12 @@ namespace lsn {
 		inline uint32_t									Height() const { return m_ui32Height; }
 
 		/**
-		 * Gets the display aspect ratio of the output frame.
+		 * Gets the display aspect ratio of the output frame:  the pixel aspect ratio of the host-display settings in the current region
+		 *	(CVideoOptionsFields::FrameAspect()) times the width of the frame divided by its height.
 		 *
 		 * \return Returns the width-to-height ratio at which to display the frame.
 		 */
-		inline double									Ratio() const { return m_dRatio; }
+		double											Ratio() const;
 
 		/**
 		 * Gets the loaded ROM's file name.
@@ -845,8 +846,6 @@ namespace lsn {
 		uint32_t										m_ui32Width;
 		/** The output height. */
 		uint32_t										m_ui32Height;
-		/** The display aspect ratio. */
-		double											m_dRatio;
 		/** The loaded ROM's file name. */
 		std::u16string									m_u16RomName;
 		/** The loaded ROM's path ("archive.zip{file.nes}" for ZIP entries). */

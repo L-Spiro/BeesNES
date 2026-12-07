@@ -954,6 +954,9 @@
     <ClInclude Include="Src\Options\LSNVideoOptionsFields.h">
       <Filter>Header Files\Options</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Portable\LSNPortableExpression.h">
+      <Filter>Header Files\Options</Filter>
+    </ClInclude>
     <ClInclude Include="Src\Options\LSNVideoSettingsIo.h">
       <Filter>Header Files\Options</Filter>
     </ClInclude>
@@ -1815,6 +1818,9 @@
       <Filter>Source Files\Windows\Patch</Filter>
     </ClCompile>
     <ClCompile Include="Src\Options\LSNVideoOptionsFields.cpp">
+      <Filter>Source Files\Options</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Portable\LSNPortableExpression.cpp">
       <Filter>Source Files\Options</Filter>
     </ClCompile>
     <ClCompile Include="Src\Options\LSNVideoSettingsIo.cpp">

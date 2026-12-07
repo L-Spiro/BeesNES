@@ -46,6 +46,7 @@ namespace lsn {
 			LSN_VFT_INT,																						/**< An edit holding an integer. */
 			LSN_VFT_CHECK,																						/**< A check box (0 or 1). */
 			LSN_VFT_DISPLAY,																					/**< A palette display (shows the palette; holds no value). */
+			LSN_VFT_TEXT,																						/**< An edit holding an expression as text (GetText()), with a label beside it that shows its result (ResultText()). */
 		};
 
 		/** The fields.  The control ID's of a field are LSN_VOWI_FIELD_FIRST + (field * 2) (label) and + 1 (control). */
@@ -58,6 +59,8 @@ namespace lsn {
 			LSN_VF_GAMUT,																						/**< Out-of-gamut handling. */
 			LSN_VF_OUTPUT_RANGE,																				/**< The output range. */
 			LSN_VF_VSYNC,																						/**< V-Sync of the GPU filters. */
+			LSN_VF_ASPECT_PRESET,																				/**< The preset of the pixel aspect ratio (fills LSN_VF_ASPECT_RATIO). */
+			LSN_VF_ASPECT_RATIO,																				/**< The pixel aspect ratio (an expression; shown in the row of LSN_VF_ASPECT_PRESET). */
 
 			// Common:  color correction.
 			LSN_VF_TV_PRESET,																					/**< The TV preset (fills other fields; holds no value of its own). */
@@ -276,6 +279,77 @@ namespace lsn {
 		 * \return Returns the folder.
 		 */
 		static inline const std::wstring &					PaletteFolder() { return m_wsPaletteFolder; }
+
+		/**
+		 * Gets the field shown in the same row as a field, in the place of the field's description on the Host Machine page (the edit of
+		 *	the pixel aspect ratio beside its preset).  Such a field is not listed in a group of its own.
+		 *
+		 * \param _vfField The field.
+		 * \return Returns the field that shares the row, or LSN_VF_TOTAL if there is none.
+		 */
+		static LSN_VIDEO_FIELD								RowCompanion( LSN_VIDEO_FIELD _vfField );
+
+		/**
+		 * Gets the text of a text field (LSN_VFT_TEXT).
+		 *
+		 * \param _vfField The field.
+		 * \param _ftTarget The settings being edited.
+		 * \param _wsText Holds the returned text.
+		 * \return Returns true if the field is a text field on the given kind of page.
+		 */
+		static bool											GetText( LSN_VIDEO_FIELD _vfField, const LSN_FIELD_TARGET &_ftTarget, std::wstring &_wsText );
+
+		/**
+		 * Sets the text of a text field (LSN_VFT_TEXT).  The text is kept even if it is not a valid expression (the setting then acts as its
+		 *	default until it is valid), and a preset that the field belongs to is selected if the text is its text, otherwise Custom.
+		 *
+		 * \param _vfField The field.
+		 * \param _ftTarget The settings being edited.
+		 * \param _wsText The text.
+		 * \return Returns true if the text was set.
+		 */
+		static bool											SetText( LSN_VIDEO_FIELD _vfField, LSN_FIELD_TARGET &_ftTarget, const std::wstring &_wsText );
+
+		/**
+		 * Gets the text of the label beside a text field:  the result of its expression.  For the pixel aspect ratio it is the ratio and the
+		 *	resolution it gives (such as "1.142857: 292.57142857\u00D7240"), one line per value.
+		 *
+		 * \param _vfField The field.
+		 * \param _ftTarget The settings being edited.
+		 * \return Returns the text of the label.
+		 */
+		static std::wstring									ResultText( LSN_VIDEO_FIELD _vfField, const LSN_FIELD_TARGET &_ftTarget );
+
+		/**
+		 * Evaluates the expression of a pixel aspect ratio:  a number (used in every region) or an array of 2 numbers (the ratio of the
+		 *	NTSC-M, NTSC-J, and PAL-M regions, then the ratio of the PAL, Dendy, and PAL-N regions).
+		 *
+		 * \param _wsText The expression.
+		 * \param _vRatios Holds the returned ratios (1 or 2), each finite and above 0.
+		 * \return Returns true if the expression is valid.
+		 */
+		static bool											EvaluateAspect( const std::wstring &_wsText, std::vector<double> &_vRatios );
+
+		/**
+		 * Gets the pixel aspect ratio to use in a region.  An invalid expression gives the ratio of the region's console.
+		 *
+		 * \param _hdoHost The host-display settings.
+		 * \param _pmRegion The region.
+		 * \return Returns the width of a pixel divided by its height.
+		 */
+		static double										PixelAspect( const LSN_HOST_DISPLAY_OPTIONS &_hdoHost, LSN_PPU_METRICS _pmRegion );
+
+		/**
+		 * Gets the aspect ratio of the whole picture in a region:  the pixel aspect ratio times the width of the picture divided by its
+		 *	height.
+		 *
+		 * \param _hdoHost The host-display settings.
+		 * \param _pmRegion The region.
+		 * \param _ui32W The width of the picture, in pixels.
+		 * \param _ui32H The height of the picture, in pixels.
+		 * \return Returns the width of the picture as shown divided by its height.
+		 */
+		static double										FrameAspect( const LSN_HOST_DISPLAY_OPTIONS &_hdoHost, LSN_PPU_METRICS _pmRegion, uint32_t _ui32W, uint32_t _ui32H );
 
 		/**
 		 * Gets the value of a field.  Combo boxes use the item data of their entries, check boxes 0 or 1, and the rest the value shown.
