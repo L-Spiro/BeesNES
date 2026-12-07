@@ -57,6 +57,7 @@ namespace lsn {
 			LSN_VF_WHITE_ADAPTATION,																			/**< White-point adaptation. */
 			LSN_VF_GAMUT,																						/**< Out-of-gamut handling. */
 			LSN_VF_OUTPUT_RANGE,																				/**< The output range. */
+			LSN_VF_VSYNC,																						/**< V-Sync of the GPU filters. */
 
 			// Common:  color correction.
 			LSN_VF_TV_PRESET,																					/**< The TV preset (fills other fields; holds no value of its own). */
@@ -362,7 +363,8 @@ namespace lsn {
 		static LSN_GPU_FILTER_OPTIONS *						GpuOptions( const LSN_FIELD_TARGET &_ftTarget );
 
 		/**
-		 * Formats a value for an edit control.
+		 * Formats a value for an edit control, in plain decimal notation (never scientific notation) with the fewest decimal places that
+		 *	give back the same float.
 		 *
 		 * \param _vfField The field.
 		 * \param _dValue The value.
@@ -370,8 +372,34 @@ namespace lsn {
 		 */
 		static std::wstring									FormatValue( LSN_VIDEO_FIELD _vfField, double _dValue );
 
+		/**
+		 * Sets whether GPU filters can be used on this machine.  Without them, the settings that only GPU filters use cannot be edited
+		 *	(IsEditable()).
+		 *
+		 * \param _bAvailable True if GPU filters can be used.
+		 */
+		static inline void									SetGpuAvailable( bool _bAvailable ) { m_bGpuAvailable = _bAvailable; }
+
+		/**
+		 * Determines whether GPU filters can be used on this machine (SetGpuAvailable()).
+		 *
+		 * \return Returns true if GPU filters can be used.
+		 */
+		static inline bool									GpuAvailable() { return m_bGpuAvailable; }
+
+		/**
+		 * Determines whether a field is used only by the GPU filters (so it cannot be edited without GPU support).
+		 *
+		 * \param _vfField The field.
+		 * \param _vpkKind The kind of page showing the field.
+		 * \return Returns true if only the GPU filters use the field on the given kind of page.
+		 */
+		static bool											IsGpuOnly( LSN_VIDEO_FIELD _vfField, LSN_VIDEO_PAGE_KIND _vpkKind );
+
 	protected :
 		static std::wstring									m_wsPaletteFolder;
+		/** True if GPU filters can be used on this machine. */
+		static inline bool									m_bGpuAvailable = true;
 	};
 
 }	// namespace lsn

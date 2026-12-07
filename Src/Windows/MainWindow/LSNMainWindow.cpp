@@ -844,6 +844,17 @@ namespace lsn {
 				break;
 			}
 			case CMainWindowLayout::LSN_MWMI_VIDEO : {
+				bool bGpu = false;
+#if defined( LSN_DX9 )
+				bGpu = bGpu || lsn::CDirectX9::Supported();
+#endif	// #if defined( LSN_DX9 )
+#if defined( LSN_DX12 )
+				bGpu = bGpu || lsn::CDirectX12::Supported();
+#endif	// #if defined( LSN_DX12 )
+#if defined( LSN_VULKAN1 )
+				bGpu = bGpu || lsn::CVulkan::Supported();
+#endif	// #if defined( LSN_VULKAN1 )
+				CVideoOptionsFields::SetGpuAvailable( bGpu );
 				CVideoOptionsWindowLayout::LSN_VIDEO_OPTIONS_DATA vodData;
 				vodData.poOptions = &m_bnEmulator.Options();
 				vodData.pmwMainWindow = this;
@@ -1021,7 +1032,7 @@ namespace lsn {
 #ifdef LSN_DX9
 				case CFilterBase::LSN_GA_DX9 : {
 					// If the device is lost, try to recover (non-blocking).
-					if ( !CDx9FilterBase::HandleDeviceLoss() ) {
+					if ( !CDx9FilterBase::HandleDeviceLoss() || !CDx9FilterBase::ApplyVSync() ) {
 						m_bnEmulator.RenderInfo().DeActivate();
 						return LSW_H_HANDLED;   // Skip this frame.
 					}
@@ -1079,7 +1090,7 @@ namespace lsn {
 							static_cast<CDx12FilterBase *>(m_bnEmulator.RenderInfo().pfbPrevFilter)->CaptureBackBuffer();
 						}
 						
-						const HRESULT hrPresent = pscSwapChain->Present( 0, 0 );
+						const HRESULT hrPresent = pscSwapChain->Present( CGpuFilterBase::VSync() ? 1 : 0, 0 );
 						if ( FAILED( hrPresent ) ) {
 							CDx12FilterBase::HandleDeviceLoss();
 						}
@@ -2595,10 +2606,10 @@ namespace lsn {
 				std::u16string u16Name = LSN_U16STR( LSN_BEESNES ) u": " + CUtilities::NoExtension( CUtilities::GetFileName( m_bnEmulator.GetSystem()->GetRom()->riInfo.s16RomName ) );
 				uint16_t ui16Mapper = m_bnEmulator.GetSystem()->GetRom()->riInfo.ui16Mapper;
 				if ( ui16Mapper == 4 || ui16Mapper == 37 || ui16Mapper == 118 || ui16Mapper == 119 ) {
-					u16Name += u" (Partial Support)";
+					u16Name += u" (" LSN_U16STR( LSN_PARTIAL_SUPPORT ) u")";
 				}
 				else if ( !m_bnEmulator.GetSystem()->GetRom()->riInfo.bMapperSupported ) {
-					u16Name += u" (Bad Support)";
+					u16Name += u" (" LSN_U16STR( LSN_BAD_SUPPORT ) u")";
 				}
 				::SetWindowTextW( Wnd(), reinterpret_cast<LPCWSTR>(u16Name.c_str()) );
 				UpdateOpenRecent();

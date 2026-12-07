@@ -281,10 +281,10 @@ namespace lsn {
 			CWidget * pwLabel = FindChild( CVideoOptionsWindowLayout::LabelId( vfField ) );
 			if ( pwLabel ) { pwLabel->SetEnabled( bEnable ); }
 		}
-		for ( WORD wId : { WORD( CWinUtilities::LSN_VOWI_DEFAULTS ), WORD( CWinUtilities::LSN_VOWI_CONV_DEFAULTS ) } ) {
-			CWidget * pwDefaults = FindChild( wId );
-			if ( pwDefaults ) { pwDefaults->SetEnabled( bCanEdit ? TRUE : FALSE ); }
-		}
+		CWidget * pwDefaults = FindChild( WORD( CWinUtilities::LSN_VOWI_DEFAULTS ) );
+		if ( pwDefaults ) { pwDefaults->SetEnabled( bCanEdit ? TRUE : FALSE ); }
+		CWidget * pwConvDefaults = FindChild( WORD( CWinUtilities::LSN_VOWI_CONV_DEFAULTS ) );
+		if ( pwConvDefaults ) { pwConvDefaults->SetEnabled( (bCanEdit && CVideoOptionsFields::GpuAvailable()) ? TRUE : FALSE ); }
 	}
 
 	/**

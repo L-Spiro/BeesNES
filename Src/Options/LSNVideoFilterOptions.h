@@ -117,6 +117,7 @@ namespace lsn {
 	 */
 	struct LSN_HOST_DISPLAY_OPTIONS {
 		CColorSpace::LSN_DISPLAY_SETTINGS					dsDisplay;													/**< The display settings. */
+		bool												bVSync = false;												/**< If true, the GPU filters wait for the vertical blank before presenting. */
 	};
 
 

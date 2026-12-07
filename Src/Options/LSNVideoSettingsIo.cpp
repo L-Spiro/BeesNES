@@ -15,7 +15,7 @@ namespace lsn {
 	static constexpr uint32_t LSN_HOST_DISPLAY_SECTION_TAG = 0x4448534C;
 
 	/** The layout version of the host-display section of the settings file. */
-	static constexpr uint32_t LSN_HOST_DISPLAY_SECTION_VERSION = 1;
+	static constexpr uint32_t LSN_HOST_DISPLAY_SECTION_VERSION = 2;
 
 	/**
 	 * Loads palette settings.
@@ -547,7 +547,7 @@ namespace lsn {
 		if ( !_sFile.ReadUi32( ui32Tag ) ) { return false; }
 		if ( ui32Tag != LSN_HOST_DISPLAY_SECTION_TAG ) { return true; }
 		if ( !_sFile.ReadUi32( ui32SectionVersion ) ) { return false; }
-		if ( ui32SectionVersion != LSN_HOST_DISPLAY_SECTION_VERSION ) { return true; }
+		if ( ui32SectionVersion < 1 || ui32SectionVersion > LSN_HOST_DISPLAY_SECTION_VERSION ) { return true; }
 
 		CColorSpace::LSN_DISPLAY_SETTINGS & dsDisplay = _hdoOptions.dsDisplay;
 		if ( !ReadColorSpaceSetting( _ui32Version, _sFile, dsDisplay.cspColorSpace ) ) { return false; }
@@ -557,6 +557,9 @@ namespace lsn {
 		if ( !ReadRangedSetting<uint32_t>( _sFile, dsDisplay.waWhiteAdaptation, 0, int64_t( CColorSpace::LSN_WA_TOTAL ) - 1 ) ) { return false; }
 		if ( !ReadRangedSetting<uint32_t>( _sFile, dsDisplay.gmGamutMapping, 0, int64_t( CColorSpace::LSN_GM_TOTAL ) - 1 ) ) { return false; }
 		if ( !ReadRangedSetting<uint32_t>( _sFile, dsDisplay.orOutputRange, 0, int64_t( CColorSpace::LSN_OR_TOTAL ) - 1 ) ) { return false; }
+		if ( ui32SectionVersion >= 2 ) {
+			if ( !ReadBoolSetting( _sFile, _hdoOptions.bVSync ) ) { return false; }
+		}
 		return true;
 	}
 
@@ -576,6 +579,7 @@ namespace lsn {
 		if ( !_sFile.Write( uint32_t( dsDisplay.waWhiteAdaptation ) ) ) { return false; }
 		if ( !_sFile.Write( uint32_t( dsDisplay.gmGamutMapping ) ) ) { return false; }
 		if ( !_sFile.Write( uint32_t( dsDisplay.orOutputRange ) ) ) { return false; }
+		if ( !_sFile.Write( uint8_t( _hdoOptions.bVSync ? 1 : 0 ) ) ) { return false; }
 		return true;
 	}
 

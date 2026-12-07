@@ -70,6 +70,14 @@ namespace lsn {
 		inline const D3DPRESENT_PARAMETERS &					PresentParameters() const { return m_ppPresentParms; }
 
 		/**
+		 * Sets the presentation interval used the next time the device is reset (D3DPRESENT_INTERVAL_ONE for V-Sync,
+		 *	D3DPRESENT_INTERVAL_IMMEDIATE without).
+		 *
+		 * \param _uiInterval The presentation interval.
+		 **/
+		inline void												SetPresentationInterval( UINT _uiInterval ) { m_ppPresentParms.PresentationInterval = _uiInterval; }
+
+		/**
 		 * \brief Reset the device to match the current client-area size of a window.
 		 *
 		 * Updates \c m_ppPresentParms (backbuffer size, \c hDeviceWindow) from the given window,

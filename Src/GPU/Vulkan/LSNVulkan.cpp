@@ -545,13 +545,16 @@ namespace lsn {
 	}
 
 	/**
-	 * Gets the present mode.
+	 * Gets the present mode.  With V-Sync, this is VK_PRESENT_MODE_FIFO_KHR (always supported); without, it is mailbox or immediate
+	 *	if either is supported.
 	 *
 	 * \param _pdDevice The device.
 	 * \param _sSurface The window/back surface.
+	 * \param _bVSync If true, presenting waits for the vertical blank.
 	 * \return Returns the present mode.
 	 */
-	VkPresentModeKHR CVulkan::GetPresentMode( VkPhysicalDevice _pdDevice, VkSurfaceKHR _sSurface ) {
+	VkPresentModeKHR CVulkan::GetPresentMode( VkPhysicalDevice _pdDevice, VkSurfaceKHR _sSurface, bool _bVSync ) {
+		if ( _bVSync ) { return VK_PRESENT_MODE_FIFO_KHR; }
 		uint32_t ui32Count = 0;
 		if ( CVulkan::m_pfGetPhysicalDeviceSurfacePresentModesKHR( _pdDevice, _sSurface,
 			&ui32Count, NULL ) ) { return VK_PRESENT_MODE_FIFO_KHR; }

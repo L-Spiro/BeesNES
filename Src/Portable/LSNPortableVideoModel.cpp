@@ -19,6 +19,7 @@ namespace lsn {
 	void CVideoOptionsModel::Init( CPortableEmulator * _ppeEmu ) {
 		m_ppeEmu = _ppeEmu;
 		m_vPages.clear();
+		CVideoOptionsFields::SetGpuAvailable( CPortableEmulator::VulkanAvailable() );
 		if ( !m_ppeEmu ) { return; }
 		LSN_OPTIONS & oOptions = Options();
 		m_pvfoGlobalBackup = std::make_unique<LSN_VIDEO_FILTER_OPTIONS>( oOptions.vfoGlobalFilters );

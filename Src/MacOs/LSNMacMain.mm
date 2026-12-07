@@ -1113,7 +1113,11 @@ namespace {
 	m_ui32SrcHeight = std::max( m_ppeEmu->Height(), 1U );
 	m_dRatio = m_ppeEmu->Ratio();
 	if ( self.window ) {
-		self.window.title = [NSString stringWithFormat:@"%@: %@", ToNs( lsn::CPortableStrings::m_pcBeesNes ), psName ? psName : @""];
+		NSString * psTitle = [NSString stringWithFormat:@"%@: %@", ToNs( lsn::CPortableStrings::m_pcBeesNes ), psName ? psName : @""];
+		if ( const char * pcNote = m_ppeEmu->SupportNote() ) {
+			psTitle = [psTitle stringByAppendingFormat:@" (%@)", ToNs( pcNote )];
+		}
+		self.window.title = psTitle;
 		self.view.ratio = m_dRatio;
 		self.window.contentMinSize = [self contentSizeForScale:1.0 / lsn::CPortableSettings::LSN_PORTABLE_SCALE_STEPS];
 		if ( !m_bFullScreen ) { [self.window setContentSize:[self contentSizeForScale:m_psSettings.dScale]]; }

@@ -180,6 +180,7 @@ namespace lsn {
 		// A timeout of 0 never blocks; it returns VK_NOT_READY while the presentation engine holds every image.  While capturing (recording
 		//	a movie), every frame must be rendered, so wait for an image instead (but never forever).
 		m_pvkDevice->SetDisplayOutput( GetDisplaySettings() );
+		m_pvkDevice->SetVSync( VSync() );
 		if ( m_pvkDevice->OutputFormatDirty() ) { m_pvkDevice->ResizeSwapChain(); }
 		VkResult rRes = CVulkan::m_pfAcquireNextImageKHR( m_pvkDevice->GetDevice(), m_pvkDevice->GetSwapChain(), m_pcbCapture ? LSN_MAX_CAPTURE_GPU_WAIT : _ui64TimeoutNs,
 			m_sImageAvailable.Get(), VK_NULL_HANDLE, &m_ui32ImageIndex );

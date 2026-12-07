@@ -147,11 +147,20 @@ namespace lsn {
 		void													SetDisplayOutput( const CColorSpace::LSN_DISPLAY_SETTINGS &_dsSettings );
 
 		/**
-		 * Determines whether the swap chain must be re-created (with ResizeSwapChain()) because the host display settings need another format.
+		 * Sets whether presenting waits for the vertical blank (V-Sync).  If that needs another present mode, OutputFormatDirty() returns
+		 *	true until ResizeSwapChain() re-creates the swap chain.
 		 *
-		 * \return Returns true if the swap-chain format no longer matches the host display settings.
+		 * \param _bVSync If true, presenting waits for the vertical blank.
 		 **/
-		inline bool												OutputFormatDirty() const { return m_bFormatDirty; }
+		void													SetVSync( bool _bVSync );
+
+		/**
+		 * Determines whether the swap chain must be re-created (with ResizeSwapChain()) because the host display settings need another format
+		 *	or the V-Sync setting needs another present mode.
+		 *
+		 * \return Returns true if the swap-chain format or present mode no longer matches the settings.
+		 **/
+		inline bool												OutputFormatDirty() const { return m_bFormatDirty || m_bPresentModeDirty; }
 
 		/**
 		 * Flushes the command queue, blocking the CPU until the GPU has finished all pending operations.
@@ -194,6 +203,8 @@ namespace lsn {
 		CColorSpace::LSN_DISPLAY_SETTINGS						m_dsOutput;							/**< The host display settings the swap chain was made for. */
 		VkFormat												m_fWantedFormat = VK_FORMAT_UNDEFINED;	/**< The swap-chain format the host display settings need. */
 		bool													m_bFormatDirty = false;				/**< True if the swap chain must be re-created in m_fWantedFormat. */
+		bool													m_bVSync = false;					/**< True if presenting waits for the vertical blank. */
+		bool													m_bPresentModeDirty = false;		/**< True if the swap chain must be re-created with the present mode m_bVSync needs. */
 
 		/**
 		 * Determines whether the host display settings can use a hardware sRGB swap-chain format (the sRGB curve and the full output range).

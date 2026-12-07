@@ -210,7 +210,7 @@ namespace lsn {
 			// Format & Present Mode.
 			VkFormat fSwapFormat = CVulkan::GetBackSurfaceFormat( pdPhysicalDevice, sSurface.sSurface, WantsSrgbFormat(), true );
 			if ( fSwapFormat == VK_FORMAT_UNDEFINED ) { return false; }
-			VkPresentModeKHR pmPresentMode = CVulkan::GetPresentMode( pdPhysicalDevice, sSurface.sSurface );
+			VkPresentModeKHR pmPresentMode = CVulkan::GetPresentMode( pdPhysicalDevice, sSurface.sSurface, m_bVSync );
 
 			// Number of back-buffer images.
 			uint32_t ui32SwapImages = scCapabilities.minImageCount + 1;
@@ -342,6 +342,7 @@ namespace lsn {
 		if ( !FlushCommandQueue() ) { return false; }
 
 		const VkFormat fFormat = (m_bFormatDirty && m_fWantedFormat != VK_FORMAT_UNDEFINED) ? m_fWantedFormat : m_fSwapFormat;
+		const VkPresentModeKHR pmPresentMode = m_bPresentModeDirty ? CVulkan::GetPresentMode( m_pdPhysicalDevice, m_sBackbuffer.sSurface, m_bVSync ) : m_pmPresentMode;
 
 		VkSurfaceCapabilitiesKHR scCapabilities;
 		if ( CVulkan::m_pfGetPhysicalDeviceSurfaceCapabilitiesKHR( m_pdPhysicalDevice, m_sBackbuffer.sSurface, &scCapabilities ) != VK_SUCCESS ) {
@@ -380,7 +381,7 @@ namespace lsn {
 		sciSwapChainCreateInfo.preTransform = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
 		sciSwapChainCreateInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
 		sciSwapChainCreateInfo.imageArrayLayers = 1;
-		sciSwapChainCreateInfo.presentMode = m_pmPresentMode;
+		sciSwapChainCreateInfo.presentMode = pmPresentMode;
 		sciSwapChainCreateInfo.clipped = VK_TRUE;
 		sciSwapChainCreateInfo.imageColorSpace = VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
 		sciSwapChainCreateInfo.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
@@ -409,9 +410,24 @@ namespace lsn {
 		m_ui64SwapGeneration = s_ui64NextGeneration++;
 		m_fSwapFormat = fFormat;
 		m_bFormatDirty = false;
+		m_pmPresentMode = pmPresentMode;
+		m_bPresentModeDirty = false;
 		ApplyLayerColorSpace();
 
 		return true;
+	}
+
+	/**
+	 * Sets whether presenting waits for the vertical blank (V-Sync).  If that needs another present mode, OutputFormatDirty() returns
+	 *	true until ResizeSwapChain() re-creates the swap chain.
+	 *
+	 * \param _bVSync If true, presenting waits for the vertical blank.
+	 **/
+	void CVulkanDevice::SetVSync( bool _bVSync ) {
+		if ( _bVSync == m_bVSync ) { return; }
+		m_bVSync = _bVSync;
+		if ( !m_sSwapchain.Valid() ) { return; }
+		m_bPresentModeDirty = CVulkan::GetPresentMode( m_pdPhysicalDevice, m_sBackbuffer.sSurface, m_bVSync ) != m_pmPresentMode;
 	}
 
 	/**

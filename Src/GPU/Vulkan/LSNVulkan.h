@@ -112,13 +112,15 @@ namespace lsn {
 		static bool												IsSrgbFormat( VkFormat _fFormat ) { return _fFormat == VK_FORMAT_B8G8R8A8_SRGB || _fFormat == VK_FORMAT_R8G8B8A8_SRGB; }
 
 		/**
-		 * Gets the present mode.
+		 * Gets the present mode.  With V-Sync, this is VK_PRESENT_MODE_FIFO_KHR (always supported); without, it is mailbox or immediate
+		 *	if either is supported.
 		 *
 		 * \param _pdDevice The device.
 		 * \param _sSurface The window/back surface.
+		 * \param _bVSync If true, presenting waits for the vertical blank.
 		 * \return Returns the present mode.
 		 */
-		static VkPresentModeKHR									GetPresentMode( VkPhysicalDevice _pdDevice, VkSurfaceKHR _sSurface );
+		static VkPresentModeKHR									GetPresentMode( VkPhysicalDevice _pdDevice, VkSurfaceKHR _sSurface, bool _bVSync );
 
 		/**
 		 * Gets the default folder for built shaders.

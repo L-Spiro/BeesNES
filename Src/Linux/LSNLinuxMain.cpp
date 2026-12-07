@@ -1472,7 +1472,9 @@ namespace lsn {
 			}
 			m_psSettings.Save( m_pSettingsFile );
 
-			m_lwWindow.SetTitle( std::string( CPortableStrings::m_pcBeesNes ) + ": " + ToUtf8( CUtilities::NoExtension( m_ppeEmu->RomName() ) ) );
+			std::string sTitle = std::string( CPortableStrings::m_pcBeesNes ) + ": " + ToUtf8( CUtilities::NoExtension( m_ppeEmu->RomName() ) );
+			if ( const char * pcNote = m_ppeEmu->SupportNote() ) { sTitle += std::string( " (" ) + pcNote + ")"; }
+			m_lwWindow.SetTitle( sTitle );
 			m_lwWindow.SetSource( m_ppeEmu->Height(), m_ppeEmu->Ratio() );
 			m_ui64Frame = ~0ULL;
 			m_vFrame.clear();

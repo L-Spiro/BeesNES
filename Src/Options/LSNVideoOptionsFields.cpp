@@ -46,6 +46,7 @@ namespace lsn {
 		{ CVideoOptionsFields::LSN_VFT_COMBO,		LSN_LSTR( LSN_STR_VO_WHITE_ADAPTATION ),		reinterpret_cast<const char *>(LSN_U8STR( LSN_STR_VO_TT_WHITE_ADAPTATION )) },
 		{ CVideoOptionsFields::LSN_VFT_COMBO,		LSN_LSTR( LSN_STR_VO_GAMUT ),					reinterpret_cast<const char *>(LSN_U8STR( LSN_STR_VO_TT_GAMUT )) },
 		{ CVideoOptionsFields::LSN_VFT_COMBO,		LSN_LSTR( LSN_STR_VO_OUTPUT_RANGE ),			reinterpret_cast<const char *>(LSN_U8STR( LSN_STR_VO_TT_OUTPUT_RANGE )) },
+		{ CVideoOptionsFields::LSN_VFT_CHECK,		LSN_LSTR( LSN_STR_VO_VSYNC ),					reinterpret_cast<const char *>(LSN_U8STR( LSN_STR_VO_TT_HOST_VSYNC )) },
 
 		// Common:  color correction.
 		{ CVideoOptionsFields::LSN_VFT_COMBO,		LSN_LSTR( LSN_STR_VO_TV_PRESET ),				reinterpret_cast<const char *>(LSN_U8STR( LSN_STR_VO_TT_TV_PRESET )) },
@@ -123,6 +124,10 @@ namespace lsn {
 	static const CVideoOptionsFields::LSN_VIDEO_FIELD		s_vfHostDisplay[] = {
 		CVideoOptionsFields::LSN_VF_MONITOR_PRESET, CVideoOptionsFields::LSN_VF_MONITOR_COLOR_SPACE, CVideoOptionsFields::LSN_VF_MONITOR_GAMMA,
 		CVideoOptionsFields::LSN_VF_WHITE_ADAPTATION, CVideoOptionsFields::LSN_VF_GAMUT, CVideoOptionsFields::LSN_VF_OUTPUT_RANGE,
+	};
+	/** The Host Machine presentation fields. */
+	static const CVideoOptionsFields::LSN_VIDEO_FIELD		s_vfHostPresentation[] = {
+		CVideoOptionsFields::LSN_VF_VSYNC,
 	};
 	/** The color-correction fields. */
 	static const CVideoOptionsFields::LSN_VIDEO_FIELD		s_vfColorCorrection[] = {
@@ -204,6 +209,7 @@ namespace lsn {
 	/** The left column of the Host Machine page. */
 	static const CVideoOptionsFields::LSN_FIELD_GROUP		s_fgHostLeft[] = {
 		{ LSN_LSTR( LSN_STR_VO_GROUP_DISPLAY ),				s_vfHostDisplay,			std::size( s_vfHostDisplay ) },
+		{ LSN_LSTR( LSN_STR_VO_GROUP_PRESENTATION ),		s_vfHostPresentation,		std::size( s_vfHostPresentation ) },
 	};
 	/** The left column of the filter pages (the common settings). */
 	static const CVideoOptionsFields::LSN_FIELD_GROUP		s_fgCommon[] = {
@@ -839,6 +845,7 @@ namespace lsn {
 				case LSN_VF_WHITE_ADAPTATION : { _dValue = dsDisplay.waWhiteAdaptation; return true; }
 				case LSN_VF_GAMUT : { _dValue = dsDisplay.gmGamutMapping; return true; }
 				case LSN_VF_OUTPUT_RANGE : { _dValue = dsDisplay.orOutputRange; return true; }
+				case LSN_VF_VSYNC : { _dValue = _ftTarget.phdoHost->bVSync ? 1.0 : 0.0; return true; }
 				default : {}
 			}
 		}
@@ -1037,6 +1044,10 @@ namespace lsn {
 					dsDisplay.orOutputRange = CColorSpace::LSN_OUTPUT_RANGE( ui32Enum );
 					return true;
 				}
+				case LSN_VF_VSYNC : {
+					_ftTarget.phdoHost->bVSync = _dValue != 0.0;
+					return true;
+				}
 				default : {}
 			}
 		}
@@ -1224,6 +1235,38 @@ namespace lsn {
 	}
 
 	/**
+	 * Determines whether a field is used only by the GPU filters (so it cannot be edited without GPU support).
+	 *
+	 * \param _vfField The field.
+	 * \param _vpkKind The kind of page showing the field.
+	 * \return Returns true if only the GPU filters use the field on the given kind of page.
+	 */
+	bool CVideoOptionsFields::IsGpuOnly( LSN_VIDEO_FIELD _vfField, LSN_VIDEO_PAGE_KIND _vpkKind ) {
+		switch ( _vfField ) {
+			case LSN_VF_VSYNC : {}					LSN_FALLTHROUGH
+			case LSN_VF_OUTPUT_RANGE : {}			LSN_FALLTHROUGH
+			case LSN_VF_PHOSPHOR_LEVEL : {}			LSN_FALLTHROUGH
+			case LSN_VF_PHOSPHOR_TIME : {}			LSN_FALLTHROUGH
+			case LSN_VF_PHOSPHOR_RED : {}			LSN_FALLTHROUGH
+			case LSN_VF_PHOSPHOR_BLUE : {}			LSN_FALLTHROUGH
+			case LSN_VF_SCALE_X : {}				LSN_FALLTHROUGH
+			case LSN_VF_SCALE_Y : {}				LSN_FALLTHROUGH
+			case LSN_VF_SCALE_DYNAMIC : {}			LSN_FALLTHROUGH
+			case LSN_VF_CONV_ENABLED : {}			LSN_FALLTHROUGH
+			case LSN_VF_CONV_LOW : {}				LSN_FALLTHROUGH
+			case LSN_VF_CONV_MEDIUM : {}			LSN_FALLTHROUGH
+			case LSN_VF_CONV_HIGH : {}				LSN_FALLTHROUGH
+			case LSN_VF_CONV_MAX : { return true; }
+			case LSN_VF_COLOR_SPACE : {}			LSN_FALLTHROUGH
+			case LSN_VF_GAMMA : {}					LSN_FALLTHROUGH
+			case LSN_VF_CRT_WHITE : {}				LSN_FALLTHROUGH
+			case LSN_VF_CRT_BRIGHTNESS : { return _vpkKind != LSN_VPK_PALETTE; }
+			case LSN_VF_PHOSPHOR_ENABLED : { return _vpkKind != LSN_VPK_LSPIRO_NTSC && _vpkKind != LSN_VPK_LSPIRO_PAL; }
+			default : { return false; }
+		}
+	}
+
+	/**
 	 * Determines whether a field can currently be edited (for example, the CRT1 parameters only when the CRT1 curve is selected).
 	 *
 	 * \param _vfField The field.
@@ -1231,6 +1274,7 @@ namespace lsn {
 	 * \return Returns true if the field can currently be edited.
 	 */
 	bool CVideoOptionsFields::IsEditable( LSN_VIDEO_FIELD _vfField, const LSN_FIELD_TARGET &_ftTarget ) {
+		if ( !m_bGpuAvailable && IsGpuOnly( _vfField, _ftTarget.vpkKind ) ) { return false; }
 		double dValue = 0.0;
 		switch ( _vfField ) {
 			case LSN_VF_CRT_WHITE : {}				LSN_FALLTHROUGH
@@ -1487,7 +1531,8 @@ namespace lsn {
 	}
 
 	/**
-	 * Formats a value for an edit control.
+	 * Formats a value for an edit control, in plain decimal notation (never scientific notation) with the fewest decimal places that
+	 *	give back the same float.
 	 *
 	 * \param _vfField The field.
 	 * \param _dValue The value.
@@ -1498,12 +1543,20 @@ namespace lsn {
 			return std::to_wstring( int64_t( std::round( _dValue ) ) );
 		}
 		const float fValue = float( _dValue );
-		wchar_t wcBuffer[64] = {};
-		for ( int I = 1; I <= 9; ++I ) {
-			std::swprintf( wcBuffer, std::size( wcBuffer ), L"%.*g", I, double( fValue ) );
+		if ( !std::isfinite( fValue ) ) { return L"0"; }
+		constexpr int iMaxDecimals = 20;
+		wchar_t wcBuffer[128] = {};
+		for ( int I = 0; I <= iMaxDecimals; ++I ) {
+			std::swprintf( wcBuffer, std::size( wcBuffer ), L"%.*f", I, double( fValue ) );
 			if ( std::wcstof( wcBuffer, nullptr ) == fValue ) { break; }
 		}
-		return wcBuffer;
+		std::wstring wsRet = wcBuffer;
+		if ( wsRet.find( L'.' ) != std::wstring::npos ) {
+			while ( wsRet.size() && wsRet.back() == L'0' ) { wsRet.pop_back(); }
+			if ( wsRet.size() && wsRet.back() == L'.' ) { wsRet.pop_back(); }
+		}
+		if ( wsRet == L"-0" || wsRet.empty() ) { wsRet = L"0"; }
+		return wsRet;
 	}
 
 }	// namespace lsn

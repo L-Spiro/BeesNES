@@ -13,6 +13,8 @@
 #define LSN_FAMICOM															Famicom\u00AE											// Famicom(R)
 #define LSN_SNES															Super Nintendo Entertainment System\u00AE				// Super Nintendo Entertainment System(R)
 #define LSN_BEESNES															BeesNES
+#define LSN_PARTIAL_SUPPORT													Partial Support
+#define LSN_BAD_SUPPORT														Bad Support
 
 #define LSN_MICROSOFT_DIRECT3D_9											Microsoft® Direct3D® 9
 #define LSN_MICROSOFT_DIRECT3D_12											Microsoft® Direct3D® 12
@@ -1132,6 +1134,7 @@
 
 // Video Options:  groups.
 #define LSN_STR_VO_GROUP_DISPLAY													Display
+#define LSN_STR_VO_GROUP_PRESENTATION												Presentation
 #define LSN_STR_VO_GROUP_COLOR_CORRECTION											Color Correction
 #define LSN_STR_VO_GROUP_PHOSPHOR_DECAY												Phosphor Decay
 #define LSN_STR_VO_GROUP_INTERNAL_SCALING											Internal Scaling
@@ -1314,6 +1317,7 @@
 #define LSN_STR_VO_TT_WHITE_ADAPTATION												How the white point of the emulated CRT is mapped to the white point of your monitor.  None keeps the CRT\u2019s own white (such as the bluish white of Japanese televisions), as it looked on the original screen.  Bradford (the most common), Von Kries, XYZ Scaling, and CAT02 turn the CRT\u2019s white into your monitor\u2019s white, the way your eyes would adapt to it.
 #define LSN_STR_VO_TT_GAMUT															How colors that your monitor cannot show are brought into its range.  Preserve Hue desaturates such a color toward gray just enough to fit, keeping its hue.  Clip clamps each color channel separately, which keeps more saturation but can shift the hue.
 #define LSN_STR_VO_TT_OUTPUT_RANGE													The range of the values sent to your monitor.  PC monitors use Full (0-255).  Use Limited (16-235) only for a television or capture device that expects video levels; the wrong range makes blacks gray or crushes the shadows.  Applies only to GPU filters.
+#define LSN_STR_VO_TT_HOST_VSYNC													Waits for your monitor\u2019s vertical blank before showing each frame, which prevents tearing (a horizontal split between 2 frames) at the cost of a little latency.  Applies only to GPU filters.
 #define LSN_STR_VO_TT_TV_PRESET														Select a physical television to model.  This fills in the color space, the saturation, and the decoder chip with the values of that television.  The region in each name is the market the television was made for (US, Japan, or PAL).
 #define LSN_STR_VO_TT_COLOR_SPACE													Select the CRT\u2019s color space.
 #define LSN_STR_VO_TT_DEMODULATOR													The decoder chip of the emulated television.  Televisions decoded the color-difference signals on moved axes with changed gains, which corrected the colors for their phosphors and white point (and gave each brand its look).  None decodes with the standard axes.  Selecting a TV Preset selects its decoder chip.

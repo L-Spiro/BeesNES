@@ -340,6 +340,8 @@ namespace lsn {
 			"\n"
 			"CRT and decoder-chip color data:  ChthonVII (gamutthingy), patchy68k, PlainOldPants, Keith Raney, and DariusG.\n";
 	const char * const CPortableStrings::m_pcBeesNes = Ui( LSN_STR( LSN_BEESNES ) );
+	const char * const CPortableStrings::m_pcPartialSupport = Ui( LSN_STR( LSN_PARTIAL_SUPPORT ) );
+	const char * const CPortableStrings::m_pcBadSupport = Ui( LSN_STR( LSN_BAD_SUPPORT ) );
 	const char * const CPortableStrings::m_pcOpen = Ui( LSN_STR( LSN_STR_OPEN ) );
 	const char * const CPortableStrings::m_pcSelectRom = Ui( LSN_STR( LSN_SELECT_ROM ) );
 	const char * const CPortableStrings::m_pcNesRoms = Ui( LSN_STR( LSN_STR_NES_ROMS ) );

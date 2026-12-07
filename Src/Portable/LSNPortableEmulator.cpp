@@ -817,6 +817,20 @@ namespace lsn {
 	}
 
 	/**
+	 * Gets the note the window title adds after the name of the loaded ROM when its mapper is only partly supported or not supported
+	 *	(as on Windows).
+	 *
+	 * \return Returns the localized "Partial Support" or "Bad Support", or nullptr if the mapper is supported or no ROM is loaded.
+	 */
+	const char * CPortableEmulator::SupportNote() const {
+		if ( !m_psbSystem || !m_psbSystem->GetRom() ) { return nullptr; }
+		const uint16_t ui16Mapper = m_psbSystem->GetRom()->riInfo.ui16Mapper;
+		if ( ui16Mapper == 4 || ui16Mapper == 37 || ui16Mapper == 118 || ui16Mapper == 119 ) { return CPortableStrings::m_pcPartialSupport; }
+		if ( !m_psbSystem->GetRom()->riInfo.bMapperSupported ) { return CPortableStrings::m_pcBadSupport; }
+		return nullptr;
+	}
+
+	/**
 	 * Pauses or unpauses emulation.  This works whether or not a ROM is loaded, and the state is remembered, so a ROM loaded while paused
 	 *	starts paused (as on Windows).
 	 */
@@ -1441,6 +1455,7 @@ namespace lsn {
 		const LSN_FILTER_REGION_OPTIONS & froPalM = FilterOptions( LSN_PM_PALM );
 		const LSN_FILTER_REGION_OPTIONS & froPalN = FilterOptions( LSN_PM_PALN );
 		const CColorSpace::LSN_DISPLAY_SETTINGS & dsDisplay = m_oOptions.hdoHostDisplay.dsDisplay;
+		CGpuFilterBase::SetVSync( m_oOptions.hdoHostDisplay.bVSync );
 		auto aGpu = [&]( CGpuFilterBase &_gfbFilter, const LSN_GPU_FILTER_OPTIONS &_gfoOptions ) {
 			_gfbFilter.SetDisplaySettings( dsDisplay );
 			_gfbFilter.SetColorSpace( _gfoOptions.cspColorSpace );

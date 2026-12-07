@@ -2561,7 +2561,7 @@ namespace lsn {
 			const auto & prPage = vRects[_sPage];
 			if ( prPage.bPresets ) { dDlg.SetItems( iBase + LSN_VI_PRESET, vomModel.RegionNames( _sPage ), vomModel.RegionIndex( _sPage ) ); }
 			dDlg.SetEnabled( iBase + LSN_VI_DEFAULTS, bCanEdit );
-			dDlg.SetEnabled( iBase + LSN_VI_CONV_DEFAULTS, bCanEdit );
+			dDlg.SetEnabled( iBase + LSN_VI_CONV_DEFAULTS, bCanEdit && CVideoOptionsFields::GpuAvailable() );
 			for ( const auto & grGroup : prPage.vGroups ) {
 				for ( const auto & rrRow : grGroup.vRows ) {
 					const int iField = iBase + LSN_VI_FIELD + int( rrRow.vfField ) * LSN_VI_FIELD_STRIDE;

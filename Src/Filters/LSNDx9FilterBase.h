@@ -114,6 +114,19 @@ namespace lsn {
 		}
 
 		/**
+		 * Resets the device if the V-Sync setting (CGpuFilterBase::VSync()) needs another presentation interval.  Call before BeginScene().
+		 *
+		 * \return Returns true if the device is usable for this frame.
+		 **/
+		static bool											ApplyVSync() {
+			if ( !s_dgsState.i32RefCnt || !s_dgsState.hWndDx9Target || !s_dgsState.dx9Device.GetDirectX9Device() ) { return false; }
+			const UINT uiInterval = VSync() ? D3DPRESENT_INTERVAL_ONE : D3DPRESENT_INTERVAL_IMMEDIATE;
+			if ( s_dgsState.dx9Device.PresentParameters().PresentationInterval == uiInterval ) { return true; }
+			s_dgsState.dx9Device.SetPresentationInterval( uiInterval );
+			return s_dgsState.dx9Device.ResetForWindowSize( s_dgsState.hWndDx9Target );
+		}
+
+		/**
 		 * Gets a reference to the shared global device.
 		 * 
 		 * \return Returns a reference to the shared global device.

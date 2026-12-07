@@ -247,6 +247,8 @@ namespace lsn {
 		static const char * const							m_pcIcons8Url;					/**< The URL of Icons8. */
 		static const char * const							m_pcAboutCreditsText;			/**< The credits text of the About dialog. */
 		static const char * const							m_pcBeesNes;					/**< The localized text "BeesNES". */
+		static const char * const							m_pcPartialSupport;				/**< The localized text "Partial Support". */
+		static const char * const							m_pcBadSupport;					/**< The localized text "Bad Support". */
 		static const char * const							m_pcOpen;						/**< The localized text "Open". */
 		static const char * const							m_pcSelectRom;					/**< The localized text "Select ROM". */
 		static const char * const							m_pcNesRoms;					/**< The localized text "NES ROMs". */

@@ -16,6 +16,7 @@
 #include "LSNNesPalette.h"
 #include "LSNResamplerBase.h"
 
+#include <atomic>
 #include <string>
 #include <vector>
 
@@ -165,6 +166,21 @@ namespace lsn {
 		 * \return Returns the settings of the host display.
 		 */
 		inline const CColorSpace::LSN_DISPLAY_SETTINGS &	GetDisplaySettings() const { return m_dsDisplay; }
+
+		/**
+		 * Sets whether the GPU filters wait for the vertical blank of the monitor before presenting (V-Sync).  The setting is shared by all
+		 *	GPU filters.
+		 *
+		 * \param _bVSync If true, presenting waits for the vertical blank.
+		 */
+		static inline void									SetVSync( bool _bVSync ) { s_bVSync = _bVSync; }
+
+		/**
+		 * Determines whether the GPU filters wait for the vertical blank of the monitor before presenting (V-Sync).
+		 *
+		 * \return Returns true if presenting waits for the vertical blank.
+		 */
+		static inline bool									VSync() { return s_bVSync; }
 
 		/**
 		 * Gets the color-space conversion matrix applied after the gamma curve (from the CRT's color space to the monitor's).
@@ -484,6 +500,7 @@ namespace lsn {
 		LSN_CAPTURE_BUFFER *								m_pcbCapture = nullptr;								/**< The buffer into which rendered frames are captured, or nullptr. */
 		uint64_t											m_ui64CaptureFrame = 0;								/**< The PPU frame being rendered, for the capture. */
 		std::wstring										m_wsCaptureError;									/**< Why the last capture failed, or empty. */
+		static inline std::atomic<bool>						s_bVSync = false;									/**< True if presenting waits for the vertical blank (shared by all GPU filters). */
 
 
 		// == Functions.

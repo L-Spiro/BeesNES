@@ -343,7 +343,7 @@ namespace {
 	const auto & prPage = m_vRects[_sPage];
 	if ( prPage.bPresets ) { SetItems( (NSPopUpButton *)[self ctrl:iBase + LSN_VT_PRESET], m_vomModel.RegionNames( _sPage ), m_vomModel.RegionIndex( _sPage ) ); }
 	((NSControl *)[self ctrl:iBase + LSN_VT_DEFAULTS]).enabled = bCanEdit;
-	((NSControl *)[self ctrl:iBase + LSN_VT_CONV_DEFAULTS]).enabled = bCanEdit;
+	((NSControl *)[self ctrl:iBase + LSN_VT_CONV_DEFAULTS]).enabled = bCanEdit && CVideoOptionsFields::GpuAvailable();
 	for ( const auto & grGroup : prPage.vGroups ) {
 		for ( const auto & rrRow : grGroup.vRows ) {
 			const NSInteger iField = iBase + LSN_VT_FIELD + NSInteger( rrRow.vfField ) * LSN_VT_FIELD_STRIDE;

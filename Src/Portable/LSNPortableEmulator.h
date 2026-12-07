@@ -371,6 +371,14 @@ namespace lsn {
 		inline const std::u16string &					RomName() const { return m_u16RomName; }
 
 		/**
+		 * Gets the note the window title adds after the name of the loaded ROM when its mapper is only partly supported or not supported
+		 *	(as on Windows).
+		 *
+		 * \return Returns the localized "Partial Support" or "Bad Support", or nullptr if the mapper is supported or no ROM is loaded.
+		 */
+		const char *									SupportNote() const;
+
+		/**
 		 * Gets the options.
 		 *
 		 * \return Returns a reference to the options.
