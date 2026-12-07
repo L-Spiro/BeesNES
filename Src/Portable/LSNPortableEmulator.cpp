@@ -817,22 +817,28 @@ namespace lsn {
 	}
 
 	/**
-	 * Pauses or unpauses the loaded ROM.  The state is remembered, so a ROM loaded while paused starts paused.
+	 * Pauses or unpauses emulation.  This works whether or not a ROM is loaded, and the state is remembered, so a ROM loaded while paused
+	 *	starts paused (as on Windows).
 	 */
 	void CPortableEmulator::TogglePause() {
+		m_bPaused = !m_bPaused;
 		if ( m_psbSystem ) {
-			m_psbSystem->TogglePauseRom();
-			m_bPaused = m_psbSystem->RomIsPaused();
+			if ( m_bPaused ) {
+				m_psbSystem->PauseRom();
+			}
+			else {
+				m_psbSystem->UnpauseRom();
+			}
 		}
 	}
 
 	/**
-	 * Determines whether the loaded ROM is paused.
+	 * Determines whether emulation is paused.
 	 *
-	 * \return Returns true if a ROM is loaded and paused.
+	 * \return Returns true if emulation is paused, whether or not a ROM is loaded.
 	 */
 	bool CPortableEmulator::IsPaused() const {
-		return m_psbSystem ? m_psbSystem->RomIsPaused() : false;
+		return m_bPaused;
 	}
 
 	/**

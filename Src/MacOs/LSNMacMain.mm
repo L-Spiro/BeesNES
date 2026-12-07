@@ -748,8 +748,8 @@ namespace {
 		}
 	}
 	else if ( _pmiItem.action == @selector( togglePause: ) ) {
-		_pmiItem.title = ToNs( (m_ppeEmu && m_ppeEmu->IsRomLoaded() && m_ppeEmu->IsPaused()) ? lsn::CPortableStrings::m_pcUnpause : lsn::CPortableStrings::m_pcPause );
-		return m_ppeEmu && m_ppeEmu->IsRomLoaded();
+		_pmiItem.title = ToNs( (m_ppeEmu && m_ppeEmu->IsPaused()) ? lsn::CPortableStrings::m_pcUnpause : lsn::CPortableStrings::m_pcPause );
+		return m_ppeEmu != nullptr;
 	}
 	else if ( _pmiItem.action == @selector( resetRom: ) || _pmiItem.action == @selector( powerCycle: ) || _pmiItem.action == @selector( powerOff: ) ) {
 		return m_ppeEmu && m_ppeEmu->IsRomLoaded();
@@ -974,7 +974,7 @@ namespace {
  * \param _pSender The sender.
  */
 - ( void )												togglePause:( id )_pSender {
-	if ( m_ppeEmu && m_ppeEmu->IsRomLoaded() ) { m_ppeEmu->TogglePause(); }
+	if ( m_ppeEmu ) { m_ppeEmu->TogglePause(); }
 }
 
 /**

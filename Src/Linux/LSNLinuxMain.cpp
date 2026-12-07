@@ -1047,8 +1047,7 @@ namespace lsn {
 				}
 				case 1 : {
 					const bool bLoaded = m_ppeEmu->IsRomLoaded();
-					LSN_MENU_ITEM miPause = aItem( std::string( (bLoaded && m_ppeEmu->IsPaused()) ? CPortableStrings::m_pcUnpause : CPortableStrings::m_pcPause ), LSN_C_PAUSE );
-					miPause.bEnabled = bLoaded;
+					LSN_MENU_ITEM miPause = aItem( std::string( m_ppeEmu->IsPaused() ? CPortableStrings::m_pcUnpause : CPortableStrings::m_pcPause ), LSN_C_PAUSE );
 					vRet.push_back( miPause );
 					vRet.push_back( miSep );
 					LSN_MENU_ITEM miReset = aItem( std::string( CPortableStrings::m_pcReset ), LSN_C_RESET );
@@ -1177,7 +1176,7 @@ namespace lsn {
 					break;
 				}
 				case LSN_C_PAUSE : {
-					if ( m_ppeEmu->IsRomLoaded() ) { m_ppeEmu->TogglePause(); }
+					m_ppeEmu->TogglePause();
 					break;
 				}
 				case LSN_C_RESET : {
