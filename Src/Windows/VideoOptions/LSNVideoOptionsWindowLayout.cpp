@@ -441,8 +441,6 @@ namespace lsn {
 					_vLayout.push_back( wlDesc );
 					iRowTop += std::max<INT>( LSN_VO_ROW_H, LSN_VO_DESC_H );
 				}
-
-				// A separator between settings.
 				if ( J + 1 < fgGroup.sTotal ) {
 					LSW_WIDGET_LAYOUT wlSep = {};
 					wlSep.ltType = LSW_LT_LABEL;
@@ -459,10 +457,10 @@ namespace lsn {
 				}
 			}
 			_vLayout[sGroupIdx].dwHeight = DWORD( iRowTop + LSN_GROUP_BOTTOM - iTop );
-			iTop += INT( _vLayout[sGroupIdx].dwHeight );
+			iTop += INT( _vLayout[sGroupIdx].dwHeight ) + LSN_TOP_JUST;
 		}
 
-		LSW_WIDGET_LAYOUT wlDefaults = DefaultsButton( CWinUtilities::LSN_VOWI_DEFAULTS, iPageW - LSN_LEFT_JUST - LSN_VO_DEFAULTS_W, iTop + LSN_TOP_JUST,
+		LSW_WIDGET_LAYOUT wlDefaults = DefaultsButton( CWinUtilities::LSN_VOWI_DEFAULTS, iPageW - LSN_LEFT_JUST - LSN_VO_DEFAULTS_W, iTop,
 			reinterpret_cast<const char *>(LSN_U8STR( LSN_STR_VO_TT_RESTORE_HOST_DEFAULTS )) );
 		_vLayout.push_back( wlDefaults );
 		_vLayout[0].dwHeight = DWORD( wlDefaults.iTop + LSN_DEF_BUTTON_HEIGHT + LSN_TOP_JUST );

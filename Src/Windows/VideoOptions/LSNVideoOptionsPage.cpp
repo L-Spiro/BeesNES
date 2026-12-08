@@ -435,11 +435,18 @@ namespace lsn {
 		const POINT pJust = DialogUnitsToPixels( 0, LSN_TOP_JUST );
 		const POINT pStatic = DialogUnitsToPixels( 0, LSN_DEF_STATIC_HEIGHT );
 		LONG lBottom = 0;
+		bool bFirst = true;
 		for ( size_t I = 0; I < sGroups; ++I ) {
 			const CVideoOptionsFields::LSN_FIELD_GROUP & fgGroup = pfgGroups[I];
 			CWidget * pwGroup = FindChild( WORD( CWinUtilities::LSN_VOWI_GROUP_FIRST + I ) );
 			if ( !pwGroup ) { continue; }
 			LSW_RECT rGroup = ChildRect( pwGroup );
+			if ( !bFirst ) {
+				const LONG lH = rGroup.Height();
+				rGroup.top = lBottom + pJust.y;
+				rGroup.bottom = rGroup.top + lH;
+			}
+			bFirst = false;
 			LONG lY = rGroup.top + pGroupTop.y;
 			for ( size_t J = 0; J < fgGroup.sTotal; ++J ) {
 				const CVideoOptionsFields::LSN_VIDEO_FIELD vfField = fgGroup.pvfFields[J];
@@ -498,8 +505,6 @@ namespace lsn {
 					lRowBottom = std::max<LONG>( lRowBottom, lTextTop + pStatic.y * 2 );
 				}
 				lY = lRowBottom;
-
-				// The separator.
 				CWidget * pwSep = FindChild( CVideoOptionsWindowLayout::SeparatorId( vfField ) );
 				if ( pwSep ) {
 					const LSW_RECT rSep = ChildRect( pwSep );
@@ -508,11 +513,9 @@ namespace lsn {
 				}
 			}
 			rGroup.bottom = lY + pGroupBottom.y + pJust.y;
-			::SetWindowPos( pwGroup->Wnd(), NULL, 0, 0, rGroup.Width(), rGroup.Height(), SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE );
+			::SetWindowPos( pwGroup->Wnd(), NULL, rGroup.left, rGroup.top, rGroup.Width(), rGroup.Height(), SWP_NOZORDER | SWP_NOACTIVATE );
 			lBottom = std::max<LONG>( lBottom, rGroup.bottom );
 		}
-
-		// Restore Defaults below the group, then the page around it.
 		CWidget * pwDefaults = FindChild( CWinUtilities::LSN_VOWI_DEFAULTS );
 		if ( pwDefaults ) {
 			const LSW_RECT rDefaults = ChildRect( pwDefaults );
