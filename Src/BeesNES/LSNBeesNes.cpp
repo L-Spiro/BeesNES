@@ -14,6 +14,7 @@
 #include "../Peripherals/LSNStdController.h"
 
 #include <cmath>
+#include <cstdlib>
 #include <ctime>
 #include <cwchar>
 #include <filesystem>
@@ -28,6 +29,12 @@ namespace lsn {
 	/** The output-capture WAV stream. */
 	CWavFile CBeesNes::m_wfOutStream;
 
+	/** The folder of the read-only resources, or empty for the executable's folder. */
+	std::filesystem::path CBeesNes::m_pResourceFolder;
+
+	/** The writable folder of the turbo patterns and custom cheats, or empty for the executable's folder. */
+	std::filesystem::path CBeesNes::m_pDataFolder;
+
 	CBeesNes::CBeesNes( CDisplayHost * _pdhDisplayHost, CInputPoller * _pipPoller ) :
 		m_dScale( 3.0 ),
 		m_dRatio( 4.0 / 3.0 ),
@@ -37,6 +44,7 @@ namespace lsn {
 		m_ui32RecentLimit( 13 * 4 ),
 		m_hmHotkeyManager( 0x1000 ) {
 		
+		if ( !m_pDataFolder.empty() ) { m_cmCheatManager.SetWritableFolder( m_pDataFolder / "Cheats" ); }
 		m_cmCheatManager.InitializeCheatLibrary( DefaultCheatsFolder() + L"Cheats.zip", &m_hmHotkeyManager );
 		try {
 			m_tpTurboPatterns.Load( std::filesystem::path( DefaultTurboFolder() ) );
@@ -272,6 +280,19 @@ namespace lsn {
 
 	// == Functions.
 	/**
+	 * Sets the folders used in place of the executable's folder (call before creating a CBeesNes).  Front ends whose resources and
+	 *	writable data are not next to the executable (an application bundle, an installed program) set them; if a folder is empty,
+	 *	the folder of the executable is used.
+	 *
+	 * \param _pResources The folder holding the read-only resources (Palettes/ and Cheats/Cheats.zip).
+	 * \param _pData The writable folder holding the turbo patterns (Turbo/) and the custom cheats (Cheats/).
+	 */
+	void CBeesNes::SetFolders( const std::filesystem::path &_pResources, const std::filesystem::path &_pData ) {
+		m_pResourceFolder = _pResources;
+		m_pDataFolder = _pData;
+	}
+
+	/**
 	 * Loads the settings file.
 	 *
 	 * \return Returns true if the settings file was loaded.
@@ -279,7 +300,7 @@ namespace lsn {
 	bool CBeesNes::LoadSettings() {
 		std::wstring wsPath = m_wsFolder + L"Settings.lsn";
 		CStdFile sfFile;
-		if ( sfFile.Open( reinterpret_cast<const char16_t *>(wsPath.c_str()) ) ) {
+		if ( sfFile.Open( std::filesystem::path( wsPath ) ) ) {
 			std::vector<uint8_t> vFile;
 			if ( sfFile.LoadToMemory( vFile ) ) {
 				sfFile.Close();
@@ -303,7 +324,7 @@ namespace lsn {
 		if ( !SaveSettings( sStream ) ) { return false; }
 		std::wstring wsPath = m_wsFolder + L"Settings.lsn";
 		CStdFile sfFile;
-		if ( !sfFile.Create( reinterpret_cast<const char16_t *>(wsPath.c_str()) ) ) { return false; }
+		if ( !sfFile.Create( std::filesystem::path( wsPath ) ) ) { return false; }
 		return sfFile.WriteToFile( vFile );
 	}
 
@@ -1261,7 +1282,7 @@ namespace lsn {
 				}
 			}
 			m_psbSystem = m_psbSystems[m_pmSystem];
-			rTmp.wsSaveFolder = m_wsFolder + L"GameSettings\\";
+			rTmp.wsSaveFolder = (std::filesystem::path( m_wsFolder ) / L"GameSettings" / L"").wstring();
 			rTmp.u16SaveFilePrefix = CUtilities::PerRomSettingsPath( rTmp.wsSaveFolder, rTmp.riInfo.ui32Crc, rTmp.riInfo.s16RomName );
 			m_u16PerGameSettings = rTmp.u16SaveFilePrefix;
 			if ( rTmp.u16SaveFilePrefix.size() ) {
@@ -1558,6 +1579,7 @@ namespace lsn {
 	 * \return Returns the default folder where default cheats can be found.
 	 **/
 	std::wstring CBeesNes::DefaultCheatsFolder() {
+		if ( !m_pResourceFolder.empty() ) { return (m_pResourceFolder / L"Cheats" / L"").wstring(); }
 #if defined( _WIN32 )
 		std::wstring wsBuffer;
 		const DWORD dwSize = 0xFFFF;
@@ -1603,6 +1625,7 @@ namespace lsn {
 	 * \return Returns the folder in which turbo-pattern presets are saved, with a trailing separator.
 	 **/
 	std::wstring CBeesNes::DefaultTurboFolder() {
+		if ( !m_pDataFolder.empty() ) { return (m_pDataFolder / L"Turbo" / L"").wstring(); }
 #if defined( _WIN32 )
 		std::wstring wsBuffer;
 		const DWORD dwSize = 0xFFFF;
@@ -1781,6 +1804,7 @@ namespace lsn {
 	 * \return Returns the default folder where default palettes can be found.
 	 **/
 	std::wstring CBeesNes::DefaultPaletteFolder() {
+		if ( !m_pResourceFolder.empty() ) { return (m_pResourceFolder / L"Palettes" / L"").wstring(); }
 #if defined( _WIN32 )
 		std::wstring wsBuffer;
 		const DWORD dwSize = 0xFFFF;
@@ -1835,33 +1859,17 @@ namespace lsn {
 		std::wstring wsRoot = wsBuffer.substr( 0, pwsEnd - wsBuffer.data() );
 		return wsRoot + L"Movies\\";
 #else
-		char szBuffer[PATH_MAX];
-		std::string sPathStr;
-
+		try {
+			std::filesystem::path pHome;
+			if ( const char * pcHome = std::getenv( "HOME" ) ) { pHome = std::filesystem::path( std::u8string( reinterpret_cast<const char8_t *>(pcHome) ) ); }
+			if ( pHome.empty() ) { pHome = std::filesystem::temp_directory_path(); }
 #if defined( __APPLE__ )
-		uint32_t uiSize = sizeof( szBuffer );
-		if ( ::_NSGetExecutablePath( szBuffer, &uiSize ) == 0 ) {
-			char szRealPath[PATH_MAX];
-			if ( ::realpath( szBuffer, szRealPath ) != nullptr ) {
-				sPathStr = szRealPath;
-			}
-			else {
-				sPathStr = szBuffer;
-			}
+			return (pHome / L"Movies" / L"BeesNES" / L"").wstring();
+#else
+			return (pHome / L"Videos" / L"BeesNES" / L"").wstring();
+#endif	// #if defined( __APPLE__ )
 		}
-#elif defined( __linux__ )
-		ssize_t sLen = ::readlink( "/proc/self/exe", szBuffer, sizeof( szBuffer ) - 1 );
-		if ( sLen != -1 ) {
-			szBuffer[sLen] = '\0';
-			sPathStr = szBuffer;
-		}
-#endif
-
-		size_t stPos = sPathStr.find_last_of( '/' );
-		std::string sDir = ( stPos != std::string::npos ) ? sPathStr.substr( 0, stPos + 1 ) : "";
-		sDir += "Movies/";
-
-		return std::wstring( sDir.begin(), sDir.end() );
+		catch ( ... ) { return std::wstring(); }
 #endif
 	}
 

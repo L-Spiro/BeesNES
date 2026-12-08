@@ -20,7 +20,9 @@
 		{
 	}
 	CHotkeyManager::~CHotkeyManager() {
+#ifdef _WIN32
 		DeleteAllHotkeys();
+#endif	// #ifdef _WIN32
 	}
 
 // == Functions.

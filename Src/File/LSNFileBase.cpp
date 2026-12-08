@@ -114,6 +114,18 @@ namespace lsn {
 		sPath.push_back( u'/' );  // Use forward slash for UNIX-like path.
 		
 		std::u16string sSearch = _pcSearchString ? _pcSearchString : u"*";
+		auto aLower = []( char16_t _cChar ) { return (_cChar >= u'A' && _cChar <= u'Z') ? char16_t( _cChar - u'A' + u'a' ) : _cChar; };
+		auto aMatches = [&]( const std::u16string &_sName ) {
+			size_t sN = 0, sP = 0, sStar = std::u16string::npos, sMark = 0;
+			while ( sN < _sName.size() ) {
+				if ( sP < sSearch.size() && (sSearch[sP] == u'?' || aLower( sSearch[sP] ) == aLower( _sName[sN] )) ) { ++sN; ++sP; }
+				else if ( sP < sSearch.size() && sSearch[sP] == u'*' ) { sStar = sP++; sMark = sN; }
+				else if ( sStar != std::u16string::npos ) { sP = sStar + 1; sN = ++sMark; }
+				else { return false; }
+			}
+			while ( sP < sSearch.size() && sSearch[sP] == u'*' ) { ++sP; }
+			return sP == sSearch.size();
+		};
 		
 		for ( const auto & entry : std::filesystem::directory_iterator( std::filesystem::path( sPath.begin(), sPath.end() ) ) ) {
 			const auto & path = entry.path();
@@ -127,6 +139,7 @@ namespace lsn {
 			if ( sFilename[0] == u'.' ) {
 				continue;  // Skip hidden files and directories
 			}
+			if ( !aMatches( sFilename ) ) { continue; }
 
 			_vResult.push_back(std::u16string( sPath.begin(), sPath.end()) + sFilename );
 		}

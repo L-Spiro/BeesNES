@@ -72,6 +72,7 @@ set( LSN_CORE_SOURCES
 	Src/Audio/OpenAL/LSNOpenAlDevice.cpp
 	Src/Audio/OpenAL/LSNOpenAlGetError.cpp
 	Src/Audio/OpenAL/LSNOpenAlSource.cpp
+	Src/BeesNES/LSNBeesNes.cpp
 	Src/Bus/LSNBus.cpp
 	Src/Cheats/LSNCheatConverter.cpp
 	Src/Cheats/LSNCheatManager.cpp
@@ -86,6 +87,7 @@ set( LSN_CORE_SOURCES
 	Src/File/LSNStdFile.cpp
 	Src/File/LSNZipFile.cpp
 	Src/Filters/LSNBiLinearPostProcess.cpp
+	Src/Filters/LSNBleedPostProcess.cpp
 	Src/Filters/LSNFilterBase.cpp
 	Src/Filters/LSNGpuFilterBase.cpp
 	Src/Filters/LSNLSpiroNtscFilterBase.cpp
@@ -98,6 +100,7 @@ set( LSN_CORE_SOURCES
 	Src/Filters/LSNPalLSpiroFilter.cpp
 	Src/Filters/LSNResamplerBase.cpp
 	Src/Filters/LSNRgb24Filter.cpp
+	Src/Filters/LSNSrgbPostProcess.cpp
 	Src/Filters/LSNVulkanFilterBase.cpp
 	Src/Filters/LSNVulkanNtscBlarggFilter.cpp
 	Src/Filters/LSNVulkanNtscCrtFullFilter.cpp
@@ -142,15 +145,9 @@ set( LSN_CORE_SOURCES
 	Src/Options/LSNVideoSettingsIo.cpp
 	Src/Peripherals/LSNStdController.cpp
 	Src/Portable/LSNPortableAudioModels.cpp
-	Src/Portable/LSNPortableDendySystem.cpp
 	Src/Portable/LSNPortableEmulator.cpp
 	Src/Portable/LSNPortableExpression.cpp
 	Src/Portable/LSNPortableInputModels.cpp
-	Src/Portable/LSNPortableNtscJSystem.cpp
-	Src/Portable/LSNPortableNtscSystem.cpp
-	Src/Portable/LSNPortablePalMSystem.cpp
-	Src/Portable/LSNPortablePalNSystem.cpp
-	Src/Portable/LSNPortablePalSystem.cpp
 	Src/Portable/LSNPortableCheatsModel.cpp
 	Src/Portable/LSNPortablePatchModel.cpp
 	Src/Portable/LSNPortableSettings.cpp
@@ -164,6 +161,7 @@ set( LSN_CORE_SOURCES
 	Src/System/LSNSystemBase.cpp
 	Src/Time/LSNClock.cpp
 	Src/Utilities/LSNCpuTemperatureReader.cpp
+	Src/Utilities/LSNHotkeyManager.cpp
 	Src/Utilities/LSNTextureAddressing.cpp
 	Src/Utilities/LSNThreadPool.cpp
 	Src/Utilities/LSNUtilities.cpp

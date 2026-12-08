@@ -203,7 +203,7 @@ namespace lsn {
 			std::filesystem::create_directories( pDir );
 
 			std::filesystem::path pPreferred = pDir;
-			pPreferred /= std::format( L"{:08X} {}.prs", _ui32Crc, reinterpret_cast<const wchar_t *>(_pu16Name.c_str()) );
+			pPreferred /= std::format( L"{:08X} {}.prs", _ui32Crc, std::filesystem::path( _pu16Name ).wstring() );
 			if ( std::filesystem::exists( pPreferred ) ) { return pPreferred.generic_u16string(); }
 		
 			std::filesystem::path pSearch = pDir;

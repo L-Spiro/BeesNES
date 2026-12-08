@@ -863,19 +863,12 @@ namespace lsn {
 			if ( !CPortableEmulator::InitializeAudio() ) {
 				std::fprintf( stderr, "Unable to start audio; continuing without it.\n" );
 			}
+			CPortableEmulator::SetFolders( m_pRes, m_pData );
 			m_ppeEmu = std::make_unique<CPortableEmulator>();
 			m_psSettings.ToOptions( m_ppeEmu->Options() );
 			m_ppeEmu->SetAudioOptions( m_psSettings.aoAudio );
 			m_ppeEmu->SetFilter( m_psSettings.fFilter );
 			m_ppeEmu->Options().pmRegion = m_psSettings.pmRegion;
-			m_ppeEmu->SetInputFolders( m_pData / "Turbo", m_pData / "GameSettings" );
-			m_ppeEmu->SetResourceFolder( m_pRes );
-			{
-				std::error_code ecError;
-				std::filesystem::path pCheats = ExeFolder() / "Cheats" / "Cheats.zip";
-				if ( !std::filesystem::exists( pCheats, ecError ) ) { pCheats = m_pRes / "Cheats" / "Cheats.zip"; }
-				m_ppeEmu->InitializeCheats( pCheats, m_pData / "Cheats" );
-			}
 			CPortableSettings::LoadInput( m_pData / "Input.bin", m_ppeEmu->Options().ioGlobalInputOptions );
 			m_cmControllers.Start();
 			m_ui64ControllerGen = m_cmControllers.Generation();
@@ -1676,7 +1669,7 @@ namespace lsn {
 				if ( _u16Entry.empty() ) { return false; }
 			}
 			std::string sError;
-			if ( !m_ppeEmu->LoadRomFile( _pRom, _u16Entry, m_pRes, m_pData / "Saves", sError ) ) {
+			if ( !m_ppeEmu->LoadRomFile( _pRom, _u16Entry, sError ) ) {
 				std::fprintf( stderr, "Failed to load \"%s\": %s\n", _pRom.string().c_str(), sError.c_str() );
 				m_bRunning = false;
 				return false;

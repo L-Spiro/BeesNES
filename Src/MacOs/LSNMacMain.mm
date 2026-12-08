@@ -574,15 +574,11 @@ namespace {
 	m_psSettings.Load( [self settingsFile] );
 	m_bAudioStarted = lsn::CPortableEmulator::InitializeAudio();
 	::fprintf( stderr, "BeesNES: audio %s.\n", m_bAudioStarted ? "started" : "failed to start" );
+	lsn::CPortableEmulator::SetFolders( std::filesystem::path( [[[NSBundle mainBundle] resourcePath] fileSystemRepresentation] ), [self dataFolder] );
 	m_ppeEmu = std::make_unique<lsn::CPortableEmulator>();
 	m_psSettings.ToOptions( m_ppeEmu->Options() );
 	m_ppeEmu->SetAudioOptions( m_psSettings.aoAudio );
 	m_ppeEmu->Options().pmRegion = m_psSettings.pmRegion;
-	m_ppeEmu->SetInputFolders( [self dataFolder] / "Turbo", [self dataFolder] / "GameSettings" );
-	m_ppeEmu->SetResourceFolder( std::filesystem::path( [[[NSBundle mainBundle] resourcePath] fileSystemRepresentation] ) );
-	// The built-in cheats ship in the bundle; the custom cheats and the cache of the built-in cheats go in the (writable) data folder.
-	m_ppeEmu->InitializeCheats( std::filesystem::path( [[[NSBundle mainBundle] resourcePath] fileSystemRepresentation] ) / "Cheats" / "Cheats.zip",
-		[self dataFolder] / "Cheats" );
 	lsn::CPortableSettings::LoadInput( [self dataFolder] / "Input.bin", m_ppeEmu->Options().ioGlobalInputOptions );
 	lsn::CStdControllerModel::m_fKeyName = []( uint32_t _ui32Code ) { return lsn::CMacInputDialogs::KeyName( _ui32Code ); };
 	m_cmControllers.Start();
@@ -1096,7 +1092,7 @@ namespace {
 		lsn::CPortableEmulator::LoadDatabase( pRes, [self dataFolder] );
 		m_bDatabaseLoaded = YES;
 	}
-	if ( !m_ppeEmu->LoadRomFile( pRom, u16Entry, pRes, [self dataFolder] / "Saves", sError ) ) {
+	if ( !m_ppeEmu->LoadRomFile( pRom, u16Entry, sError ) ) {
 		NSAlert * paAlert = [[NSAlert alloc] init];
 		paAlert.messageText = ToNs( lsn::CPortableStrings::m_pcUnableToLoadRom );
 		paAlert.informativeText = [NSString stringWithUTF8String:sError.c_str()];

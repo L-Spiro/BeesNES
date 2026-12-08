@@ -137,6 +137,23 @@ namespace lsn {
 		inline const std::wstring &				GetFolder() const { return m_wsFolder; }
 
 		/**
+		 * Sets the folders used in place of the executable's folder (call before creating a CBeesNes).  Front ends whose resources and
+		 *	writable data are not next to the executable (an application bundle, an installed program) set them; if a folder is empty,
+		 *	the folder of the executable is used.
+		 *
+		 * \param _pResources The folder holding the read-only resources (Palettes/ and Cheats/Cheats.zip).
+		 * \param _pData The writable folder holding the turbo patterns (Turbo/) and the custom cheats (Cheats/).
+		 */
+		static void								SetFolders( const std::filesystem::path &_pResources, const std::filesystem::path &_pData );
+
+		/**
+		 * Gets the path of the per-game settings of the loaded ROM.
+		 *
+		 * \return Returns the path of the per-game settings file, or an empty string if no ROM is loaded.
+		 */
+		inline const std::u16string &			PerGameSettingsPath() const { return m_u16PerGameSettings; }
+
+		/**
 		 * Loads the settings file.
 		 *
 		 * \return Returns true if the settings file was loaded.
@@ -1155,6 +1172,10 @@ namespace lsn {
 		CSystemBase *							m_psbSystem = nullptr;
 		/** The path to the executable folder. */
 		std::wstring							m_wsFolder;
+		/** The folder of the read-only resources, or empty for the executable's folder (see SetFolders()). */
+		static std::filesystem::path			m_pResourceFolder;
+		/** The writable folder of the turbo patterns and custom cheats, or empty for the executable's folder (see SetFolders()). */
+		static std::filesystem::path			m_pDataFolder;
 
 		/** The Cheat Manager. */
 		CCheatManager							m_cmCheatManager;
