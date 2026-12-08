@@ -44,7 +44,9 @@ namespace lsn {
 		m_ui32RecentLimit( 13 * 4 ),
 		m_hmHotkeyManager( 0x1000 ) {
 		
+#ifndef LSN_USE_WINDOWS
 		if ( !m_pDataFolder.empty() ) { m_cmCheatManager.SetWritableFolder( m_pDataFolder / "Cheats" ); }
+#endif	// #ifndef LSN_USE_WINDOWS
 		m_cmCheatManager.InitializeCheatLibrary( DefaultCheatsFolder() + L"Cheats.zip", &m_hmHotkeyManager );
 		try {
 			m_tpTurboPatterns.Load( std::filesystem::path( DefaultTurboFolder() ) );
