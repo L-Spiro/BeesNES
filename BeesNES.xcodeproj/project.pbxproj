@@ -48,7 +48,6 @@
 		49D37266B9DDB3CCBF3D68DF /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A1EA3CCE4B439B8651924269 /* Cocoa.framework */; };
 		4CBF8DD8FBF439AF5B7FF51E /* EEUnicode.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 03DC3543FBF60719BE00C3C9 /* EEUnicode.cpp */; };
 		4E9ECEA12734B0BD85689DBC /* 2C07_wiki.fpal in Copy Palettes */ = {isa = PBXBuildFile; fileRef = 2798C0C0311B128132469C73 /* 2C07_wiki.fpal */; };
-		524A63A64BF7FB7B6E0FDAC1 /* LSNPortablePalMSystem.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E1E120AA08F81D3082605335 /* LSNPortablePalMSystem.cpp */; };
 		55B77DCA5C1471F54A0AB345 /* LSNVulkanSemaphore.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8FB0A8E2C3B9172613E68488 /* LSNVulkanSemaphore.cpp */; };
 		56477E9A854949567EDB7628 /* LSNClock.cpp in Sources */ = {isa = PBXBuildFile; fileRef = AA1DABC8E7E3808789A068BE /* LSNClock.cpp */; };
 		57D550EA7066C32CFEF948FF /* LSNPortableSettings.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B0B74B9B2F1DFD57CC045130 /* LSNPortableSettings.cpp */; };
@@ -96,13 +95,10 @@
 		BBC9E4837EE5D02413F1BA37 /* LSNSystemBase.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B9B01409DFA6D131A1857919 /* LSNSystemBase.cpp */; };
 		BC4EEB2C9C41807E20141676 /* LSNDmc.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4E05E2F8AA629AAB8D77F4C4 /* LSNDmc.cpp */; };
 		C071AA320C7BB03176D59301 /* LSNRomInfo.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D08208B4C1193FEEF55A2F64 /* LSNRomInfo.cpp */; };
-		C0D8F8D078EA1F35B8460120 /* LSNPortableDendySystem.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C51A04FEA0F9E541B08DD706 /* LSNPortableDendySystem.cpp */; };
-		C3911ACA02F3E7D9A4ACBCE2 /* LSNPortablePalNSystem.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8C15B1AC2C15E837C6A4F007 /* LSNPortablePalNSystem.cpp */; };
 		C45047E51FB1A55AD0D15F5E /* LSNVulkanPhosphor.cpp in Sources */ = {isa = PBXBuildFile; fileRef = BF3157C494D33A308A3C44A9 /* LSNVulkanPhosphor.cpp */; };
 		C9700785D03B40F7D962DB66 /* LSNRgb24Filter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9538480386F3025BC0505DA5 /* LSNRgb24Filter.cpp */; };
 		C99951E2E5F8C4867564FAC7 /* LSNMacMain.mm in Sources */ = {isa = PBXBuildFile; fileRef = B5FA1DADB629E88ED6A3916B /* LSNMacMain.mm */; };
 		CAD9A2A9A7FE0EBEAA0FC428 /* crt_nes.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1048E776BB5902E69631A7BB /* crt_nes.cpp */; };
-		CFB261A629E1DFD80848D7BD /* LSNPortableNtscJSystem.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4FDAA96CFA665E014228328C /* LSNPortableNtscJSystem.cpp */; };
 		D2C4969BC865F3F8E3E5500C /* LSNVulkanTextureGamma.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2F463EB06669AFC8C42EE6AE /* LSNVulkanTextureGamma.cpp */; };
 		D40EF62C7DE41AC45BD9328E /* LSNPalCrtFullFilter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4F027E4D7FBA3E2232C8BE54 /* LSNPalCrtFullFilter.cpp */; };
 		D664E38E16F7BBF04CD128EC /* LSNVulkanPalCrtFullFilter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E308072ABA14659382F2B074 /* LSNVulkanPalCrtFullFilter.cpp */; };
@@ -116,14 +112,12 @@
 		E77D613471B937378B2BE77D /* LSNStdFile.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B1132593D56E0E027732C4A1 /* LSNStdFile.cpp */; };
 		EE6E74AD90C99A06257E03FD /* LSNDisplayClient.cpp in Sources */ = {isa = PBXBuildFile; fileRef = BBEB4505D4C6EF8E6D18C8C2 /* LSNDisplayClient.cpp */; };
 		F087C3ADCD1934A96D0C7FD4 /* LSNResamplerBase.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 38DF22CBF8875C4BFBBFDD61 /* LSNResamplerBase.cpp */; };
-		F1A4CC1C2022CD3867C27D68 /* LSNPortablePalSystem.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 67AE579531F049FE53ACAD64 /* LSNPortablePalSystem.cpp */; };
 		F3C2384F7E13BEC7B784DF44 /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AF4BBAAAFB380A891FC315CE /* QuartzCore.framework */; };
 		F557A75938B19565F90154C9 /* LSNVulkanCommandPool.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 02CFE402D2C1CB033A8A715B /* LSNVulkanCommandPool.cpp */; };
 		F71D58C566BE06D3AA233D1F /* OpenAL.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 61EC3FBA273F4FACEC26B7A5 /* OpenAL.framework */; };
 		F96DAEA5A80012AFB725E311 /* LSNNoise.cpp in Sources */ = {isa = PBXBuildFile; fileRef = DB8242DF892EDEE9730D0139 /* LSNNoise.cpp */; };
 		FC211682168583971030E168 /* LSNAudioOpenAl.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6E2C88ABFC84C9A2B1C785F8 /* LSNAudioOpenAl.cpp */; };
 		FC57AA5D8262EB0B0F6E1FC8 /* LSNVulkanTexturePixelScaler.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1FB3C8A7DA0EB2B155BFF050 /* LSNVulkanTexturePixelScaler.cpp */; };
-		FDC8132783493FCDF38386D0 /* LSNPortableNtscSystem.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A410A3573A637CE9261C4003 /* LSNPortableNtscSystem.cpp */; };
 		88D9E7F3B335015B20396F2F /* LSNControllerListener.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CB0C82997B911ED83924E513 /* LSNControllerListener.cpp */; };
 		3973A95645F5D9F2AA3AA2BF /* LSNStateController.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6BF65DE5369D72CB342604FC /* LSNStateController.cpp */; };
 		B0E37B1A96762FB9BA56AF53 /* LSNUsbControllerBase.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 12F3BCA46D5044ACF2D2BFAE /* LSNUsbControllerBase.cpp */; };
@@ -168,6 +162,10 @@
 		41DE6A6745FEEBB4A36E1825 /* LSNPortableExpression.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 675EFD9CB9E650087AC97D43 /* LSNPortableExpression.cpp */; };
 		C4B94E4E0345D98A4C415B42 /* LSNPortableVideoRecordingModel.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0854C2A7151B7127490EC5B3 /* LSNPortableVideoRecordingModel.cpp */; };
 		DACEFEA302B98EFC4554AD9C /* LSNMacVideoRecordingWindow.mm in Sources */ = {isa = PBXBuildFile; fileRef = 3E7D31F3C07233E7E51743EB /* LSNMacVideoRecordingWindow.mm */; };
+		E55DAD7AC53E8969807654F6 /* LSNBleedPostProcess.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C34E00707FEC58F506A82CCA /* LSNBleedPostProcess.cpp */; };
+		146D0A65099447B859EE3238 /* LSNSrgbPostProcess.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E142677EA9A7766FA8FFA63E /* LSNSrgbPostProcess.cpp */; };
+		068218F0CF279F62C8DFBADD /* LSNHotkeyManager.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F4CF1855FE0B96E5F66292BB /* LSNHotkeyManager.cpp */; };
+		553C8DC93D339D374EFC473E /* LSNBeesNes.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 199A95C20955E5686A4867E1 /* LSNBeesNes.cpp */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -215,7 +213,6 @@
 		02CFE402D2C1CB033A8A715B /* LSNVulkanCommandPool.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNVulkanCommandPool.cpp; sourceTree = "<group>"; };
 		02E0A4535E55237AE7EBF67F /* LSONJsonLexBase.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSONJsonLexBase.cpp; sourceTree = "<group>"; };
 		03DC3543FBF60719BE00C3C9 /* EEUnicode.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EEUnicode.cpp; sourceTree = "<group>"; };
-		044B1FE3EB3EAE4D062DFA87 /* LSNPortableSystems.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNPortableSystems.h; sourceTree = "<group>"; };
 		048FAA1C38893E15B29F178B /* crt_core.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = crt_core.h; sourceTree = "<group>"; };
 		055FEE14B99CA29049E557F4 /* nes_ntsc.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = nes_ntsc.h; sourceTree = "<group>"; };
 		05C90ABCCE8B27A02524BA89 /* LSNMapper112.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper112.h; sourceTree = "<group>"; };
@@ -345,7 +342,6 @@
 		4F244536063075158506E62A /* LSNMapper076.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper076.h; sourceTree = "<group>"; };
 		4F7D111876FB9831A3E39B79 /* LSNApple.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNApple.h; sourceTree = "<group>"; };
 		4FB4D5DBD6490D1632025393 /* LSNFileStream.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNFileStream.h; sourceTree = "<group>"; };
-		4FDAA96CFA665E014228328C /* LSNPortableNtscJSystem.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNPortableNtscJSystem.cpp; sourceTree = "<group>"; };
 		502CC352CE913B039D2A9FE6 /* LSNM3u.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNM3u.h; sourceTree = "<group>"; };
 		51FACEEA4D9159EBF3805F2C /* LSNLSpiroPalFilterBase.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNLSpiroPalFilterBase.h; sourceTree = "<group>"; };
 		5223F909BE6B5836696380C0 /* EEUnicode.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EEUnicode.h; sourceTree = "<group>"; };
@@ -391,7 +387,6 @@
 		66F7A6E405CC787C921EDA1A /* LSNMapper234.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper234.h; sourceTree = "<group>"; };
 		6726E4AD62059149EFE46829 /* LSNNesPalette.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNNesPalette.h; sourceTree = "<group>"; };
 		675F85898BB4572780B7FA86 /* LSNMapper172.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper172.h; sourceTree = "<group>"; };
-		67AE579531F049FE53ACAD64 /* LSNPortablePalSystem.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNPortablePalSystem.cpp; sourceTree = "<group>"; };
 		68A64DDB18130C3E86C431F3 /* LSNMacAboutWindow.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMacAboutWindow.h; sourceTree = "<group>"; };
 		68C3152D1B4A46B5BC0BA889 /* LSNVulkanNtscCrtFullFilter.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNVulkanNtscCrtFullFilter.h; sourceTree = "<group>"; };
 		68DD1F5A2EB6396E7F6394E5 /* LSNApu2A0X.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNApu2A0X.h; sourceTree = "<group>"; };
@@ -458,7 +453,6 @@
 		8A9AB2A9466E8DCBEF972213 /* LSNButterworthFilterImpl.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNButterworthFilterImpl.h; sourceTree = "<group>"; };
 		8B520A4A62B0F70FCF3ABFA5 /* LSNDx12FilterBase.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNDx12FilterBase.h; sourceTree = "<group>"; };
 		8B94C4A930A7746A1CEBC16A /* LSNPalLSpiroFilter.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNPalLSpiroFilter.h; sourceTree = "<group>"; };
-		8C15B1AC2C15E837C6A4F007 /* LSNPortablePalNSystem.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNPortablePalNSystem.cpp; sourceTree = "<group>"; };
 		8C32836080F4B8D6A9721CA7 /* LSNEvent.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNEvent.cpp; sourceTree = "<group>"; };
 		8DD311B6E5A851BFB88C39DF /* LSNOpenAlInclude.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNOpenAlInclude.h; sourceTree = "<group>"; };
 		8EA7E44D06A06EB1DCF193ED /* LSNBleedPostProcess.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNBleedPostProcess.h; sourceTree = "<group>"; };
@@ -506,7 +500,6 @@
 		A2BFCA301361E4BF94761A89 /* LSNMapper133.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper133.h; sourceTree = "<group>"; };
 		A3A492B4EE91978579621330 /* LSNSystem.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNSystem.cpp; sourceTree = "<group>"; };
 		A3DB624327B485D9680020A4 /* LSNMapper010.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper010.h; sourceTree = "<group>"; };
-		A410A3573A637CE9261C4003 /* LSNPortableNtscSystem.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNPortableNtscSystem.cpp; sourceTree = "<group>"; };
 		A6BB366B0B359A5B1702C2C7 /* LSNPalLSpiroFilter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNPalLSpiroFilter.cpp; sourceTree = "<group>"; };
 		A799EE0D2BC9E6B28457660E /* LSNNtscCrtFullFilter.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNNtscCrtFullFilter.h; sourceTree = "<group>"; };
 		A800603D1D2DE5CAB90437BC /* EEHtml.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EEHtml.h; sourceTree = "<group>"; };
@@ -567,7 +560,6 @@
 		C380258F33C65E17166F8713 /* LSNMapper004.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper004.h; sourceTree = "<group>"; };
 		C3A434087C17F6BECC1FA5B3 /* LSNOpenAlContext.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNOpenAlContext.cpp; sourceTree = "<group>"; };
 		C4EFEB7FE783E4959A6AC41D /* LSNMapper206.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper206.h; sourceTree = "<group>"; };
-		C51A04FEA0F9E541B08DD706 /* LSNPortableDendySystem.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNPortableDendySystem.cpp; sourceTree = "<group>"; };
 		C5DDD83DF49AEEF14A54E3A3 /* nes_ntsc.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = nes_ntsc.c; sourceTree = "<group>"; };
 		C6541130DE82942AB39CFFDC /* pal_nes.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = pal_nes.cpp; sourceTree = "<group>"; };
 		C70E0E8B81FB7C0BF0790077 /* LSNOpenAlGetError.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNOpenAlGetError.cpp; sourceTree = "<group>"; };
@@ -613,7 +605,6 @@
 		DFB7A09561C22819E4B5E675 /* LSNApuUnit.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNApuUnit.cpp; sourceTree = "<group>"; };
 		E0B9BCE1C3DE30B4B27C1D4B /* LSNRomConstants.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNRomConstants.h; sourceTree = "<group>"; };
 		E0D5CC1BEAE00059DCB1E40E /* LSNDx12PalCrtFullFilter.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNDx12PalCrtFullFilter.h; sourceTree = "<group>"; };
-		E1E120AA08F81D3082605335 /* LSNPortablePalMSystem.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNPortablePalMSystem.cpp; sourceTree = "<group>"; };
 		E26CCD5E98CC7F71B52381A9 /* LSNNtscLSpiroFilter.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNNtscLSpiroFilter.h; sourceTree = "<group>"; };
 		E2A82B95117F4A453096E3F5 /* EEHtml.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EEHtml.cpp; sourceTree = "<group>"; };
 		E2ECE7D391D161C21AC6E70D /* LSNNtscBisqwitFilter.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNNtscBisqwitFilter.h; sourceTree = "<group>"; };
@@ -739,6 +730,11 @@
 		4AF3F0C31EE8430809D803DA /* LSNPortableVideoRecordingLayout.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNPortableVideoRecordingLayout.h; sourceTree = "<group>"; };
 		7467A16266415D2566E1BA84 /* LSNMacVideoRecordingWindow.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMacVideoRecordingWindow.h; sourceTree = "<group>"; };
 		3E7D31F3C07233E7E51743EB /* LSNMacVideoRecordingWindow.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = LSNMacVideoRecordingWindow.mm; sourceTree = "<group>"; };
+		C34E00707FEC58F506A82CCA /* LSNBleedPostProcess.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNBleedPostProcess.cpp; sourceTree = "<group>"; };
+		E142677EA9A7766FA8FFA63E /* LSNSrgbPostProcess.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNSrgbPostProcess.cpp; sourceTree = "<group>"; };
+		F4CF1855FE0B96E5F66292BB /* LSNHotkeyManager.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNHotkeyManager.cpp; sourceTree = "<group>"; };
+		199A95C20955E5686A4867E1 /* LSNBeesNes.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNBeesNes.cpp; sourceTree = "<group>"; };
+		BFEA5A6B159A1D935C58FA3C /* LSNBeesNes.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNBeesNes.h; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -943,17 +939,11 @@
 				76541F87CE051B3E1C2E7CE0 /* LSNPortableAudioLayouts.h */,
 				D89BC9FABBB6BC742FD9020A /* LSNPortableAudioModels.cpp */,
 				4E0B0F489A7B6AAB0650D0EE /* LSNPortableAudioModels.h */,
-				C51A04FEA0F9E541B08DD706 /* LSNPortableDendySystem.cpp */,
 				01E65AC6CD8BCF9F94C9387F /* LSNPortableEmulator.cpp */,
 				56EB70A212BF6A50694F7C57 /* LSNPortableEmulator.h */,
 				B184D7551F5FE7AD045A403E /* LSNPortableInputLayouts.h */,
 				AA9077CF557D9716B5B3A4F8 /* LSNPortableInputModels.cpp */,
 				BAB65917A66FCBF39B12EE8A /* LSNPortableInputModels.h */,
-				4FDAA96CFA665E014228328C /* LSNPortableNtscJSystem.cpp */,
-				A410A3573A637CE9261C4003 /* LSNPortableNtscSystem.cpp */,
-				E1E120AA08F81D3082605335 /* LSNPortablePalMSystem.cpp */,
-				8C15B1AC2C15E837C6A4F007 /* LSNPortablePalNSystem.cpp */,
-				67AE579531F049FE53ACAD64 /* LSNPortablePalSystem.cpp */,
 				A960993243B4E6532A17E7F1 /* LSNPortablePatchLayout.h */,
 				A25D20428710BD9082C83131 /* LSNPortablePatchModel.cpp */,
 				D8AFAF0F52361560CED1A8EB /* LSNPortablePatchModel.h */,
@@ -961,7 +951,6 @@
 				CEE119D20F80219B39C41CEE /* LSNPortableSettings.h */,
 				129DFA6FB600E81E808CBC1E /* LSNPortableStrings.cpp */,
 				29C31DB81A212A3C3174BE53 /* LSNPortableStrings.h */,
-				044B1FE3EB3EAE4D062DFA87 /* LSNPortableSystems.h */,
 				849637BC96FF182AB3117FA2 /* LSNPortableVideoLayout.h */,
 				D67F11FE4F3C72E5AEA8E0C8 /* LSNPortableVideoModel.cpp */,
 				4F4DFE4758DE7141F10CBEE3 /* LSNPortableVideoModel.h */,
@@ -1077,6 +1066,7 @@
 				53AEDD59E43459E2123A4B28 /* LSNCpuTemperatureReader.cpp */,
 				C93F8DB9C4B977F37C045330 /* LSNCpuTemperatureReader.h */,
 				1471EE02F36DCDA260B936EE /* LSNDelayedValue.h */,
+				F4CF1855FE0B96E5F66292BB /* LSNHotkeyManager.cpp */,
 				B8ADEEDAD66BB2A44D2AB718 /* LSNHotkeyManager.h */,
 				B5075052D131EE27EF82CE9F /* LSNLargeVector.h */,
 				62AD5A3BEAB2E57E63EB1394 /* LSNMd5.h */,
@@ -1180,6 +1170,7 @@
 			children = (
 				C3FB9E23AAFC94F4399C9B79 /* Apu */,
 				F6F79275ADC30EB11872D12F /* Audio */,
+				48E4A636FA0E4E41B5AFD040 /* BeesNES */,
 				F6F4BC093C391203D6588D0F /* Bus */,
 				2CAFD86787CD15FA72609789 /* Cheats */,
 				EAB3A240A0F6A4CB02CD66D0 /* ColorSpace */,
@@ -1593,6 +1584,7 @@
 				E757CF552EFAB225DB28E4FB /* PAL-CRT-Full */,
 				55B31F37F1E9D9DC105C8512 /* LSNBiLinearPostProcess.cpp */,
 				39F20C1530A4797E3AD30AAD /* LSNBiLinearPostProcess.h */,
+				C34E00707FEC58F506A82CCA /* LSNBleedPostProcess.cpp */,
 				8EA7E44D06A06EB1DCF193ED /* LSNBleedPostProcess.h */,
 				8B520A4A62B0F70FCF3ABFA5 /* LSNDx12FilterBase.h */,
 				7224911B5A94D27A3066EAB5 /* LSNDx12NtscBlarggFilter.h */,
@@ -1637,6 +1629,7 @@
 				821F9EE841C41EEF431C78DF /* LSNResamplerBase.h */,
 				9538480386F3025BC0505DA5 /* LSNRgb24Filter.cpp */,
 				380CAD2CB0A2CBD41DA9C108 /* LSNRgb24Filter.h */,
+				E142677EA9A7766FA8FFA63E /* LSNSrgbPostProcess.cpp */,
 				4B66A5D7A3CA37B6A4CCFCE4 /* LSNSrgbPostProcess.h */,
 				BDBB13114B4C2C990B8449CE /* LSNVulkanFilterBase.cpp */,
 				2618DE59AE383795EA3F5EEF /* LSNVulkanFilterBase.h */,
@@ -1740,6 +1733,15 @@
 				2254CF4F293E528C9B4317EC /* EEPreProcLexBase.cpp */,
 			);
 			path = PreProcGen;
+			sourceTree = "<group>";
+		};
+		48E4A636FA0E4E41B5AFD040 /* BeesNES */ = {
+			isa = PBXGroup;
+			children = (
+				199A95C20955E5686A4867E1 /* LSNBeesNes.cpp */,
+				BFEA5A6B159A1D935C58FA3C /* LSNBeesNes.h */,
+			);
+			path = BeesNES;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -1884,6 +1886,10 @@
 				E77D613471B937378B2BE77D /* LSNStdFile.cpp in Sources */,
 				A46352C0AEA78C5C49B1E267 /* LSNZipFile.cpp in Sources */,
 				66F37EEA8E047C743093E4D1 /* LSNBiLinearPostProcess.cpp in Sources */,
+				553C8DC93D339D374EFC473E /* LSNBeesNes.cpp in Sources */,
+				068218F0CF279F62C8DFBADD /* LSNHotkeyManager.cpp in Sources */,
+				146D0A65099447B859EE3238 /* LSNSrgbPostProcess.cpp in Sources */,
+				E55DAD7AC53E8969807654F6 /* LSNBleedPostProcess.cpp in Sources */,
 				AD46A3033E3D832589E5932D /* LSNFilterBase.cpp in Sources */,
 				8D918143D8525E9BB515BBBA /* LSNGpuFilterBase.cpp in Sources */,
 				11BDF47E7AB0E1C7B78BDF6E /* LSNLSpiroNtscFilterBase.cpp in Sources */,
@@ -1933,13 +1939,7 @@
 				AF6EC02543C28E615A0F89C2 /* LSNVulkanTextureUploader.cpp in Sources */,
 				439477B4BF51F5C6A4E4C428 /* miniz.c in Sources */,
 				671219F1B488CD3A177C70BB /* LSNFeatureSet.cpp in Sources */,
-				C0D8F8D078EA1F35B8460120 /* LSNPortableDendySystem.cpp in Sources */,
 				44D17A71623591160D2D7892 /* LSNPortableEmulator.cpp in Sources */,
-				CFB261A629E1DFD80848D7BD /* LSNPortableNtscJSystem.cpp in Sources */,
-				FDC8132783493FCDF38386D0 /* LSNPortableNtscSystem.cpp in Sources */,
-				524A63A64BF7FB7B6E0FDAC1 /* LSNPortablePalMSystem.cpp in Sources */,
-				C3911ACA02F3E7D9A4ACBCE2 /* LSNPortablePalNSystem.cpp in Sources */,
-				F1A4CC1C2022CD3867C27D68 /* LSNPortablePalSystem.cpp in Sources */,
 				57D550EA7066C32CFEF948FF /* LSNPortableSettings.cpp in Sources */,
 				41A3B028064FB065F5EA72FE /* LSNRom.cpp in Sources */,
 				C071AA320C7BB03176D59301 /* LSNRomInfo.cpp in Sources */,
