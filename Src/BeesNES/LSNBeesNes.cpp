@@ -19,6 +19,13 @@
 #include <cwchar>
 #include <filesystem>
 #include <format>
+#ifndef _WIN32
+#include <climits>
+#include <unistd.h>
+#endif	// #ifndef _WIN32
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#endif	// #ifdef __APPLE__
 
 
 namespace lsn {
