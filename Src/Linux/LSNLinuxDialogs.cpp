@@ -3209,7 +3209,7 @@ namespace lsn {
 		}
 		std::vector<std::string> vKinds;
 		for ( size_t K = 0; K < CVideoOptionsModel::KindCount(); ++K ) { vKinds.push_back( vomModel.Page( CVideoOptionsModel::SettingsPage( true, K ) ).sName ); }
-		const std::vector<std::string> vTabs = { CPortableStrings::m_pcVoHost, CPortableStrings::m_pcVoGlobal, CPortableStrings::m_pcVoPerGame };
+		const std::vector<std::string> vTabs = { CPortableStrings::m_pcVoOutput, CPortableStrings::m_pcVoGlobal, CPortableStrings::m_pcVoPerGame };
 		const int iSubW = iSettingsW;
 		const int iSubTabsH = TabsHeight( (*_cContext.pfFont), vKinds, iSubW, -1 );
 		const int iInnerW = std::max( vRects[0].iW, iSubW + iM * 2 );

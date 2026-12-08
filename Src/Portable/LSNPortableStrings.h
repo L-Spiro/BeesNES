@@ -267,7 +267,7 @@ namespace lsn {
 		static const char * const							m_pcAudioOptions;				/**< The localized text "Audio Options". */
 		static const char * const							m_pcVideo;						/**< The localized text "Video". */
 		static const char * const							m_pcVideoOptions;				/**< The localized text "Video Options". */
-		static const char * const							m_pcVoHost;						/**< The localized text "Host Machine". */
+		static const char * const							m_pcVoOutput;					/**< The localized text "Output". */
 		static const char * const							m_pcVoGlobal;					/**< The localized text "Global Settings". */
 		static const char * const							m_pcVoPerGame;					/**< The localized text "Per-Game Settings". */
 		static const char * const							m_pcVoRegionalPreset;			/**< The localized text "Regional Preset:". */

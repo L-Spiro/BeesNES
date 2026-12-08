@@ -29,7 +29,7 @@ namespace lsn {
 		// == Enumerations.
 		/** The kinds of pages. */
 		enum LSN_VIDEO_PAGE_KIND : uint32_t {
-			LSN_VPK_HOST,																						/**< The Host Machine page. */
+			LSN_VPK_HOST,																						/**< The Output page. */
 			LSN_VPK_PALETTE,																					/**< The Palette filter. */
 			LSN_VPK_BLARGG,																						/**< Blargg's NTSC filter. */
 			LSN_VPK_LSPIRO_NTSC,																				/**< The L. Spiro NTSC filters. */
@@ -198,7 +198,7 @@ namespace lsn {
 		static const wchar_t *								Label( LSN_VIDEO_FIELD _vfField, const LSN_FIELD_TARGET &_ftTarget );
 
 		/**
-		 * Gets the groups shown in the left column of a page (the common settings, or the display settings of the Host Machine page).
+		 * Gets the groups shown in the left column of a page (the common settings, or the display settings of the Output page).
 		 *
 		 * \param _vpkKind The kind of page.
 		 * \param _sTotal Holds the returned number of groups.
@@ -220,7 +220,7 @@ namespace lsn {
 		 *
 		 * \param _vpkKind The kind of page.
 		 * \param _sTotal Holds the returned number of presets.
-		 * \return Returns the regions that have presets for the given kind of page (empty for the Host Machine page).
+		 * \return Returns the regions that have presets for the given kind of page (empty for the Output page).
 		 */
 		static const LSN_PPU_METRICS *						Presets( LSN_VIDEO_PAGE_KIND _vpkKind, size_t &_sTotal );
 
@@ -281,7 +281,7 @@ namespace lsn {
 		static inline const std::wstring &					PaletteFolder() { return m_wsPaletteFolder; }
 
 		/**
-		 * Gets the field shown in the same row as a field, in the place of the field's description on the Host Machine page (the edit of
+		 * Gets the field shown in the same row as a field, in the place of the field's description on the Output page (the edit of
 		 *	the pixel aspect ratio beside its preset).  Such a field is not listed in a group of its own.
 		 *
 		 * \param _vfField The field.
@@ -432,7 +432,7 @@ namespace lsn {
 		 * Gets the GPU settings shown on a page.
 		 *
 		 * \param _ftTarget The settings being edited.
-		 * \return Returns the GPU settings that the common settings of the page edit, or nullptr for the Host Machine page.
+		 * \return Returns the GPU settings that the common settings of the page edit, or nullptr for the Output page.
 		 */
 		static LSN_GPU_FILTER_OPTIONS *						GpuOptions( const LSN_FIELD_TARGET &_ftTarget );
 

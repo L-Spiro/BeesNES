@@ -1114,7 +1114,7 @@
 
 // Video Options.
 #define LSN_STR_VO_TITLE															Video Options
-#define LSN_STR_VO_HOST_MACHINE														Host Machine
+#define LSN_STR_VO_OUTPUT															Output
 #define LSN_STR_VO_GLOBAL_SETTINGS													Global Settings
 #define LSN_STR_VO_PERGAME_SETTINGS													Per-Game Settings
 #define LSN_STR_VO_TAB_PALETTE														Palette

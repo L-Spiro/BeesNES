@@ -72,7 +72,7 @@ namespace lsn {
 
 		CWidget * pwGlobal = CVideoOptionsWindowLayout::CreateSettingsPage( this, &m_pdGlobal );
 		CWidget * pwPerGame = CVideoOptionsWindowLayout::CreateSettingsPage( this, &m_pdPerGame );
-		// The Host Machine page sizes its columns with the font of the filter pages (the font of a settings page).
+		// The Output page sizes its columns with the font of the filter pages (the font of a settings page).
 		CWidget * pwHost = CVideoOptionsWindowLayout::CreateFieldPage( this, &m_pdHost, pwGlobal );
 		if ( !pwHost || !pwGlobal || !pwPerGame ) { return LSW_H_CONTINUE; }
 		m_vPages.push_back( pwHost );
@@ -90,7 +90,7 @@ namespace lsn {
 		}
 
 		static const wchar_t * pwcTitles[] = {
-			LSN_LSTR( LSN_STR_VO_HOST_MACHINE ),
+			LSN_LSTR( LSN_STR_VO_OUTPUT ),
 			LSN_LSTR( LSN_STR_VO_GLOBAL_SETTINGS ),
 			LSN_LSTR( LSN_STR_VO_PERGAME_SETTINGS ),
 		};

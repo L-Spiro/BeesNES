@@ -37,7 +37,7 @@ namespace lsn {
 #define LSN_VO_W										(LSN_LEFT_JUST + LSN_VO_LEFT_W + LSN_LEFT_JUST + LSN_VO_RIGHT_W + LSN_LEFT_JUST)
 /** The height of the dialog before it is fitted to its pages. */
 #define LSN_VO_H										400
-/** The height of a description on the Host Machine page before the page measures it. */
+/** The height of a description on the Output page before the page measures it. */
 #define LSN_VO_DESC_H									(LSN_DEF_STATIC_HEIGHT * 3)
 /** The width of the label of the result of the pixel aspect ratio (its edit fills the rest of the row before it). */
 #define LSN_VO_ASPECT_RESULT_W							100
@@ -178,7 +178,7 @@ namespace lsn {
 	}
 
 	/**
-	 * Creates a page of fields (the Host Machine page or a filter page).
+	 * Creates a page of fields (the Output page or a filter page).
 	 *
 	 * \param _pwParent The parent widget.
 	 * \param _ppdData The data of the page.  Must remain valid for the lifetime of the page.
@@ -289,7 +289,7 @@ namespace lsn {
 	}
 
 	/**
-	 * Builds the layout of the Host Machine page:  each setting on the left with its description on the right (or, for a setting with a
+	 * Builds the layout of the Output page:  each setting on the left with its description on the right (or, for a setting with a
 	 *	row companion (CVideoOptionsFields::RowCompanion()), the companion's edit and the label of its result).  The page lays the rows
 	 *	out again once it knows the heights of the descriptions (see CVideoOptionsPage::LayOutDescriptions()).
 	 *

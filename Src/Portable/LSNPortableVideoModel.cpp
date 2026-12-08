@@ -12,7 +12,7 @@
 namespace lsn {
 
 	/**
-	 * Builds the pages of the Video window (Host Machine, then global and per-game pages of each kind) and backs up the options so that
+	 * Builds the pages of the Video window (Output, then global and per-game pages of each kind) and backs up the options so that
 	 *	Cancel() can restore them.
 	 *
 	 * \param _ppeEmu The emulator whose options are edited.
@@ -120,7 +120,7 @@ namespace lsn {
 	}
 
 	/**
-	 * Determines whether a page can be edited:  global pages and the Host Machine page always, per-game pages only while per-game settings
+	 * Determines whether a page can be edited:  global pages and the Output page always, per-game pages only while per-game settings
 	 *	are in use.
 	 *
 	 * \param _sPage The page index.
@@ -194,7 +194,7 @@ namespace lsn {
 	}
 
 	/**
-	 * Gets the tool tip (or Host Machine description) of a field.
+	 * Gets the tool tip (or Output description) of a field.
 	 *
 	 * \param _vfField The field.
 	 * \return Returns the UTF-8 tool tip, or an empty string.

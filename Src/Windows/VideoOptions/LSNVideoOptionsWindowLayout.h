@@ -74,7 +74,7 @@ namespace lsn {
 		static BOOL											CreateVideoOptionsDialog( CWidget * _pwParent, LSN_VIDEO_OPTIONS_DATA &_vodData );
 
 		/**
-		 * Creates a page of fields (the Host Machine page or a filter page).
+		 * Creates a page of fields (the Output page or a filter page).
 		 *
 		 * \param _pwParent The parent widget.
 		 * \param _ppdData The data of the page.  Must remain valid for the lifetime of the page.
@@ -109,7 +109,7 @@ namespace lsn {
 		static inline WORD									ControlId( CVideoOptionsFields::LSN_VIDEO_FIELD _vfField ) { return WORD( CWinUtilities::LSN_VOWI_FIELD_FIRST + _vfField * 2 + 1 ); }
 
 		/**
-		 * Gets the control ID of the description of a field (Host Machine page only).
+		 * Gets the control ID of the description of a field (Output page only).
 		 *
 		 * \param _vfField The field.
 		 * \return Returns the control ID of the description of the field.
@@ -117,7 +117,7 @@ namespace lsn {
 		static inline WORD									DescriptionId( CVideoOptionsFields::LSN_VIDEO_FIELD _vfField ) { return WORD( CWinUtilities::LSN_VOWI_FIELD_FIRST + CVideoOptionsFields::LSN_VF_TOTAL * 2 + _vfField ); }
 
 		/**
-		 * Gets the control ID of the separator below a field (Host Machine page only).
+		 * Gets the control ID of the separator below a field (Output page only).
 		 *
 		 * \param _vfField The field.
 		 * \return Returns the control ID of the separator below the field.
@@ -168,7 +168,7 @@ namespace lsn {
 		static void											BuildFieldPage( CVideoOptionsFields::LSN_VIDEO_PAGE_KIND _vpkKind, INT _iRightW, std::vector<LSW_WIDGET_LAYOUT> &_vLayout );
 
 		/**
-		 * Builds the layout of the Host Machine page:  each setting on the left with its description on the right.  The page lays the
+		 * Builds the layout of the Output page:  each setting on the left with its description on the right.  The page lays the
 		 *	rows out again once it knows the heights of the descriptions (see CVideoOptionsPage::LayOutDescriptions()).
 		 *
 		 * \param _iRightW The width of the right column, in dialog units.

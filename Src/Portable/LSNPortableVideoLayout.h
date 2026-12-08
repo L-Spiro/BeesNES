@@ -74,7 +74,7 @@ namespace lsn {
 		/**
 		 * Gets the width of a column of groups.
 		 *
-		 * \param _bHost True for the Host Machine page, whose rows have a description beside each control.
+		 * \param _bHost True for the Output page, whose rows have a description beside each control.
 		 * \return Returns the width of a column, in points.
 		 */
 		static int												ColumnW( bool _bHost ) {

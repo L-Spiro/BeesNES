@@ -5,7 +5,7 @@
  *
  * Written by: Shawn (L. Spiro) Wilcoxen
  *
- * Description: A page of fields in the Video Options dialog (the Host Machine page or the page of a filter).
+ * Description: A page of fields in the Video Options dialog (the Output page or the page of a filter).
  */
 
 #pragma once
@@ -25,7 +25,7 @@ namespace lsn {
 	 * Class CVideoOptionsPage
 	 * \brief A page of fields in the Video Options dialog.
 	 *
-	 * Description: A page of fields in the Video Options dialog (the Host Machine page or the page of a filter).  Every change is written
+	 * Description: A page of fields in the Video Options dialog (the Output page or the page of a filter).  Every change is written
 	 *	to the options immediately and applied to the emulator, so that it shows on the screen.
 	 */
 	class CVideoOptionsPage : public lsw::CWidget {
@@ -122,7 +122,7 @@ namespace lsn {
 		void												UpdatePaletteDisplay();
 
 		/**
-		 * Fills in the descriptions of the Host Machine page and lays its rows out around their measured heights.
+		 * Fills in the descriptions of the Output page and lays its rows out around their measured heights.
 		 */
 		void												LayOutDescriptions();
 

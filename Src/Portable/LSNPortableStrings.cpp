@@ -360,7 +360,7 @@ namespace lsn {
 	const char * const CPortableStrings::m_pcAudioOptions = Ui( LSN_STR( LSN_AUDIO_OPTIONS_ ) );
 	const char * const CPortableStrings::m_pcVideo = Ui( LSN_STR( LSN_VIDEO ) );
 	const char * const CPortableStrings::m_pcVideoOptions = Ui( LSN_STR( LSN_STR_VO_TITLE ) );
-	const char * const CPortableStrings::m_pcVoHost = Ui( LSN_STR( LSN_STR_VO_HOST_MACHINE ) );
+	const char * const CPortableStrings::m_pcVoOutput = Ui( LSN_STR( LSN_STR_VO_OUTPUT ) );
 	const char * const CPortableStrings::m_pcVoGlobal = Ui( LSN_STR( LSN_STR_VO_GLOBAL_SETTINGS ) );
 	const char * const CPortableStrings::m_pcVoPerGame = Ui( LSN_STR( LSN_STR_VO_PERGAME_SETTINGS ) );
 	const char * const CPortableStrings::m_pcVoRegionalPreset = Ui( LSN_STR( LSN_STR_VO_REGIONAL_PRESET ) );

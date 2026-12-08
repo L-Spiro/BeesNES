@@ -28,7 +28,7 @@ namespace lsn {
 	 * Class CVideoOptionsWindow
 	 * \brief The Video Options dialog.
 	 *
-	 * Description: The Video Options dialog.  It has 3 tabs:  Host Machine, Global Settings, and Per-Game Settings (whose check box turns
+	 * Description: The Video Options dialog.  It has 3 tabs:  Output, Global Settings, and Per-Game Settings (whose check box turns
 	 *	the per-game settings on or off).  Changes are applied immediately; Cancel restores the settings the dialog started with.
 	 */
 	class CVideoOptionsWindow : public lsw::CMainWindow {
@@ -83,7 +83,7 @@ namespace lsn {
 		// == Enumerations.
 		/** The tabs. */
 		enum LSN_TABS : int {
-			LSN_T_HOST,																							/**< The Host Machine tab. */
+			LSN_T_HOST,																							/**< The Output tab. */
 			LSN_T_GLOBAL,																						/**< The Global Settings tab. */
 			LSN_T_PER_GAME,																						/**< The Per-Game Settings tab. */
 		};
@@ -91,7 +91,7 @@ namespace lsn {
 
 		// == Members.
 		CVideoOptionsWindowLayout::LSN_VIDEO_OPTIONS_DATA *	m_pvodData;									/**< The data of the dialog. */
-		CVideoOptionsWindowLayout::LSN_PAGE_DATA			m_pdHost;									/**< The data of the Host Machine page. */
+		CVideoOptionsWindowLayout::LSN_PAGE_DATA			m_pdHost;									/**< The data of the Output page. */
 		CVideoOptionsWindowLayout::LSN_PAGE_DATA			m_pdGlobal;									/**< The data of the Global Settings page. */
 		CVideoOptionsWindowLayout::LSN_PAGE_DATA			m_pdPerGame;								/**< The data of the Per-Game Settings page. */
 		std::vector<CWidget *>								m_vPages;									/**< The pages. */

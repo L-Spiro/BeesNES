@@ -301,7 +301,7 @@ namespace {
 
 	LSNVideoFlippedView * pvContent = [[LSNVideoFlippedView alloc] initWithFrame:NSMakeRect( 0, 0, 100, 100 )];
 	const int iTabsY = iM + CPortableInputLayouts::LSN_LABEL + iM;
-	m_ptvTabs = Tabs( pvContent, NSMakePoint( iM, iTabsY ), vTop, { CPortableStrings::m_pcVoHost, CPortableStrings::m_pcVoGlobal, CPortableStrings::m_pcVoPerGame }, iInnerW, iInnerH );
+	m_ptvTabs = Tabs( pvContent, NSMakePoint( iM, iTabsY ), vTop, { CPortableStrings::m_pcVoOutput, CPortableStrings::m_pcVoGlobal, CPortableStrings::m_pcVoPerGame }, iInnerW, iInnerH );
 	m_ptvTabs.delegate = self;
 	const NSRect rTabs = m_ptvTabs.frame;
 	const int iW = int( rTabs.size.width ) + iM * 2;

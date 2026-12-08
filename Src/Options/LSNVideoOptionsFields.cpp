@@ -124,12 +124,12 @@ namespace lsn {
 	};
 
 	// == Groups.
-	/** The Host Machine display fields. */
+	/** The Output display fields. */
 	static const CVideoOptionsFields::LSN_VIDEO_FIELD		s_vfHostDisplay[] = {
 		CVideoOptionsFields::LSN_VF_MONITOR_PRESET, CVideoOptionsFields::LSN_VF_MONITOR_COLOR_SPACE, CVideoOptionsFields::LSN_VF_MONITOR_GAMMA,
 		CVideoOptionsFields::LSN_VF_WHITE_ADAPTATION, CVideoOptionsFields::LSN_VF_GAMUT, CVideoOptionsFields::LSN_VF_OUTPUT_RANGE,
 	};
-	/** The Host Machine presentation fields. */
+	/** The Output presentation fields. */
 	static const CVideoOptionsFields::LSN_VIDEO_FIELD		s_vfHostPresentation[] = {
 		CVideoOptionsFields::LSN_VF_VSYNC, CVideoOptionsFields::LSN_VF_ASPECT_PRESET,
 	};
@@ -210,7 +210,7 @@ namespace lsn {
 		CVideoOptionsFields::LSN_VF_LMP_BLEND, CVideoOptionsFields::LSN_VF_LMP_CHROMA_CORRECTION,
 	};
 
-	/** The left column of the Host Machine page. */
+	/** The left column of the Output page. */
 	static const CVideoOptionsFields::LSN_FIELD_GROUP		s_fgHostLeft[] = {
 		{ LSN_LSTR( LSN_STR_VO_GROUP_DISPLAY ),				s_vfHostDisplay,			std::size( s_vfHostDisplay ) },
 		{ LSN_LSTR( LSN_STR_VO_GROUP_PRESENTATION ),		s_vfHostPresentation,		std::size( s_vfHostPresentation ) },
@@ -545,7 +545,7 @@ namespace lsn {
 	}
 
 	/**
-	 * Gets the groups shown in the left column of a page (the common settings, or the display settings of the Host Machine page).
+	 * Gets the groups shown in the left column of a page (the common settings, or the display settings of the Output page).
 	 *
 	 * \param _vpkKind The kind of page.
 	 * \param _sTotal Holds the returned number of groups.
@@ -588,7 +588,7 @@ namespace lsn {
 	 *
 	 * \param _vpkKind The kind of page.
 	 * \param _sTotal Holds the returned number of presets.
-	 * \return Returns the regions that have presets for the given kind of page (empty for the Host Machine page).
+	 * \return Returns the regions that have presets for the given kind of page (empty for the Output page).
 	 */
 	const LSN_PPU_METRICS * CVideoOptionsFields::Presets( LSN_VIDEO_PAGE_KIND _vpkKind, size_t &_sTotal ) {
 		switch ( _vpkKind ) {
@@ -628,7 +628,7 @@ namespace lsn {
 	 */
 	const wchar_t * CVideoOptionsFields::TabName( LSN_VIDEO_PAGE_KIND _vpkKind ) {
 		switch ( _vpkKind ) {
-			case LSN_VPK_HOST : { return LSN_LSTR( LSN_STR_VO_HOST_MACHINE ); }
+			case LSN_VPK_HOST : { return LSN_LSTR( LSN_STR_VO_OUTPUT ); }
 			case LSN_VPK_PALETTE : { return LSN_LSTR( LSN_STR_VO_TAB_PALETTE ); }
 			case LSN_VPK_BLARGG : { return LSN_LSTR( LSN_STR_VO_TAB_BLARGG ); }
 			case LSN_VPK_LSPIRO_NTSC : { return LSN_LSTR( LSN_STR_VO_TAB_LSPIRO_NTSC ); }
@@ -1538,7 +1538,7 @@ namespace lsn {
 	 * Gets the GPU settings shown on a page.
 	 *
 	 * \param _ftTarget The settings being edited.
-	 * \return Returns the GPU settings that the common settings of the page edit, or nullptr for the Host Machine page.
+	 * \return Returns the GPU settings that the common settings of the page edit, or nullptr for the Output page.
 	 */
 	LSN_GPU_FILTER_OPTIONS * CVideoOptionsFields::GpuOptions( const LSN_FIELD_TARGET &_ftTarget ) {
 		if ( !_ftTarget.pfroFilters ) { return nullptr; }
@@ -1555,7 +1555,7 @@ namespace lsn {
 	}
 
 	/**
-	 * Gets the field shown in the same row as a field, in the place of the field's description on the Host Machine page (the edit of
+	 * Gets the field shown in the same row as a field, in the place of the field's description on the Output page (the edit of
 	 *	the pixel aspect ratio beside its preset).  Such a field is not listed in a group of its own.
 	 *
 	 * \param _vfField The field.

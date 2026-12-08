@@ -5,7 +5,7 @@
  *
  * Written by: Shawn (L. Spiro) Wilcoxen
  *
- * Description: A page of fields in the Video Options dialog (the Host Machine page or the page of a filter).
+ * Description: A page of fields in the Video Options dialog (the Output page or the page of a filter).
  */
 
 #include "LSNVideoOptionsPage.h"
@@ -423,7 +423,7 @@ namespace lsn {
 	}
 
 	/**
-	 * Fills in the descriptions of the Host Machine page and lays its rows out around their measured heights (a row whose setting has a
+	 * Fills in the descriptions of the Output page and lays its rows out around their measured heights (a row whose setting has a
 	 *	row companion holds the companion's edit and the 2-line label of its result in the place of the description).
 	 */
 	void CVideoOptionsPage::LayOutDescriptions() {
