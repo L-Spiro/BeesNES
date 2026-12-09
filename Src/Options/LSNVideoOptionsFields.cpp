@@ -15,7 +15,7 @@
 #include "../Filters/LSNNesPalette.h"
 #include "../Filters/LSNResamplerBase.h"
 #include "../Localization/LSNLocalization.h"
-#include "../Portable/LSNPortableExpression.h"
+#include "../Utilities/LSNExpression.h"
 
 #include <algorithm>
 #include <cmath>
@@ -1666,7 +1666,7 @@ namespace lsn {
 				if ( uint32_t( wcThis ) >= 0x80 ) { return false; }
 				sText.push_back( char( wcThis ) );
 			}
-			if ( !CPortableExpression::AsDoubles( sText, _vRatios ) ) { return false; }
+			if ( !CExpression::AsDoubles( sText, _vRatios ) ) { return false; }
 			if ( _vRatios.empty() || _vRatios.size() > 2 ) { return false; }
 			for ( double dThis : _vRatios ) {
 				if ( !std::isfinite( dThis ) || dThis <= 0.0 || dThis > 64.0 ) { return false; }

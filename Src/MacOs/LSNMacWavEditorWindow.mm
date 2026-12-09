@@ -1872,17 +1872,14 @@ namespace {
 namespace lsn {
 
 	/**
-	 * Shows the WAV Editor dialog (modal), loading its settings before and saving them after.
+	 * Shows the WAV Editor dialog (modal).
 	 *
-	 * \param _pDataFolder The data folder of the application (WavEditor.bin and the WAVEditor characteristics folder are kept in it).
+	 * \param _pDataFolder The data folder of the application (the WAVEditor characteristics folder is kept in it).
+	 * \param _wewoOptions The WAV Editor window options (LSN_OPTIONS::wewoWavEditorWindow), updated when the dialog closes.
 	 */
-	void CMacWavEditorDialog::Show( const std::filesystem::path &_pDataFolder ) {
-		const std::filesystem::path pOptions = _pDataFolder / "WavEditor.bin";
-		LSN_WAV_EDITOR_WINDOW_OPTIONS wewoOptions;
-		CWavEditorModel::LoadOptions( pOptions, wewoOptions );
+	void CMacWavEditorDialog::Show( const std::filesystem::path &_pDataFolder, LSN_WAV_EDITOR_WINDOW_OPTIONS &_wewoOptions ) {
 		LSNWavEditorDialog * pwedDialog = [[LSNWavEditorDialog alloc] init];
-		const LSN_WAV_EDITOR_WINDOW_OPTIONS wewoSave = [pwedDialog runWithOptions:wewoOptions charFolder:_pDataFolder / "WAVEditor"];
-		CWavEditorModel::SaveOptions( pOptions, wewoSave );
+		_wewoOptions = [pwedDialog runWithOptions:_wewoOptions charFolder:_pDataFolder / "WAVEditor"];
 	}
 
 }

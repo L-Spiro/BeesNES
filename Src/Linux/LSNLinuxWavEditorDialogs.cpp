@@ -348,20 +348,18 @@ namespace lsn {
 	 * Shows the WAV Editor dialog.
 	 *
 	 * \param _cContext The application context.
-	 * \param _pDataFolder The folder in which the WAV Editor keeps its settings.
+	 * \param _pDataFolder The folder in which the WAV Editor keeps its characteristics (WAVEditor/).
+	 * \param _wewoOptions The WAV Editor window options (LSN_OPTIONS::wewoWavEditorWindow), updated when the dialog closes.
 	 */
-	void CLinuxInputDialogs::ShowWavEditor( const LSN_CONTEXT &_cContext, const std::filesystem::path &_pDataFolder ) {
+	void CLinuxInputDialogs::ShowWavEditor( const LSN_CONTEXT &_cContext, const std::filesystem::path &_pDataFolder, LSN_WAV_EDITOR_WINDOW_OPTIONS &_wewoOptions ) {
 		using WEM = CWavEditorModel;
 		const CLinuxFont & fFont = (*_cContext.pfFont);
 		const int iM = CPortableInputLayouts::LSN_M;
 		const int iCtrl = CPortableInputLayouts::LSN_CTRL;
 		const int iLabelH = CPortableInputLayouts::LSN_LABEL;
 		const int iTitle = CPortableInputLayouts::LSN_TITLE;
-		const std::filesystem::path pOptions = _pDataFolder / "WavEditor.bin";
-		LSN_WAV_EDITOR_WINDOW_OPTIONS wewoOptions;
-		WEM::LoadOptions( pOptions, wewoOptions );
 		WEM wemModel;
-		wemModel.Init( wewoOptions, _pDataFolder / "WAVEditor" );
+		wemModel.Init( _wewoOptions, _pDataFolder / "WAVEditor" );
 
 		CLinuxDialog dDlg( _cContext.pdDisplay, fFont );
 		const int iTabsX = iM + LSN_FILES_W + iM;
@@ -1247,7 +1245,7 @@ namespace lsn {
 		dDlg.SetFocus( LSN_WT_FILES );
 		dDlg.Create( _cContext.wParent, Loc( CPortableStrings::m_pcWeWavEditor ), iW, iH );
 		dDlg.Run();
-		WEM::SaveOptions( pOptions, wemModel.WindowOptions() );
+		_wewoOptions = wemModel.WindowOptions();
 	}
 
 }

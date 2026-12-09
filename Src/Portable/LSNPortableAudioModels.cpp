@@ -1,5 +1,5 @@
 #include "LSNPortableAudioModels.h"
-#include "LSNPortableExpression.h"
+#include "../Utilities/LSNExpression.h"
 #include "LSNPortableStrings.h"
 #include "../Apu/LSNApu2A0X.h"
 #include "../Audio/LSNAudio.h"
@@ -308,7 +308,7 @@ namespace lsn {
 	 */
 	bool CAudioPageModel::ParseDouble( const std::string &_sText, double &_dValue ) {
 		double dVal;
-		if ( !CPortableExpression::AsDouble( _sText, dVal ) || !std::isfinite( dVal ) ) { return false; }
+		if ( !CExpression::AsDouble( _sText, dVal ) || !std::isfinite( dVal ) ) { return false; }
 		_dValue = dVal;
 		return true;
 	}
@@ -323,9 +323,9 @@ namespace lsn {
 	bool CAudioPageModel::ParseUInt64( const std::string &_sText, uint64_t &_ui64Value ) {
 		// A negative result is rejected rather than converted.
 		double dVal;
-		if ( !CPortableExpression::AsDouble( _sText, dVal ) || dVal < 0.0 ) { return false; }
+		if ( !CExpression::AsDouble( _sText, dVal ) || dVal < 0.0 ) { return false; }
 		uint64_t ui64Val;
-		if ( !CPortableExpression::AsUInt64( _sText, ui64Val ) ) { return false; }
+		if ( !CExpression::AsUInt64( _sText, ui64Val ) ) { return false; }
 		_ui64Value = ui64Val;
 		return true;
 	}
@@ -461,7 +461,7 @@ namespace lsn {
 	bool CAudioPageModel::ParseLpf( const std::string &_sText, float &_fPole, float &_fZero ) {
 		// A frequency, or {pole,zero} (each an expression).
 		std::vector<double> vValues;
-		if ( !CPortableExpression::AsDoubles( _sText, vValues ) || vValues.empty() || vValues.size() > 2 ) { return false; }
+		if ( !CExpression::AsDoubles( _sText, vValues ) || vValues.empty() || vValues.size() > 2 ) { return false; }
 		for ( double dThis : vValues ) {
 			if ( !std::isfinite( dThis ) ) { return false; }
 		}

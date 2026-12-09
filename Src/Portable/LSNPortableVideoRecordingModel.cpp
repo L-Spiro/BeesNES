@@ -8,7 +8,7 @@
  */
 
 #include "LSNPortableVideoRecordingModel.h"
-#include "LSNPortableExpression.h"
+#include "../Utilities/LSNExpression.h"
 #include "LSNPortableStrings.h"
 #include "../Utilities/LSNUtilities.h"
 #include "../Video/LSNFfmpegProcess.h"
@@ -445,7 +445,7 @@ namespace lsn {
 	 */
 	bool CVideoRecordingModel::ParseFrameRate( const std::string &_sText, uint32_t &_ui32Num, uint32_t &_ui32Den ) {
 		std::vector<double> vValues;
-		if ( !CPortableExpression::AsDoubles( _sText, vValues ) ) { return false; }
+		if ( !CExpression::AsDoubles( _sText, vValues ) ) { return false; }
 		if ( vValues.size() != 1 && vValues.size() != 2 ) { return false; }
 		uint32_t ui32Values[2] = { 0, 1 };
 		for ( size_t I = 0; I < vValues.size(); ++I ) {
@@ -623,7 +623,7 @@ namespace lsn {
 
 			if ( veoTmp.scStart == LSN_VIDEO_EXPORT_OPTIONS::LSN_VSC_START_AT_FRAME ) {
 				uint64_t ui64Value;
-				if ( !CPortableExpression::AsUInt64( m_sTexts[LSN_T_START], ui64Value ) ) {
+				if ( !CExpression::AsUInt64( m_sTexts[LSN_T_START], ui64Value ) ) {
 					_eError.sMessage = Format( CPortableStrings::m_pcVrErrStartFrame, "60*60" );
 					_eError.tField = LSN_T_START;
 					return false;
@@ -633,7 +633,7 @@ namespace lsn {
 			}
 			if ( veoTmp.ecEnd == LSN_VIDEO_EXPORT_OPTIONS::LSN_VEC_END_AT_FRAME ) {
 				uint64_t ui64Value;
-				if ( !CPortableExpression::AsUInt64( m_sTexts[LSN_T_END], ui64Value ) ) {
+				if ( !CExpression::AsUInt64( m_sTexts[LSN_T_END], ui64Value ) ) {
 					_eError.sMessage = Format( CPortableStrings::m_pcVrErrEndFrame, "60*60*2" );
 					_eError.tField = LSN_T_END;
 					return false;
@@ -648,7 +648,7 @@ namespace lsn {
 			}
 			else if ( veoTmp.ecEnd == LSN_VIDEO_EXPORT_OPTIONS::LSN_VEC_DURATION ) {
 				double dValue;
-				if ( !CPortableExpression::AsDouble( m_sTexts[LSN_T_END], dValue ) || !(dValue > 0.0 && dValue < 1.0e9) ) {
+				if ( !CExpression::AsDouble( m_sTexts[LSN_T_END], dValue ) || !(dValue > 0.0 && dValue < 1.0e9) ) {
 					_eError.sMessage = Format( CPortableStrings::m_pcVrErrDuration, "60*2 + 30" );
 					_eError.tField = LSN_T_END;
 					return false;
@@ -762,7 +762,7 @@ namespace lsn {
 	bool CVideoRecordingModel::ReadRangedValue( LSN_TEXTS _tField, int32_t _i32Min, int32_t _i32Max, int32_t &_i32Value ) const {
 		if ( _tField >= LSN_T_TOTAL ) { return false; }
 		int64_t i64Value;
-		if ( !CPortableExpression::AsInt64( m_sTexts[_tField], i64Value ) ) { return false; }
+		if ( !CExpression::AsInt64( m_sTexts[_tField], i64Value ) ) { return false; }
 		if ( i64Value < _i32Min || i64Value > _i32Max ) { return false; }
 		_i32Value = int32_t( i64Value );
 		return true;

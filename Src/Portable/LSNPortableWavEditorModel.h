@@ -645,24 +645,6 @@ namespace lsn {
 		void													FindLoopsApply( size_t _sIdx );
 
 		/**
-		 * Loads the saved window options.
-		 *
-		 * \param _pPath The path of the file.
-		 * \param _wewoOptions Receives the options.
-		 * \return Returns true if the options were loaded.
-		 */
-		static bool												LoadOptions( const std::filesystem::path &_pPath, LSN_WAV_EDITOR_WINDOW_OPTIONS &_wewoOptions );
-
-		/**
-		 * Saves the window options.
-		 *
-		 * \param _pPath The path of the file.
-		 * \param _wewoOptions The options to save.
-		 * \return Returns true if the options were saved.
-		 */
-		static bool												SaveOptions( const std::filesystem::path &_pPath, const LSN_WAV_EDITOR_WINDOW_OPTIONS &_wewoOptions );
-
-		/**
 		 * Evaluates text as an expression with a numeric result.
 		 *
 		 * \param _wsText The text to evaluate.

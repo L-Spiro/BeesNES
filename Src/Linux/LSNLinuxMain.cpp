@@ -1348,7 +1348,8 @@ namespace lsn {
 					break;
 				}
 				case LSN_C_WAV_EDITOR : {
-					CLinuxInputDialogs::ShowWavEditor( Context(), m_pData );
+					CLinuxInputDialogs::ShowWavEditor( Context(), m_pData, m_ppeEmu->Options().wewoWavEditorWindow );
+					m_ppeEmu->SaveSettings();
 					break;
 				}
 				case LSN_C_CHEATS : {

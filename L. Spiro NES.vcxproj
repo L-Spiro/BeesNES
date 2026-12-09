@@ -2153,7 +2153,7 @@ xcopy "$(ProjectDir)Cheats" "$(SolutionDir)$(Platform)\$(Configuration)\Cheats" 
     <ClInclude Include="Src\Windows\Audio\LSNAudioOptionsWindow.h" />
     <ClInclude Include="Src\Windows\Audio\LSNAudioOptionsWindowLayout.h" />
     <ClInclude Include="Src\Options\LSNVideoOptionsFields.h" />
-    <ClInclude Include="Src\Portable\LSNPortableExpression.h" />
+    <ClInclude Include="Src\Utilities\LSNExpression.h" />
     <ClInclude Include="Src\Options\LSNVideoSettingsIo.h" />
     <ClInclude Include="Src\Windows\VideoOptions\LSNPaletteDisplay.h" />
     <ClInclude Include="Src\Windows\VideoOptions\LSNVideoOptionsPage.h" />
@@ -2371,7 +2371,7 @@ xcopy "$(ProjectDir)Cheats" "$(SolutionDir)$(Platform)\$(Configuration)\Cheats" 
     <ClCompile Include="Src\Windows\Audio\LSNAudioOptionsWindow.cpp" />
     <ClCompile Include="Src\Windows\Audio\LSNAudioOptionsWindowLayout.cpp" />
     <ClCompile Include="Src\Options\LSNVideoOptionsFields.cpp" />
-    <ClCompile Include="Src\Portable\LSNPortableExpression.cpp" />
+    <ClCompile Include="Src\Utilities\LSNExpression.cpp" />
     <ClCompile Include="Src\Options\LSNVideoSettingsIo.cpp" />
     <ClCompile Include="Src\Windows\VideoOptions\LSNPaletteDisplay.cpp" />
     <ClCompile Include="Src\Windows\VideoOptions\LSNVideoOptionsPage.cpp" />

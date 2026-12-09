@@ -1,5 +1,5 @@
 #include "LSNPortableInputModels.h"
-#include "LSNPortableExpression.h"
+#include "../Utilities/LSNExpression.h"
 #include "../Input/LSNKeyboardState.h"
 #include "../Utilities/LSNUtilities.h"
 #include "LSNPortableStrings.h"
@@ -652,7 +652,7 @@ namespace lsn {
 		}
 		// The speed is an expression (such as "2*3").
 		int64_t i64Speed;
-		if ( CPortableExpression::AsInt64( sSpeed, i64Speed ) && i64Speed >= 1 && i64Speed <= int64_t( LSN_TURBO_SPEED_MAX ) ) {
+		if ( CExpression::AsInt64( sSpeed, i64Speed ) && i64Speed >= 1 && i64Speed <= int64_t( LSN_TURBO_SPEED_MAX ) ) {
 			m_pioOptions->ui8TurboSpeed = uint8_t( i64Speed );
 		}
 	}

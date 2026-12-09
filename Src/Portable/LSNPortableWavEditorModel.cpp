@@ -1,7 +1,7 @@
 #include "LSNPortableWavEditorModel.h"
 #include "LSNPortableStrings.h"
 #include "LSNPortableCheatsModel.h"
-#include "LSNPortableExpression.h"
+#include "../Utilities/LSNExpression.h"
 #include "../Audio/LSNAudioOptions.h"
 #include "../File/LSNFileStream.h"
 #include "../File/LSNStdFile.h"
@@ -1143,53 +1143,6 @@ namespace lsn {
 	}
 
 	/**
-	 * Loads the saved window options.
-	 *
-	 * \param _pPath The path of the file.
-	 * \param _wewoOptions Receives the options.
-	 * \return Returns true if the options were loaded.
-	 */
-	bool CWavEditorModel::LoadOptions( const std::filesystem::path &_pPath, LSN_WAV_EDITOR_WINDOW_OPTIONS &_wewoOptions ) {
-		try {
-			CStdFile sfFile;
-			if ( !sfFile.Open( _pPath.u16string().c_str() ) ) { return false; }
-			CFileStream sStream( sfFile );
-			const uint8_t ui8Header[] = { 'B', 'W', 'E', 'O' };
-			for ( auto ui8Expected : ui8Header ) {
-				uint8_t ui8Tmp;
-				if ( !sStream.ReadUi8( ui8Tmp ) || ui8Tmp != ui8Expected ) { return false; }
-			}
-			uint8_t ui8Version;
-			if ( !sStream.ReadUi8( ui8Version ) || ui8Version > LSN_WAV_EDITOR_VERSION ) { return false; }
-			LSN_WAV_EDITOR_WINDOW_OPTIONS wewoTmp;
-			if ( !wewoTmp.Load( sStream, ui8Version ) ) { return false; }
-			_wewoOptions = std::move( wewoTmp );
-			return true;
-		}
-		catch ( ... ) { return false; }
-	}
-
-	/**
-	 * Saves the window options.
-	 *
-	 * \param _pPath The path of the file.
-	 * \param _wewoOptions The options to save.
-	 * \return Returns true if the options were saved.
-	 */
-	bool CWavEditorModel::SaveOptions( const std::filesystem::path &_pPath, const LSN_WAV_EDITOR_WINDOW_OPTIONS &_wewoOptions ) {
-		try {
-			std::error_code ecErr;
-			std::filesystem::create_directories( _pPath.parent_path(), ecErr );
-			CStdFile sfFile;
-			if ( !sfFile.Create( _pPath.u16string().c_str() ) ) { return false; }
-			CFileStream sStream( sfFile );
-			return sStream.WriteUi8( 'B' ) && sStream.WriteUi8( 'W' ) && sStream.WriteUi8( 'E' ) && sStream.WriteUi8( 'O' ) &&
-				sStream.WriteUi8( LSN_WAV_EDITOR_VERSION ) && _wewoOptions.Save( sStream );
-		}
-		catch ( ... ) { return false; }
-	}
-
-	/**
 	 * Evaluates text as an expression with a numeric result.
 	 *
 	 * \param _wsText The text to evaluate.
@@ -1197,7 +1150,7 @@ namespace lsn {
 	 * \return Returns true if the text is a valid expression with a numeric result.
 	 */
 	bool CWavEditorModel::TextAsDouble( const std::wstring &_wsText, double &_dResult ) {
-		return CPortableExpression::AsDouble( ToUtf8( _wsText ), _dResult );
+		return CExpression::AsDouble( ToUtf8( _wsText ), _dResult );
 	}
 
 	/**
@@ -1208,7 +1161,7 @@ namespace lsn {
 	 * \return Returns true if the text is a valid expression whose result can be converted to floats.
 	 */
 	bool CWavEditorModel::TextAsFloats( const std::wstring &_wsText, std::vector<float> &_vResult ) {
-		return CPortableExpression::AsFloats( ToUtf8( _wsText ), _vResult );
+		return CExpression::AsFloats( ToUtf8( _wsText ), _vResult );
 	}
 
 	/**

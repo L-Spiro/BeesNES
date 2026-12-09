@@ -885,7 +885,9 @@ namespace {
  * \param _pSender The sender.
  */
 - ( void )												showWavEditor:( id )_pSender {
-	lsn::CMacWavEditorDialog::Show( [self dataFolder] );
+	if ( !m_ppeEmu ) { return; }
+	lsn::CMacWavEditorDialog::Show( [self dataFolder], m_ppeEmu->Options().wewoWavEditorWindow );
+	m_ppeEmu->SaveSettings();
 	[self.window makeKeyAndOrderFront:nil];
 	[self.window makeFirstResponder:self.view];
 }

@@ -954,8 +954,8 @@
     <ClInclude Include="Src\Options\LSNVideoOptionsFields.h">
       <Filter>Header Files\Options</Filter>
     </ClInclude>
-    <ClInclude Include="Src\Portable\LSNPortableExpression.h">
-      <Filter>Header Files\Options</Filter>
+    <ClInclude Include="Src\Utilities\LSNExpression.h">
+      <Filter>Header Files\Utilities</Filter>
     </ClInclude>
     <ClInclude Include="Src\Options\LSNVideoSettingsIo.h">
       <Filter>Header Files\Options</Filter>
@@ -1820,8 +1820,8 @@
     <ClCompile Include="Src\Options\LSNVideoOptionsFields.cpp">
       <Filter>Source Files\Options</Filter>
     </ClCompile>
-    <ClCompile Include="Src\Portable\LSNPortableExpression.cpp">
-      <Filter>Source Files\Options</Filter>
+    <ClCompile Include="Src\Utilities\LSNExpression.cpp">
+      <Filter>Source Files\Utilities</Filter>
     </ClCompile>
     <ClCompile Include="Src\Options\LSNVideoSettingsIo.cpp">
       <Filter>Source Files\Options</Filter>

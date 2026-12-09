@@ -146,7 +146,6 @@ set( LSN_CORE_SOURCES
 	Src/Peripherals/LSNStdController.cpp
 	Src/Portable/LSNPortableAudioModels.cpp
 	Src/Portable/LSNPortableEmulator.cpp
-	Src/Portable/LSNPortableExpression.cpp
 	Src/Portable/LSNPortableInputModels.cpp
 	Src/Portable/LSNPortableCheatsModel.cpp
 	Src/Portable/LSNPortablePatchModel.cpp
@@ -160,6 +159,7 @@ set( LSN_CORE_SOURCES
 	Src/System/LSNSystemBase.cpp
 	Src/Time/LSNClock.cpp
 	Src/Utilities/LSNCpuTemperatureReader.cpp
+	Src/Utilities/LSNExpression.cpp
 	Src/Utilities/LSNHotkeyManager.cpp
 	Src/Utilities/LSNTextureAddressing.cpp
 	Src/Utilities/LSNThreadPool.cpp
