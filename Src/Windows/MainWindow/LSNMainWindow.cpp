@@ -49,7 +49,6 @@
 #include "../../../resource.h"
 
 
-#define LSN_SCALE_RESOLUTION					8.0
 
 
 namespace lsn {
@@ -1482,7 +1481,7 @@ namespace lsn {
 			LSW_RECT rWindowArea = FinalWindowRect( 0.0 );
 			double dScaleW = double( _lWidth - rWindowArea.Width() ) / FinalWidth( 1.0 );
 			double dScaleH = double( _lHeight - rWindowArea.Height() ) / FinalHeight( 1.0 );
-			m_bnEmulator.SetScale( std::round( std::min( dScaleW, dScaleH ) * LSN_SCALE_RESOLUTION ) / LSN_SCALE_RESOLUTION );
+			m_bnEmulator.SetScale( std::round( std::min( dScaleW, dScaleH ) * CBeesNes::LSN_SCALE_STEPS ) / CBeesNes::LSN_SCALE_STEPS );
 		}
 
 		if ( !m_bInLiveResize ) {
@@ -1524,7 +1523,7 @@ namespace lsn {
 			if ( _iEdge == WMSZ_BOTTOM || _iEdge == WMSZ_BOTTOMRIGHT || _iEdge == WMSZ_BOTTOMLEFT ||
 				_iEdge == WMSZ_TOP || _iEdge == WMSZ_TOPRIGHT || _iEdge == WMSZ_TOPLEFT ) {
 				double dScale = double( _prRect->Height() - rBorders.Height() ) / FinalHeight( 1.0 );
-				dScale = std::round( dScale * LSN_SCALE_RESOLUTION ) / LSN_SCALE_RESOLUTION;
+				dScale = std::round( dScale * CBeesNes::LSN_SCALE_STEPS ) / CBeesNes::LSN_SCALE_STEPS;
 
 				LSW_RECT rNew = FinalWindowRect( dScale );
 				// If the drag was on the top, move the rectangle to maintain the BOTTOM coordinate.
@@ -1541,7 +1540,7 @@ namespace lsn {
 			// dragging verticals expands the height.
 			else if ( _iEdge == WMSZ_LEFT || _iEdge == WMSZ_RIGHT ) {
 				double dScale = double( _prRect->Width() - rBorders.Width() ) / FinalWidth( 1.0 );
-				dScale = std::round( dScale * LSN_SCALE_RESOLUTION ) / LSN_SCALE_RESOLUTION;
+				dScale = std::round( dScale * CBeesNes::LSN_SCALE_STEPS ) / CBeesNes::LSN_SCALE_STEPS;
 
 				LSW_RECT rNew = FinalWindowRect( dScale );
 				// If the drag was on the left, move the rectangle to maintain the RIGHT coordinate.

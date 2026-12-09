@@ -55,7 +55,9 @@
 #include "../Utilities/LSNStream.h"
 #include "../Video/LSNVideoExporter.h"
 
+#include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <condition_variable>
 #include <mutex>
 
@@ -119,6 +121,11 @@ namespace lsn {
 				}
 			}
 		};
+
+
+		// == Members.
+		/** The scale steps per 1.0 of the main window (it is sized in steps of 1/LSN_SCALE_STEPS of the console's resolution). */
+		static constexpr double					LSN_SCALE_STEPS = 8.0;
 
 
 		// == Functions.
@@ -220,6 +227,17 @@ namespace lsn {
 		 * \param _dScale The new emulation output screen scale.
 		 */
 		inline void								SetScale( double _dScale ) { m_dScale = _dScale; }
+
+		/**
+		 * Snaps a scale to the steps used by the main window (1/LSN_SCALE_STEPS) and keeps it in range.
+		 *
+		 * \param _dScale The scale to snap.
+		 * \return Returns the snapped scale (never below one step).
+		 */
+		static double							SnapScale( double _dScale ) {
+			if ( !std::isfinite( _dScale ) ) { return 3.0; }
+			return std::clamp( std::round( _dScale * LSN_SCALE_STEPS ) / LSN_SCALE_STEPS, 1.0 / LSN_SCALE_STEPS, 64.0 );
+		}
 
 		/**
 		 * Gets the screen ratio.
@@ -716,6 +734,18 @@ namespace lsn {
 		 * \return Returns a constant vector to the most recently loaded ROM files.
 		 **/
 		const std::vector<std::u16string> &		RecentFiles() const { return m_vRecentFiles; }
+
+		/**
+		 * Adds or move to the top a given file path.
+		 * 
+		 * \param _s16Path The file path to add or move to the top.
+		 **/
+		void									AddPath( const std::u16string &_s16Path );
+
+		/**
+		 * Clears the list of recent ROM files.
+		 **/
+		void									ClearRecentFiles() { m_vRecentFiles.clear(); }
 
 		/**
 		 * Applies the current audio options.
@@ -1489,13 +1519,6 @@ namespace lsn {
 		 * \param _bAttach If true, the current APU's samples go to the exporter; if false, no APU's samples do.
 		 */
 		void									AttachExportApu( bool _bAttach );
-
-		/**
-		 * Adds or move to the top a given file path.
-		 * 
-		 * \param _s16Path The file path to add or move to the top.
-		 **/
-		void									AddPath( const std::u16string &_s16Path );
 	};
 
 }	// namespace lsn

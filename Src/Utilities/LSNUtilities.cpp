@@ -230,9 +230,14 @@ namespace lsn {
 			if ( _s16Path[_s16Path.size()-1] == u'}' ) {
 				std::string::size_type stFound = _s16Path.rfind( u'{' );
 				if ( stFound < _s16Path.size() ) {
+#ifdef LSN_WINDOWS
 					std::u16string s16Normalized = Replace( _s16Path, u'/', u'\\' );
 					_fpPaths.u16sPath = s16Normalized.substr( 0, stFound );
 					_fpPaths.u16sPath += u'\\';
+#else
+					_fpPaths.u16sPath = _s16Path.substr( 0, stFound );
+					_fpPaths.u16sPath += u'/';
+#endif	// #ifdef LSN_WINDOWS
 					_fpPaths.u16sFile = _s16Path.substr( stFound + 1, _s16Path.size() - stFound - 2 );
 					return;
 				}

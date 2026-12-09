@@ -50,7 +50,6 @@
 		4E9ECEA12734B0BD85689DBC /* 2C07_wiki.fpal in Copy Palettes */ = {isa = PBXBuildFile; fileRef = 2798C0C0311B128132469C73 /* 2C07_wiki.fpal */; };
 		55B77DCA5C1471F54A0AB345 /* LSNVulkanSemaphore.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8FB0A8E2C3B9172613E68488 /* LSNVulkanSemaphore.cpp */; };
 		56477E9A854949567EDB7628 /* LSNClock.cpp in Sources */ = {isa = PBXBuildFile; fileRef = AA1DABC8E7E3808789A068BE /* LSNClock.cpp */; };
-		57D550EA7066C32CFEF948FF /* LSNPortableSettings.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B0B74B9B2F1DFD57CC045130 /* LSNPortableSettings.cpp */; };
 		58BEC5A65716BF58BB21AE0A /* LSNOpenAlGetError.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C70E0E8B81FB7C0BF0790077 /* LSNOpenAlGetError.cpp */; };
 		59F21F918FEDF2AFEF5B05BF /* LSNVulkanDescriptorSetLayout.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 24DE83F3151A59E67BD00443 /* LSNVulkanDescriptorSetLayout.cpp */; };
 		60DDD84FE7E6E3718D471828 /* 2C02G_wiki.fpal in Copy Palettes */ = {isa = PBXBuildFile; fileRef = 14425B79B4548AEB1BB5BB54 /* 2C02G_wiki.fpal */; };
@@ -515,7 +514,6 @@
 		AF4BBAAAFB380A891FC315CE /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
 		AF7A5ECBCFFDD24A5D938698 /* LSNMapper113.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper113.h; sourceTree = "<group>"; };
 		AFA1F7D7B8ED398EFAFD18AD /* LSNVulkanTextureUploader.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNVulkanTextureUploader.h; sourceTree = "<group>"; };
-		B0B74B9B2F1DFD57CC045130 /* LSNPortableSettings.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNPortableSettings.cpp; sourceTree = "<group>"; };
 		B0E35512204F0A2F694114CC /* LSNZipFile.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNZipFile.h; sourceTree = "<group>"; };
 		B1132593D56E0E027732C4A1 /* LSNStdFile.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNStdFile.cpp; sourceTree = "<group>"; };
 		B1B275D7E23D5A1E0F260E01 /* LSNVulkanDescriptorPool.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNVulkanDescriptorPool.h; sourceTree = "<group>"; };
@@ -571,7 +569,6 @@
 		CBBB4EFB630CD0DCACA5568B /* LSNLinuxMain.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNLinuxMain.cpp; sourceTree = "<group>"; };
 		CC995DBD1ACB5FC565A068D1 /* LSNMapper226.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper226.h; sourceTree = "<group>"; };
 		CE9FB150B55F99B998253EFB /* LSONJsonParserPosition.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSONJsonParserPosition.h; sourceTree = "<group>"; };
-		CEE119D20F80219B39C41CEE /* LSNPortableSettings.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNPortableSettings.h; sourceTree = "<group>"; };
 		CF6E2171B5A2EAC0A470236E /* LSNMapper077.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper077.h; sourceTree = "<group>"; };
 		CF886EDEAAA8ACC0860D5206 /* LSNDirectInput8.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNDirectInput8.h; sourceTree = "<group>"; };
 		D04E719B6F477EC67C8F48BC /* LSNMapper185.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper185.h; sourceTree = "<group>"; };
@@ -947,8 +944,6 @@
 				A960993243B4E6532A17E7F1 /* LSNPortablePatchLayout.h */,
 				A25D20428710BD9082C83131 /* LSNPortablePatchModel.cpp */,
 				D8AFAF0F52361560CED1A8EB /* LSNPortablePatchModel.h */,
-				B0B74B9B2F1DFD57CC045130 /* LSNPortableSettings.cpp */,
-				CEE119D20F80219B39C41CEE /* LSNPortableSettings.h */,
 				129DFA6FB600E81E808CBC1E /* LSNPortableStrings.cpp */,
 				29C31DB81A212A3C3174BE53 /* LSNPortableStrings.h */,
 				849637BC96FF182AB3117FA2 /* LSNPortableVideoLayout.h */,
@@ -1940,7 +1935,6 @@
 				439477B4BF51F5C6A4E4C428 /* miniz.c in Sources */,
 				671219F1B488CD3A177C70BB /* LSNFeatureSet.cpp in Sources */,
 				44D17A71623591160D2D7892 /* LSNPortableEmulator.cpp in Sources */,
-				57D550EA7066C32CFEF948FF /* LSNPortableSettings.cpp in Sources */,
 				41A3B028064FB065F5EA72FE /* LSNRom.cpp in Sources */,
 				C071AA320C7BB03176D59301 /* LSNRomInfo.cpp in Sources */,
 				A2FB3678CB5E2C07440F25D8 /* LSNSystem.cpp in Sources */,

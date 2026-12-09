@@ -2443,6 +2443,9 @@ namespace lsn {
 
 #ifdef LSN_WINDOWS
 		if ( !_sFile.Read( m_oOptions.wpMainWindowPlacement ) ) { return false; }
+#else
+		if ( !_sFile.Read( m_dScale ) ) { return false; }
+		m_dScale = SnapScale( m_dScale );
 #endif	// #ifdef LSN_WINDOWS
 		
 		if ( !LoadWavEditorWindowSettings( ui32Version, _sFile, m_oOptions.wewoWavEditorWindow ) ) { return false; }
@@ -2512,6 +2515,8 @@ namespace lsn {
 
 #ifdef LSN_WINDOWS
 		if ( !_sFile.Write( m_oOptions.wpMainWindowPlacement ) ) { return false; }
+#else
+		if ( !_sFile.Write( m_dScale ) ) { return false; }
 #endif	// #ifdef LSN_WINDOWS
 		
 		if ( !SaveWavEditorWindowSettings( _sFile, m_oOptions.wewoWavEditorWindow ) ) { return false; }
@@ -3157,7 +3162,11 @@ namespace lsn {
 	 * \param _s16Path The file path to add or move to the top.
 	 **/
 	void CBeesNes::AddPath( const std::u16string &_s16Path ) {
+#ifdef LSN_WINDOWS
 		std::u16string s16Normalized = CUtilities::Replace( _s16Path, u'/', u'\\' );
+#else
+		const std::u16string & s16Normalized = _s16Path;
+#endif	// #ifdef LSN_WINDOWS
 		// 2 types of culling owing to the use of ZIP files.
 #ifdef LSN_WINDOWS
 		for ( auto I = m_vRecentFiles.size(); I--; ) {

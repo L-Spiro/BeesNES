@@ -18,7 +18,6 @@
 #include "../Portable/LSNPortableCheatsModel.h"
 #include "../Portable/LSNPortableEmulator.h"
 #include "../Portable/LSNPortableInputModels.h"
-#include "../Portable/LSNPortableSettings.h"
 #include "../Portable/LSNPortableStrings.h"
 #include "../Utilities/LSNUtilities.h"
 #include "LSNMacAboutWindow.h"
@@ -299,8 +298,8 @@
 @interface LSNAppDelegate : NSObject <NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate, NSMenuItemValidation, LSNCheatKeys> {
 	/** The emulator. */
 	std::unique_ptr<lsn::CPortableEmulator>				m_ppeEmu;
-	/** The settings. */
-	lsn::CPortableSettings								m_psSettings;
+	/** The window scale (the client area is the source height * scale tall), saved by the emulator (CPortableEmulator::SetScale()). */
+	double												m_dScale;
 	/** The last frame rendered by the emulator. */
 	std::vector<uint32_t>								m_vFrame;
 	/** The width of the last frame. */
@@ -412,15 +411,6 @@ namespace {
 	NSArray<NSString *> * paSupport = NSSearchPathForDirectoriesInDomains( NSApplicationSupportDirectory, NSUserDomainMask, YES );
 	if ( paSupport.count ) { return std::filesystem::path( [paSupport[0] fileSystemRepresentation] ) / "BeesNES"; }
 	return std::filesystem::path( [NSHomeDirectory() fileSystemRepresentation] ) / "Library" / "Application Support" / "BeesNES";
-}
-
-/**
- * Gets the settings file.
- *
- * \return Returns the path to the settings file.
- */
-- ( std::filesystem::path )								settingsFile {
-	return [self dataFolder] / "BeesNES.json";
 }
 
 /**
@@ -571,15 +561,12 @@ namespace {
 	// Emulation needs 1-millisecond timer accuracy; without this, macOS can throttle the emulation thread.
 	self.activity = [[NSProcessInfo processInfo] beginActivityWithOptions:(NSActivityUserInitiated | NSActivityLatencyCritical)
 		reason:@"Emulating"];
-	m_psSettings.Load( [self settingsFile] );
 	m_bAudioStarted = lsn::CPortableEmulator::InitializeAudio();
 	::fprintf( stderr, "BeesNES: audio %s.\n", m_bAudioStarted ? "started" : "failed to start" );
 	lsn::CPortableEmulator::SetFolders( std::filesystem::path( [[[NSBundle mainBundle] resourcePath] fileSystemRepresentation] ), [self dataFolder] );
 	m_ppeEmu = std::make_unique<lsn::CPortableEmulator>();
-	m_psSettings.ToOptions( m_ppeEmu->Options() );
-	m_ppeEmu->SetAudioOptions( m_psSettings.aoAudio );
-	m_ppeEmu->Options().pmRegion = m_psSettings.pmRegion;
-	lsn::CPortableSettings::LoadInput( [self dataFolder] / "Input.bin", m_ppeEmu->Options().ioGlobalInputOptions );
+	m_ppeEmu->LoadSettings();
+	m_dScale = m_ppeEmu->Scale();
 	lsn::CStdControllerModel::m_fKeyName = []( uint32_t _ui32Code ) { return lsn::CMacInputDialogs::KeyName( _ui32Code ); };
 	m_cmControllers.Start();
 	m_ui64ControllerGen = m_cmControllers.Generation();
@@ -590,7 +577,7 @@ namespace {
 
 	[self createMenus];
 
-	NSSize sContent = [self contentSizeForScale:m_psSettings.dScale];
+	NSSize sContent = [self contentSizeForScale:m_dScale];
 	NSRect rFrame = NSMakeRect( 0, 0, sContent.width, sContent.height );
 	self.window = [[NSWindow alloc] initWithContentRect:rFrame
 		styleMask:(NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable)
@@ -598,7 +585,7 @@ namespace {
 	self.window.title = ToNs( lsn::CPortableStrings::m_pcBeesNes );
 	self.window.delegate = self;
 	self.window.collectionBehavior = NSWindowCollectionBehaviorFullScreenPrimary;
-	self.window.contentMinSize = [self contentSizeForScale:1.0 / lsn::CPortableSettings::LSN_PORTABLE_SCALE_STEPS];
+	self.window.contentMinSize = [self contentSizeForScale:1.0 / lsn::CBeesNes::LSN_SCALE_STEPS];
 	self.view = [[LSNFrameView alloc] initWithFrame:rFrame];
 	self.view.wantsLayer = YES;
 	self.view.layerContentsRedrawPolicy = NSViewLayerContentsRedrawOnSetNeedsDisplay;
@@ -617,7 +604,7 @@ namespace {
 		m_sMetalSize = sPixels;
 		lsn::CPortableEmulator::SetVulkanTarget( (__bridge void *)pmlLayer, uint32_t( std::max( sPixels.width, 1.0 ) ), uint32_t( std::max( sPixels.height, 1.0 ) ) );
 	}
-	m_ppeEmu->SetFilter( m_psSettings.fFilter );
+	m_ppeEmu->SetFilter( m_ppeEmu->PreferredFilter() );
 	[self.window center];
 	[self.window makeKeyAndOrderFront:nil];
 	[self.window makeFirstResponder:self.view];
@@ -669,8 +656,8 @@ namespace {
 	popPanel.title = ToNs( lsn::CPortableStrings::m_pcOpenRom );
 	popPanel.allowedFileTypes = @[ @"nes", @"NES", @"zip", @"ZIP" ];
 	popPanel.allowsMultipleSelection = NO;
-	if ( m_psSettings.u16DefaultRomPath.size() ) {
-		popPanel.directoryURL = [NSURL fileURLWithPath:ToNs( m_psSettings.u16DefaultRomPath ) isDirectory:YES];
+	if ( m_ppeEmu && !m_ppeEmu->DefaultRomFolder().empty() ) {
+		popPanel.directoryURL = [NSURL fileURLWithPath:ToNs( m_ppeEmu->DefaultRomFolder().u16string() ) isDirectory:YES];
 	}
 	if ( [popPanel runModal] == NSModalResponseOK && popPanel.URLs.count ) {
 		[self loadRom:popPanel.URLs[0].path entry:nil];
@@ -696,8 +683,9 @@ namespace {
  * \param _pSender The sender.
  */
 - ( void )												clearRecent:( id )_pSender {
-	m_psSettings.vRecentFiles.clear();
-	m_psSettings.Save( [self settingsFile] );
+	if ( !m_ppeEmu ) { return; }
+	m_ppeEmu->ClearRecentFiles();
+	m_ppeEmu->SaveSettings();
 }
 
 /**
@@ -706,9 +694,9 @@ namespace {
  * \param _pmMenu The menu.
  */
 - ( void )												menuNeedsUpdate:( NSMenu * )_pmMenu {
-	if ( _pmMenu != self.recentMenu ) { return; }
+	if ( _pmMenu != self.recentMenu || !m_ppeEmu ) { return; }
 	[_pmMenu removeAllItems];
-	for ( const auto & aThis : m_psSettings.vRecentFiles ) {
+	for ( const auto & aThis : m_ppeEmu->RecentFiles() ) {
 		std::filesystem::path pFile;
 		std::u16string u16Entry;
 		lsn::CPortableEmulator::SplitRomPath( aThis, pFile, u16Entry );
@@ -719,10 +707,10 @@ namespace {
 		pmiItem.representedObject = ToNs( aThis );
 		pmiItem.toolTip = ToNs( aThis );
 	}
-	if ( m_psSettings.vRecentFiles.size() ) { [_pmMenu addItem:[NSMenuItem separatorItem]]; }
+	if ( m_ppeEmu->RecentFiles().size() ) { [_pmMenu addItem:[NSMenuItem separatorItem]]; }
 	NSMenuItem * pmiClear = [_pmMenu addItemWithTitle:ToNs( lsn::CPortableStrings::m_pcClearRecent ) action:@selector( clearRecent: ) keyEquivalent:@""];
 	pmiClear.target = self;
-	pmiClear.enabled = m_psSettings.vRecentFiles.size() != 0;
+	pmiClear.enabled = m_ppeEmu->RecentFiles().size() != 0;
 }
 
 /**
@@ -735,7 +723,7 @@ namespace {
 	if ( _pmiItem.action == @selector( setVideoSize: ) ) {
 		const size_t sIdx = size_t( _pmiItem.tag );
 		_pmiItem.state = (!m_bFullScreen && sIdx < std::size( lsn::CPortableStrings::m_siSizes ) &&
-			m_psSettings.dScale == lsn::CPortableStrings::m_siSizes[sIdx].dScale) ? NSControlStateValueOn : NSControlStateValueOff;
+			m_dScale == lsn::CPortableStrings::m_siSizes[sIdx].dScale) ? NSControlStateValueOn : NSControlStateValueOff;
 	}
 	else if ( _pmiItem.action == @selector( setVideoFilter: ) ) {
 		_pmiItem.state = (m_ppeEmu && NSInteger( m_ppeEmu->Filter() ) == _pmiItem.tag) ? NSControlStateValueOn : NSControlStateValueOff;
@@ -755,14 +743,14 @@ namespace {
 	}
 	else if ( _pmiItem.action == @selector( setRegion: ) ) {
 		const size_t sIdx = size_t( _pmiItem.tag );
-		_pmiItem.state = (sIdx < std::size( lsn::CPortableStrings::m_riRegions ) && m_psSettings.pmRegion == lsn::CPortableStrings::m_riRegions[sIdx].pmRegion) ?
+		_pmiItem.state = (sIdx < std::size( lsn::CPortableStrings::m_riRegions ) && m_ppeEmu && m_ppeEmu->Options().pmRegion == lsn::CPortableStrings::m_riRegions[sIdx].pmRegion) ?
 			NSControlStateValueOn : NSControlStateValueOff;
 	}
 	else if ( _pmiItem.action == @selector( toggleFull: ) ) {
 		_pmiItem.state = m_bFullScreen ? NSControlStateValueOn : NSControlStateValueOff;
 	}
 	else if ( _pmiItem.action == @selector( clearRecent: ) ) {
-		return m_psSettings.vRecentFiles.size() != 0;
+		return m_ppeEmu && m_ppeEmu->RecentFiles().size() != 0;
 	}
 	else if ( _pmiItem.action == @selector( toggleRecording: ) ) {
 		if ( !m_ppeEmu ) { return NO; }
@@ -781,9 +769,12 @@ namespace {
 - ( void )												setVideoSize:( NSMenuItem * )_pmiItem {
 	const size_t sIdx = size_t( _pmiItem.tag );
 	if ( sIdx >= std::size( lsn::CPortableStrings::m_siSizes ) ) { return; }
-	m_psSettings.dScale = lsn::CPortableSettings::SnapScale( lsn::CPortableStrings::m_siSizes[sIdx].dScale );
-	m_psSettings.Save( [self settingsFile] );
-	if ( !m_bFullScreen && self.window ) { [self.window setContentSize:[self contentSizeForScale:m_psSettings.dScale]]; }
+	m_dScale = lsn::CBeesNes::SnapScale( lsn::CPortableStrings::m_siSizes[sIdx].dScale );
+	if ( m_ppeEmu ) {
+		m_ppeEmu->SetScale( m_dScale );
+		m_ppeEmu->SaveSettings();
+	}
+	if ( !m_bFullScreen && self.window ) { [self.window setContentSize:[self contentSizeForScale:m_dScale]]; }
 }
 
 /**
@@ -796,8 +787,7 @@ namespace {
 	if ( !m_ppeEmu ) { return; }
 	if ( !lsn::CPortableEmulator::IsSoftwareFilter( fFilter ) && !(lsn::CPortableEmulator::IsVulkanFilter( fFilter ) && lsn::CPortableEmulator::VulkanAvailable()) ) { return; }
 	m_ppeEmu->SetFilter( fFilter );
-	m_psSettings.fFilter = fFilter;
-	m_psSettings.Save( [self settingsFile] );
+	m_ppeEmu->SaveSettings();
 }
 
 /**
@@ -808,9 +798,9 @@ namespace {
 - ( void )												setRegion:( NSMenuItem * )_pmiItem {
 	const size_t sIdx = size_t( _pmiItem.tag );
 	if ( sIdx >= std::size( lsn::CPortableStrings::m_riRegions ) ) { return; }
-	m_psSettings.pmRegion = lsn::CPortableStrings::m_riRegions[sIdx].pmRegion;
-	if ( m_ppeEmu ) { m_ppeEmu->Options().pmRegion = m_psSettings.pmRegion; }
-	m_psSettings.Save( [self settingsFile] );
+	if ( !m_ppeEmu ) { return; }
+	m_ppeEmu->Options().pmRegion = lsn::CPortableStrings::m_riRegions[sIdx].pmRegion;
+	m_ppeEmu->SaveSettings();
 }
 
 /**
@@ -824,7 +814,7 @@ namespace {
 	lsn::LSN_INPUT_OPTIONS ioGame = m_ppeEmu->Options().ioThisGameInputOptions;
 	if ( lsn::CMacInputDialogs::ShowInput( &m_cmControllers, &m_ppeEmu->TurboPatterns(), ioGlobal, ioGame ) ) {
 		m_ppeEmu->SetInputOptions( ioGlobal, ioGame );
-		lsn::CPortableSettings::SaveInput( [self dataFolder] / "Input.bin", ioGlobal );
+		m_ppeEmu->SaveSettings();
 		m_ppeEmu->SavePerGameInput();
 	}
 	else {
@@ -845,8 +835,7 @@ namespace {
 	if ( lsn::CMacAudioDialog::Show( oTmp, m_ppeEmu->ApuHz() ) ) {
 		m_ppeEmu->Options().ui16AudioOptionsTab = oTmp.ui16AudioOptionsTab;
 		m_ppeEmu->SetAudioOptions( oTmp );
-		m_psSettings.FromOptions( oTmp );
-		m_psSettings.Save( [self settingsFile] );
+		m_ppeEmu->SaveSettings();
 		m_ppeEmu->SavePerGameAudio();
 	}
 	[self.window makeKeyAndOrderFront:nil];
@@ -861,8 +850,7 @@ namespace {
 - ( void )												showVideo:( id )_pSender {
 	if ( !m_ppeEmu ) { return; }
 	if ( lsn::CMacVideoDialog::Show( (*m_ppeEmu) ) ) {
-		m_psSettings.FromOptions( m_ppeEmu->Options() );
-		m_psSettings.Save( [self settingsFile] );
+		m_ppeEmu->SaveSettings();
 		m_ppeEmu->SavePerGameVideo();
 	}
 	[self.window makeKeyAndOrderFront:nil];
@@ -942,8 +930,7 @@ namespace {
 	lsn::LSN_VIDEO_EXPORT_OPTIONS veoOptions = m_ppeEmu->Options().veoVideoExport;
 	if ( lsn::CMacVideoRecordingDialog::Show( veoOptions, m_ppeEmu->ConsoleFrameRate(), lsn::CFfmpegProcess::ToUtf8( lsn::CPortableEmulator::DefaultMoviesFolder() ) ) ) {
 		m_ppeEmu->Options().veoVideoExport = veoOptions;
-		m_psSettings.FromOptions( m_ppeEmu->Options() );
-		m_psSettings.Save( [self settingsFile] );
+		m_ppeEmu->SaveSettings();
 	}
 	[self.window makeKeyAndOrderFront:nil];
 	[self.window makeFirstResponder:self.view];
@@ -958,8 +945,7 @@ namespace {
 	if ( !m_ppeEmu ) { return; }
 	lsn::LSN_OPTIONS & oOptions = m_ppeEmu->Options();
 	lsn::CMacPatchDialog::Show( oOptions );
-	m_psSettings.FromOptions( oOptions );
-	m_psSettings.Save( [self settingsFile] );
+	m_ppeEmu->SaveSettings();
 	[self.window makeKeyAndOrderFront:nil];
 	[self.window makeFirstResponder:self.view];
 }
@@ -1100,9 +1086,8 @@ namespace {
 		return NO;
 	}
 	m_u16LastRom = m_ppeEmu->RomPath();
-	m_psSettings.AddRecent( m_ppeEmu->RomPath() );
-	m_psSettings.u16DefaultRomPath = pRom.parent_path().u16string();
-	m_psSettings.Save( [self settingsFile] );
+	m_ppeEmu->Options().wsDefaultRomPath = pRom.parent_path().wstring();
+	m_ppeEmu->SaveSettings();
 
 	std::u8string u8Name = lsn::CUtilities::Utf16ToUtf8( lsn::CUtilities::NoExtension( m_ppeEmu->RomName() ).c_str() );
 	NSString * psName = [NSString stringWithUTF8String:reinterpret_cast<const char *>(u8Name.c_str())];
@@ -1115,8 +1100,8 @@ namespace {
 		}
 		self.window.title = psTitle;
 		self.view.ratio = m_dRatio;
-		self.window.contentMinSize = [self contentSizeForScale:1.0 / lsn::CPortableSettings::LSN_PORTABLE_SCALE_STEPS];
-		if ( !m_bFullScreen ) { [self.window setContentSize:[self contentSizeForScale:m_psSettings.dScale]]; }
+		self.window.contentMinSize = [self contentSizeForScale:1.0 / lsn::CBeesNes::LSN_SCALE_STEPS];
+		if ( !m_bFullScreen ) { [self.window setContentSize:[self contentSizeForScale:m_dScale]]; }
 	}
 	m_ui64Frame = ~0ULL;
 	m_ui64StatusFrame = 0;
@@ -1144,10 +1129,10 @@ namespace {
 	// Dragging a horizontal edge sets the height, a vertical edge the width; for corners, whichever changed more.
 	const double dChangeW = std::fabs( rNewContent.size.width - rCurContent.size.width ) / sUnit.width;
 	const double dChangeH = std::fabs( rNewContent.size.height - rCurContent.size.height ) / sUnit.height;
-	const double dScale = lsn::CPortableSettings::SnapScale( dChangeH >= dChangeW ?
+	const double dScale = lsn::CBeesNes::SnapScale( dChangeH >= dChangeW ?
 		rNewContent.size.height / sUnit.height :
 		rNewContent.size.width / sUnit.width );
-	m_psSettings.dScale = dScale;
+	m_dScale = dScale;
 	NSSize sContent = [self contentSizeForScale:dScale];
 	return [_pwWindow frameRectForContentRect:NSMakeRect( 0, 0, sContent.width, sContent.height )].size;
 }
@@ -1170,7 +1155,7 @@ namespace {
 - ( void )												windowDidExitFullScreen:( NSNotification * )_nNotification {
 	m_bFullScreen = NO;
 	self.view.hideCursor = NO;
-	[self.window setContentSize:[self contentSizeForScale:m_psSettings.dScale]];
+	[self.window setContentSize:[self contentSizeForScale:m_dScale]];
 }
 
 /**
@@ -1222,8 +1207,8 @@ namespace {
 	if ( m_ppeEmu->Ratio() != m_dRatio && self.window ) {
 		m_dRatio = m_ppeEmu->Ratio();
 		self.view.ratio = m_dRatio;
-		self.window.contentMinSize = [self contentSizeForScale:1.0 / lsn::CPortableSettings::LSN_PORTABLE_SCALE_STEPS];
-		if ( !m_bFullScreen ) { [self.window setContentSize:[self contentSizeForScale:m_psSettings.dScale]]; }
+		self.window.contentMinSize = [self contentSizeForScale:1.0 / lsn::CBeesNes::LSN_SCALE_STEPS];
+		if ( !m_bFullScreen ) { [self.window setContentSize:[self contentSizeForScale:m_dScale]]; }
 		[self.view setNeedsDisplay:YES];
 	}
 	const NSRect rPixels = [self.view convertRectToBacking:[self.view frameRect]];
@@ -1298,12 +1283,13 @@ namespace {
 			if ( !m_ppeEmu->StopVideoRecording( sError ) ) { ::fprintf( stderr, "BeesNES: %s\n", sError.c_str() ); }
 		}
 		m_ppeEmu->Stop();
+		m_ppeEmu->SetScale( m_dScale );
+		m_ppeEmu->SaveSettings();
 		m_ppeEmu.reset();
 	}
 	lsn::CPortableEmulator::SetVulkanTarget( nullptr, 0, 0 );
 	m_cmControllers.Stop();
 	lsn::CPortableEmulator::ShutdownAudio();
-	m_psSettings.Save( [self settingsFile] );
 	if ( self.activity ) {
 		[[NSProcessInfo processInfo] endActivity:self.activity];
 		self.activity = nil;

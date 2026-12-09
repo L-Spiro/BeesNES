@@ -53,6 +53,7 @@ namespace lsn {
 		}
 		catch ( ... ) {}
 		m_pbnEmu->SetExportRedrawFunc( ExportRedraw, this );
+		m_fPreferredFilter = Filter();
 		if ( !IsSoftwareFilter( Filter() ) && !(IsVulkanFilter( Filter() ) && VulkanAvailable()) ) {
 			m_pbnEmu->SetCurFilter( SoftwareEquivalent( Filter() ) );
 		}
@@ -82,6 +83,49 @@ namespace lsn {
 			CVideoOptionsFields::SetPaletteFolder( CBeesNes::DefaultPaletteFolder() );
 		}
 		catch ( ... ) {}
+	}
+
+	/**
+	 * Loads the settings (Settings.lsn in the data folder, as on Windows).  A saved Vulkan filter is kept as the preferred filter
+	 *	(PreferredFilter()) but a software filter is used until Vulkan is available.
+	 *
+	 * \return Returns true if the settings file was loaded.
+	 */
+	bool CPortableEmulator::LoadSettings() {
+		bool bRet;
+		{
+			std::lock_guard<std::mutex> lgLock( m_mRender );
+			std::lock_guard<std::mutex> lgAudio( m_mAudio );
+			std::lock_guard<std::mutex> lgInput( m_mInput );
+			bRet = m_pbnEmu->LoadSettings();
+			if ( bRet ) { m_fPreferredFilter = Filter(); }
+			if ( !IsSoftwareFilter( Filter() ) && !(IsVulkanFilter( Filter() ) && VulkanAvailable()) ) {
+				m_pbnEmu->SetCurFilter( SoftwareEquivalent( Filter() ) );
+			}
+			m_pbnEmu->ApplyAudioOptions();
+			m_pbnEmu->UpdatePeripherals( m_vControllers );
+			m_pbnEmu->UpdateRatioActual();
+		}
+		std::lock_guard<std::mutex> lgSignal( m_mSignal );
+		m_bGpuSelected = IsVulkanFilter( Filter() );
+		m_bGpuResized = true;
+		return bRet;
+	}
+
+	/**
+	 * Saves the settings (Settings.lsn in the data folder), with the preferred filter.
+	 *
+	 * \return Returns true if the settings file was saved.
+	 */
+	bool CPortableEmulator::SaveSettings() {
+		std::lock_guard<std::mutex> lgLock( m_mRender );
+		std::lock_guard<std::mutex> lgAudio( m_mAudio );
+		std::lock_guard<std::mutex> lgInput( m_mInput );
+		const CFilterBase::LSN_FILTERS fInUse = Options().fFilter;
+		Options().fFilter = m_fPreferredFilter;
+		const bool bRet = m_pbnEmu->SaveSettings();
+		Options().fFilter = fInUse;
+		return bRet;
 	}
 
 	/**
@@ -392,6 +436,7 @@ namespace lsn {
 	 */
 	void CPortableEmulator::SetFilter( CFilterBase::LSN_FILTERS _fFilter ) {
 		if ( !IsSoftwareFilter( _fFilter ) && !(IsVulkanFilter( _fFilter ) && VulkanAvailable()) ) { return; }
+		m_fPreferredFilter = _fFilter;
 		{
 			std::lock_guard<std::mutex> lgLock( m_mRender );
 			m_pbnEmu->SetCurFilter( _fFilter );

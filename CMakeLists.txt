@@ -150,7 +150,6 @@ set( LSN_CORE_SOURCES
 	Src/Portable/LSNPortableInputModels.cpp
 	Src/Portable/LSNPortableCheatsModel.cpp
 	Src/Portable/LSNPortablePatchModel.cpp
-	Src/Portable/LSNPortableSettings.cpp
 	Src/Portable/LSNPortableStrings.cpp
 	Src/Portable/LSNPortableVideoModel.cpp
 	Src/Portable/LSNPortableVideoRecordingModel.cpp

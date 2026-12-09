@@ -14,7 +14,6 @@
 #include "../Input/LSNControllerManager.h"
 #include "../Input/LSNKeyboardState.h"
 #include "../Portable/LSNPortableEmulator.h"
-#include "../Portable/LSNPortableSettings.h"
 #include "../Portable/LSNPortableStrings.h"
 #include "../Utilities/LSNUtilities.h"
 #include "LSNLinuxDialogs.h"
@@ -87,7 +86,7 @@ namespace lsn {
 			m_fFont.Create( m_pdDisplay );
 			m_ui32SrcHeight = std::max( _ui32SrcHeight, 1U );
 			m_dRatio = _dRatio > 0.0 ? _dRatio : (4.0 / 3.0);
-			m_dScale = CPortableSettings::SnapScale( _dScale );
+			m_dScale = CBeesNes::SnapScale( _dScale );
 
 			m_wWindow = ::XCreateSimpleWindow( m_pdDisplay, RootWindow( m_pdDisplay, iScreen ), 0, 0, FinalWidth( m_dScale ), FinalHeight( m_dScale ), 0,
 				BlackPixel( m_pdDisplay, iScreen ), BlackPixel( m_pdDisplay, iScreen ) );
@@ -155,7 +154,7 @@ namespace lsn {
 		 * \param _dScale The new scale.
 		 */
 		void											SetScale( double _dScale ) {
-			m_dScale = CPortableSettings::SnapScale( _dScale );
+			m_dScale = CBeesNes::SnapScale( _dScale );
 			if ( m_bFullScreen ) { return; }
 			const uint32_t ui32W = FinalWidth( m_dScale ), ui32H = FinalHeight( m_dScale ) + BarHeight();
 			if ( ui32W != m_ui32ClientW || ui32H != m_ui32ClientH ) {
@@ -515,15 +514,15 @@ namespace lsn {
 			if ( !pshHints ) { return; }
 			const int iBar = int( BarHeight() );
 			pshHints->flags = PMinSize;
-			pshHints->min_width = int( FinalWidth( 1.0 / CPortableSettings::LSN_PORTABLE_SCALE_STEPS ) );
-			pshHints->min_height = int( FinalHeight( 1.0 / CPortableSettings::LSN_PORTABLE_SCALE_STEPS ) ) + iBar;
+			pshHints->min_width = int( FinalWidth( 1.0 / CBeesNes::LSN_SCALE_STEPS ) );
+			pshHints->min_height = int( FinalHeight( 1.0 / CBeesNes::LSN_SCALE_STEPS ) ) + iBar;
 			if ( !m_bFullScreen ) {
 				pshHints->flags |= PResizeInc | PAspect | PBaseSize;
 				pshHints->base_width = 0;
 				pshHints->base_height = iBar;
 				// Window managers want whole-pixel increments; the height step is exact and Snap() corrects the width.
-				pshHints->width_inc = std::max( int( std::round( FinalWidth( 1.0 ) / CPortableSettings::LSN_PORTABLE_SCALE_STEPS ) ), 1 );
-				pshHints->height_inc = std::max( int( std::round( FinalHeight( 1.0 ) / CPortableSettings::LSN_PORTABLE_SCALE_STEPS ) ), 1 );
+				pshHints->width_inc = std::max( int( std::round( FinalWidth( 1.0 ) / CBeesNes::LSN_SCALE_STEPS ) ), 1 );
+				pshHints->height_inc = std::max( int( std::round( FinalHeight( 1.0 ) / CBeesNes::LSN_SCALE_STEPS ) ), 1 );
 				pshHints->min_aspect.x = pshHints->max_aspect.x = int( FinalWidth( 1.0 ) );
 				pshHints->min_aspect.y = pshHints->max_aspect.y = int( FinalHeight( 1.0 ) );
 			}
@@ -546,7 +545,7 @@ namespace lsn {
 			const double dScaleW = double( _ui32W ) / FinalWidth( 1.0 );
 			const double dChangeH = std::fabs( dFrameH - dOldFrameH ) / FinalHeight( 1.0 );
 			const double dChangeW = std::fabs( double( _ui32W ) - double( m_ui32ClientW ) ) / FinalWidth( 1.0 );
-			m_dScale = CPortableSettings::SnapScale( dChangeH >= dChangeW ? dScaleH : dScaleW );
+			m_dScale = CBeesNes::SnapScale( dChangeH >= dChangeW ? dScaleH : dScaleW );
 
 			m_ui32ClientW = _ui32W;
 			m_ui32ClientH = _ui32H;
@@ -856,8 +855,6 @@ namespace lsn {
 		int												Run( int _iArgC, char ** _ppcArgV ) {
 			m_pRes = ResFolder();
 			m_pData = XdgFolder( "XDG_DATA_HOME", ".local/share" );
-			m_pSettingsFile = XdgFolder( "XDG_CONFIG_HOME", ".config" ) / "BeesNES.json";
-			m_psSettings.Load( m_pSettingsFile );
 
 			CPortableEmulator::LoadDatabase( m_pRes, m_pData );
 			if ( !CPortableEmulator::InitializeAudio() ) {
@@ -865,17 +862,13 @@ namespace lsn {
 			}
 			CPortableEmulator::SetFolders( m_pRes, m_pData );
 			m_ppeEmu = std::make_unique<CPortableEmulator>();
-			m_psSettings.ToOptions( m_ppeEmu->Options() );
-			m_ppeEmu->SetAudioOptions( m_psSettings.aoAudio );
-			m_ppeEmu->SetFilter( m_psSettings.fFilter );
-			m_ppeEmu->Options().pmRegion = m_psSettings.pmRegion;
-			CPortableSettings::LoadInput( m_pData / "Input.bin", m_ppeEmu->Options().ioGlobalInputOptions );
+			m_ppeEmu->LoadSettings();
 			m_cmControllers.Start();
 			m_ui64ControllerGen = m_cmControllers.Generation();
 			m_ppeEmu->UpdatePeripherals( m_cmControllers.Controllers() );
 
 			m_dShownRatio = m_ppeEmu->Ratio();
-			if ( !m_lwWindow.Create( m_ppeEmu->Height(), m_dShownRatio, m_psSettings.dScale ) ) {
+			if ( !m_lwWindow.Create( m_ppeEmu->Height(), m_dShownRatio, m_ppeEmu->Scale() ) ) {
 				std::fprintf( stderr, "Unable to open an X11 window (is DISPLAY set?).\n" );
 				m_ppeEmu.reset();
 				m_cmControllers.Stop();
@@ -917,13 +910,13 @@ namespace lsn {
 				if ( !m_ppeEmu->StopVideoRecording( sError ) ) { std::fprintf( stderr, "%s\n", sError.c_str() ); }
 			}
 			m_ppeEmu->Stop();
+			m_ppeEmu->SetScale( m_lwWindow.Scale() );
+			m_ppeEmu->SaveSettings();
 			m_ppeEmu.reset();
 			StopVulkan();
 			m_cmControllers.Stop();
 			CPortableEmulator::ShutdownAudio();
 
-			m_psSettings.dScale = m_lwWindow.Scale();
-			m_psSettings.Save( m_pSettingsFile );
 			return 0;
 		}
 
@@ -944,14 +937,10 @@ namespace lsn {
 		uint64_t										m_ui64ControllerGen = 0;	/**< The generation of the controller list last given to the emulator. */
 		/** The emulator. */
 		std::unique_ptr<CPortableEmulator>				m_ppeEmu;
-		/** The settings. */
-		CPortableSettings								m_psSettings;
 		/** The resource folder. */
 		std::filesystem::path							m_pRes;
 		/** The writable data folder. */
 		std::filesystem::path							m_pData;
-		/** The settings file. */
-		std::filesystem::path							m_pSettingsFile;
 		/** The last frame. */
 		std::vector<uint32_t>							m_vFrame;
 		std::u16string									m_u16LastRom;	/**< The path of the last ROM loaded (for Reload ROM). */
@@ -1151,17 +1140,17 @@ namespace lsn {
 				case 0 : {
 					vRet.push_back( aItem( CPortableStrings::m_pcOpenRom, LSN_C_OPEN ) );
 					LSN_MENU_ITEM miRecent = aItem( CPortableStrings::m_pcOpenRecent, 0 );
-					for ( size_t I = 0; I < m_psSettings.vRecentFiles.size(); ++I ) {
+					for ( size_t I = 0; I < m_ppeEmu->RecentFiles().size(); ++I ) {
 						std::filesystem::path pFile;
 						std::u16string u16Entry;
-						CPortableEmulator::SplitRomPath( m_psSettings.vRecentFiles[I], pFile, u16Entry );
+						CPortableEmulator::SplitRomPath( m_ppeEmu->RecentFiles()[I], pFile, u16Entry );
 						std::u16string u16Title = pFile.filename().u16string();
 						if ( u16Entry.size() ) { u16Title += u" → " + std::filesystem::path( u16Entry ).filename().u16string(); }
 						miRecent.vSub.push_back( aItem( ToUtf8( u16Title ), uint32_t( LSN_C_RECENT_BASE + I ) ) );
 					}
 					if ( miRecent.vSub.size() ) { miRecent.vSub.push_back( miSep ); }
 					LSN_MENU_ITEM miClear = aItem( CPortableStrings::m_pcClearRecent, LSN_C_CLEAR_RECENT );
-					miClear.bEnabled = m_psSettings.vRecentFiles.size() != 0;
+					miClear.bEnabled = m_ppeEmu->RecentFiles().size() != 0;
 					miRecent.vSub.push_back( miClear );
 					vRet.push_back( miRecent );
 					vRet.push_back( miSep );
@@ -1219,7 +1208,7 @@ namespace lsn {
 					LSN_MENU_ITEM miRegion = aItem( CPortableStrings::m_pcRegion, 0 );
 					for ( size_t I = 0; I < std::size( CPortableStrings::m_riRegions ); ++I ) {
 						miRegion.vSub.push_back( aItem( CPortableStrings::m_riRegions[I].pcText, uint32_t( LSN_C_REGION_BASE + I ),
-							m_psSettings.pmRegion == CPortableStrings::m_riRegions[I].pmRegion ) );
+							m_ppeEmu->Options().pmRegion == CPortableStrings::m_riRegions[I].pmRegion ) );
 						if ( I == 0 ) { miRegion.vSub.push_back( miSep ); }
 					}
 					vRet.push_back( miRegion );
@@ -1262,18 +1251,17 @@ namespace lsn {
 			if ( _ui32Cmd >= LSN_C_REGION_BASE ) {
 				const size_t sIdx = _ui32Cmd - LSN_C_REGION_BASE;
 				if ( sIdx < std::size( CPortableStrings::m_riRegions ) ) {
-					m_psSettings.pmRegion = CPortableStrings::m_riRegions[sIdx].pmRegion;
-					m_ppeEmu->Options().pmRegion = m_psSettings.pmRegion;
-					m_psSettings.Save( m_pSettingsFile );
+					m_ppeEmu->Options().pmRegion = CPortableStrings::m_riRegions[sIdx].pmRegion;
+					m_ppeEmu->SaveSettings();
 				}
 				return;
 			}
 			if ( _ui32Cmd >= LSN_C_RECENT_BASE ) {
 				const size_t sIdx = _ui32Cmd - LSN_C_RECENT_BASE;
-				if ( sIdx < m_psSettings.vRecentFiles.size() ) {
+				if ( sIdx < m_ppeEmu->RecentFiles().size() ) {
 					std::filesystem::path pFile;
 					std::u16string u16Entry;
-					CPortableEmulator::SplitRomPath( m_psSettings.vRecentFiles[sIdx], pFile, u16Entry );
+					CPortableEmulator::SplitRomPath( m_ppeEmu->RecentFiles()[sIdx], pFile, u16Entry );
 					LoadRom( pFile, u16Entry );
 				}
 				return;
@@ -1282,8 +1270,7 @@ namespace lsn {
 				const CFilterBase::LSN_FILTERS fFilter = CFilterBase::LSN_FILTERS( _ui32Cmd - LSN_C_FILTER_BASE );
 				if ( CPortableEmulator::IsSoftwareFilter( fFilter ) || (CPortableEmulator::IsVulkanFilter( fFilter ) && CPortableEmulator::VulkanAvailable()) ) {
 					m_ppeEmu->SetFilter( fFilter );
-					m_psSettings.fFilter = fFilter;
-					m_psSettings.Save( m_pSettingsFile );
+					m_ppeEmu->SaveSettings();
 				}
 				return;
 			}
@@ -1291,8 +1278,8 @@ namespace lsn {
 				const size_t sIdx = _ui32Cmd - LSN_C_SIZE_BASE;
 				if ( sIdx < std::size( CPortableStrings::m_siSizes ) ) {
 					m_lwWindow.SetScale( CPortableStrings::m_siSizes[sIdx].dScale );
-					m_psSettings.dScale = m_lwWindow.Scale();
-					m_psSettings.Save( m_pSettingsFile );
+					m_ppeEmu->SetScale( m_lwWindow.Scale() );
+					m_ppeEmu->SaveSettings();
 				}
 				return;
 			}
@@ -1302,8 +1289,8 @@ namespace lsn {
 					break;
 				}
 				case LSN_C_CLEAR_RECENT : {
-					m_psSettings.vRecentFiles.clear();
-					m_psSettings.Save( m_pSettingsFile );
+					m_ppeEmu->ClearRecentFiles();
+					m_ppeEmu->SaveSettings();
 					break;
 				}
 				case LSN_C_QUIT : {
@@ -1401,7 +1388,7 @@ namespace lsn {
 			LSN_INPUT_OPTIONS ioGame = m_ppeEmu->Options().ioThisGameInputOptions;
 			if ( CLinuxInputDialogs::ShowInput( cContext, ioGlobal, ioGame ) ) {
 				m_ppeEmu->SetInputOptions( ioGlobal, ioGame );
-				CPortableSettings::SaveInput( m_pData / "Input.bin", ioGlobal );
+				m_ppeEmu->SaveSettings();
 				m_ppeEmu->SavePerGameInput();
 			}
 			else {
@@ -1426,8 +1413,7 @@ namespace lsn {
 			if ( CLinuxInputDialogs::ShowAudio( cContext, oTmp, m_ppeEmu->ApuHz() ) ) {
 				m_ppeEmu->Options().ui16AudioOptionsTab = oTmp.ui16AudioOptionsTab;
 				m_ppeEmu->SetAudioOptions( oTmp );
-				m_psSettings.FromOptions( oTmp );
-				m_psSettings.Save( m_pSettingsFile );
+				m_ppeEmu->SaveSettings();
 				m_ppeEmu->SavePerGameAudio();
 			}
 		}
@@ -1448,8 +1434,7 @@ namespace lsn {
 				return AskForFile( _sTitle, _sFilter, _sPatterns, _sFolder, std::string(), false );
 			};
 			if ( CLinuxInputDialogs::ShowVideo( cContext, (*m_ppeEmu) ) ) {
-				m_psSettings.FromOptions( m_ppeEmu->Options() );
-				m_psSettings.Save( m_pSettingsFile );
+				m_ppeEmu->SaveSettings();
 				m_ppeEmu->SavePerGameVideo();
 			}
 		}
@@ -1498,8 +1483,7 @@ namespace lsn {
 			LSN_VIDEO_EXPORT_OPTIONS veoOptions = m_ppeEmu->Options().veoVideoExport;
 			if ( CLinuxInputDialogs::ShowVideoRecording( cContext, veoOptions, m_ppeEmu->ConsoleFrameRate(), CFfmpegProcess::ToUtf8( CPortableEmulator::DefaultMoviesFolder() ) ) ) {
 				m_ppeEmu->Options().veoVideoExport = veoOptions;
-				m_psSettings.FromOptions( m_ppeEmu->Options() );
-				m_psSettings.Save( m_pSettingsFile );
+				m_ppeEmu->SaveSettings();
 			}
 		}
 
@@ -1522,7 +1506,7 @@ namespace lsn {
 					m_pdVulkan = nullptr;
 				}
 			}
-			m_ppeEmu->SetFilter( m_psSettings.fFilter );
+			m_ppeEmu->SetFilter( m_ppeEmu->PreferredFilter() );
 #endif
 		}
 
@@ -1588,8 +1572,7 @@ namespace lsn {
 			cContext.fPickFolder = []( const std::string &_sTitle, const std::string &_sFolder ) { return AskForFolder( _sTitle, _sFolder ); };
 			LSN_OPTIONS & oOptions = m_ppeEmu->Options();
 			CLinuxInputDialogs::ShowPatch( cContext, oOptions );
-			m_psSettings.FromOptions( oOptions );
-			m_psSettings.Save( m_pSettingsFile );
+			m_ppeEmu->SaveSettings();
 		}
 
 		/**
@@ -1647,7 +1630,7 @@ namespace lsn {
 		 * Asks for a ROM and loads it.
 		 */
 		void											OpenRom() {
-			std::string sRom = AskForRom( std::filesystem::path( m_psSettings.u16DefaultRomPath ) );
+			std::string sRom = AskForRom( m_ppeEmu->DefaultRomFolder() );
 			if ( sRom.size() ) { LoadRom( PathFromUtf8( sRom ), std::u16string() ); }
 		}
 
@@ -1675,13 +1658,12 @@ namespace lsn {
 				return false;
 			}
 			m_u16LastRom = m_ppeEmu->RomPath();
-			m_psSettings.AddRecent( m_ppeEmu->RomPath() );
 			{
 				std::error_code ecError;
 				std::filesystem::path pAbs = std::filesystem::absolute( _pRom, ecError );
-				m_psSettings.u16DefaultRomPath = (ecError ? _pRom : pAbs).parent_path().u16string();
+				m_ppeEmu->Options().wsDefaultRomPath = (ecError ? _pRom : pAbs).parent_path().wstring();
 			}
-			m_psSettings.Save( m_pSettingsFile );
+			m_ppeEmu->SaveSettings();
 
 			std::string sTitle = std::string( CPortableStrings::m_pcBeesNes ) + ": " + ToUtf8( CUtilities::NoExtension( m_ppeEmu->RomName() ) );
 			if ( const char * pcNote = m_ppeEmu->SupportNote() ) { sTitle += std::string( " (" ) + pcNote + ")"; }

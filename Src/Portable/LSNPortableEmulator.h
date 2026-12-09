@@ -52,6 +52,61 @@ namespace lsn {
 		static void										SetFolders( const std::filesystem::path &_pResFolder, const std::filesystem::path &_pDataFolder );
 
 		/**
+		 * Loads the settings (Settings.lsn in the data folder, as on Windows).  A saved Vulkan filter is kept as the preferred filter
+		 *	(PreferredFilter()) but a software filter is used until Vulkan is available.
+		 *
+		 * \return Returns true if the settings file was loaded.
+		 */
+		bool											LoadSettings();
+
+		/**
+		 * Saves the settings (Settings.lsn in the data folder), with the preferred filter.
+		 *
+		 * \return Returns true if the settings file was saved.
+		 */
+		bool											SaveSettings();
+
+		/**
+		 * Gets the filter the user last selected (which is saved), even if Vulkan is not available to use it.
+		 *
+		 * \return Returns the preferred filter.
+		 */
+		inline CFilterBase::LSN_FILTERS					PreferredFilter() const { return m_fPreferredFilter; }
+
+		/**
+		 * Gets the window scale (the client area is Height() * scale tall).
+		 *
+		 * \return Returns the window scale.
+		 */
+		inline double									Scale() const { return m_pbnEmu->GetScale(); }
+
+		/**
+		 * Sets the window scale, snapped to the steps of the main window (CBeesNes::SnapScale()).
+		 *
+		 * \param _dScale The window scale.
+		 */
+		inline void										SetScale( double _dScale ) { m_pbnEmu->SetScale( CBeesNes::SnapScale( _dScale ) ); }
+
+		/**
+		 * Gets the recently loaded ROMs, most recent first ("archive.zip{file.nes}" for ROMs inside ZIP files).
+		 *
+		 * \return Returns the recent files.
+		 */
+		inline const std::vector<std::u16string> &		RecentFiles() const { return m_pbnEmu->RecentFiles(); }
+
+		/**
+		 * Clears the list of recently loaded ROMs.
+		 */
+		inline void										ClearRecentFiles() { m_pbnEmu->ClearRecentFiles(); }
+
+		/**
+		 * Gets the folder last used to open a ROM.
+		 *
+		 * \return Returns the folder last used to open a ROM, or an empty path.
+		 */
+		std::filesystem::path							DefaultRomFolder() { return std::filesystem::path( Options().wsDefaultRomPath ); }
+
+		/**
 		 * Loads a ROM file (.nes, or a .nes inside a .zip) and prepares the matching system.  Stops any running ROM first.
 		 *
 		 * \param _pRomPath The ROM or ZIP file to load.
@@ -659,6 +714,8 @@ namespace lsn {
 		std::u16string									m_u16RomName;
 		/** The loaded ROM's path ("archive.zip{file.nes}" for ZIP entries). */
 		std::u16string									m_u16RomPath;
+		/** The filter the user last selected (saved even if Vulkan is not available to use it). */
+		CFilterBase::LSN_FILTERS						m_fPreferredFilter = CFilterBase::LSN_F_AUTO_LSPIRO;
 
 
 		// == Functions.
