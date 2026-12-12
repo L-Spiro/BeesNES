@@ -70,16 +70,19 @@ namespace lsn {
 	 * \param _fNoiseScale The scale applied to the noise.
 	 */
 	void CPpuSignalTables::FinishSignals( float * _pfSignals, const float * _pfEnd, float _fScale, float _fBias, float _fNoiseScale ) {
+		uint32_t & ui32ThreadRand = CUtilities::RandState();
+		uint32_t ui32Rand = ui32ThreadRand;
 #ifdef __AVX512F__
 		if ( CUtilities::IsAvx512FSupported() ) {
 			const __m512 vScale = _mm512_set1_ps( _fScale );
 			const __m512 vBias = _mm512_set1_ps( _fBias );
 			const __m512 vNoiseScale = _mm512_set1_ps( _fNoiseScale );
 			while ( _pfSignals < _pfEnd ) {
-				const __m512 vNoise = _mm512_add_ps( _mm512_mul_ps( _mm512_load_ps( CUtilities::m_fNoiseBuffers[LSN_NOISE_BUFFER(CUtilities::Rand())] ), vNoiseScale ), vBias );
+				const __m512 vNoise = _mm512_add_ps( _mm512_mul_ps( _mm512_load_ps( CUtilities::m_fNoiseBuffers[LSN_NOISE_BUFFER( CUtilities::Rand( ui32Rand ) )] ), vNoiseScale ), vBias );
 				_mm512_storeu_ps( _pfSignals, _mm512_add_ps( _mm512_mul_ps( _mm512_loadu_ps( _pfSignals ), vScale ), vNoise ) );
 				_pfSignals += 16;
 			}
+			ui32ThreadRand = ui32Rand;
 			return;
 		}
 #endif	// #ifdef __AVX512F__
@@ -89,13 +92,14 @@ namespace lsn {
 			const __m256 vBias = _mm256_set1_ps( _fBias );
 			const __m256 vNoiseScale = _mm256_set1_ps( _fNoiseScale );
 			while ( _pfSignals < _pfEnd ) {
-				const float * pfNoise = CUtilities::m_fNoiseBuffers[LSN_NOISE_BUFFER(CUtilities::Rand())];
+				const float * pfNoise = CUtilities::m_fNoiseBuffers[LSN_NOISE_BUFFER( CUtilities::Rand( ui32Rand ) )];
 				const __m256 vNoise0 = _mm256_add_ps( _mm256_mul_ps( _mm256_load_ps( pfNoise ), vNoiseScale ), vBias );
 				const __m256 vNoise1 = _mm256_add_ps( _mm256_mul_ps( _mm256_load_ps( pfNoise + 8 ), vNoiseScale ), vBias );
 				_mm256_storeu_ps( _pfSignals, _mm256_add_ps( _mm256_mul_ps( _mm256_loadu_ps( _pfSignals ), vScale ), vNoise0 ) );
 				_mm256_storeu_ps( _pfSignals + 8, _mm256_add_ps( _mm256_mul_ps( _mm256_loadu_ps( _pfSignals + 8 ), vScale ), vNoise1 ) );
 				_pfSignals += 16;
 			}
+			ui32ThreadRand = ui32Rand;
 			return;
 		}
 #endif	// #ifdef __AVX__
@@ -105,23 +109,25 @@ namespace lsn {
 			const __m128 vBias = _mm_set1_ps( _fBias );
 			const __m128 vNoiseScale = _mm_set1_ps( _fNoiseScale );
 			while ( _pfSignals < _pfEnd ) {
-				const float * pfNoise = CUtilities::m_fNoiseBuffers[LSN_NOISE_BUFFER(CUtilities::Rand())];
+				const float * pfNoise = CUtilities::m_fNoiseBuffers[LSN_NOISE_BUFFER( CUtilities::Rand( ui32Rand ) )];
 				for ( size_t I = 0; I < 16; I += 4 ) {
 					const __m128 vNoise = _mm_add_ps( _mm_mul_ps( _mm_load_ps( pfNoise + I ), vNoiseScale ), vBias );
 					_mm_storeu_ps( _pfSignals + I, _mm_add_ps( _mm_mul_ps( _mm_loadu_ps( _pfSignals + I ), vScale ), vNoise ) );
 				}
 				_pfSignals += 16;
 			}
+			ui32ThreadRand = ui32Rand;
 			return;
 		}
 #endif	// #ifdef LSN_SSE4_1_OR_NEON
 		while ( _pfSignals < _pfEnd ) {
-			const float * pfNoise = CUtilities::m_fNoiseBuffers[LSN_NOISE_BUFFER(CUtilities::Rand())];
+			const float * pfNoise = CUtilities::m_fNoiseBuffers[LSN_NOISE_BUFFER( CUtilities::Rand( ui32Rand ) )];
 			for ( size_t I = 0; I < 16; ++I ) {
 				_pfSignals[I] = _pfSignals[I] * _fScale + (pfNoise[I] * _fNoiseScale + _fBias);
 			}
 			_pfSignals += 16;
 		}
+		ui32ThreadRand = ui32Rand;
 	}
 
 }	// namespace lsn

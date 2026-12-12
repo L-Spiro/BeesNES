@@ -2959,14 +2959,38 @@ namespace lsn {
 		}
 
 		/**
-		 * Gets a pseudo-random number quickly.
+		 * Gets a pseudo-random number quickly.  Each thread has its own state, so threads calling this never share (and fight over) a
+		 *	cache line.
 		 * 
 		 * \return Returns a random value using a super cheap and efficient random pattern.
 		 **/
-		static inline uint32_t								Rand() {
-			uint32_t ui32Ret = m_ui32Rand;
-			m_ui32Rand = bswap_32( 214019 * m_ui32Rand + 140327895 );
+		static inline uint32_t								Rand() { return Rand( RandState() ); }
+
+		/**
+		 * Gets a pseudo-random number quickly from a given state, and advances the state.  A loop that needs many values can copy the
+		 *	state of its thread (RandState()) into a local variable, pass that here, and store it back when done, so the state stays in a
+		 *	register.
+		 * 
+		 * \param _ui32State The state to use and advance.
+		 * \return Returns a random value using a super cheap and efficient random pattern.
+		 **/
+		static inline uint32_t								Rand( uint32_t &_ui32State ) {
+			uint32_t ui32Ret = _ui32State;
+			_ui32State = bswap_32( 214019 * _ui32State + 140327895 );
 			return ui32Ret;
+		}
+
+		/**
+		 * Gets the random state of the calling thread.  A state of 0 is seeded from the address of the state, which is different on every
+		 *	thread, so each thread gets its own sequence.
+		 * 
+		 * \return Returns the random state of the calling thread.
+		 **/
+		static inline uint32_t &							RandState() {
+			if LSN_UNLIKELY( !m_ui32Rand ) {
+				m_ui32Rand = uint32_t( (reinterpret_cast<uintptr_t>( &m_ui32Rand ) >> 4) * 2654435761U ) | 1U;
+			}
+			return m_ui32Rand;
 		}
 
 		/**
@@ -3041,7 +3065,7 @@ namespace lsn {
 		static const float									m_fPalLevels[16];							/**< Output levels for PAL. */
 		LSN_ALIGN( 64 )
 		static float										m_fNoiseBuffers[LSN_NOISE_BUFFERS][16];		/**< LSN_NOISE_BUFFERS noise buffers, each with 16 samples. */
-		static uint32_t										m_ui32Rand;									/**< A quick pseudo-random value updated each time it is accessed via Rand(). */
+		static thread_local uint32_t						m_ui32Rand;									/**< The random state of each thread, updated each time it is accessed via Rand(). */
 		static float										m_fLastNoiseParm;							/**< The last value passed to either GenUniformNoise() or GenGaussianNoise(). */
 		static float										m_fLastNoiseVol;							/**< The last noise volume. */
 		static float										m_fLastNoiseBlackLevel;						/**< The last noise black level. */
