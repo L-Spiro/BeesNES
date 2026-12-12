@@ -65,7 +65,7 @@ namespace lsn {
 
 		static constexpr int									LSN_LABEL_W = 176;		/**< The width of the labels. */
 		static constexpr int									LSN_CONTROL_W = 208;	/**< The width of the controls. */
-		static constexpr int									LSN_DESC_W = 460;		/**< The width of the descriptions. */
+		static constexpr int									LSN_DESC_W = 500;		/**< The width of the descriptions. */
 		static constexpr int									LSN_DISPLAY_W = 384;	/**< The width of the display (preview) area. */
 		static constexpr int									LSN_DISPLAY_H = 128;	/**< The height of the display (preview) area. */
 		static constexpr int									LSN_DEFAULTS_W = 150;	/**< The width of the Defaults buttons. */

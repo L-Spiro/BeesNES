@@ -354,7 +354,6 @@ namespace lsn {
 	void CPortableEmulator::Start() {
 		if ( !IsRomLoaded() || m_tThread.joinable() ) { return; }
 		m_abStop = false;
-		m_pbnEmu->GetSystem()->ResetState( false );
 		{
 			std::lock_guard<std::mutex> lgSignal( m_mSignal );
 			m_bRenderStop = false;
