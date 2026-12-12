@@ -1101,6 +1101,9 @@
     <ClInclude Include="Src\Ppu\LSNPpuBase.h">
       <Filter>Header Files\Ppu</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Ppu\LSNPpuSignalTables.h">
+      <Filter>Header Files\Ppu</Filter>
+    </ClInclude>
     <ClInclude Include="Src\GPU\DirectX9\LSNDirectX9PixelShader.h">
       <Filter>Header Files\GPU\DirectX9</Filter>
     </ClInclude>
@@ -2101,6 +2104,9 @@
     </ClCompile>
     <ClCompile Include="Src\Peripherals\LSNStdController.cpp">
       <Filter>Source Files\Peripherals</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Ppu\LSNPpuSignalTables.cpp">
+      <Filter>Source Files\Ppu</Filter>
     </ClCompile>
     <ClCompile Include="Src\Windows\Graphics\LSNGraphicsOptionsWindowLayout.cpp">
       <Filter>Source Files\Windows\Graphics</Filter>

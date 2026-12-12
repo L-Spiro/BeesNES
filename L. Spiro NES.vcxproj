@@ -2116,6 +2116,7 @@ xcopy "$(ProjectDir)Cheats" "$(SolutionDir)$(Platform)\$(Configuration)\Cheats" 
     <ClInclude Include="Src\Peripherals\LSNStdController.h" />
     <ClInclude Include="Src\Ppu\LSNPpu2C0X.h" />
     <ClInclude Include="Src\Ppu\LSNPpuBase.h" />
+    <ClInclude Include="Src\Ppu\LSNPpuSignalTables.h" />
     <ClInclude Include="Src\Roms\LSNM3u.h" />
     <ClInclude Include="Src\Roms\LSNNesHeader.h" />
     <ClInclude Include="Src\Roms\LSNNsfHeader.h" />
@@ -2352,6 +2353,7 @@ xcopy "$(ProjectDir)Cheats" "$(SolutionDir)$(Platform)\$(Configuration)\Cheats" 
     <ClCompile Include="Src\MiniZ\miniz.c" />
     <ClCompile Include="Src\OS\LSNFeatureSet.cpp" />
     <ClCompile Include="Src\Peripherals\LSNStdController.cpp" />
+    <ClCompile Include="Src\Ppu\LSNPpuSignalTables.cpp" />
     <ClCompile Include="Src\Roms\LSNRom.cpp" />
     <ClCompile Include="Src\Roms\LSNRomInfo.cpp" />
     <ClCompile Include="Src\System\LSNSystem.cpp" />

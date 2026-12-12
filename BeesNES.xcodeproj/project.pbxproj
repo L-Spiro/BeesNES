@@ -75,6 +75,7 @@
 		60DDD84FE7E6E3718D471828 /* 2C02G_wiki.fpal in Copy Palettes */ = {isa = PBXBuildFile; fileRef = 14425B79B4548AEB1BB5BB54 /* 2C02G_wiki.fpal */; };
 		6333D7AF9AE2CF97EE678475 /* LSNVulkanQueryPool.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3E19B98DBB87613202462401 /* LSNVulkanQueryPool.cpp */; };
 		66F37EEA8E047C743093E4D1 /* LSNBiLinearPostProcess.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 55B31F37F1E9D9DC105C8512 /* LSNBiLinearPostProcess.cpp */; };
+		0C72CFC5A2E39DBB95C1CBC5 /* LSNPpuSignalTables.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 547A9085E64DC07D6345B973 /* LSNPpuSignalTables.cpp */; };
 		6708D652B4E577675D0095D1 /* pal_core.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3EFADF21DA6D0B57103CD3BA /* pal_core.cpp */; };
 		671219F1B488CD3A177C70BB /* LSNFeatureSet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D42E74F198E188268EE4DA90 /* LSNFeatureSet.cpp */; };
 		67C78043265B9FD1CBAD9351 /* LSNVideoSettingsIo.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4D459B8A1DC68ABA8BEEADF9 /* LSNVideoSettingsIo.cpp */; };
@@ -410,6 +411,8 @@
 		6352B9FA39ABAE2126BE06EF /* LSNMapper072.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper072.h; sourceTree = "<group>"; };
 		642E0B118F5DDB012CA24BCB /* EEExpEvalContainer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EEExpEvalContainer.cpp; sourceTree = "<group>"; };
 		6490195FCB981A8747BC91E8 /* LSNPpuBase.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNPpuBase.h; sourceTree = "<group>"; };
+		547A9085E64DC07D6345B973 /* LSNPpuSignalTables.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNPpuSignalTables.cpp; sourceTree = "<group>"; };
+		2E200115595CFE9BAE502C70 /* LSNPpuSignalTables.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNPpuSignalTables.h; sourceTree = "<group>"; };
 		64DD395B84F15DE7FB0B4E90 /* LSNMapper203.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper203.h; sourceTree = "<group>"; };
 		6549693178F782538772B0E0 /* LSNBiQuadFilterChain.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNBiQuadFilterChain.h; sourceTree = "<group>"; };
 		6633C703BC81071818A80933 /* LSNCreateCycleTableDendy.inl */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = LSNCreateCycleTableDendy.inl; sourceTree = "<group>"; };
@@ -1245,6 +1248,8 @@
 				BCCD2FB06C0B19D8A54D8099 /* LSNGenFuncsPalN.inl */,
 				8A040D4A85E60554626B9A70 /* LSNPpu2C0X.h */,
 				6490195FCB981A8747BC91E8 /* LSNPpuBase.h */,
+				547A9085E64DC07D6345B973 /* LSNPpuSignalTables.cpp */,
+				2E200115595CFE9BAE502C70 /* LSNPpuSignalTables.h */,
 			);
 			path = Ppu;
 			sourceTree = "<group>";
@@ -1881,6 +1886,7 @@
 				E77D613471B937378B2BE77D /* LSNStdFile.cpp in Sources */,
 				A46352C0AEA78C5C49B1E267 /* LSNZipFile.cpp in Sources */,
 				66F37EEA8E047C743093E4D1 /* LSNBiLinearPostProcess.cpp in Sources */,
+				0C72CFC5A2E39DBB95C1CBC5 /* LSNPpuSignalTables.cpp in Sources */,
 				553C8DC93D339D374EFC473E /* LSNBeesNes.cpp in Sources */,
 				068218F0CF279F62C8DFBADD /* LSNHotkeyManager.cpp in Sources */,
 				146D0A65099447B859EE3238 /* LSNSrgbPostProcess.cpp in Sources */,

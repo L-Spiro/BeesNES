@@ -247,7 +247,7 @@ namespace lsn {
 	 * \param _stThreadIdx The worker thread index in the range [1, stThreads - 1].
 	 *	Index 0 is reserved for the calling thread.
 	 */
-	void CPalLSpiroFilter::WorkerThread( size_t _stThreadIdx ) {
+	void CPalLSpiroFilter::WorkerThread( size_t /*_stThreadIdx*/ ) {
 		::SetThreadHighPriority();
 		lsn::CScopedNoSubnormals snsNoSubnormals;
 

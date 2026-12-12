@@ -10,6 +10,7 @@
 
 #include "../LSNLSpiroNes.h"
 #include "../Event/LSNEvent.h"
+#include "../Ppu/LSNPpuSignalTables.h"
 #include "../Utilities/LSNAlignmentAllocator.h"
 #include "../Utilities/LSNUtilities.h"
 #include "LSNFilterBase.h"
@@ -505,7 +506,9 @@ namespace lsn {
 		uint32_t											m_ui32GammaG[LSN_SRGB_RES];							/**< The gamma curve for green. */
 		uint8_t												m_ui8Gamma[LSN_SRGB_RES];							/**< The gamma curve. */
 		uint8_t												m_ui8GammaG[LSN_SRGB_RES];							/**< The gamma curve for green. */
-		float												m_NormalizedLevels[16];								/**< Normalized levels. */
+		float												m_fSignalScale = 1.0f;								/**< The scale applied to the signals of CPpuSignalTables (1/(white-black)). */
+		float												m_fSignalBias = 0.0f;								/**< The bias added to the scaled signals of CPpuSignalTables (-black/(white-black)). */
+		float												m_fNoiseScale = 1.0f;								/**< The scale applied to the noise (1 when normalizing in preprocessing, so the noise is added to the normalized signal, otherwise 1/(white-black), so the noise is added before normalizing). */
 		bool												m_bHandleMonitorGamma = true;						/**< If true, the monitor is assumed to be sRGB and an sRGB monitor curve is baked into gamma. */
 		bool												m_bPreProcessNormalization = true;					/**< If true, the signals are normalized once in a preprocessing step. Otherwise normalization happens in real-time after noise has been mixed in. Software preprocesses normalization while GPU filters do it in real-time for correctness. */
 
@@ -527,24 +530,6 @@ namespace lsn {
 
 
 		// == Functions.
-		/**
-		 * Converts a 9-bit PPU output index to an NTSC signal.
-		 * 
-		 * \param _ui16Pixel The PPU output index to convert.
-		 * \param _ui16Phase The phase counter.
-		 * \return Returns the signal produced by the PPU output index.
-		 **/
-		inline float										IndexToNtscSignal( uint16_t _ui16Pixel, uint16_t _ui16Phase );
-
-		/**
-		 * Converts a 9-bit PPU output palette value to 8 signals.
-		 * 
-		 * \param _pfDst The destination for the 8 signals.
-		 * \param _ui16Pixel The PPU output index to convert.
-		 * \param _ui16Cycle The cycle count for the pixel (modulo 12).
-		 **/
-		inline void											PixelToNtscSignals( float * _pfDst, uint16_t _ui16Pixel, uint16_t _ui16Cycle );
-
 		/**
 		 * Creates a single scanline from 9-bit PPU output to a float buffer of YIQ values.
 		 * 
@@ -647,7 +632,8 @@ namespace lsn {
 		void												GenPhaseTables( float _fHue );
 
 		/**
-		 * Fills the __m128 registers with the black level and (white-black) level.
+		 * Computes the scale and bias that map the signals of CPpuSignalTables from the black and white levels to 0 and 1, and the scale
+		 *	of the noise (whether the noise is added before or after normalizing).
 		 **/
 		void												GenNormalizedSignals();
 
@@ -798,50 +784,6 @@ namespace lsn {
 	// DEFINITIONS
 	// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
 	// == Functions.
-	/**
-	 * Converts a 9-bit PPU output index to an NTSC signal.
-	 * 
-	 * \param _ui16Pixel The PPU output index to convert.
-	 * \param _ui16Phase The phase counter.
-	 * \return Returns the signal produced by the PPU output index.
-	 **/
-	inline float CLSpiroNtscFilterBase::IndexToNtscSignal( uint16_t _ui16Pixel, uint16_t _ui16Phase ) {
-		// Decode the NES color.
-		uint16_t ui16Color = (_ui16Pixel & 0x0F);								// 0..15 "cccc".
-		uint16_t ui16Level = (ui16Color >= 0xE) ? 1 : (_ui16Pixel >> 4) & 3;	// 0..3  "ll".  For colors 14..15, level 1 is forced.
-		uint16_t ui16Emphasis = (_ui16Pixel >> 6);								// 0..7  "eee".
-
-#define LSN_INCOLORPHASE( COLOR )					(((COLOR) + _ui16Phase) % 12 < 6)
-		// When de-emphasis bits are set, some parts of the signal are attenuated:
-		// Colors [14..15] are not affected by de-emphasis.
-		uint16_t ui16Atten = ((ui16Color < 0xE) &&
-			(((ui16Emphasis & 1) && LSN_INCOLORPHASE( 0xC )) ||
-			((ui16Emphasis & 2) && LSN_INCOLORPHASE( 0x4 )) ||
-			((ui16Emphasis & 4) && LSN_INCOLORPHASE( 0x8 )))) ? 8 : 0;
-
-		// The square wave for this color alternates between these two voltages:
-		float fLow  = m_NormalizedLevels[ui16Level+ui16Atten];
-		float fHigh = (&m_NormalizedLevels[4])[ui16Level+ui16Atten];
-		if LSN_UNLIKELY( ui16Color == 0 ) { return fHigh; }						// For color 0, only high level is emitted.
-		if LSN_UNLIKELY( ui16Color > 12 ) { return fLow; }						// For colors 13..15, only low level is emitted.
-
-		return LSN_INCOLORPHASE( ui16Color ) ? fHigh : fLow;
-#undef LSN_INCOLORPHASE
-	}
-
-	/**
-	 * Converts a 9-bit PPU output palette value to 8 signals.
-	 * 
-	 * \param _pfDst The destination for the 8 signals.
-	 * \param _ui16Pixel The PPU output index to convert.
-	 * \param _ui16Cycle The cycle count for the pixel (modulo 12).
-	 **/
-	inline void CLSpiroNtscFilterBase::PixelToNtscSignals( float * _pfDst, uint16_t _ui16Pixel, uint16_t _ui16Cycle ) {
-		for ( size_t I = 0; I < 8; ++I ) {
-			(*_pfDst++) = IndexToNtscSignal( _ui16Pixel, uint16_t( _ui16Cycle + I ) );
-		}
-	}
-
 	/**
 	 * Renders a range of scanlines.
 	 * 

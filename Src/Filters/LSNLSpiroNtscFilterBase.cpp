@@ -268,175 +268,41 @@ namespace lsn {
 	void CLSpiroNtscFilterBase::GenerateSignals( const uint16_t * _pui16Pixels, uint16_t _ui16Cycle, size_t _sRowIdx ) {
 		float * pfSignalStart = m_vSignalStart[_sRowIdx];
 		float * pfSignals = pfSignalStart;
-		for ( uint16_t I = 0; I < m_ui16Width; ++I ) {
-			PixelToNtscSignals( pfSignals, _pui16Pixels[I], uint16_t( _ui16Cycle + I * 8 ) );
-			pfSignals += 8;
+		const float * pfTable = CPpuSignalTables::Ntsc();
+		const uint32_t ui32Phase0 = _ui16Cycle % CPpuSignalTables::LSN_PHASES;
+		const uint32_t ui32Phase1 = CPpuSignalTables::AdvancePhase( ui32Phase0, 8 );
+		const uint32_t ui32Phase2 = CPpuSignalTables::AdvancePhase( ui32Phase1, 8 );
+		const float * pfTable0 = pfTable + ui32Phase0;
+		const float * pfTable1 = pfTable + ui32Phase1;
+		const float * pfTable2 = pfTable + ui32Phase2;
+		const uint16_t * pui16Pixel = _pui16Pixels;
+		const uint16_t * pui16End = _pui16Pixels + m_ui16Width;
+		const uint16_t * pui16End3 = _pui16Pixels + (m_ui16Width / 3 * 3);
+		while ( pui16Pixel < pui16End3 ) {
+			CPpuSignalTables::Copy8( pfSignals, pfTable0 + size_t( pui16Pixel[0] & (CPpuSignalTables::LSN_INDICES - 1) ) * CPpuSignalTables::LSN_ENTRY );
+			CPpuSignalTables::Copy8( pfSignals + 8, pfTable1 + size_t( pui16Pixel[1] & (CPpuSignalTables::LSN_INDICES - 1) ) * CPpuSignalTables::LSN_ENTRY );
+			CPpuSignalTables::Copy8( pfSignals + 16, pfTable2 + size_t( pui16Pixel[2] & (CPpuSignalTables::LSN_INDICES - 1) ) * CPpuSignalTables::LSN_ENTRY );
+			pfSignals += 24;
+			pui16Pixel += 3;
+		}
+		if ( pui16Pixel < pui16End ) {
+			CPpuSignalTables::Copy8( pfSignals, pfTable0 + size_t( pui16Pixel[0] & (CPpuSignalTables::LSN_INDICES - 1) ) * CPpuSignalTables::LSN_ENTRY );
+			if ( pui16Pixel + 1 < pui16End ) {
+				CPpuSignalTables::Copy8( pfSignals + 8, pfTable1 + size_t( pui16Pixel[1] & (CPpuSignalTables::LSN_INDICES - 1) ) * CPpuSignalTables::LSN_ENTRY );
+			}
 		}
 
-		// The kernels reach past both ends of the scanline, so the signal continues past them (with the edge pixels, in phase) far
-		//	enough for the largest kernel.  Without this, the kernels would read whatever was in the padding.
 		const int32_t i32Signals = int32_t( m_ui16Width * 8 );
 		const int32_t i32Pad = int32_t( m_ui32SignalPad );
 		if LSN_LIKELY( m_ui16Width ) {
-			// Keeps the phase positive (a multiple of 12 at least as large as the padding).
 			const int32_t i32PadPhase = (i32Pad + 11) / 12 * 12;
-			const uint16_t ui16Left = _pui16Pixels[0];
-			const uint16_t ui16Right = _pui16Pixels[m_ui16Width-1];
-			for ( int32_t S = -i32Pad; S < 0; ++S ) {
-				pfSignalStart[S] = IndexToNtscSignal( ui16Left, uint16_t( _ui16Cycle + i32PadPhase + S ) );
-			}
-			for ( int32_t S = i32Signals; S < i32Signals + i32Pad; ++S ) {
-				pfSignalStart[S] = IndexToNtscSignal( ui16Right, uint16_t( _ui16Cycle + i32PadPhase + S ) );
-			}
+			const float * pfLeft = pfTable + size_t( _pui16Pixels[0] & (CPpuSignalTables::LSN_INDICES - 1) ) * CPpuSignalTables::LSN_ENTRY;
+			const float * pfRight = pfTable + size_t( _pui16Pixels[m_ui16Width-1] & (CPpuSignalTables::LSN_INDICES - 1) ) * CPpuSignalTables::LSN_ENTRY;
+			CPpuSignalTables::CopyRun( pfSignalStart - i32Pad, pfLeft, uint32_t( _ui16Cycle + i32PadPhase - i32Pad ) % CPpuSignalTables::LSN_PHASES, size_t( i32Pad ) );
+			CPpuSignalTables::CopyRun( pfSignalStart + i32Signals, pfRight, uint32_t( _ui16Cycle + i32PadPhase + i32Signals ) % CPpuSignalTables::LSN_PHASES, size_t( i32Pad ) );
 		}
 
-		// Add noise.
-		pfSignals = pfSignalStart - i32Pad;
-		float * pfSignalEnd = pfSignalStart + i32Signals + i32Pad;
-		// Prefetch the middle of the buffer.
-		LSN_PREFETCH_LINE( pfSignals + m_ui16Width * 4 );
-#ifdef __AVX512F__
-		if ( CUtilities::IsAvx512FSupported() ) {
-			while ( pfSignals < pfSignalEnd ) {
-				__m512 vNoise = _mm512_load_ps( CUtilities::m_fNoiseBuffers[LSN_NOISE_BUFFER(CUtilities::Rand())] );
-				__m512 vSig = _mm512_loadu_ps( pfSignals );
-				vSig = _mm512_add_ps( vSig, vNoise );
-				_mm512_storeu_ps( pfSignals, vSig );
-				pfSignals += 16;
-			}
-		}
-#endif	// #ifdef __AVX512F__
-#ifdef __AVX__
-		if LSN_LIKELY( CUtilities::IsAvxSupported() ) {
-			while ( pfSignals < pfSignalEnd ) {
-				size_t sIdx = LSN_NOISE_BUFFER( CUtilities::Rand() );
-				__m256 vNoise = _mm256_load_ps( CUtilities::m_fNoiseBuffers[sIdx] );
-				__m256 vSig = _mm256_loadu_ps( pfSignals );
-				vSig = _mm256_add_ps( vSig, vNoise );
-				_mm256_storeu_ps( pfSignals, vSig );
-				pfSignals += 8;
-
-				vNoise = _mm256_load_ps( CUtilities::m_fNoiseBuffers[sIdx] + 8 );
-				vSig = _mm256_loadu_ps( pfSignals );
-				vSig = _mm256_add_ps( vSig, vNoise );
-				_mm256_storeu_ps( pfSignals, vSig );
-				pfSignals += 8;
-			}
-		}
-#endif	// #ifdef __AVX__
-#ifdef LSN_SSE4_1_OR_NEON
-		if LSN_LIKELY( CUtilities::IsSse4OrNeonSupported() ) {
-			while ( pfSignals < pfSignalEnd ) {
-				size_t sIdx = LSN_NOISE_BUFFER( CUtilities::Rand() );
-				
-				__m128 vNoise = _mm_load_ps( CUtilities::m_fNoiseBuffers[sIdx] );
-				__m128 vSig = _mm_loadu_ps( pfSignals );
-				vSig = _mm_add_ps( vSig, vNoise );
-				_mm_storeu_ps( pfSignals, vSig );
-				pfSignals += 4;
-
-				vNoise = _mm_load_ps( CUtilities::m_fNoiseBuffers[sIdx] + 4 );
-				vSig = _mm_loadu_ps( pfSignals );
-				vSig = _mm_add_ps( vSig, vNoise );
-				_mm_storeu_ps( pfSignals, vSig );
-				pfSignals += 4;
-
-				vNoise = _mm_load_ps( CUtilities::m_fNoiseBuffers[sIdx] + 8 );
-				vSig = _mm_loadu_ps( pfSignals );
-				vSig = _mm_add_ps( vSig, vNoise );
-				_mm_storeu_ps( pfSignals, vSig );
-				pfSignals += 4;
-
-				vNoise = _mm_load_ps( CUtilities::m_fNoiseBuffers[sIdx] + 12 );
-				vSig = _mm_loadu_ps( pfSignals );
-				vSig = _mm_add_ps( vSig, vNoise );
-				_mm_storeu_ps( pfSignals, vSig );
-				pfSignals += 4;
-			}
-		}
-#endif	// #ifdef LSN_SSE4_1_OR_NEON
-
-		
-		if ( !m_bPreProcessNormalization ) {
-			// Normalize.
-			pfSignals = pfSignalStart - i32Pad;
-			// Prefetch the middle of the buffer.
-			LSN_PREFETCH_LINE( pfSignals + m_ui16Width * 4 );
-			
-			float fScale = m_fWhiteSetting - m_fBlackSetting;
-			float fInvScale = 1.0f / fScale;
-			float fBlack = m_fBlackSetting;
-
-#ifdef __AVX512F__
-			if ( CUtilities::IsAvx512FSupported() ) {
-				__m512 vBlack = _mm512_set1_ps( fBlack );
-				__m512 vInvScale = _mm512_set1_ps( fInvScale );
-				while ( pfSignals < pfSignalEnd ) {
-					__m512 vSig = _mm512_loadu_ps( pfSignals );
-					vSig = _mm512_sub_ps( vSig, vBlack );
-					vSig = _mm512_mul_ps( vSig, vInvScale );
-					_mm512_storeu_ps( pfSignals, vSig );
-					pfSignals += 16;
-				}
-			}
-#endif	// #ifdef __AVX512F__
-#ifdef __AVX__
-			if LSN_LIKELY( CUtilities::IsAvxSupported() ) {
-				__m256 vBlack = _mm256_set1_ps( fBlack );
-				__m256 vInvScale = _mm256_set1_ps( fInvScale );
-				while ( pfSignals < pfSignalEnd ) {
-					__m256 vSig = _mm256_loadu_ps( pfSignals );
-					vSig = _mm256_sub_ps( vSig, vBlack );
-					vSig = _mm256_mul_ps( vSig, vInvScale );
-					_mm256_storeu_ps( pfSignals, vSig );
-					pfSignals += 8;
-
-					vSig = _mm256_loadu_ps( pfSignals );
-					vSig = _mm256_sub_ps( vSig, vBlack );
-					vSig = _mm256_mul_ps( vSig, vInvScale );
-					_mm256_storeu_ps( pfSignals, vSig );
-					pfSignals += 8;
-				}
-			}
-#endif	// #ifdef __AVX__
-#ifdef LSN_SSE4_1_OR_NEON
-			if LSN_LIKELY( CUtilities::IsSse4OrNeonSupported() ) {
-				__m128 vBlack = _mm_set1_ps( fBlack );
-				__m128 vInvScale = _mm_set1_ps( fInvScale );
-				while ( pfSignals < pfSignalEnd ) {
-					__m128 vSig = _mm_loadu_ps( pfSignals );
-					vSig = _mm_sub_ps( vSig, vBlack );
-					vSig = _mm_mul_ps( vSig, vInvScale );
-					_mm_storeu_ps( pfSignals, vSig );
-					pfSignals += 4;
-
-					vSig = _mm_loadu_ps( pfSignals );
-					vSig = _mm_sub_ps( vSig, vBlack );
-					vSig = _mm_mul_ps( vSig, vInvScale );
-					_mm_storeu_ps( pfSignals, vSig );
-					pfSignals += 4;
-
-					vSig = _mm_loadu_ps( pfSignals );
-					vSig = _mm_sub_ps( vSig, vBlack );
-					vSig = _mm_mul_ps( vSig, vInvScale );
-					_mm_storeu_ps( pfSignals, vSig );
-					pfSignals += 4;
-
-					vSig = _mm_loadu_ps( pfSignals );
-					vSig = _mm_sub_ps( vSig, vBlack );
-					vSig = _mm_mul_ps( vSig, vInvScale );
-					_mm_storeu_ps( pfSignals, vSig );
-					pfSignals += 4;
-				}
-			}
-#endif	// #ifdef LSN_SSE4_1_OR_NEON
-
-			// Software fallback.
-			while ( pfSignals < pfSignalEnd ) {
-				(*pfSignals) = ((*pfSignals) - fBlack) * fInvScale;
-				++pfSignals;
-			}
-		}
+		CPpuSignalTables::FinishSignals( pfSignalStart - i32Pad, pfSignalStart + i32Signals + i32Pad, m_fSignalScale, m_fSignalBias, m_fNoiseScale );
 	}
 
 	/**
@@ -746,19 +612,13 @@ namespace lsn {
 	}
 
 	/**
-	 * Fills the __m128 registers with the black level and (white-black) level.
+	 * Computes the scale and bias that map the signals of CPpuSignalTables from the black and white levels to 0 and 1, and the scale
+	 *	of the noise (whether the noise is added before or after normalizing).
 	 **/
 	void CLSpiroNtscFilterBase::GenNormalizedSignals() {
-		if ( m_bPreProcessNormalization ) {
-			for ( size_t I = 0; I < 16; ++I ) {
-				m_NormalizedLevels[I] = (CUtilities::m_fNtscLevels[I] - m_fBlackSetting) / (m_fWhiteSetting - m_fBlackSetting);
-			}
-		}
-		else {
-			for ( size_t I = 0; I < 16; ++I ) {
-				m_NormalizedLevels[I] = CUtilities::m_fNtscLevels[I];
-			}
-		}
+		m_fSignalScale = 1.0f / (m_fWhiteSetting - m_fBlackSetting);
+		m_fSignalBias = -m_fBlackSetting * m_fSignalScale;
+		m_fNoiseScale = m_bPreProcessNormalization ? 1.0f : m_fSignalScale;
 	}
 
 	/**
