@@ -398,6 +398,12 @@ namespace lsn {
 		void									ToggleVideoRecording();
 
 		/**
+		 * Takes a screenshot of the next frame that is drawn (the current frame is drawn again if no new frame is coming).  Used by both the
+		 *	Take Screenshot menu item and its hotkey.  Does nothing if no ROM is loaded.
+		 **/
+		void									TakeScreenshot();
+
+		/**
 		 * Shows the Video Recording Settings dialog.  Changes apply to the next recording.
 		 **/
 		void									ShowVideoRecordingSettings();

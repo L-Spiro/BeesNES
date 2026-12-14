@@ -332,7 +332,12 @@ namespace lsn {
 			"\n"
 			"palgen-persune, Copyright 2023 Persune.  Used under the MIT No Attribution license.\n"
 			"\n"
-			"miniz by Rich Geldreich.  Released into the public domain (the Unlicense).\n"
+			"miniz, Copyright 2013-2014 RAD Game Tools and Valve Software, Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC.  "
+				"Used under the MIT License.\n"
+			"\n"
+			"libpng 1.6.59, Copyright (c) 1995-2026 The PNG Reference Library Authors, Copyright (c) 2018-2026 Cosmin Truta, "
+				"Copyright (c) 2000-2002, 2004, 2006-2018 Glenn Randers-Pehrson, Copyright (c) 1996-1997 Andreas Dilger, "
+				"Copyright (c) 1995-1996 Guy Eric Schalnat, Group 42, Inc.  Used under the PNG Reference Library License version 2.\n"
 			"\n"
 			"OpenAL Soft.  Used under the GNU Lesser General Public License.\n"
 			"\n"
@@ -554,6 +559,7 @@ namespace lsn {
 	const char * const CPortableStrings::m_pcVrStopRecording = Ui( LSN_STR( LSN_TOOLS_STOP_RECORDING ) );
 	const char * const CPortableStrings::m_pcVrRecordingPending = Ui( LSN_STR( LSN_TOOLS_RECORDING_PENDING ) );
 	const char * const CPortableStrings::m_pcVrRecordingSettings = Ui( LSN_STR( LSN_TOOLS_RECORDING_SETTINGS ) );
+	const char * const CPortableStrings::m_pcScreenshot = Ui( LSN_STR( LSN_TOOLS_SCREENSHOT ) );
 	const char * const CPortableStrings::m_pcVeTitle = Ui( LSN_STR( LSN_VE_TITLE ) );
 	const char * const CPortableStrings::m_pcVrTitle = Ui( LSN_STR( LSN_VR_TITLE ) );
 	const char * const CPortableStrings::m_pcVrOutput = Ui( LSN_STR( LSN_VR_OUTPUT ) );

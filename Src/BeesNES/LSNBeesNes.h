@@ -12,6 +12,7 @@
 #include "../Cheats/LSNCheatManager.h"
 #include "../ColorSpace/LSNColorSpace.h"
 #include "../Display/LSNCaptureBuffer.h"
+#include "../Display/LSNScreenshot.h"
 #include "../Filters/LSNBiLinearPostProcess.h"
 #include "../Filters/LSNBleedPostProcess.h"
 #ifdef LSN_DX12
@@ -60,6 +61,7 @@
 #include <cmath>
 #include <condition_variable>
 #include <mutex>
+#include <thread>
 
 
 namespace lsn {
@@ -585,6 +587,22 @@ namespace lsn {
 		void									FinishRenderedFrame();
 
 		/**
+		 * Asks for a screenshot:  the next frame that is rendered is captured (as frames are for movies) and saved as a PNG file in the
+		 *	Screenshots folder (see DefaultScreenshotsFolder()) on a background thread.  The file carries an ICC profile that describes the
+		 *	host display settings.  Can be called from any thread.  If no new frame is coming (such as while paused), the front end should
+		 *	call RefreshFrame() (inside the render critical section/mutex) and redraw.
+		 **/
+		void									RequestScreenshot() { m_abScreenshotRequested = true; }
+
+		/**
+		 * Saves the most recently captured frame as a screenshot on a background thread once a new frame has been captured since the
+		 *	screenshot was requested (a late GPU capture is read at once).  Gives up if nothing is captured after many calls.  Call on the
+		 *	rendering thread after each Render() and anything that follows it (such as CDx9FilterBase::CaptureBackBuffer() or
+		 *	CVulkanFilterBase::Present()), inside the same critical section/mutex as Render().
+		 **/
+		void									FinishScreenshot();
+
+		/**
 		 * Determines whether the emulation thread is waiting for a frame to be rendered so that it can be exported.
 		 * 
 		 * \return Returns true if exporting and a swapped frame has not yet been rendered.
@@ -885,6 +903,13 @@ namespace lsn {
 		static std::wstring						DefaultMoviesFolder();
 
 		/**
+		 * Gets the folder for screenshots:  Screenshots next to the executable on Windows, ~/Pictures/BeesNES/Screenshots on macOS and Linux.
+		 * 
+		 * \return Returns the folder into which screenshots are saved, including the trailing separator.
+		 **/
+		static std::wstring						DefaultScreenshotsFolder();
+
+		/**
 		 * Gets the folder into which movies are exported:  the folder set in the video-export options, or the default Movies folder if none
 		 *	is set.
 		 * 
@@ -998,6 +1023,20 @@ namespace lsn {
 		LSN_CAPTURE_BUFFER						m_cbVideoCapture;
 		/** True while capturing video. */
 		bool									m_bCaptureVideo = false;
+		/** Set by RequestScreenshot() (on any thread); Render() starts the screenshot. */
+		std::atomic<bool>						m_abScreenshotRequested = false;
+		/** True on the rendering thread while a screenshot waits for its frame to be captured. */
+		bool									m_bScreenshotPending = false;
+		/** The capture count of m_cbVideoCapture when the pending screenshot started (a new capture is the screenshot). */
+		uint64_t								m_ui64ScreenshotCaptures = 0;
+		/** The number of times FinishScreenshot() has found no new capture for the pending screenshot. */
+		uint32_t								m_ui32ScreenshotWaits = 0;
+		/** True if the last frame rendered for the pending screenshot came from a GPU filter. */
+		bool									m_bScreenshotGpu = false;
+		/** The host display settings when the last frame for the pending screenshot was rendered. */
+		CColorSpace::LSN_DISPLAY_SETTINGS		m_dsScreenshot;
+		/** Saves the last screenshot. */
+		std::thread								m_tScreenshot;
 		/** Streams frames and audio to FFmpeg. */
 		CVideoExporter							m_veExporter;
 		/** Incremented each time a frame is swapped while exporting. */
@@ -1503,6 +1542,17 @@ namespace lsn {
 		 * \return Returns true if a new capture was found.
 		 **/
 		bool									ExportLatestCapture();
+
+		/**
+		 * Gets a folder for files made by the emulator:  a folder next to the executable on Windows, or a folder in the home folder on macOS
+		 *	and Linux.
+		 * 
+		 * \param _pwcWindows The name of the folder next to the executable (Windows).
+		 * \param _pwcMac The path of the folder relative to the home folder (macOS).
+		 * \param _pwcLinux The path of the folder relative to the home folder (Linux).
+		 * \return Returns the folder, including the trailing separator, or an empty string on failure.
+		 **/
+		static std::wstring						OutputFolder( const wchar_t * _pwcWindows, const wchar_t * _pwcMac, const wchar_t * _pwcLinux );
 
 		/**
 		 * Determines whether a captured frame belongs in the movie according to the start and end conditions.  Called on the rendering

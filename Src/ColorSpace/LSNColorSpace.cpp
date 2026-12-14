@@ -983,9 +983,10 @@ namespace lsn {
 	 * \param _cspColorSpace The color space (primaries and white point).
 	 * \param _gGamma The gamma curve.  Automatic and the curves that are not monitor curves are treated as sRGB.
 	 * \param _bIecSrgb For the sRGB curve, true for the IEC 61966-2-1 curve the hardware applies, false for the continuous curve the shaders apply.
+	 * \param _orOutputRange The range of the values:  with LSN_OR_LIMITED, 16/255 is black and 235/255 is white.
 	 * \return Returns the profile, or an empty vector on failure.
 	 */
-	std::vector<uint8_t> CColorSpace::IccProfile( LSN_COLOR_SPACE _cspColorSpace, CNesPalette::LSN_GAMMA _gGamma, bool _bIecSrgb ) {
+	std::vector<uint8_t> CColorSpace::IccProfile( LSN_COLOR_SPACE _cspColorSpace, CNesPalette::LSN_GAMMA _gGamma, bool _bIecSrgb, LSN_OUTPUT_RANGE _orOutputRange ) {
 		std::vector<uint8_t> vRet;
 		try {
 			double dWhite[3], dRgbToXyz[3][3];
@@ -1033,7 +1034,7 @@ namespace lsn {
 			aMul( dChad, dRgbToXyz, dPcs );
 
 			uint16_t ui16Type = 0;
-			double dParms[7] = { 1.0 };
+			double dParms[7] = { 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 };
 			size_t sParms = 1;
 			auto aPiecewise = [&]( double _dThresh, double _dSlope, double _dA, double _dExp ) {
 				ui16Type = 3;
@@ -1064,6 +1065,28 @@ namespace lsn {
 				default : {
 					if ( _bIecSrgb ) { aPiecewise( 0.0031308, 12.92, 1.055, 1.0 / 2.4 ); }
 					else { aPiecewise( 0.0030399346397784318338231024370, 12.9232101807878549948327417951, 1.055, 1.0 / 2.4 ); }
+				}
+			}
+			if ( _orOutputRange == LSN_OR_LIMITED ) {
+				const double dRangeA = 255.0 / 219.0;
+				const double dRangeB = -16.0 / 219.0;
+				if ( ui16Type == 0 ) {
+					ui16Type = 3;
+					sParms = 5;
+					dParms[1] = dRangeA;
+					dParms[2] = dRangeB;
+					dParms[3] = 0.0;
+					dParms[4] = -dRangeB / dRangeA;
+				}
+				else {
+					ui16Type = 4;
+					sParms = 7;
+					dParms[6] = dParms[3] * dRangeB;
+					dParms[5] = 0.0;
+					dParms[4] = (dParms[4] - dRangeB) / dRangeA;
+					dParms[3] = dParms[3] * dRangeA;
+					dParms[2] = dParms[1] * dRangeB + dParms[2];
+					dParms[1] = dParms[1] * dRangeA;
 				}
 			}
 

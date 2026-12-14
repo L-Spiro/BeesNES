@@ -837,6 +837,7 @@ namespace lsn {
 			LSN_C_CHEATS,																		/**< Tools > Cheats. */
 			LSN_C_RECORD,																		/**< Tools > Record Video > Record (or Stop Recording). */
 			LSN_C_RECORDING_SETTINGS,															/**< Tools > Record Video > Recording Settings. */
+			LSN_C_SCREENSHOT,																	/**< Tools > Take Screenshot. */
 			LSN_C_SIZE_BASE									= 100,								/**< Options > Video Size (+ the index into m_siSizes). */
 			LSN_C_FILTER_BASE								= 200,								/**< Options > Video Filter (+ the filter). */
 			LSN_C_RECENT_BASE								= 300,								/**< File > Open Recent (+ the index into the recent files). */
@@ -1078,6 +1079,9 @@ namespace lsn {
 					else if ( ksKey == XK_F9 && !bCtrl && !bAlt && !(_eEvent.xkey.state & ShiftMask) ) {
 						if ( !bRepeat ) { Command( LSN_C_RECORD ); }
 					}
+					else if ( ksKey == XK_F3 && !bCtrl && !bAlt && !(_eEvent.xkey.state & ShiftMask) ) {
+						if ( !bRepeat ) { Command( LSN_C_SCREENSHOT ); }
+					}
 					break;
 				}
 				case ClientMessage : {
@@ -1230,6 +1234,7 @@ namespace lsn {
 					miRecord.vSub.push_back( miSep );
 					miRecord.vSub.push_back( aItem( CPortableStrings::m_pcVrRecordingSettings, LSN_C_RECORDING_SETTINGS ) );
 					vRet.push_back( miRecord );
+					vRet.push_back( aItem( CPortableStrings::m_pcScreenshot, LSN_C_SCREENSHOT ) );
 					break;
 				}
 				case 4 : {
@@ -1362,6 +1367,10 @@ namespace lsn {
 				}
 				case LSN_C_RECORDING_SETTINGS : {
 					ShowVideoRecordingSettings();
+					break;
+				}
+				case LSN_C_SCREENSHOT : {
+					m_ppeEmu->TakeScreenshot();
 					break;
 				}
 				case LSN_C_ABOUT : {

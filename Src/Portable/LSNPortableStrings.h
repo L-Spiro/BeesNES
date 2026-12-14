@@ -461,6 +461,7 @@ namespace lsn {
 		static const char * const							m_pcVrStopRecording;								/**< The localized text "Stop Recording". */
 		static const char * const							m_pcVrRecordingPending;								/**< The localized text "Recording Pending…". */
 		static const char * const							m_pcVrRecordingSettings;								/**< The localized text "Recording Settings…". */
+		static const char * const							m_pcScreenshot;											/**< The localized text "Take Screenshot". */
 		static const char * const							m_pcVeTitle;								/**< The localized text "Video Export". */
 		static const char * const							m_pcVrTitle;								/**< The localized text "Video-Recording Settings". */
 		static const char * const							m_pcVrOutput;								/**< The localized text "Output". */

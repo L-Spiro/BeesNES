@@ -57,6 +57,22 @@
 		41DE6A6745FEEBB4A36E1825 /* LSNExpression.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 675EFD9CB9E650087AC97D43 /* LSNExpression.cpp */; };
 		4354705A8C9AF6169AA9B8A8 /* EEString.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8DCB9BCEF26E9FA71318DBE5 /* EEString.cpp */; };
 		439477B4BF51F5C6A4E4C428 /* miniz.c in Sources */ = {isa = PBXBuildFile; fileRef = 80CE45EBE66173B0EE7F840B /* miniz.c */; };
+		73BA19098F7032319AB60CC3 /* png.c in Sources */ = {isa = PBXBuildFile; fileRef = CEA115944A3CB7953BBB1B0E /* png.c */; };
+		B2796121F384D6A9C59B5F4D /* pngerror.c in Sources */ = {isa = PBXBuildFile; fileRef = 07999918105D31149FC1CEC8 /* pngerror.c */; };
+		3CB1DF8537E41ED62F4DDFFD /* pngget.c in Sources */ = {isa = PBXBuildFile; fileRef = C26B6ABA9721E23594C32FA6 /* pngget.c */; };
+		F9FF503AFA5C5305389A7554 /* pngmem.c in Sources */ = {isa = PBXBuildFile; fileRef = BC846751AACD5CF8EB595D17 /* pngmem.c */; };
+		9B1B0AEF7CBEFB58180A45BE /* pngpread.c in Sources */ = {isa = PBXBuildFile; fileRef = 30E7B2A815BDC71107E63E7A /* pngpread.c */; };
+		910CCDA2686EA41190C630D2 /* pngread.c in Sources */ = {isa = PBXBuildFile; fileRef = 88AFD75BB089B1AA9C1DF56F /* pngread.c */; };
+		45271D239E54F7A3FA9E17CC /* pngrio.c in Sources */ = {isa = PBXBuildFile; fileRef = D083B959E6C8D796509D01C6 /* pngrio.c */; };
+		5DD5E5119D538D678A4A76C8 /* pngrtran.c in Sources */ = {isa = PBXBuildFile; fileRef = 1785670B9617C59556044979 /* pngrtran.c */; };
+		936FF7E1B0D3D069D04D7031 /* pngrutil.c in Sources */ = {isa = PBXBuildFile; fileRef = 111D655205C3FB25F42CA93E /* pngrutil.c */; };
+		BDF9D43F3691843164F2D97F /* pngset.c in Sources */ = {isa = PBXBuildFile; fileRef = 650946A2D6BA06ADD94D2251 /* pngset.c */; };
+		BC60685404F7E1438E934579 /* pngtrans.c in Sources */ = {isa = PBXBuildFile; fileRef = 7804B4182C454FE116771BD2 /* pngtrans.c */; };
+		9A5A4BD865C7746D5896A7A9 /* pngwio.c in Sources */ = {isa = PBXBuildFile; fileRef = E1E064A099642EB50D2B9691 /* pngwio.c */; };
+		2C1B44B444956559E2593F59 /* pngwrite.c in Sources */ = {isa = PBXBuildFile; fileRef = A23B90DC6D5A129AF79C848E /* pngwrite.c */; };
+		F0982A63B74FCA5624790DE8 /* pngwtran.c in Sources */ = {isa = PBXBuildFile; fileRef = A3C5804B4FD20F2D51D77DF6 /* pngwtran.c */; };
+		9EC374ED894482E1416127A1 /* pngwutil.c in Sources */ = {isa = PBXBuildFile; fileRef = F98455BAE6EF4AA39F34F26D /* pngwutil.c */; };
+		D3CE5F011C58046F4DCE2474 /* LSNScreenshot.cpp in Sources */ = {isa = PBXBuildFile; fileRef = DF6549FC417B3608A49D1BD2 /* LSNScreenshot.cpp */; };
 		44D17A71623591160D2D7892 /* LSNPortableEmulator.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 01E65AC6CD8BCF9F94C9387F /* LSNPortableEmulator.cpp */; };
 		455118024F6315A90D90D1CF /* LSONJson.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D37633908C14F727CC591B96 /* LSONJson.cpp */; };
 		4572062F2F75BFEDA3FC7E87 /* LSONJsonParser.cpp in Sources */ = {isa = PBXBuildFile; fileRef = BADD74D741CB4682DD8EBB21 /* LSONJsonParser.cpp */; };
@@ -476,6 +492,31 @@
 		7FFF34124E07DEAF6E704AAA /* LSNVulkanSemaphore.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNVulkanSemaphore.h; sourceTree = "<group>"; };
 		8092F8726DB86F87E0DC29D6 /* LSNStdFile.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNStdFile.h; sourceTree = "<group>"; };
 		80CE45EBE66173B0EE7F840B /* miniz.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = miniz.c; sourceTree = "<group>"; };
+		CEA115944A3CB7953BBB1B0E /* png.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = png.c; sourceTree = "<group>"; };
+		EBB9E0AF6B4A68985B3A0957 /* png.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = png.h; sourceTree = "<group>"; };
+		AD391976DB4C23ED5200025D /* pngconf.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pngconf.h; sourceTree = "<group>"; };
+		695B7AEF8F34D09AAA5736F4 /* pngdebug.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pngdebug.h; sourceTree = "<group>"; };
+		07999918105D31149FC1CEC8 /* pngerror.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = pngerror.c; sourceTree = "<group>"; };
+		C26B6ABA9721E23594C32FA6 /* pngget.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = pngget.c; sourceTree = "<group>"; };
+		5091AB5DD2ED9BAA2318D35C /* pnginfo.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pnginfo.h; sourceTree = "<group>"; };
+		33D0859B8AD3996D0740EE4A /* pnglibconf.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pnglibconf.h; sourceTree = "<group>"; };
+		BC846751AACD5CF8EB595D17 /* pngmem.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = pngmem.c; sourceTree = "<group>"; };
+		30E7B2A815BDC71107E63E7A /* pngpread.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = pngpread.c; sourceTree = "<group>"; };
+		9896EA953C03EFDCC9D8E167 /* pngpriv.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pngpriv.h; sourceTree = "<group>"; };
+		88AFD75BB089B1AA9C1DF56F /* pngread.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = pngread.c; sourceTree = "<group>"; };
+		D083B959E6C8D796509D01C6 /* pngrio.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = pngrio.c; sourceTree = "<group>"; };
+		1785670B9617C59556044979 /* pngrtran.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = pngrtran.c; sourceTree = "<group>"; };
+		111D655205C3FB25F42CA93E /* pngrutil.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = pngrutil.c; sourceTree = "<group>"; };
+		650946A2D6BA06ADD94D2251 /* pngset.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = pngset.c; sourceTree = "<group>"; };
+		50D29850CA6E53E21B660CF2 /* pngstruct.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pngstruct.h; sourceTree = "<group>"; };
+		7804B4182C454FE116771BD2 /* pngtrans.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = pngtrans.c; sourceTree = "<group>"; };
+		E1E064A099642EB50D2B9691 /* pngwio.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = pngwio.c; sourceTree = "<group>"; };
+		A23B90DC6D5A129AF79C848E /* pngwrite.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = pngwrite.c; sourceTree = "<group>"; };
+		A3C5804B4FD20F2D51D77DF6 /* pngwtran.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = pngwtran.c; sourceTree = "<group>"; };
+		F98455BAE6EF4AA39F34F26D /* pngwutil.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = pngwutil.c; sourceTree = "<group>"; };
+		08DCE86C0D9D097F7A0BA7E4 /* zlib.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = zlib.h; sourceTree = "<group>"; };
+		DF6549FC417B3608A49D1BD2 /* LSNScreenshot.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNScreenshot.cpp; sourceTree = "<group>"; };
+		051574376EB4624FBA905C49 /* LSNScreenshot.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNScreenshot.h; sourceTree = "<group>"; };
 		821F9EE841C41EEF431C78DF /* LSNResamplerBase.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNResamplerBase.h; sourceTree = "<group>"; };
 		82FB80B3937CF778B9B68AA2 /* LSNGpuBase.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNGpuBase.cpp; sourceTree = "<group>"; };
 		83073AE3AB6B5EA63BE0E301 /* LSNAudioCoreAudio.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNAudioCoreAudio.h; sourceTree = "<group>"; };
@@ -1116,6 +1157,36 @@
 			path = Utilities;
 			sourceTree = "<group>";
 		};
+		42266CED67AEB0B841CF7E86 /* LibPng */ = {
+			isa = PBXGroup;
+			children = (
+				CEA115944A3CB7953BBB1B0E /* png.c */,
+				EBB9E0AF6B4A68985B3A0957 /* png.h */,
+				AD391976DB4C23ED5200025D /* pngconf.h */,
+				695B7AEF8F34D09AAA5736F4 /* pngdebug.h */,
+				07999918105D31149FC1CEC8 /* pngerror.c */,
+				C26B6ABA9721E23594C32FA6 /* pngget.c */,
+				5091AB5DD2ED9BAA2318D35C /* pnginfo.h */,
+				33D0859B8AD3996D0740EE4A /* pnglibconf.h */,
+				BC846751AACD5CF8EB595D17 /* pngmem.c */,
+				30E7B2A815BDC71107E63E7A /* pngpread.c */,
+				9896EA953C03EFDCC9D8E167 /* pngpriv.h */,
+				88AFD75BB089B1AA9C1DF56F /* pngread.c */,
+				D083B959E6C8D796509D01C6 /* pngrio.c */,
+				1785670B9617C59556044979 /* pngrtran.c */,
+				111D655205C3FB25F42CA93E /* pngrutil.c */,
+				650946A2D6BA06ADD94D2251 /* pngset.c */,
+				50D29850CA6E53E21B660CF2 /* pngstruct.h */,
+				7804B4182C454FE116771BD2 /* pngtrans.c */,
+				E1E064A099642EB50D2B9691 /* pngwio.c */,
+				A23B90DC6D5A129AF79C848E /* pngwrite.c */,
+				A3C5804B4FD20F2D51D77DF6 /* pngwtran.c */,
+				F98455BAE6EF4AA39F34F26D /* pngwutil.c */,
+				08DCE86C0D9D097F7A0BA7E4 /* zlib.h */,
+			);
+			path = LibPng;
+			sourceTree = "<group>";
+		};
 		54E4A5ECB1F24BD862226508 /* MiniZ */ = {
 			isa = PBXGroup;
 			children = (
@@ -1214,6 +1285,7 @@
 				685D71980329267BDA592D02 /* Linux */,
 				7122A363EF7E8CAA30B47B91 /* MacOs */,
 				099EC2A2923A95814F8BBAB0 /* Mappers */,
+				42266CED67AEB0B841CF7E86 /* LibPng */,
 				54E4A5ECB1F24BD862226508 /* MiniZ */,
 				1E6764F992CD8B38E2A71192 /* Options */,
 				EF226E11C49C1501679A3FB1 /* OS */,
@@ -1566,6 +1638,8 @@
 				908D6DAAEC232A4FE7694F41 /* LSNDisplayClient.h */,
 				73A305BA20C4C165B2B5B1F2 /* LSNDisplayHost.cpp */,
 				019B94B4E7794A7316A5FC76 /* LSNDisplayHost.h */,
+				DF6549FC417B3608A49D1BD2 /* LSNScreenshot.cpp */,
+				051574376EB4624FBA905C49 /* LSNScreenshot.h */,
 			);
 			path = Display;
 			sourceTree = "<group>";
@@ -1881,6 +1955,7 @@
 				A6126AD3C23C2BCC0F8CC744 /* LSNDatabase.cpp in Sources */,
 				EE6E74AD90C99A06257E03FD /* LSNDisplayClient.cpp in Sources */,
 				2433E2BBEBFCDB0FA1233A96 /* LSNDisplayHost.cpp in Sources */,
+				D3CE5F011C58046F4DCE2474 /* LSNScreenshot.cpp in Sources */,
 				97320F5D844CA58B34FDF82C /* LSNEvent.cpp in Sources */,
 				0346AFA87959C21C6AB8D533 /* LSNFileBase.cpp in Sources */,
 				E77D613471B937378B2BE77D /* LSNStdFile.cpp in Sources */,
@@ -1938,6 +2013,21 @@
 				FC57AA5D8262EB0B0F6E1FC8 /* LSNVulkanTexturePixelScaler.cpp in Sources */,
 				B8A6E8DFF2DE0269255CC3A7 /* LSNVulkanTextureRenderer.cpp in Sources */,
 				AF6EC02543C28E615A0F89C2 /* LSNVulkanTextureUploader.cpp in Sources */,
+				73BA19098F7032319AB60CC3 /* png.c in Sources */,
+				B2796121F384D6A9C59B5F4D /* pngerror.c in Sources */,
+				3CB1DF8537E41ED62F4DDFFD /* pngget.c in Sources */,
+				F9FF503AFA5C5305389A7554 /* pngmem.c in Sources */,
+				9B1B0AEF7CBEFB58180A45BE /* pngpread.c in Sources */,
+				910CCDA2686EA41190C630D2 /* pngread.c in Sources */,
+				45271D239E54F7A3FA9E17CC /* pngrio.c in Sources */,
+				5DD5E5119D538D678A4A76C8 /* pngrtran.c in Sources */,
+				936FF7E1B0D3D069D04D7031 /* pngrutil.c in Sources */,
+				BDF9D43F3691843164F2D97F /* pngset.c in Sources */,
+				BC60685404F7E1438E934579 /* pngtrans.c in Sources */,
+				9A5A4BD865C7746D5896A7A9 /* pngwio.c in Sources */,
+				2C1B44B444956559E2593F59 /* pngwrite.c in Sources */,
+				F0982A63B74FCA5624790DE8 /* pngwtran.c in Sources */,
+				9EC374ED894482E1416127A1 /* pngwutil.c in Sources */,
 				439477B4BF51F5C6A4E4C428 /* miniz.c in Sources */,
 				671219F1B488CD3A177C70BB /* LSNFeatureSet.cpp in Sources */,
 				44D17A71623591160D2D7892 /* LSNPortableEmulator.cpp in Sources */,

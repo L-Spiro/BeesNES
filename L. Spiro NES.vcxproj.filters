@@ -31,6 +31,12 @@
     <Filter Include="Source Files\Roms">
       <UniqueIdentifier>{5f211b08-d656-4061-81d7-19a4bafb4c35}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\LibPng">
+      <UniqueIdentifier>{c9a0c346-a5a3-42ca-af73-42019b6ec62f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\LibPng">
+      <UniqueIdentifier>{c8ec2d42-c93a-47cc-ad11-e92d48822b58}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Header Files\MiniZ">
       <UniqueIdentifier>{52a829ef-246b-4aa3-ad3e-18d5be9ea8ee}</UniqueIdentifier>
     </Filter>
@@ -351,6 +357,30 @@
     <ClInclude Include="Src\MiniZ\miniz.h">
       <Filter>Header Files\MiniZ</Filter>
     </ClInclude>
+    <ClInclude Include="Src\LibPng\png.h">
+      <Filter>Header Files\LibPng</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\LibPng\pngconf.h">
+      <Filter>Header Files\LibPng</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\LibPng\pngdebug.h">
+      <Filter>Header Files\LibPng</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\LibPng\pnginfo.h">
+      <Filter>Header Files\LibPng</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\LibPng\pnglibconf.h">
+      <Filter>Header Files\LibPng</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\LibPng\pngpriv.h">
+      <Filter>Header Files\LibPng</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\LibPng\pngstruct.h">
+      <Filter>Header Files\LibPng</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\LibPng\zlib.h">
+      <Filter>Header Files\LibPng</Filter>
+    </ClInclude>
     <ClInclude Include="Src\OS\LSNWindows.h">
       <Filter>Header Files\OS</Filter>
     </ClInclude>
@@ -427,6 +457,9 @@
       <Filter>Header Files\Display</Filter>
     </ClInclude>
     <ClInclude Include="Src\Display\LSNCaptureBuffer.h">
+      <Filter>Header Files\Display</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Display\LSNScreenshot.h">
       <Filter>Header Files\Display</Filter>
     </ClInclude>
     <ClInclude Include="Src\System\LSNSystemBase.h">
@@ -1508,6 +1541,51 @@
     <ClCompile Include="Src\MiniZ\miniz.c">
       <Filter>Source Files\MiniZ</Filter>
     </ClCompile>
+    <ClCompile Include="Src\LibPng\png.c">
+      <Filter>Source Files\LibPng</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\LibPng\pngerror.c">
+      <Filter>Source Files\LibPng</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\LibPng\pngget.c">
+      <Filter>Source Files\LibPng</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\LibPng\pngmem.c">
+      <Filter>Source Files\LibPng</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\LibPng\pngpread.c">
+      <Filter>Source Files\LibPng</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\LibPng\pngread.c">
+      <Filter>Source Files\LibPng</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\LibPng\pngrio.c">
+      <Filter>Source Files\LibPng</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\LibPng\pngrtran.c">
+      <Filter>Source Files\LibPng</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\LibPng\pngrutil.c">
+      <Filter>Source Files\LibPng</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\LibPng\pngset.c">
+      <Filter>Source Files\LibPng</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\LibPng\pngtrans.c">
+      <Filter>Source Files\LibPng</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\LibPng\pngwio.c">
+      <Filter>Source Files\LibPng</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\LibPng\pngwrite.c">
+      <Filter>Source Files\LibPng</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\LibPng\pngwtran.c">
+      <Filter>Source Files\LibPng</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\LibPng\pngwutil.c">
+      <Filter>Source Files\LibPng</Filter>
+    </ClCompile>
     <ClCompile Include="Src\Time\LSNClock.cpp">
       <Filter>Source Files\Time</Filter>
     </ClCompile>
@@ -1554,6 +1632,9 @@
       <Filter>Source Files\Display</Filter>
     </ClCompile>
     <ClCompile Include="Src\Display\LSNDisplayHost.cpp">
+      <Filter>Source Files\Display</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Display\LSNScreenshot.cpp">
       <Filter>Source Files\Display</Filter>
     </ClCompile>
     <ClCompile Include="Src\Crc\LSNCrc.cpp">

@@ -33,6 +33,10 @@ typedef lsw::LSW_KEY															CUiKey;
 #define LSN_DEFAULT_RECORD_VIDEO_KEYCODE										VK_F9
 #define LSN_DEFAULT_RECORD_VIDEO_SCANCODE										0x00430001
 
+#define LSN_DEFAULT_SCREENSHOT_KEYMOD											0x00
+#define LSN_DEFAULT_SCREENSHOT_KEYCODE											VK_F3
+#define LSN_DEFAULT_SCREENSHOT_SCANCODE											0x003D0001
+
 #define LSN_KEY_INIT( SCANCODE, KEYCODE, KEYMOD )								{ .dwScanCode = DWORD( SCANCODE ), .bKeyCode = BYTE( KEYCODE ), .bKeyModifier = BYTE( KEYMOD ) }
 #else
 #endif	// #ifdef LSN_USE_WINDOWS
@@ -58,6 +62,8 @@ namespace lsn {
 		CUiKey								ukHardResetKey						= LSN_KEY_INIT( LSN_DEFAULT_HRESET_SCANCODE, LSN_DEFAULT_HRESET_KEYCODE, LSN_DEFAULT_HRESET_KEYMOD );
 		/** The key to start/stop recording a video. */
 		CUiKey								ukRecordVideoKey					= LSN_KEY_INIT( LSN_DEFAULT_RECORD_VIDEO_SCANCODE, LSN_DEFAULT_RECORD_VIDEO_KEYCODE, LSN_DEFAULT_RECORD_VIDEO_KEYMOD );
+		/** The key to take a screenshot. */
+		CUiKey								ukScreenshotKey						= LSN_KEY_INIT( LSN_DEFAULT_SCREENSHOT_SCANCODE, LSN_DEFAULT_SCREENSHOT_KEYCODE, LSN_DEFAULT_SCREENSHOT_KEYMOD );
 		/** Enter borderless mode on maximize? */
 		bool								bGoBorderless						= true;
 		/** Hide the menu in borderless maximized mode? */

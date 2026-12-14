@@ -284,6 +284,7 @@ namespace lsn {
 		UpdateCurrentSystem();
 	}
 	CBeesNes::~CBeesNes() {
+		if ( m_tScreenshot.joinable() ) { m_tScreenshot.join(); }
 		m_cmCheatManager.DestroyCheatLibrary();
 	}
 
@@ -1004,8 +1005,18 @@ namespace lsn {
 	 * \param _ui32FinalH The final display height.
 	 */
 	void CBeesNes::Render( int32_t _i32Left, int32_t _i32Top, uint32_t _ui32FinalW, uint32_t _ui32FinalH ) {
+		if ( m_abScreenshotRequested.exchange( false ) && !m_bScreenshotPending ) {
+			m_bScreenshotPending = true;
+			m_ui64ScreenshotCaptures = m_cbVideoCapture.ui64Captures;
+			m_ui32ScreenshotWaits = 0;
+		}
 		if ( m_cfartCurFilterAndTargets.bDirty && m_cfartCurFilterAndTargets.pfbPrevFilter ) {
 			m_cfartCurFilterAndTargets.bDirty = false;
+			const bool bCapture = m_bCaptureVideo || m_bScreenshotPending;
+			if ( m_bScreenshotPending ) {
+				m_bScreenshotGpu = m_cfartCurFilterAndTargets.pfbPrevFilter->IsGpuFilter();
+				m_dsScreenshot = m_oOptions.hdoHostDisplay.dsDisplay;
+			}
 			if ( m_veExporter.IsActive() ) {
 				// FinishRenderedFrame() tells the emulation thread that this frame has been rendered.
 				m_ui64ExportRenderedId = m_aui64ExportSwapId;
@@ -1015,7 +1026,7 @@ namespace lsn {
 			if ( m_cfartCurFilterAndTargets.pfbPrevFilter->IsGpuFilter() ) {
 				CGpuFilterBase * pgfbThis = static_cast<CGpuFilterBase *>(m_cfartCurFilterAndTargets.pfbPrevFilter);
 				// GPU filters capture from the GPU (their returned buffer is not what is shown).
-				pgfbThis->SetCaptureTarget( m_bCaptureVideo ? &m_cbVideoCapture : nullptr, m_cfartCurFilterAndTargets.ui64Frame );
+				pgfbThis->SetCaptureTarget( bCapture ? &m_cbVideoCapture : nullptr, m_cfartCurFilterAndTargets.ui64Frame );
 
 				m_cfartCurFilterAndTargets.pui8LastFilteredResult = pgfbThis->ApplyFilter( m_cfartCurFilterAndTargets.pui8CurRenderTarget,
 					m_cfartCurFilterAndTargets.ui32Width, m_cfartCurFilterAndTargets.ui32Height, m_cfartCurFilterAndTargets.ui16Bits, m_cfartCurFilterAndTargets.ui32Stride,
@@ -1036,7 +1047,7 @@ namespace lsn {
 						m_cfartCurFilterAndTargets.ui64Frame, m_cfartCurFilterAndTargets.ui64RenderStartCycle );
 				}
 
-				if ( m_bCaptureVideo ) {
+				if ( bCapture ) {
 					// Capture exactly what gets blitted:  a DIB with DWORD-aligned rows, stored bottom-up when bMirrored is set.
 					const uint32_t ui32Bits = m_cfartCurFilterAndTargets.ui16Bits;
 					m_cbVideoCapture.Copy( m_cfartCurFilterAndTargets.pui8LastFilteredResult,
@@ -1859,27 +1870,57 @@ namespace lsn {
 	 * \return Returns the default folder into which movies are exported.
 	 **/
 	std::wstring CBeesNes::DefaultMoviesFolder() {
+		return OutputFolder( L"Movies", L"Movies/BeesNES", L"Videos/BeesNES" );
+	}
+
+	/**
+	 * Gets the folder for screenshots:  Screenshots next to the executable on Windows, ~/Pictures/BeesNES/Screenshots on macOS and Linux.
+	 * 
+	 * \return Returns the folder into which screenshots are saved, including the trailing separator.
+	 **/
+	std::wstring CBeesNes::DefaultScreenshotsFolder() {
+		return OutputFolder( L"Screenshots", L"Pictures/BeesNES/Screenshots", L"Pictures/BeesNES/Screenshots" );
+	}
+
+	/**
+	 * Gets a folder for files made by the emulator:  a folder next to the executable on Windows, or a folder in the home folder on macOS
+	 *	and Linux.
+	 * 
+	 * \param _pwcWindows The name of the folder next to the executable (Windows).
+	 * \param _pwcMac The path of the folder relative to the home folder (macOS).
+	 * \param _pwcLinux The path of the folder relative to the home folder (Linux).
+	 * \return Returns the folder, including the trailing separator, or an empty string on failure.
+	 **/
+	std::wstring CBeesNes::OutputFolder( const wchar_t * _pwcWindows, const wchar_t * _pwcMac, const wchar_t * _pwcLinux ) {
 #if defined( _WIN32 )
-		std::wstring wsBuffer;
-		const DWORD dwSize = 0xFFFF;
-		wsBuffer.resize( dwSize + 1 );
-		::GetModuleFileNameW( NULL, wsBuffer.data(), dwSize );
-		PWSTR pwsEnd = std::wcsrchr( wsBuffer.data(), L'\\' ) + 1;
-		std::wstring wsRoot = wsBuffer.substr( 0, pwsEnd - wsBuffer.data() );
-		return wsRoot + L"Movies\\";
+		static_cast<void>(_pwcMac);
+		static_cast<void>(_pwcLinux);
+		try {
+			std::wstring wsBuffer;
+			const DWORD dwSize = 0xFFFF;
+			wsBuffer.resize( dwSize + 1 );
+			::GetModuleFileNameW( NULL, wsBuffer.data(), dwSize );
+			PWSTR pwsEnd = std::wcsrchr( wsBuffer.data(), L'\\' ) + 1;
+			std::wstring wsRoot = wsBuffer.substr( 0, pwsEnd - wsBuffer.data() );
+			return wsRoot + _pwcWindows + L"\\";
+		}
+		catch ( ... ) { return std::wstring(); }
 #else
+		static_cast<void>(_pwcWindows);
 		try {
 			std::filesystem::path pHome;
 			if ( const char * pcHome = std::getenv( "HOME" ) ) { pHome = std::filesystem::path( std::u8string( reinterpret_cast<const char8_t *>(pcHome) ) ); }
 			if ( pHome.empty() ) { pHome = std::filesystem::temp_directory_path(); }
 #if defined( __APPLE__ )
-			return (pHome / L"Movies" / L"BeesNES" / L"").wstring();
+			static_cast<void>(_pwcLinux);
+			return (pHome / _pwcMac / L"").wstring();
 #else
-			return (pHome / L"Videos" / L"BeesNES" / L"").wstring();
+			static_cast<void>(_pwcMac);
+			return (pHome / _pwcLinux / L"").wstring();
 #endif	// #if defined( __APPLE__ )
 		}
 		catch ( ... ) { return std::wstring(); }
-#endif
+#endif	// #if defined( _WIN32 )
 	}
 
 	/**
@@ -2071,6 +2112,56 @@ namespace lsn {
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * Saves the most recently captured frame as a screenshot on a background thread once a new frame has been captured since the
+	 *	screenshot was requested (a late GPU capture is read at once).  Gives up if nothing is captured after many calls.  Call on the
+	 *	rendering thread after each Render() and anything that follows it (such as CDx9FilterBase::CaptureBackBuffer() or
+	 *	CVulkanFilterBase::Present()), inside the same critical section/mutex as Render().
+	 **/
+	void CBeesNes::FinishScreenshot() {
+		if ( !m_bScreenshotPending ) { return; }
+		CFilterBase * pfbFilter = m_cfartCurFilterAndTargets.pfbPrevFilter;
+		if ( m_cbVideoCapture.ui64Captures == m_ui64ScreenshotCaptures && pfbFilter && pfbFilter->IsGpuFilter() ) {
+			static_cast<CGpuFilterBase *>(pfbFilter)->FlushCapture();
+		}
+		if ( m_cbVideoCapture.ui64Captures == m_ui64ScreenshotCaptures || !m_cbVideoCapture.Valid() ) {
+			if ( ++m_ui32ScreenshotWaits >= 120 ) { m_bScreenshotPending = false; }
+			return;
+		}
+		m_bScreenshotPending = false;
+
+		LSN_CAPTURE_BUFFER cbFrame;
+		std::wstring wsFolder, wsName;
+		try {
+			if ( m_bCaptureVideo ) { cbFrame = m_cbVideoCapture; }
+			else { cbFrame = std::move( m_cbVideoCapture ); }
+			wsFolder = DefaultScreenshotsFolder();
+			wsName = MovieFileName();
+		}
+		catch ( ... ) { return; }
+		if ( wsFolder.empty() ) { return; }
+		const CScreenshot::LSN_COLOR_INFO ciColor = CScreenshot::ColorInfo( m_dsScreenshot, m_bScreenshotGpu, cbFrame.cfFormat );
+
+		if ( m_tScreenshot.joinable() ) { m_tScreenshot.join(); }
+		try {
+			m_tScreenshot = std::thread( []( LSN_CAPTURE_BUFFER _cbFrame, CScreenshot::LSN_COLOR_INFO _ciColor, std::wstring _wsFolder, std::wstring _wsName ) {
+				try {
+					std::error_code ecErr;
+					const std::filesystem::path pFolder( _wsFolder );
+					std::filesystem::create_directories( pFolder, ecErr );
+					if ( !std::filesystem::is_directory( pFolder, ecErr ) ) { return; }
+					std::filesystem::path pPath = pFolder / (_wsName + L".png");
+					for ( uint32_t I = 2; std::filesystem::exists( pPath, ecErr ) && I < 1000; ++I ) {
+						pPath = pFolder / (_wsName + L"_" + std::to_wstring( I ) + L".png");
+					}
+					CScreenshot::SavePng( pPath, _cbFrame, _ciColor );
+				}
+				catch ( ... ) {}
+			}, std::move( cbFrame ), ciColor, std::move( wsFolder ), std::move( wsName ) );
+		}
+		catch ( ... ) {}
 	}
 
 	/**

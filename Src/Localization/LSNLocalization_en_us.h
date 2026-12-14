@@ -166,6 +166,7 @@
 #define LSN_TOOLS_RECORD													&Record
 #define LSN_TOOLS_STOP_RECORDING											&Stop Recording
 #define LSN_TOOLS_RECORDING_PENDING											Recording &Pending\u2026								// Recording Pending...
+#define LSN_TOOLS_SCREENSHOT												Take &Screenshot
 #define LSN_TOOLS_RECORDING_SETTINGS										Recording S&ettings\u2026								// Recording Settings...
 
 // Main menu.

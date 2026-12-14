@@ -764,6 +764,25 @@ namespace lsn {
 	}
 
 	/**
+	 * Takes a screenshot of the next frame that is rendered (the current frame is rendered again if no new frame is coming) and saves
+	 *	it in the Screenshots folder (see CBeesNes::DefaultScreenshotsFolder()).  Does nothing if no ROM is loaded.  Call on the UI thread.
+	 */
+	void CPortableEmulator::TakeScreenshot() {
+		if ( !IsRomLoaded() ) { return; }
+		m_pbnEmu->RequestScreenshot();
+		if ( IsRunning() && !IsPaused() ) { return; }
+		{
+			std::lock_guard<std::mutex> lgLock( m_mRender );
+			m_pbnEmu->RefreshFrame();
+		}
+		{
+			std::lock_guard<std::mutex> lgSignal( m_mSignal );
+			m_bDirty = true;
+		}
+		m_cvRender.notify_one();
+	}
+
+	/**
 	 * Stops recording a movie (or cancels a recording that is waiting for its start condition) and waits for FFmpeg to finish the
 	 *	file.  The emulation is stopped meanwhile.  Call on the UI thread.
 	 *
@@ -913,6 +932,7 @@ namespace lsn {
 					}
 					bCounted = bWillRender;
 				}
+				m_pbnEmu->FinishScreenshot();
 			}
 			m_pbnEmu->FinishRenderedFrame();
 			if ( bCounted ) {

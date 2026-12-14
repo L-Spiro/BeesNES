@@ -82,6 +82,7 @@ set( LSN_CORE_SOURCES
 	Src/Database/LSNDatabase.cpp
 	Src/Display/LSNDisplayClient.cpp
 	Src/Display/LSNDisplayHost.cpp
+	Src/Display/LSNScreenshot.cpp
 	Src/Event/LSNEvent.cpp
 	Src/File/LSNFileBase.cpp
 	Src/File/LSNStdFile.cpp
@@ -139,6 +140,21 @@ set( LSN_CORE_SOURCES
 	Src/Input/LSNControllerListener.cpp
 	Src/Input/LSNStateController.cpp
 	Src/Input/LSNUsbControllerBase.cpp
+	Src/LibPng/png.c
+	Src/LibPng/pngerror.c
+	Src/LibPng/pngget.c
+	Src/LibPng/pngmem.c
+	Src/LibPng/pngpread.c
+	Src/LibPng/pngread.c
+	Src/LibPng/pngrio.c
+	Src/LibPng/pngrtran.c
+	Src/LibPng/pngrutil.c
+	Src/LibPng/pngset.c
+	Src/LibPng/pngtrans.c
+	Src/LibPng/pngwio.c
+	Src/LibPng/pngwrite.c
+	Src/LibPng/pngwtran.c
+	Src/LibPng/pngwutil.c
 	Src/MiniZ/miniz.c
 	Src/OS/LSNFeatureSet.cpp
 	Src/Options/LSNVideoOptionsFields.cpp

@@ -612,6 +612,12 @@ namespace lsn {
 		inline bool										IsVideoRecordingPending() const { return m_pbnEmu->IsVideoExportPending(); }
 
 		/**
+		 * Takes a screenshot of the next frame that is rendered (the current frame is rendered again if no new frame is coming) and saves
+		 *	it in the Screenshots folder (see CBeesNes::DefaultScreenshotsFolder()).  Does nothing if no ROM is loaded.  Call on the UI thread.
+		 */
+		void											TakeScreenshot();
+
+		/**
 		 * Determines whether the recording failed or met its end condition and must be stopped by the UI thread (StopVideoRecording()).
 		 *
 		 * \return Returns true if the recording must be stopped.

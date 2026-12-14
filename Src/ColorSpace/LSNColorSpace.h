@@ -548,9 +548,11 @@ namespace lsn {
 		 * \param _cspColorSpace The color space (primaries and white point).
 		 * \param _gGamma The gamma curve.  Automatic and the curves that are not monitor curves are treated as sRGB.
 		 * \param _bIecSrgb For the sRGB curve, true for the IEC 61966-2-1 curve the hardware applies, false for the continuous curve the shaders apply.
+		 * \param _orOutputRange The range of the values:  with LSN_OR_LIMITED, 16/255 is black and 235/255 is white.
 		 * \return Returns the profile, or an empty vector on failure.
 		 */
-		static std::vector<uint8_t>											IccProfile( LSN_COLOR_SPACE _cspColorSpace, CNesPalette::LSN_GAMMA _gGamma, bool _bIecSrgb );
+		static std::vector<uint8_t>											IccProfile( LSN_COLOR_SPACE _cspColorSpace, CNesPalette::LSN_GAMMA _gGamma, bool _bIecSrgb,
+			LSN_OUTPUT_RANGE _orOutputRange = LSN_OR_FULL );
 
 		/**
 		 * Creates shader code that converts the linear color in c.rgb by a matrix and then maps the result into [0, 1] without changing

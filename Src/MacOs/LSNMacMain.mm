@@ -540,6 +540,9 @@ namespace {
 	[pmRecord addItem:[NSMenuItem separatorItem]];
 	[self addItem:pmRecord title:lsn::CPortableStrings::m_pcVrRecordingSettings action:@selector( showRecordingSettings: ) tag:0];
 	[pmiRecord setSubmenu:pmRecord];
+	NSMenuItem * pmiScreenshot = [self addItem:pmTools title:lsn::CPortableStrings::m_pcScreenshot action:@selector( takeScreenshot: ) tag:0];
+	pmiScreenshot.keyEquivalent = [NSString stringWithFormat:@"%C", unichar( NSF3FunctionKey )];
+	pmiScreenshot.keyEquivalentModifierMask = 0;
 	[pmiTools setSubmenu:pmTools];
 
 	NSMenuItem * pmiHelp = [[NSMenuItem alloc] init];
@@ -758,6 +761,9 @@ namespace {
 			(m_ppeEmu->IsRecordingVideo() ? lsn::CPortableStrings::m_pcVrStopRecording : lsn::CPortableStrings::m_pcVrRecord) );
 		_pmiItem.state = m_ppeEmu->IsRecordingVideo() ? NSControlStateValueOn : NSControlStateValueOff;
 	}
+	else if ( _pmiItem.action == @selector( takeScreenshot: ) ) {
+		return m_ppeEmu && m_ppeEmu->IsRomLoaded();
+	}
 	return YES;
 }
 
@@ -919,6 +925,18 @@ namespace {
 	std::string sError;
 	const bool bOk = m_ppeEmu->IsRecordingVideo() ? m_ppeEmu->StopVideoRecording( sError ) : m_ppeEmu->StartVideoRecording( sError );
 	if ( !bOk || sError.size() ) { [self showError:lsn::CPortableStrings::m_pcVeTitle text:sError]; }
+}
+
+/**
+ * Handles Tools > Take Screenshot:  saves the next frame as a PNG file in the Screenshots folder.
+ *
+ * \param _pSender The sender.
+ */
+- ( void )												takeScreenshot:( id )_pSender {
+	if ( !m_ppeEmu ) { return; }
+	NSEvent * peEvent = [NSApp currentEvent];
+	if ( peEvent && peEvent.type == NSEventTypeKeyDown && peEvent.isARepeat ) { return; }
+	m_ppeEmu->TakeScreenshot();
 }
 
 /**

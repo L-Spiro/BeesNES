@@ -826,6 +826,10 @@ namespace lsn {
 				ShowVideoRecordingSettings();
 				break;
 			}
+			case CMainWindowLayout::LSN_MWMI_TOOLS_SCREENSHOT : {
+				TakeScreenshot();
+				break;
+			}
 
 			case CMainWindowLayout::LSN_MWMI_INPUT : {
 				CInputWindowLayout::CreateInputDialog( this, m_bnEmulator.Options(), this );
@@ -1140,6 +1144,7 @@ namespace lsn {
 			}
 
 			// The frame (and its capture) is done; when exporting, this lets the emulation thread continue.
+			m_bnEmulator.FinishScreenshot();
 			m_bnEmulator.FinishRenderedFrame();
 			m_bnEmulator.RenderInfo().DeActivate();
 			return LSW_H_HANDLED;
@@ -1162,6 +1167,7 @@ namespace lsn {
 			m_biBlitInfo.bmiHeader.biSizeImage = CFilterBase::RowStride( m_biBlitInfo.bmiHeader.biWidth, m_biBlitInfo.bmiHeader.biBitCount ) * m_biBlitInfo.bmiHeader.biHeight;
 			bMirrored = m_bnEmulator.RenderInfo().bMirrored;
 			puiBuffer = m_bnEmulator.RenderInfo().pui8LastFilteredResult;
+			m_bnEmulator.FinishScreenshot();
 		}
 		// The frame (and its capture) is done; when exporting, this lets the emulation thread continue.
 		m_bnEmulator.FinishRenderedFrame();
@@ -1321,6 +1327,9 @@ namespace lsn {
 		}
 		else if ( wVkCode == m_woWindowOptions.ukRecordVideoKey.bKeyCode && ((!m_woWindowOptions.ukRecordVideoKey.bKeyModifier && !bHasModifier) || ::GetAsyncKeyState( m_woWindowOptions.ukRecordVideoKey.bKeyModifier ) & 0x8000) ) {
 			if ( !(wKeyFlags & KF_REPEAT) ) { ToggleVideoRecording(); }
+		}
+		else if ( wVkCode == m_woWindowOptions.ukScreenshotKey.bKeyCode && ((!m_woWindowOptions.ukScreenshotKey.bKeyModifier && !bHasModifier) || ::GetAsyncKeyState( m_woWindowOptions.ukScreenshotKey.bKeyModifier ) & 0x8000) ) {
+			if ( !(wKeyFlags & KF_REPEAT) ) { TakeScreenshot(); }
 		}
 		//::OutputDebugStringA( std::format( "{:X}, {:X}, {:X}\r\n", _uiKeyCode, _uiFlags, wVkCode ).c_str() );
 		return LSW_H_CONTINUE;
@@ -1692,6 +1701,21 @@ namespace lsn {
 						MENUITEMINFOW miiInfo = { .cbSize = sizeof( MENUITEMINFOW ), .fMask = MIIM_STRING, .dwTypeData = const_cast<LPWSTR>(wStr.c_str()) };
 						::SetMenuItemInfoW( _hMenu, uiId, FALSE, &miiInfo );
 					} catch ( ... ) {}
+					break;
+				}
+
+				case CMainWindowLayout::LSN_MWMI_TOOLS_SCREENSHOT : {
+					try {
+						std::wstring wStr = LSN_LSTR( LSN_TOOLS_SCREENSHOT );
+						if ( m_woWindowOptions.ukScreenshotKey.bKeyCode ) {
+							wStr += L"\t" + CHelpers::ToString( m_woWindowOptions.ukScreenshotKey, false );
+						}
+						MENUITEMINFOW miiInfo = { .cbSize = sizeof( MENUITEMINFOW ), .fMask = MIIM_STRING, .dwTypeData = const_cast<LPWSTR>(wStr.c_str()) };
+						::SetMenuItemInfoW( _hMenu, uiId, FALSE, &miiInfo );
+					} catch ( ... ) {}
+					MENUITEMINFOW miiInfo = { .cbSize = sizeof( MENUITEMINFOW ), .fMask = MIIM_STATE,
+						.fState = UINT( (m_bnEmulator.GetSystem() && m_bnEmulator.GetSystem()->IsRomLoaded()) ? MFS_ENABLED : MFS_GRAYED ) };
+					::SetMenuItemInfoW( _hMenu, uiId, FALSE, &miiInfo );
 					break;
 				}
 
@@ -2471,6 +2495,22 @@ namespace lsn {
 	 **/
 	void CMainWindow::ShowAbout() {
 		CAboutWindowLayout::CreateAboutDialog( this );
+	}
+
+	/**
+	 * Takes a screenshot of the next frame that is drawn (the current frame is drawn again if no new frame is coming).  Used by both the
+	 *	Take Screenshot menu item and its hotkey.  Does nothing if no ROM is loaded.
+	 **/
+	void CMainWindow::TakeScreenshot() {
+		if ( !m_bnEmulator.GetSystem() || !m_bnEmulator.GetSystem()->IsRomLoaded() ) { return; }
+		m_bnEmulator.RequestScreenshot();
+		if ( !RomIsRunning() ) {
+			{
+				lsw::CCriticalSection::CEnterCrit ecCrit( m_csRenderCrit );
+				m_bnEmulator.RefreshFrame();
+			}
+			RequestDraw();
+		}
 	}
 
 	/**
