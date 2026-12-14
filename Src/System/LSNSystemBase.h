@@ -16,6 +16,7 @@
 #include "../Input/LSNInputPoller.h"
 #include "../Mappers/LSNAllMappers.h"
 #include "../Palette/LSNPalette.h"
+#include "../Ppu/LSNPpuBase.h"
 #include "../Time/LSNClock.h"
 #include "../Wav/LSNWavFile.h"
 
@@ -282,6 +283,13 @@ namespace lsn {
 		 * \return Returns the PPU as a CDisplayClient *.
 		 */
 		virtual CDisplayClient *						GetDisplayClient() { return nullptr; }
+
+		/**
+		 * Gets the PPU as a CPpuBase (for the dots it outputs).
+		 *
+		 * \return Returns the PPU as a CPpuBase *.
+		 */
+		virtual const CPpuBase *						GetPpuBase() const { return nullptr; }
 
 		/**
 		 * Gets a pointer to the palette.

@@ -133,6 +133,7 @@ namespace lsn {
 #else
 			CreateCycleTable();
 #endif	// #ifdef LSN_GEN_PPU
+			InitDotFrames( size_t( _tDotWidth ) * _tDotHeight );
 		}
 		~CPpu2C0X() {
 		}
@@ -175,7 +176,11 @@ namespace lsn {
 			}
 #endif	// #ifdef _DEBUG
 #endif	// #ifdef LSN_INT_OAM_DECAY
+			if LSN_UNLIKELY( m_bDotFrameStart ) { StartDotFrame( m_stCurCycle != 0 ); }
+			m_pui16Dots[m_stCurCycle] = BackdropIndex();
+			const uint64_t ui64Frame = m_ui64Frame;
 			(this->*m_cCycle[m_stCurCycle])();
+			if LSN_UNLIKELY( ui64Frame != m_ui64Frame ) { FinishDotFrame( ui64Frame ); }
 
 
 			
@@ -277,6 +282,7 @@ namespace lsn {
 			m_ui16CurX = 11;
 			m_ui16CurY = 0;
 			std::memset( &m_asActiveSprites, 0, sizeof( m_asActiveSprites ) );
+			ResetDotFrames();
 		}
 
 		/**
@@ -2209,6 +2215,41 @@ namespace lsn {
 		}
 
 		/**
+		 * Applies the greyscale and color-emphasis bits of PPUMASK to a 6-bit palette color, making the 9-bit index the PPU outputs.
+		 *
+		 * \param _ui16Color The 6-bit palette color.
+		 * \return Returns the 9-bit output index (emphasis, luma, and hue).
+		 */
+		inline uint16_t									ApplyMask( uint16_t _ui16Color ) {
+			if ( m_dvPpuMaskDelay.MostRecentValue().s.ui8Greyscale ) {
+				_ui16Color &= 0x30;
+			}
+			
+			// https://archive.nes.science/nesdev-forums/f3/t8209.xhtml#p85078
+			// Mine is: none, red, green, red+green, blue, blue+red, blue+green, all.
+			if constexpr ( _tRegCode == LSN_PM_NTSC_M || _tRegCode == LSN_PM_NTSC_J ) {
+				_ui16Color |= (m_dvPpuMaskDelay.Value().s.ui8RedEmph << 6);
+				_ui16Color |= (m_dvPpuMaskDelay.Value().s.ui8GreenEmph << 7);
+			}
+			else {
+				_ui16Color |= (m_dvPpuMaskDelay.Value().s.ui8RedEmph << 7);
+				_ui16Color |= (m_dvPpuMaskDelay.Value().s.ui8GreenEmph << 6);
+			}
+			_ui16Color |= (m_dvPpuMaskDelay.MostRecentValue().s.ui8BlueEmph << 8);
+			return _ui16Color;
+		}
+
+		/**
+		 * Gets the index the PPU outputs for the backdrop (borders) at the current dot:  palette entry 0 with the greyscale and
+		 *	color-emphasis bits of PPUMASK.
+		 *
+		 * \return Returns the 9-bit output index of the backdrop.
+		 */
+		inline uint16_t									BackdropIndex() {
+			return ApplyMask( uint16_t( m_ui8PaletteRam[0] & 0x3F ) );
+		}
+
+		/**
 		 * Renders a pixel based on the current state of the PPU.
 		 *
 		 * \tparam _bFirstDot True for dot 1 of scanline 0, where every sprite is drawn if the dot before it was skipped (odd frames).
@@ -2311,31 +2352,14 @@ namespace lsn {
 						ui16Val = Read( LSN_PPU_PALETTE_MEMORY + (ui8FinalPalette << 2) | ui8FinalPixel ) & 0x3F;
 					}
 					//ui16Val = ReadPalette( (ui8FinalPalette << 2) | ui8FinalPixel );
-					if ( m_dvPpuMaskDelay.MostRecentValue().s.ui8Greyscale ) {
-						ui16Val &= 0x30;
-					}
-					
-					// https://archive.nes.science/nesdev-forums/f3/t8209.xhtml#p85078
-					// Mine is: none, red, green, red+green, blue, blue+red, blue+green, all.
-					if constexpr ( _tRegCode == LSN_PM_NTSC_M || _tRegCode == LSN_PM_NTSC_J ) {
-						/*ui16Val |= (m_dvLeftShowRedGreenDelay.Value().s.ui8RedEmph << 6);
-						ui16Val |= (m_dvLeftShowRedGreenDelay.Value().s.ui8GreenEmph << 7);*/
-						ui16Val |= (m_dvPpuMaskDelay.Value().s.ui8RedEmph << 6);
-						ui16Val |= (m_dvPpuMaskDelay.Value().s.ui8GreenEmph << 7);
-					}
-					else {
-						/*ui16Val |= (m_dvLeftShowRedGreenDelay.Value().s.ui8RedEmph << 7);
-						ui16Val |= (m_dvLeftShowRedGreenDelay.Value().s.ui8GreenEmph << 6);*/
-						ui16Val |= (m_dvPpuMaskDelay.Value().s.ui8RedEmph << 7);
-						ui16Val |= (m_dvPpuMaskDelay.Value().s.ui8GreenEmph << 6);
-					}
-					ui16Val |= (m_dvPpuMaskDelay.MostRecentValue().s.ui8BlueEmph << 8);
+					ui16Val = ApplyMask( ui16Val );
 
 //#define LSN_SHOW_PIXEL
 #ifdef LSN_SHOW_PIXEL
 					ui16Val = ui8BackgroundPalette * (255 / 4);// + ui8BackgroundPixel * 10;	// TMP
 #endif	// #ifdef LSN_SHOW_PIXEL
 				}
+				m_pui16Dots[size_t( ui16ThisY )*_tDotWidth+ui16ThisX] = (ui16X < _tBorderW || ui16X >= (_tRenderW - _tBorderW)) ? uint16_t( 0x0F ) : ui16Val;
 				if ( !m_pui8RenderTarget ) { return; }
 					
 #ifdef LSN_SHOW_PIXEL

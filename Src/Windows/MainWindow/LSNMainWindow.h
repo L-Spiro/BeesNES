@@ -404,6 +404,19 @@ namespace lsn {
 		void									TakeScreenshot();
 
 		/**
+		 * Exports the composite signal of the last complete frame (every PPU dot, including sync, blanking, color burst, and borders) to
+		 *	the Signals folder.  Used by both the Export PPU Signal menu item and its hotkey.  Does nothing if no ROM is loaded.
+		 **/
+		void									ExportPpuSignal();
+
+		/**
+		 * Opens one of the folders into which the emulator saves files in Explorer, creating it first if nothing has been saved into it yet.
+		 * 
+		 * \param _ofFolder The folder to open.
+		 **/
+		void									OpenOutputFolder( CBeesNes::LSN_OUTPUT_FOLDER _ofFolder );
+
+		/**
 		 * Shows the Video Recording Settings dialog.  Changes apply to the next recording.
 		 **/
 		void									ShowVideoRecordingSettings();

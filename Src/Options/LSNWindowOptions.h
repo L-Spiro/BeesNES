@@ -37,6 +37,10 @@ typedef lsw::LSW_KEY															CUiKey;
 #define LSN_DEFAULT_SCREENSHOT_KEYCODE											VK_F3
 #define LSN_DEFAULT_SCREENSHOT_SCANCODE											0x003D0001
 
+#define LSN_DEFAULT_EXPORT_SIGNAL_KEYMOD										0x00
+#define LSN_DEFAULT_EXPORT_SIGNAL_KEYCODE										VK_F4
+#define LSN_DEFAULT_EXPORT_SIGNAL_SCANCODE										0x003E0001
+
 #define LSN_KEY_INIT( SCANCODE, KEYCODE, KEYMOD )								{ .dwScanCode = DWORD( SCANCODE ), .bKeyCode = BYTE( KEYCODE ), .bKeyModifier = BYTE( KEYMOD ) }
 #else
 #endif	// #ifdef LSN_USE_WINDOWS
@@ -64,6 +68,8 @@ namespace lsn {
 		CUiKey								ukRecordVideoKey					= LSN_KEY_INIT( LSN_DEFAULT_RECORD_VIDEO_SCANCODE, LSN_DEFAULT_RECORD_VIDEO_KEYCODE, LSN_DEFAULT_RECORD_VIDEO_KEYMOD );
 		/** The key to take a screenshot. */
 		CUiKey								ukScreenshotKey						= LSN_KEY_INIT( LSN_DEFAULT_SCREENSHOT_SCANCODE, LSN_DEFAULT_SCREENSHOT_KEYCODE, LSN_DEFAULT_SCREENSHOT_KEYMOD );
+		/** The key to export the PPU signal of the current frame. */
+		CUiKey								ukExportSignalKey					= LSN_KEY_INIT( LSN_DEFAULT_EXPORT_SIGNAL_SCANCODE, LSN_DEFAULT_EXPORT_SIGNAL_KEYCODE, LSN_DEFAULT_EXPORT_SIGNAL_KEYMOD );
 		/** Enter borderless mode on maximize? */
 		bool								bGoBorderless						= true;
 		/** Hide the menu in borderless maximized mode? */

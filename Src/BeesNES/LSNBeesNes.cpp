@@ -15,6 +15,7 @@
 
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
 #include <ctime>
 #include <cwchar>
 #include <filesystem>
@@ -285,6 +286,10 @@ namespace lsn {
 	}
 	CBeesNes::~CBeesNes() {
 		if ( m_tScreenshot.joinable() ) { m_tScreenshot.join(); }
+		{
+			std::lock_guard<std::mutex> lgLock( m_mSignalExport );
+			if ( m_tSignalExport.joinable() ) { m_tSignalExport.join(); }
+		}
 		m_cmCheatManager.DestroyCheatLibrary();
 	}
 
@@ -1883,6 +1888,41 @@ namespace lsn {
 	}
 
 	/**
+	 * Gets one of the folders into which the emulator saves files, creating it if it does not exist yet (so that it can be opened in
+	 *	Explorer/Finder before anything has been saved).
+	 * 
+	 * \param _ofFolder The folder to get.
+	 * \return Returns the folder, including the trailing separator, or an empty string if it could not be created.
+	 **/
+	std::wstring CBeesNes::PrepareOutputFolder( LSN_OUTPUT_FOLDER _ofFolder ) const {
+		try {
+			std::wstring wsFolder;
+			switch ( _ofFolder ) {
+				case LSN_OF_MOVIES : { wsFolder = MovieFolder(); break; }
+				case LSN_OF_SCREENSHOTS : { wsFolder = DefaultScreenshotsFolder(); break; }
+				case LSN_OF_SIGNALS : { wsFolder = DefaultSignalsFolder(); break; }
+				default : { return std::wstring(); }
+			}
+			if ( wsFolder.empty() ) { return std::wstring(); }
+			std::error_code ecErr;
+			const std::filesystem::path pFolder( wsFolder );
+			std::filesystem::create_directories( pFolder, ecErr );
+			if ( !std::filesystem::is_directory( pFolder, ecErr ) ) { return std::wstring(); }
+			return wsFolder;
+		}
+		catch ( ... ) { return std::wstring(); }
+	}
+
+	/**
+	 * Gets the folder for exported PPU signals:  Signals next to the executable on Windows, ~/Documents/BeesNES/Signals on macOS and Linux.
+	 * 
+	 * \return Returns the folder into which PPU signals are exported, including the trailing separator.
+	 **/
+	std::wstring CBeesNes::DefaultSignalsFolder() {
+		return OutputFolder( L"Signals", L"Documents/BeesNES/Signals", L"Documents/BeesNES/Signals" );
+	}
+
+	/**
 	 * Gets a folder for files made by the emulator:  a folder next to the executable on Windows, or a folder in the home folder on macOS
 	 *	and Linux.
 	 * 
@@ -2162,6 +2202,52 @@ namespace lsn {
 			}, std::move( cbFrame ), ciColor, std::move( wsFolder ), std::move( wsName ) );
 		}
 		catch ( ... ) {}
+	}
+
+	/**
+	 * Exports the composite video signal of the last complete frame (every dot, including sync, blanking, color burst, and borders) to
+	 *	the Signals folder (see DefaultSignalsFolder()) on a background thread:  a .u16 file for cvbs-decode, a .f32 file with the exact
+	 *	levels, and a .json file describing them.  Can be called from any thread.
+	 * 
+	 * \return Returns false if no ROM is loaded or fewer than 2 frames have been emulated since the last reset.
+	 **/
+	bool CBeesNes::ExportPpuSignal() {
+		if ( !m_psbSystem || !m_psbSystem->IsRomLoaded() || !m_psbSystem->GetDisplayClient() ) { return false; }
+		const CPpuBase * ppbPpu = m_psbSystem->GetPpuBase();
+		if ( !ppbPpu ) { return false; }
+		const LSN_PPU_METRICS pmRegion = GetCurPpuRegion();
+		CPpuBase::LSN_DOT_FRAME dfPrevious, dfLast;
+		if ( !ppbPpu->CopyDotFrames( dfPrevious, dfLast ) ) { return false; }
+		std::wstring wsFolder, wsName;
+		try {
+			wsFolder = DefaultSignalsFolder();
+			const char * pcRegion = CPpuSignalExport::RegionName( pmRegion );
+			wsName = MovieFileName() + L"_" + std::wstring( pcRegion, pcRegion + std::strlen( pcRegion ) );
+		}
+		catch ( ... ) { return false; }
+		if ( wsFolder.empty() ) { return false; }
+
+		std::lock_guard<std::mutex> lgLock( m_mSignalExport );
+		if ( m_tSignalExport.joinable() ) { m_tSignalExport.join(); }
+		try {
+			m_tSignalExport = std::thread( []( LSN_PPU_METRICS _pmRegion, CPpuBase::LSN_DOT_FRAME _dfPrevious, CPpuBase::LSN_DOT_FRAME _dfLast,
+				std::wstring _wsFolder, std::wstring _wsName ) {
+				try {
+					CPpuSignalExport::LSN_SIGNAL sSignal;
+					if ( !CPpuSignalExport::Generate( _pmRegion, _dfPrevious, _dfLast, sSignal ) ) { return; }
+					const std::filesystem::path pFolder( _wsFolder );
+					std::error_code ecErr;
+					std::wstring wsName = _wsName;
+					for ( uint32_t I = 2; std::filesystem::exists( pFolder / (wsName + L".json"), ecErr ) && I < 1000; ++I ) {
+						wsName = _wsName + L"_" + std::to_wstring( I );
+					}
+					CPpuSignalExport::Save( pFolder, wsName, sSignal );
+				}
+				catch ( ... ) {}
+			}, pmRegion, std::move( dfPrevious ), std::move( dfLast ), std::move( wsFolder ), std::move( wsName ) );
+		}
+		catch ( ... ) { return false; }
+		return true;
 	}
 
 	/**

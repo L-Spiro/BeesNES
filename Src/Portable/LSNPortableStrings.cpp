@@ -560,6 +560,12 @@ namespace lsn {
 	const char * const CPortableStrings::m_pcVrRecordingPending = Ui( LSN_STR( LSN_TOOLS_RECORDING_PENDING ) );
 	const char * const CPortableStrings::m_pcVrRecordingSettings = Ui( LSN_STR( LSN_TOOLS_RECORDING_SETTINGS ) );
 	const char * const CPortableStrings::m_pcScreenshot = Ui( LSN_STR( LSN_TOOLS_SCREENSHOT ) );
+	const char * const CPortableStrings::m_pcExportSignal = Ui( LSN_STR( LSN_TOOLS_EXPORT_SIGNAL ) );
+	const char * const CPortableStrings::m_pcScreenshotMenu = Ui( LSN_STR( LSN_TOOLS_SCREENSHOT_MENU ) );
+	const char * const CPortableStrings::m_pcSignalMenu = Ui( LSN_STR( LSN_TOOLS_SIGNAL_MENU ) );
+	const char * const CPortableStrings::m_pcOpenMoviesFolder = Ui( LSN_STR( LSN_TOOLS_OPEN_MOVIES_FOLDER ) );
+	const char * const CPortableStrings::m_pcOpenScreenshotsFolder = Ui( LSN_STR( LSN_TOOLS_OPEN_SCREENSHOTS_FOLDER ) );
+	const char * const CPortableStrings::m_pcOpenSignalsFolder = Ui( LSN_STR( LSN_TOOLS_OPEN_SIGNALS_FOLDER ) );
 	const char * const CPortableStrings::m_pcVeTitle = Ui( LSN_STR( LSN_VE_TITLE ) );
 	const char * const CPortableStrings::m_pcVrTitle = Ui( LSN_STR( LSN_VR_TITLE ) );
 	const char * const CPortableStrings::m_pcVrOutput = Ui( LSN_STR( LSN_VR_OUTPUT ) );

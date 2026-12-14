@@ -35,6 +35,9 @@
 #include <cstring>
 #include <filesystem>
 #include <langinfo.h>
+#include <spawn.h>
+#include <sys/wait.h>
+#include <thread>
 #include <string>
 #include <unistd.h>
 #include <vector>
@@ -838,6 +841,10 @@ namespace lsn {
 			LSN_C_RECORD,																		/**< Tools > Record Video > Record (or Stop Recording). */
 			LSN_C_RECORDING_SETTINGS,															/**< Tools > Record Video > Recording Settings. */
 			LSN_C_SCREENSHOT,																	/**< Tools > Take Screenshot. */
+			LSN_C_EXPORT_SIGNAL,																/**< Tools > Export PPU Signal. */
+			LSN_C_OPEN_MOVIES_FOLDER,															/**< Tools > Record Video > Open Movies Folder. */
+			LSN_C_OPEN_SCREENSHOTS_FOLDER,														/**< Tools > Screenshot > Open Screenshots Folder. */
+			LSN_C_OPEN_SIGNALS_FOLDER,															/**< Tools > PPU Signal > Open Signals Folder. */
 			LSN_C_SIZE_BASE									= 100,								/**< Options > Video Size (+ the index into m_siSizes). */
 			LSN_C_FILTER_BASE								= 200,								/**< Options > Video Filter (+ the filter). */
 			LSN_C_RECENT_BASE								= 300,								/**< File > Open Recent (+ the index into the recent files). */
@@ -1082,6 +1089,9 @@ namespace lsn {
 					else if ( ksKey == XK_F3 && !bCtrl && !bAlt && !(_eEvent.xkey.state & ShiftMask) ) {
 						if ( !bRepeat ) { Command( LSN_C_SCREENSHOT ); }
 					}
+					else if ( ksKey == XK_F4 && !bCtrl && !bAlt && !(_eEvent.xkey.state & ShiftMask) ) {
+						if ( !bRepeat ) { Command( LSN_C_EXPORT_SIGNAL ); }
+					}
 					break;
 				}
 				case ClientMessage : {
@@ -1233,8 +1243,18 @@ namespace lsn {
 					miRecord.vSub.push_back( aItem( pcRecord, LSN_C_RECORD, m_ppeEmu->IsRecordingVideo() ) );
 					miRecord.vSub.push_back( miSep );
 					miRecord.vSub.push_back( aItem( CPortableStrings::m_pcVrRecordingSettings, LSN_C_RECORDING_SETTINGS ) );
+					miRecord.vSub.push_back( aItem( CPortableStrings::m_pcOpenMoviesFolder, LSN_C_OPEN_MOVIES_FOLDER ) );
 					vRet.push_back( miRecord );
-					vRet.push_back( aItem( CPortableStrings::m_pcScreenshot, LSN_C_SCREENSHOT ) );
+					LSN_MENU_ITEM miScreenshot = aItem( CPortableStrings::m_pcScreenshotMenu, 0 );
+					miScreenshot.vSub.push_back( aItem( CPortableStrings::m_pcScreenshot, LSN_C_SCREENSHOT ) );
+					miScreenshot.vSub.push_back( miSep );
+					miScreenshot.vSub.push_back( aItem( CPortableStrings::m_pcOpenScreenshotsFolder, LSN_C_OPEN_SCREENSHOTS_FOLDER ) );
+					vRet.push_back( miScreenshot );
+					LSN_MENU_ITEM miSignal = aItem( CPortableStrings::m_pcSignalMenu, 0 );
+					miSignal.vSub.push_back( aItem( CPortableStrings::m_pcExportSignal, LSN_C_EXPORT_SIGNAL ) );
+					miSignal.vSub.push_back( miSep );
+					miSignal.vSub.push_back( aItem( CPortableStrings::m_pcOpenSignalsFolder, LSN_C_OPEN_SIGNALS_FOLDER ) );
+					vRet.push_back( miSignal );
 					break;
 				}
 				case 4 : {
@@ -1373,6 +1393,22 @@ namespace lsn {
 					m_ppeEmu->TakeScreenshot();
 					break;
 				}
+				case LSN_C_EXPORT_SIGNAL : {
+					m_ppeEmu->ExportPpuSignal();
+					break;
+				}
+				case LSN_C_OPEN_MOVIES_FOLDER : {
+					OpenOutputFolder( CBeesNes::LSN_OF_MOVIES );
+					break;
+				}
+				case LSN_C_OPEN_SCREENSHOTS_FOLDER : {
+					OpenOutputFolder( CBeesNes::LSN_OF_SCREENSHOTS );
+					break;
+				}
+				case LSN_C_OPEN_SIGNALS_FOLDER : {
+					OpenOutputFolder( CBeesNes::LSN_OF_SIGNALS );
+					break;
+				}
 				case LSN_C_ABOUT : {
 					CLinuxAboutWindow::Show( m_lwWindow.Disp(), m_lwWindow.Wnd(), m_lwWindow.Font(), [this]() { Idle(); },
 						[this]( XEvent &_eOther ) { OtherEvent( _eOther ); } );
@@ -1472,6 +1508,34 @@ namespace lsn {
 			std::string sError;
 			const bool bOk = m_ppeEmu->IsRecordingVideo() ? m_ppeEmu->StopVideoRecording( sError ) : m_ppeEmu->StartVideoRecording( sError );
 			if ( !bOk || sError.size() ) { ShowError( CPortableStrings::m_pcVeTitle, sError ); }
+		}
+
+		/**
+		 * Opens one of the folders into which the emulator saves files in the file manager (xdg-open), creating it first if nothing has been
+		 *	saved into it yet.
+		 *
+		 * \param _ofFolder The folder to open.
+		 */
+		void											OpenOutputFolder( CBeesNes::LSN_OUTPUT_FOLDER _ofFolder ) {
+			std::string sFolder;
+			try {
+				const std::wstring wsFolder = m_ppeEmu->PrepareOutputFolder( _ofFolder );
+				if ( wsFolder.empty() ) { return; }
+				const std::u8string u8Folder = std::filesystem::path( wsFolder ).u8string();
+				sFolder.assign( u8Folder.begin(), u8Folder.end() );
+			}
+			catch ( ... ) { return; }
+			char szProgram[] = "xdg-open";
+			char * ppcArgs[] = { szProgram, sFolder.data(), nullptr };
+			pid_t pPid = 0;
+			if ( ::posix_spawnp( &pPid, szProgram, nullptr, nullptr, ppcArgs, environ ) != 0 ) { return; }
+			try {
+				std::thread( [pPid]() {
+					int iStatus = 0;
+					::waitpid( pPid, &iStatus, 0 );
+				} ).detach();
+			}
+			catch ( ... ) {}
 		}
 
 		/**

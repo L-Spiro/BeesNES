@@ -27,19 +27,27 @@ namespace lsn {
 				fPal[1][I][P] = fPal[1][I][P+LSN_PHASES] = ComputeSignal( uint16_t( I ), P, CUtilities::m_fPalLevels, false );
 			}
 		}
+		for ( size_t I = LSN_INDICES; I < LSN_ENTRIES; ++I ) {
+			for ( uint32_t P = 0; P < LSN_PHASES; ++P ) {
+				fNtsc[I][P] = fNtsc[I][P+LSN_PHASES] = ComputeSpecial( uint16_t( I ), P, false, false );
+				fPal[0][I][P] = fPal[0][I][P+LSN_PHASES] = ComputeSpecial( uint16_t( I ), P, true, true );
+				fPal[1][I][P] = fPal[1][I][P+LSN_PHASES] = ComputeSpecial( uint16_t( I ), P, true, false );
+			}
+		}
 	}
 
 	// == Functions.
 	/**
-	 * Computes the signal of a 9-bit PPU output index at a phase (how the tables are built).
+	 * Computes the signal of an index at a phase (how the tables are built).
 	 *
-	 * \param _ui16Pixel The 9-bit PPU output index.
+	 * \param _ui16Pixel The 9-bit PPU output index, or LSN_SYNC, LSN_BLANK, or LSN_BURST.
 	 * \param _ui32Phase The phase, 0 to 11.
 	 * \param _pfLevels The 16 output levels (CUtilities::m_fNtscLevels or CUtilities::m_fPalLevels).
 	 * \param _bMirror If true, the colors are mirrored around color 5 (the phase alternation of the even scanlines of PAL).
 	 * \return Returns the signal, in volts.
 	 */
 	float CPpuSignalTables::ComputeSignal( uint16_t _ui16Pixel, uint32_t _ui32Phase, const float * _pfLevels, bool _bMirror ) {
+		if ( _ui16Pixel >= LSN_INDICES ) { return ComputeSpecial( _ui16Pixel, _ui32Phase, _pfLevels == CUtilities::m_fPalLevels, _bMirror ); }
 		const uint32_t ui32Color = _ui16Pixel & 0x0F;
 		const uint32_t ui32Level = (ui32Color >= 0xE) ? 1 : (_ui16Pixel >> 4) & 3;
 		const uint32_t ui32Emphasis = (_ui16Pixel >> 6) & 7;
@@ -56,6 +64,29 @@ namespace lsn {
 		if ( ui32Color == 0 ) { return fHigh; }
 		if ( ui32Color > 12 ) { return fLow; }
 		return aInColorPhase( ui32Color ) ? fHigh : fLow;
+	}
+
+	/**
+	 * Computes the signal of LSN_SYNC, LSN_BLANK, or LSN_BURST at a phase.
+	 *
+	 * \param _ui16Index LSN_SYNC, LSN_BLANK, or LSN_BURST.
+	 * \param _ui32Phase The phase, 0 to 11.
+	 * \param _bPal True for the PAL levels and burst, false for NTSC.
+	 * \param _bMirror If true, the burst is mirrored around color 5 (the phase alternation of the even scanlines of PAL).
+	 * \return Returns the signal.
+	 */
+	float CPpuSignalTables::ComputeSpecial( uint16_t _ui16Index, uint32_t _ui32Phase, bool _bPal, bool _bMirror ) {
+		switch ( _ui16Index ) {
+			case LSN_SYNC : { return _bPal ? m_fPalSync : m_fNtscSync; }
+			case LSN_BURST : {
+				const uint32_t ui32Color = _bPal ? 7 : 8;
+				const uint32_t ui32Phased = _bMirror ? (LSN_PHASES + 5 - ui32Color) % LSN_PHASES : ui32Color;
+				const bool bHigh = (ui32Phased + _ui32Phase) % LSN_PHASES < 6;
+				if ( _bPal ) { return bHigh ? m_fPalBurstHigh : m_fPalBurstLow; }
+				return bHigh ? m_fNtscBurstHigh : m_fNtscBurstLow;
+			}
+			default : { return _bPal ? m_fPalBlank : m_fNtscBlank; }
+		}
 	}
 
 	/**

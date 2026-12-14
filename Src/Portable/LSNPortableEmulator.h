@@ -573,6 +573,15 @@ namespace lsn {
 		static std::wstring								DefaultMoviesFolder() { return CBeesNes::DefaultMoviesFolder(); }
 
 		/**
+		 * Gets one of the folders into which the emulator saves files (movies, screenshots, or PPU signals), creating it if it does not exist
+		 *	yet.
+		 *
+		 * \param _ofFolder The folder to get.
+		 * \return Returns the folder, including the trailing separator, or an empty string if it could not be created.
+		 */
+		std::wstring									PrepareOutputFolder( CBeesNes::LSN_OUTPUT_FOLDER _ofFolder ) const { return m_pbnEmu->PrepareOutputFolder( _ofFolder ); }
+
+		/**
 		 * Gets the frame rate of the current console.
 		 *
 		 * \return Returns the frame rate of the current console as a fraction.
@@ -616,6 +625,12 @@ namespace lsn {
 		 *	it in the Screenshots folder (see CBeesNes::DefaultScreenshotsFolder()).  Does nothing if no ROM is loaded.  Call on the UI thread.
 		 */
 		void											TakeScreenshot();
+
+		/**
+		 * Exports the composite signal of the last complete frame (every PPU dot, including sync, blanking, color burst, and borders) to
+		 *	the Signals folder (see CBeesNes::DefaultSignalsFolder()).  Does nothing if no ROM is loaded.  Can be called from any thread.
+		 */
+		void											ExportPpuSignal() { if ( IsRomLoaded() ) { m_pbnEmu->ExportPpuSignal(); } }
 
 		/**
 		 * Determines whether the recording failed or met its end condition and must be stopped by the UI thread (StopVideoRecording()).

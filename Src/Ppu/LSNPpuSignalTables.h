@@ -7,7 +7,8 @@
  *	9-bit PPU output index (emphasis, level, and color) at any moment depends only on the index and the phase modulo 12 (and, for PAL,
  *	on whether the scanline is even or odd).  There are 2 tables:  one shared by NTSC-M and NTSC-J and one shared by every PAL variant
  *	(PAL, Dendy, PAL-M, and PAL-N).  The values are the voltages of CUtilities::m_fNtscLevels and CUtilities::m_fPalLevels, before any
- *	normalization, so that every filter, the signal exporter, and audio interference can share them.
+ *	normalization, so that every filter, the signal exporter, and audio interference can share them.  After the 512 indices come 3 entries
+ *	for the parts of a scanline that the PPU does not draw:  sync, blanking, and color burst (LSN_SYNC, LSN_BLANK, and LSN_BURST).
  *
  * Each entry holds 2 periods (24 signals), so the signals of a run starting at any phase are contiguous:  any run of up to 13 signals
  *	starting at phase P is entries P onward, with no wrapping and no division.  The 8 signals of an NTSC dot always start at phase 0, 4,
@@ -43,14 +44,38 @@ namespace lsn {
 		/** Sizes of the tables. */
 		enum LSN_SIZES : size_t {
 			LSN_INDICES												= 512,												/**< The number of 9-bit PPU output indices. */
+			LSN_SYNC												= LSN_INDICES,										/**< The entry of the sync level. */
+			LSN_BLANK												= LSN_INDICES + 1,									/**< The entry of the blanking level. */
+			LSN_BURST												= LSN_INDICES + 2,									/**< The entry of the color burst (color 8 on NTSC, color 7 with the PAL phase alternation on PAL). */
+			LSN_ENTRIES												= LSN_INDICES + 3,									/**< The number of entries in each table. */
 			LSN_PHASES												= 12,												/**< The number of phases in 1 period of the color subcarrier. */
 			LSN_ENTRY												= LSN_PHASES * 2,									/**< The signals per entry (2 periods, so that any run of up to 13 signals starting at any phase is contiguous). */
 		};
 
 
+		// == Members.
+		/** The NTSC sync level, in volts (2C02, measured by lidnariq; https://www.nesdev.org/wiki/NTSC_video). */
+		static constexpr float										m_fNtscSync = 0.048f;
+		/** The NTSC blanking level, in volts (the level of color $1D). */
+		static constexpr float										m_fNtscBlank = 0.312f;
+		/** The NTSC color-burst low level, in volts. */
+		static constexpr float										m_fNtscBurstLow = 0.148f;
+		/** The NTSC color-burst high level, in volts. */
+		static constexpr float										m_fNtscBurstHigh = 0.524f;
+		/** The PAL blanking level (the level of color $1D, which the 2C07 also uses for black; the units of CUtilities::m_fPalLevels). */
+		static constexpr float										m_fPalBlank = 0.0f;
+		/** The PAL sync level:  the NTSC sync level relative to blanking, times 1.3947 (the least-squares slope from CUtilities::m_fNtscLevels to
+		 *	CUtilities::m_fPalLevels). */
+		static constexpr float										m_fPalSync = -0.3682f;
+		/** The PAL color-burst low level (scaled from NTSC like m_fPalSync). */
+		static constexpr float										m_fPalBurstLow = -0.2287f;
+		/** The PAL color-burst high level (scaled from NTSC like m_fPalSync). */
+		static constexpr float										m_fPalBurstHigh = 0.2957f;
+
+
 		// == Functions.
 		/**
-		 * Gets the NTSC table (NTSC-M and NTSC-J):  LSN_INDICES entries of LSN_ENTRY signals.  Signal P (0 to 23) of the entry of index X
+		 * Gets the NTSC table (NTSC-M and NTSC-J):  LSN_ENTRIES entries of LSN_ENTRY signals.  Signal P (0 to 23) of the entry of index X
 		 *	(at Ntsc() + X * LSN_ENTRY + P) is the signal of X at phase P modulo 12.
 		 *
 		 * \return Returns the NTSC table.
@@ -58,13 +83,22 @@ namespace lsn {
 		static inline const float *									Ntsc() { return m_tTables.fNtsc[0]; }
 
 		/**
-		 * Gets the PAL table (PAL, Dendy, PAL-M, and PAL-N) of a scanline:  LSN_INDICES entries of LSN_ENTRY signals.  Signal P (0 to 23)
+		 * Gets the PAL table (PAL, Dendy, PAL-M, and PAL-N) of a scanline:  LSN_ENTRIES entries of LSN_ENTRY signals.  Signal P (0 to 23)
 		 *	of the entry of index X (at Pal() + X * LSN_ENTRY + P) is the signal of X at phase P modulo 12.
 		 *
 		 * \param _sRowIdx The scanline index (only whether it is even or odd matters).
 		 * \return Returns the PAL table of the scanline.
 		 */
 		static inline const float *									Pal( size_t _sRowIdx ) { return m_tTables.fPal[_sRowIdx&1][0]; }
+
+		/**
+		 * Gets the entry of an index (a 9-bit PPU output index or LSN_SYNC, LSN_BLANK, or LSN_BURST) in a table.
+		 *
+		 * \param _pfTable The table (Ntsc() or Pal()).
+		 * \param _sIndex The index, less than LSN_ENTRIES.
+		 * \return Returns the LSN_ENTRY signals of the index.
+		 */
+		static inline const float *									Entry( const float * _pfTable, size_t _sIndex ) { return _pfTable + _sIndex * LSN_ENTRY; }
 
 		/**
 		 * Gets the signal of a 9-bit PPU output index at a phase.
@@ -145,15 +179,26 @@ namespace lsn {
 		}
 
 		/**
-		 * Computes the signal of a 9-bit PPU output index at a phase (how the tables are built).
+		 * Computes the signal of an index at a phase (how the tables are built).
 		 *
-		 * \param _ui16Pixel The 9-bit PPU output index.
+		 * \param _ui16Pixel The 9-bit PPU output index, or LSN_SYNC, LSN_BLANK, or LSN_BURST.
 		 * \param _ui32Phase The phase, 0 to 11.
 		 * \param _pfLevels The 16 output levels (CUtilities::m_fNtscLevels or CUtilities::m_fPalLevels).
 		 * \param _bMirror If true, the colors are mirrored around color 5 (the phase alternation of the even scanlines of PAL).
 		 * \return Returns the signal, in volts.
 		 */
 		static float												ComputeSignal( uint16_t _ui16Pixel, uint32_t _ui32Phase, const float * _pfLevels, bool _bMirror );
+
+		/**
+		 * Computes the signal of LSN_SYNC, LSN_BLANK, or LSN_BURST at a phase.
+		 *
+		 * \param _ui16Index LSN_SYNC, LSN_BLANK, or LSN_BURST.
+		 * \param _ui32Phase The phase, 0 to 11.
+		 * \param _bPal True for the PAL levels and burst, false for NTSC.
+		 * \param _bMirror If true, the burst is mirrored around color 5 (the phase alternation of the even scanlines of PAL).
+		 * \return Returns the signal.
+		 */
+		static float												ComputeSpecial( uint16_t _ui16Index, uint32_t _ui32Phase, bool _bPal, bool _bMirror );
 
 		/**
 		 * Converts a run of table signals (volts) to a filter's range and adds noise, in 1 pass:
@@ -183,9 +228,9 @@ namespace lsn {
 
 			// == Members.
 			LSN_ALIGN( 64 )
-			float													fNtsc[LSN_INDICES][LSN_ENTRY];						/**< The NTSC (NTSC-M and NTSC-J) signals of each index. */
+			float													fNtsc[LSN_ENTRIES][LSN_ENTRY];						/**< The NTSC (NTSC-M and NTSC-J) signals of each index. */
 			LSN_ALIGN( 64 )
-			float													fPal[2][LSN_INDICES][LSN_ENTRY];					/**< The PAL signals of each index on even ([0]) and odd ([1]) scanlines. */
+			float													fPal[2][LSN_ENTRIES][LSN_ENTRY];					/**< The PAL signals of each index on even ([0]) and odd ([1]) scanlines. */
 		};
 
 

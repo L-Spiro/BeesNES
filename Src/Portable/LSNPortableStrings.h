@@ -462,6 +462,12 @@ namespace lsn {
 		static const char * const							m_pcVrRecordingPending;								/**< The localized text "Recording Pending…". */
 		static const char * const							m_pcVrRecordingSettings;								/**< The localized text "Recording Settings…". */
 		static const char * const							m_pcScreenshot;											/**< The localized text "Take Screenshot". */
+		static const char * const							m_pcExportSignal;										/**< The localized text "Export PPU Signal". */
+		static const char * const							m_pcScreenshotMenu;										/**< The localized text "Screenshot". */
+		static const char * const							m_pcSignalMenu;											/**< The localized text "PPU Signal". */
+		static const char * const							m_pcOpenMoviesFolder;									/**< The localized text "Open Movies Folder". */
+		static const char * const							m_pcOpenScreenshotsFolder;								/**< The localized text "Open Screenshots Folder". */
+		static const char * const							m_pcOpenSignalsFolder;									/**< The localized text "Open Signals Folder". */
 		static const char * const							m_pcVeTitle;								/**< The localized text "Video Export". */
 		static const char * const							m_pcVrTitle;								/**< The localized text "Video-Recording Settings". */
 		static const char * const							m_pcVrOutput;								/**< The localized text "Output". */

@@ -828,6 +828,13 @@ namespace lsn {
 		virtual CDisplayClient *						GetDisplayClient() override { return &m_pPpu; }
 
 		/**
+		 * Gets the PPU as a CPpuBase (for the dots it outputs).
+		 *
+		 * \return Returns the PPU as a CPpuBase *.
+		 */
+		virtual const CPpuBase *						GetPpuBase() const override { return &m_pPpu; }
+
+		/**
 		 * Sets the audio options.
 		 * 
 		 * \param _aoOptions The options to set.

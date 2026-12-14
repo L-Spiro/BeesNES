@@ -189,6 +189,14 @@ namespace lsn {
 			LSN_MWMI_TOOLS_RECORD,
 			LSN_MWMI_TOOLS_RECORDING_SETTINGS,
 			LSN_MWMI_TOOLS_SCREENSHOT,
+			LSN_MWMI_TOOLS_EXPORT_SIGNAL,
+			LSN_MWMI_TOOLS_OPEN_MOVIES_FOLDER,
+			LSN_MWMI_TOOLS_SCREENSHOT_MENU,
+			LSN_MWMI_SCREENSHOT_MENU,
+			LSN_MWMI_TOOLS_OPEN_SCREENSHOTS_FOLDER,
+			LSN_MWMI_TOOLS_SIGNAL_MENU,
+			LSN_MWMI_SIGNAL_MENU,
+			LSN_MWMI_TOOLS_OPEN_SIGNALS_FOLDER,
 
 			LSN_MWMI_HELP_ABOUT,
 
@@ -278,6 +286,10 @@ namespace lsn {
 
 		/** Record-video sub-menu. */
 		static LSW_MENU_ITEM					m_miRecordVideoMenu[];
+		/** Screenshot sub-menu. */
+		static LSW_MENU_ITEM					m_miScreenshotMenu[];
+		/** PPU Signal sub-menu. */
+		static LSW_MENU_ITEM					m_miSignalMenu[];
 
 		/** Menus. */
 		static LSW_MENU_LAYOUT					m_miMenus[];

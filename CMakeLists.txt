@@ -160,6 +160,7 @@ set( LSN_CORE_SOURCES
 	Src/Options/LSNVideoOptionsFields.cpp
 	Src/Options/LSNVideoSettingsIo.cpp
 	Src/Peripherals/LSNStdController.cpp
+	Src/Ppu/LSNPpuSignalExport.cpp
 	Src/Ppu/LSNPpuSignalTables.cpp
 	Src/Portable/LSNPortableAudioModels.cpp
 	Src/Portable/LSNPortableEmulator.cpp

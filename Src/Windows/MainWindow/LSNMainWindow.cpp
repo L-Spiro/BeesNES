@@ -15,6 +15,7 @@
  *	1>T:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.31.31103\include\cstddef(28,12): message : or       'std::byte'
  **/
 #include <LSWWin.h>
+#include <shellapi.h>
 #include <shlwapi.h>
 
 #include "LSNMainWindow.h"
@@ -830,6 +831,22 @@ namespace lsn {
 				TakeScreenshot();
 				break;
 			}
+			case CMainWindowLayout::LSN_MWMI_TOOLS_EXPORT_SIGNAL : {
+				ExportPpuSignal();
+				break;
+			}
+			case CMainWindowLayout::LSN_MWMI_TOOLS_OPEN_MOVIES_FOLDER : {
+				OpenOutputFolder( CBeesNes::LSN_OF_MOVIES );
+				break;
+			}
+			case CMainWindowLayout::LSN_MWMI_TOOLS_OPEN_SCREENSHOTS_FOLDER : {
+				OpenOutputFolder( CBeesNes::LSN_OF_SCREENSHOTS );
+				break;
+			}
+			case CMainWindowLayout::LSN_MWMI_TOOLS_OPEN_SIGNALS_FOLDER : {
+				OpenOutputFolder( CBeesNes::LSN_OF_SIGNALS );
+				break;
+			}
 
 			case CMainWindowLayout::LSN_MWMI_INPUT : {
 				CInputWindowLayout::CreateInputDialog( this, m_bnEmulator.Options(), this );
@@ -1331,6 +1348,9 @@ namespace lsn {
 		else if ( wVkCode == m_woWindowOptions.ukScreenshotKey.bKeyCode && ((!m_woWindowOptions.ukScreenshotKey.bKeyModifier && !bHasModifier) || ::GetAsyncKeyState( m_woWindowOptions.ukScreenshotKey.bKeyModifier ) & 0x8000) ) {
 			if ( !(wKeyFlags & KF_REPEAT) ) { TakeScreenshot(); }
 		}
+		else if ( wVkCode == m_woWindowOptions.ukExportSignalKey.bKeyCode && ((!m_woWindowOptions.ukExportSignalKey.bKeyModifier && !bHasModifier) || ::GetAsyncKeyState( m_woWindowOptions.ukExportSignalKey.bKeyModifier ) & 0x8000) ) {
+			if ( !(wKeyFlags & KF_REPEAT) ) { ExportPpuSignal(); }
+		}
 		//::OutputDebugStringA( std::format( "{:X}, {:X}, {:X}\r\n", _uiKeyCode, _uiFlags, wVkCode ).c_str() );
 		return LSW_H_CONTINUE;
 	}
@@ -1704,11 +1724,14 @@ namespace lsn {
 					break;
 				}
 
-				case CMainWindowLayout::LSN_MWMI_TOOLS_SCREENSHOT : {
+				case CMainWindowLayout::LSN_MWMI_TOOLS_SCREENSHOT : {}							LSN_FALLTHROUGH
+				case CMainWindowLayout::LSN_MWMI_TOOLS_EXPORT_SIGNAL : {
 					try {
-						std::wstring wStr = LSN_LSTR( LSN_TOOLS_SCREENSHOT );
-						if ( m_woWindowOptions.ukScreenshotKey.bKeyCode ) {
-							wStr += L"\t" + CHelpers::ToString( m_woWindowOptions.ukScreenshotKey, false );
+						const bool bScreenshot = uiId == CMainWindowLayout::LSN_MWMI_TOOLS_SCREENSHOT;
+						const CUiKey & ukKey = bScreenshot ? m_woWindowOptions.ukScreenshotKey : m_woWindowOptions.ukExportSignalKey;
+						std::wstring wStr = bScreenshot ? LSN_LSTR( LSN_TOOLS_SCREENSHOT ) : LSN_LSTR( LSN_TOOLS_EXPORT_SIGNAL );
+						if ( ukKey.bKeyCode ) {
+							wStr += L"\t" + CHelpers::ToString( ukKey, false );
 						}
 						MENUITEMINFOW miiInfo = { .cbSize = sizeof( MENUITEMINFOW ), .fMask = MIIM_STRING, .dwTypeData = const_cast<LPWSTR>(wStr.c_str()) };
 						::SetMenuItemInfoW( _hMenu, uiId, FALSE, &miiInfo );
@@ -2511,6 +2534,28 @@ namespace lsn {
 			}
 			RequestDraw();
 		}
+	}
+
+	/**
+	 * Exports the composite signal of the last complete frame (every PPU dot, including sync, blanking, color burst, and borders) to
+	 *	the Signals folder.  Used by both the Export PPU Signal menu item and its hotkey.  Does nothing if no ROM is loaded.
+	 **/
+	void CMainWindow::ExportPpuSignal() {
+		m_bnEmulator.ExportPpuSignal();
+	}
+
+	/**
+	 * Opens one of the folders into which the emulator saves files in Explorer, creating it first if nothing has been saved into it yet.
+	 * 
+	 * \param _ofFolder The folder to open.
+	 **/
+	void CMainWindow::OpenOutputFolder( CBeesNes::LSN_OUTPUT_FOLDER _ofFolder ) {
+		const std::wstring wsFolder = m_bnEmulator.PrepareOutputFolder( _ofFolder );
+		if ( wsFolder.empty() ) {
+			::MessageBeep( MB_ICONWARNING );
+			return;
+		}
+		::ShellExecuteW( Wnd(), L"open", wsFolder.c_str(), nullptr, nullptr, SW_SHOWNORMAL );
 	}
 
 	/**

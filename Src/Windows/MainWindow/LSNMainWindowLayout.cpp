@@ -120,7 +120,8 @@ namespace lsn {
 		{ FALSE,		LSN_MWMI_TOOLS_CHEATS,		FALSE,		FALSE,		TRUE,		LSN_LSTR( LSN_STR__CHEATS ) },
 		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr },
 		{ FALSE,		LSN_MWMI_TOOLS_RECORD_VIDEO,	FALSE,		FALSE,		TRUE,		LSN_LSTR( LSN_TOOLS_RECORD_VIDEO ) },
-		{ FALSE,		LSN_MWMI_TOOLS_SCREENSHOT,		FALSE,		FALSE,		TRUE,		LSN_LSTR( LSN_TOOLS_SCREENSHOT ) },
+		{ FALSE,		LSN_MWMI_TOOLS_SCREENSHOT_MENU,	FALSE,		FALSE,		TRUE,		LSN_LSTR( LSN_TOOLS_SCREENSHOT_MENU ) },
+		{ FALSE,		LSN_MWMI_TOOLS_SIGNAL_MENU,		FALSE,		FALSE,		TRUE,		LSN_LSTR( LSN_TOOLS_SIGNAL_MENU ) },
 	};
 
 	/** Record-video sub-menu. */
@@ -129,6 +130,23 @@ namespace lsn {
 		{ FALSE,		LSN_MWMI_TOOLS_RECORD,					FALSE,		FALSE,		TRUE,		LSN_LSTR( LSN_TOOLS_RECORD ) },
 		{ TRUE,			0,										FALSE,		FALSE,		TRUE,		nullptr },
 		{ FALSE,		LSN_MWMI_TOOLS_RECORDING_SETTINGS,		FALSE,		FALSE,		TRUE,		LSN_LSTR( LSN_TOOLS_RECORDING_SETTINGS ) },
+		{ FALSE,		LSN_MWMI_TOOLS_OPEN_MOVIES_FOLDER,		FALSE,		FALSE,		TRUE,		LSN_LSTR( LSN_TOOLS_OPEN_MOVIES_FOLDER ) },
+	};
+
+	/** Screenshot sub-menu. */
+	LSW_MENU_ITEM CMainWindowLayout::m_miScreenshotMenu[] = {
+		//bIsSeperator	dwId									bCheckable	bChecked	bEnabled	lpwcText
+		{ FALSE,		LSN_MWMI_TOOLS_SCREENSHOT,				FALSE,		FALSE,		TRUE,		LSN_LSTR( LSN_TOOLS_SCREENSHOT ) },
+		{ TRUE,			0,										FALSE,		FALSE,		TRUE,		nullptr },
+		{ FALSE,		LSN_MWMI_TOOLS_OPEN_SCREENSHOTS_FOLDER,	FALSE,		FALSE,		TRUE,		LSN_LSTR( LSN_TOOLS_OPEN_SCREENSHOTS_FOLDER ) },
+	};
+
+	/** PPU Signal sub-menu. */
+	LSW_MENU_ITEM CMainWindowLayout::m_miSignalMenu[] = {
+		//bIsSeperator	dwId									bCheckable	bChecked	bEnabled	lpwcText
+		{ FALSE,		LSN_MWMI_TOOLS_EXPORT_SIGNAL,			FALSE,		FALSE,		TRUE,		LSN_LSTR( LSN_TOOLS_EXPORT_SIGNAL ) },
+		{ TRUE,			0,										FALSE,		FALSE,		TRUE,		nullptr },
+		{ FALSE,		LSN_MWMI_TOOLS_OPEN_SIGNALS_FOLDER,		FALSE,		FALSE,		TRUE,		LSN_LSTR( LSN_TOOLS_OPEN_SIGNALS_FOLDER ) },
 	};
 
 	/** Windows menu. */
@@ -401,6 +419,22 @@ namespace lsn {
 			LSN_MWMI_TOOLS_RECORD_VIDEO,
 			std::size( m_miRecordVideoMenu ),
 			m_miRecordVideoMenu
+		},
+		// Screenshot.
+		{
+			LSN_MWMI_SCREENSHOT_MENU,
+			LSN_MWMI_MENU_TOOLS,
+			LSN_MWMI_TOOLS_SCREENSHOT_MENU,
+			std::size( m_miScreenshotMenu ),
+			m_miScreenshotMenu
+		},
+		// PPU Signal.
+		{
+			LSN_MWMI_SIGNAL_MENU,
+			LSN_MWMI_MENU_TOOLS,
+			LSN_MWMI_TOOLS_SIGNAL_MENU,
+			std::size( m_miSignalMenu ),
+			m_miSignalMenu
 		},
 	};
 

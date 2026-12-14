@@ -167,6 +167,12 @@
 #define LSN_TOOLS_STOP_RECORDING											&Stop Recording
 #define LSN_TOOLS_RECORDING_PENDING											Recording &Pending\u2026								// Recording Pending...
 #define LSN_TOOLS_SCREENSHOT												Take &Screenshot
+#define LSN_TOOLS_EXPORT_SIGNAL												E&xport PPU Signal
+#define LSN_TOOLS_SCREENSHOT_MENU											&Screenshot
+#define LSN_TOOLS_SIGNAL_MENU												PPU Si&gnal
+#define LSN_TOOLS_OPEN_MOVIES_FOLDER										&Open Movies Folder
+#define LSN_TOOLS_OPEN_SCREENSHOTS_FOLDER									&Open Screenshots Folder
+#define LSN_TOOLS_OPEN_SIGNALS_FOLDER										&Open Signals Folder
 #define LSN_TOOLS_RECORDING_SETTINGS										Recording S&ettings\u2026								// Recording Settings...
 
 // Main menu.

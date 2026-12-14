@@ -13,6 +13,9 @@
 #include "../LSNLSpiroNes.h"
 #include "../Bus/LSNBus.h"
 
+#include <atomic>
+#include <vector>
+
 namespace lsn {
 
 	/**
@@ -29,9 +32,25 @@ namespace lsn {
 		}
 
 
-		// == Functions.
-		
+		// == Types.
+		/**
+		 * Struct LSN_DOT_FRAME
+		 * \brief The output index of every dot of a frame.
+		 *
+		 * Description: The output index of every dot of a frame, including the dots outside of the 256-by-240 display area (borders,
+		 *	blanking, and sync).  Each dot holds the 9-bit index (emphasis, luma, and hue) that the PPU would output if that dot were part of
+		 *	the drawable area:  the rendered pixel inside the display area and the backdrop color elsewhere.  Which dots are sync, blanking,
+		 *	or color burst is decided by the region's video timing (see CPpuSignalExport), not stored here.
+		 */
+		struct LSN_DOT_FRAME {
+			std::vector<uint16_t>						vDots;											/**< The dots, row by row (scanline * dots-per-scanline + dot). */
+			uint64_t									ui64FirstCycle = 0;								/**< The PPU cycle of the first dot that was output (dot 0, or dot 1 if dot 0 was skipped). */
+			uint64_t									ui64Frame = 0;									/**< The PPU frame counter during this frame. */
+			bool										bSkippedDot = false;							/**< True if dot 0 of scanline 0 was skipped (odd frames with rendering enabled on some regions). */
+		};
 
+
+		// == Functions.
 		/**
 		 * Gets the cycle count.
 		 *
@@ -39,11 +58,94 @@ namespace lsn {
 		 */
 		inline uint64_t									GetCycleCount() const { return m_ui64Cycle; }
 
+		/**
+		 * Copies the last 2 complete frames of dots.  Can be called from any thread while the PPU runs.
+		 *
+		 * \param _dfPrevious Receives the frame before the last complete frame.
+		 * \param _dfLast Receives the last complete frame.
+		 * \return Returns false if fewer than 2 frames have completed since the last reset, or on allocation failure.
+		 */
+		bool											CopyDotFrames( LSN_DOT_FRAME &_dfPrevious, LSN_DOT_FRAME &_dfLast ) const {
+			for ( uint32_t T = 0; T < 8; ++T ) {
+				const uint64_t ui64Done = m_aui64DotFramesDone.load( std::memory_order_acquire );
+				if ( ui64Done < 2 ) { return false; }
+				try {
+					_dfPrevious = m_dfDotFrames[(ui64Done-2)%LSN_DOT_FRAMES];
+					_dfLast = m_dfDotFrames[(ui64Done-1)%LSN_DOT_FRAMES];
+				}
+				catch ( ... ) { return false; }
+				if ( m_aui64DotFramesDone.load( std::memory_order_acquire ) - ui64Done < LSN_DOT_FRAMES - 2 ) { return true; }
+			}
+			return false;
+		}
+
 
 	protected :
+		// == Enumerations.
+		/** The number of frames of dots kept.  The last 2 complete frames can be copied while a third is written, with room for 1 more frame to
+		 *	complete during the copy. */
+		enum : uint32_t {
+			LSN_DOT_FRAMES								= 4
+		};
+
+
 		// == Members.
 		uint64_t										m_ui64Cycle;									/**< The total PPU cycles that have ticked. */
 		CCpuBus *										m_pbBus;										/**< Pointer to the bus. */
+		LSN_DOT_FRAME									m_dfDotFrames[LSN_DOT_FRAMES];					/**< The frames of dots, written in turn. */
+		std::atomic<uint64_t>							m_aui64DotFramesDone = 0;						/**< The number of frames of dots completed since the last reset. */
+		uint16_t *										m_pui16Dots = nullptr;							/**< The dots of the frame being written. */
+		bool											m_bDotFrameStart = true;						/**< True when the next dot is the first dot of a frame. */
+
+
+		// == Functions.
+		/**
+		 * Allocates the frames of dots.
+		 *
+		 * \param _sDots The number of dots in a frame.
+		 */
+		void											InitDotFrames( size_t _sDots ) {
+			for ( auto & dfFrame : m_dfDotFrames ) {
+				dfFrame.vDots.assign( _sDots, 0x0F );
+			}
+			m_pui16Dots = m_dfDotFrames[0].vDots.data();
+			m_aui64DotFramesDone = 0;
+			m_bDotFrameStart = true;
+		}
+
+		/**
+		 * Starts recording the frame that the next dot begins.
+		 *
+		 * \param _bSkippedDot True if dot 0 of scanline 0 was skipped.
+		 */
+		inline void										StartDotFrame( bool _bSkippedDot ) {
+			LSN_DOT_FRAME & dfFrame = m_dfDotFrames[m_aui64DotFramesDone.load( std::memory_order_relaxed )%LSN_DOT_FRAMES];
+			dfFrame.ui64FirstCycle = m_ui64Cycle;
+			dfFrame.bSkippedDot = _bSkippedDot;
+			m_bDotFrameStart = false;
+		}
+
+		/**
+		 * Finishes the frame of dots being written and moves to the next.
+		 *
+		 * \param _ui64Frame The PPU frame counter of the finished frame.
+		 */
+		inline void										FinishDotFrame( uint64_t _ui64Frame ) {
+			const uint64_t ui64Done = m_aui64DotFramesDone.load( std::memory_order_relaxed );
+			m_dfDotFrames[ui64Done%LSN_DOT_FRAMES].ui64Frame = _ui64Frame;
+			m_aui64DotFramesDone.store( ui64Done + 1, std::memory_order_release );
+			m_pui16Dots = m_dfDotFrames[(ui64Done+1)%LSN_DOT_FRAMES].vDots.data();
+			m_bDotFrameStart = true;
+		}
+
+		/**
+		 * Discards the frames of dots (on a reset).  The frame being written is restarted.
+		 */
+		void											ResetDotFrames() {
+			m_aui64DotFramesDone = 0;
+			m_pui16Dots = m_dfDotFrames[0].vDots.data();
+			m_bDotFrameStart = true;
+		}
 	};
 
 }	// namespace lsn

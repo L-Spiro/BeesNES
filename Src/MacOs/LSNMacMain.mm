@@ -539,10 +539,26 @@ namespace {
 	pmiRecordToggle.keyEquivalentModifierMask = 0;
 	[pmRecord addItem:[NSMenuItem separatorItem]];
 	[self addItem:pmRecord title:lsn::CPortableStrings::m_pcVrRecordingSettings action:@selector( showRecordingSettings: ) tag:0];
+	[self addItem:pmRecord title:lsn::CPortableStrings::m_pcOpenMoviesFolder action:@selector( openOutputFolder: ) tag:lsn::CBeesNes::LSN_OF_MOVIES];
 	[pmiRecord setSubmenu:pmRecord];
-	NSMenuItem * pmiScreenshot = [self addItem:pmTools title:lsn::CPortableStrings::m_pcScreenshot action:@selector( takeScreenshot: ) tag:0];
+
+	NSMenuItem * pmiScreenshotMenu = [self addItem:pmTools title:lsn::CPortableStrings::m_pcScreenshotMenu action:nil tag:0];
+	NSMenu * pmScreenshot = [[NSMenu alloc] initWithTitle:ToNs( lsn::CPortableStrings::m_pcScreenshotMenu )];
+	NSMenuItem * pmiScreenshot = [self addItem:pmScreenshot title:lsn::CPortableStrings::m_pcScreenshot action:@selector( takeScreenshot: ) tag:0];
 	pmiScreenshot.keyEquivalent = [NSString stringWithFormat:@"%C", unichar( NSF3FunctionKey )];
 	pmiScreenshot.keyEquivalentModifierMask = 0;
+	[pmScreenshot addItem:[NSMenuItem separatorItem]];
+	[self addItem:pmScreenshot title:lsn::CPortableStrings::m_pcOpenScreenshotsFolder action:@selector( openOutputFolder: ) tag:lsn::CBeesNes::LSN_OF_SCREENSHOTS];
+	[pmiScreenshotMenu setSubmenu:pmScreenshot];
+
+	NSMenuItem * pmiSignalMenu = [self addItem:pmTools title:lsn::CPortableStrings::m_pcSignalMenu action:nil tag:0];
+	NSMenu * pmSignal = [[NSMenu alloc] initWithTitle:ToNs( lsn::CPortableStrings::m_pcSignalMenu )];
+	NSMenuItem * pmiExportSignal = [self addItem:pmSignal title:lsn::CPortableStrings::m_pcExportSignal action:@selector( exportPpuSignal: ) tag:0];
+	pmiExportSignal.keyEquivalent = [NSString stringWithFormat:@"%C", unichar( NSF4FunctionKey )];
+	pmiExportSignal.keyEquivalentModifierMask = 0;
+	[pmSignal addItem:[NSMenuItem separatorItem]];
+	[self addItem:pmSignal title:lsn::CPortableStrings::m_pcOpenSignalsFolder action:@selector( openOutputFolder: ) tag:lsn::CBeesNes::LSN_OF_SIGNALS];
+	[pmiSignalMenu setSubmenu:pmSignal];
 	[pmiTools setSubmenu:pmTools];
 
 	NSMenuItem * pmiHelp = [[NSMenuItem alloc] init];
@@ -761,7 +777,7 @@ namespace {
 			(m_ppeEmu->IsRecordingVideo() ? lsn::CPortableStrings::m_pcVrStopRecording : lsn::CPortableStrings::m_pcVrRecord) );
 		_pmiItem.state = m_ppeEmu->IsRecordingVideo() ? NSControlStateValueOn : NSControlStateValueOff;
 	}
-	else if ( _pmiItem.action == @selector( takeScreenshot: ) ) {
+	else if ( _pmiItem.action == @selector( takeScreenshot: ) || _pmiItem.action == @selector( exportPpuSignal: ) ) {
 		return m_ppeEmu && m_ppeEmu->IsRomLoaded();
 	}
 	return YES;
@@ -937,6 +953,35 @@ namespace {
 	NSEvent * peEvent = [NSApp currentEvent];
 	if ( peEvent && peEvent.type == NSEventTypeKeyDown && peEvent.isARepeat ) { return; }
 	m_ppeEmu->TakeScreenshot();
+}
+
+/**
+ * Handles the Open Movies/Screenshots/Signals Folder menu items:  opens the folder in Finder (creating it first if nothing has been saved
+ *	into it yet).
+ *
+ * \param _pSender The menu item, whose tag is the lsn::CBeesNes::LSN_OUTPUT_FOLDER to open.
+ */
+- ( void )												openOutputFolder:( id )_pSender {
+	if ( !m_ppeEmu ) { return; }
+	const std::wstring wsFolder = m_ppeEmu->PrepareOutputFolder( static_cast<lsn::CBeesNes::LSN_OUTPUT_FOLDER>([( NSMenuItem * )_pSender tag]) );
+	if ( wsFolder.empty() ) {
+		NSBeep();
+		return;
+	}
+	const std::string sFolder = lsn::CFfmpegProcess::ToUtf8( wsFolder );
+	[[NSWorkspace sharedWorkspace] openURL:[NSURL fileURLWithPath:[NSString stringWithUTF8String:sFolder.c_str()] isDirectory:YES]];
+}
+
+/**
+ * Handles Tools > Export PPU Signal:  exports the composite signal of the last complete frame to the Signals folder.
+ *
+ * \param _pSender The sender.
+ */
+- ( void )												exportPpuSignal:( id )_pSender {
+	if ( !m_ppeEmu ) { return; }
+	NSEvent * peEvent = [NSApp currentEvent];
+	if ( peEvent && peEvent.type == NSEventTypeKeyDown && peEvent.isARepeat ) { return; }
+	m_ppeEmu->ExportPpuSignal();
 }
 
 /**

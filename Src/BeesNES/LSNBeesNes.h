@@ -13,6 +13,7 @@
 #include "../ColorSpace/LSNColorSpace.h"
 #include "../Display/LSNCaptureBuffer.h"
 #include "../Display/LSNScreenshot.h"
+#include "../Ppu/LSNPpuSignalExport.h"
 #include "../Filters/LSNBiLinearPostProcess.h"
 #include "../Filters/LSNBleedPostProcess.h"
 #ifdef LSN_DX12
@@ -603,6 +604,15 @@ namespace lsn {
 		void									FinishScreenshot();
 
 		/**
+		 * Exports the composite video signal of the last complete frame (every dot, including sync, blanking, color burst, and borders) to
+		 *	the Signals folder (see DefaultSignalsFolder()) on a background thread:  a .u16 file for cvbs-decode, a .f32 file with the exact
+		 *	levels, and a .json file describing them.  Can be called from any thread.
+		 * 
+		 * \return Returns false if no ROM is loaded or fewer than 2 frames have been emulated since the last reset.
+		 **/
+		bool									ExportPpuSignal();
+
+		/**
 		 * Determines whether the emulation thread is waiting for a frame to be rendered so that it can be exported.
 		 * 
 		 * \return Returns true if exporting and a swapped frame has not yet been rendered.
@@ -910,12 +920,35 @@ namespace lsn {
 		static std::wstring						DefaultScreenshotsFolder();
 
 		/**
+		 * Gets the folder for exported PPU signals:  Signals next to the executable on Windows, ~/Documents/BeesNES/Signals on macOS and Linux.
+		 * 
+		 * \return Returns the folder into which PPU signals are exported, including the trailing separator.
+		 **/
+		static std::wstring						DefaultSignalsFolder();
+
+		/**
 		 * Gets the folder into which movies are exported:  the folder set in the video-export options, or the default Movies folder if none
 		 *	is set.
 		 * 
 		 * \return Returns the movie folder, including the trailing separator.
 		 **/
 		std::wstring							MovieFolder() const;
+
+		/** The folders into which the emulator saves files. */
+		enum LSN_OUTPUT_FOLDER {
+			LSN_OF_MOVIES,																			/**< MovieFolder(). */
+			LSN_OF_SCREENSHOTS,																		/**< DefaultScreenshotsFolder(). */
+			LSN_OF_SIGNALS,																			/**< DefaultSignalsFolder(). */
+		};
+
+		/**
+		 * Gets one of the folders into which the emulator saves files, creating it if it does not exist yet (so that it can be opened in
+		 *	Explorer/Finder before anything has been saved).
+		 * 
+		 * \param _ofFolder The folder to get.
+		 * \return Returns the folder, including the trailing separator, or an empty string if it could not be created.
+		 **/
+		std::wstring							PrepareOutputFolder( LSN_OUTPUT_FOLDER _ofFolder ) const;
 
 		/**
 		 * Gets the frame rate of the current console.
@@ -1037,6 +1070,10 @@ namespace lsn {
 		CColorSpace::LSN_DISPLAY_SETTINGS		m_dsScreenshot;
 		/** Saves the last screenshot. */
 		std::thread								m_tScreenshot;
+		/** Saves the last exported PPU signal. */
+		std::thread								m_tSignalExport;
+		/** Guards m_tSignalExport (ExportPpuSignal() can be called from any thread). */
+		std::mutex								m_mSignalExport;
 		/** Streams frames and audio to FFmpeg. */
 		CVideoExporter							m_veExporter;
 		/** Incremented each time a frame is swapped while exporting. */
