@@ -897,18 +897,13 @@ namespace lsn {
 			// BEESNES_FPS=1 prints the emulated frame rate once per second.
 			m_bShowFps = std::getenv( "BEESNES_FPS" ) != nullptr;
 			m_aFpsTime = std::chrono::steady_clock::now();
-			bool bFocused = true;
 			while ( !m_bQuit ) {
 				while ( !m_bQuit && ::XPending( m_lwWindow.Disp() ) ) {
 					XEvent eEvent;
 					::XNextEvent( m_lwWindow.Disp(), &eEvent );
 					HandleEvent( eEvent );
 				}
-				if ( bFocused != m_lwWindow.Focused() ) {
-					bFocused = m_lwWindow.Focused();
-					m_ppeEmu->SetInBackground( !bFocused );
-					if ( !bFocused ) { CKeyboardState::Clear(); }
-				}
+				UpdateFocus();
 				Idle();
 				CLinuxGui::WaitForEvents( m_lwWindow.Disp(), 2 );
 			}
@@ -958,6 +953,21 @@ namespace lsn {
 		uint32_t										m_ui32FrameH = 0;
 		/** The number of the last frame. */
 		uint64_t										m_ui64Frame = ~0ULL;
+		/** True while the main window has the keyboard focus (as last given to the emulator). */
+		bool											m_bFocused = true;
+		/** True while the WAV Editor is open (it is modeless, so its menu item must not open a second one). */
+		bool											m_bWavEditorOpen = false;
+
+		/**
+		 * Tells the emulator when the main window gains or loses the keyboard focus.
+		 */
+		void											UpdateFocus() {
+			if ( m_bFocused != m_lwWindow.Focused() ) {
+				m_bFocused = m_lwWindow.Focused();
+				m_ppeEmu->SetInBackground( !m_bFocused );
+				if ( !m_bFocused ) { CKeyboardState::Clear(); }
+			}
+		}
 		/** Set when the application should quit. */
 		bool											m_bQuit = false;
 		/** Set if a ROM is running. */
@@ -1108,6 +1118,7 @@ namespace lsn {
 		 * \param _eEvent The event.
 		 */
 		void											OtherEvent( XEvent &_eEvent ) {
+			if ( CLinuxDialog::HandleOpenDialogEvent( _eEvent ) ) { return; }
 			m_lwWindow.HandleEvent( _eEvent );
 			if ( _eEvent.type == ClientMessage && _eEvent.xany.window == m_lwWindow.Wnd() && Atom( _eEvent.xclient.data.l[0] ) == m_lwWindow.DeleteAtom() ) {
 				m_bQuit = true;
@@ -1373,7 +1384,18 @@ namespace lsn {
 					break;
 				}
 				case LSN_C_WAV_EDITOR : {
-					CLinuxInputDialogs::ShowWavEditor( Context(), m_pData, m_ppeEmu->Options().wewoWavEditorWindow );
+					if ( m_bWavEditorOpen ) { break; }
+					m_bWavEditorOpen = true;
+					CLinuxInputDialogs::LSN_CONTEXT cContext = Context();
+					cContext.bModeless = true;
+					cContext.fAppIdle = [this]() {
+						UpdateFocus();
+						Idle();
+					};
+					cContext.fOther = [this]( XEvent &_eOther ) { HandleEvent( _eOther ); };
+					cContext.fShouldEnd = [this]() { return m_bQuit; };
+					CLinuxInputDialogs::ShowWavEditor( cContext, m_pData, m_ppeEmu->Options().wewoWavEditorWindow );
+					m_bWavEditorOpen = false;
 					m_ppeEmu->SaveSettings();
 					break;
 				}

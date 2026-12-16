@@ -278,6 +278,15 @@ namespace lsn {
 		static bool												HandleClipboardEvent( XEvent &_eEvent );
 
 		/**
+		 * Redraws an open dialog whose window the event belongs to (for event loops other than the dialog's own, such as menus opened while
+		 *	a modeless dialog is open).
+		 *
+		 * \param _eEvent The event.
+		 * \return Returns true if the event belongs to an open dialog.
+		 */
+		static bool												HandleOpenDialogEvent( XEvent &_eEvent );
+
+		/**
 		 * Wraps text to a width at spaces and line breaks.
 		 *
 		 * \param _fFont The font with which the text is measured.
@@ -294,6 +303,8 @@ namespace lsn {
 		std::function<void ()>									fIdle;				/**< Called on each pass of the modal loop. */
 		std::function<void ()>									fAppIdle;			/**< Called while waiting, to keep the application updated. */
 		std::function<void ( XEvent & )>						fOther;				/**< Receives events for other windows. */
+		std::function<bool ()>									fShouldEnd;			/**< If set and it returns true, the loop ends (as with End( -1 )); used when the application quits. */
+		bool													bPassInput = false;	/**< If true, keyboard and mouse events of windows that belong to no open dialog also go to fOther, so the main window stays usable (a modeless dialog). */
 		std::function<void ()>									fClose;				/**< Called when the dialog is closed. */
 		int														iDefault = 0;		/**< The ID of the default button (Return). */
 		int														iCancel = 0;		/**< The ID of the cancel button (Escape). */
@@ -571,6 +582,8 @@ namespace lsn {
 			CTurboPatterns *									ptpPatterns = nullptr;	/**< The turbo patterns. */
 			std::function<void ()>								fAppIdle;				/**< Called while waiting, to keep the application updated. */
 			std::function<void ( XEvent & )>					fOther;					/**< Receives events for other windows. */
+			std::function<bool ()>								fShouldEnd;				/**< For modeless dialogs:  returns true when the dialog must close (the application is quitting). */
+			bool												bModeless = false;		/**< For dialogs that support it:  the main window keeps receiving input (fOther gets all of its events). */
 			std::function<std::string ( const std::string & )>	fSaveWav;				/**< Asks for the path of a WAV file to save. */
 			std::function<std::string ( const std::string &, const std::string &, const std::string &, const std::string & )>
 																fOpenFile;				/**< Asks for a file to open (title, folder, filter name, extension). */
@@ -676,7 +689,8 @@ namespace lsn {
 		static uint8_t											CheatModifiers( unsigned int _uiState );
 
 		/**
-		 * Shows the WAV Editor dialog.
+		 * Shows the WAV Editor dialog.  With _cContext.bModeless, the main window stays usable while it is open (fOther receives all of the
+		 *	main window's events) and _cContext.fShouldEnd closes it.
 		 *
 		 * \param _cContext The application context.
 		 * \param _pDataFolder The folder in which the WAV Editor keeps its characteristics (WAVEditor/).

@@ -9,6 +9,7 @@
 #include "../Portable/LSNPortableWavEditorModel.h"
 
 #include <algorithm>
+#include <functional>
 #include <set>
 #include <string>
 #include <vector>
@@ -369,23 +370,32 @@ namespace {
 	BOOL												m_bApplied;					/**< Set when a loop range was applied. */
 }
 /**
- * Shows the dialog (modal).
+ * Shows the dialog as a sheet on the WAV Editor (only the WAV Editor waits for it; the emulator stays usable).
  *
  * \param _pwemModel The model of the WAV Editor.
- * \return Returns YES if a loop range was applied.
+ * \param _pwParent The window of the WAV Editor.
+ * \param _bDone Called when the sheet closes, with YES if a loop range was applied.
  */
-- ( BOOL )												runWithModel:( lsn::CWavEditorModel * )_pwemModel;
+- ( void )												beginWithModel:( lsn::CWavEditorModel * )_pwemModel parent:( NSWindow * )_pwParent completion:( void (^)( BOOL ) )_bDone;
+
+/**
+ * Closes the sheet.
+ *
+ * \param _mrCode The response code.
+ */
+- ( void )												endSheet:( NSModalResponse )_mrCode;
 @end
 
 @implementation LSNWavFindLoopsDialog
 
 /**
- * Shows the dialog (modal).
+ * Shows the dialog as a sheet on the WAV Editor (only the WAV Editor waits for it; the emulator stays usable).
  *
  * \param _pwemModel The model of the WAV Editor.
- * \return Returns YES if a loop range was applied.
+ * \param _pwParent The window of the WAV Editor.
+ * \param _bDone Called when the sheet closes, with YES if a loop range was applied.
  */
-- ( BOOL )												runWithModel:( lsn::CWavEditorModel * )_pwemModel {
+- ( void )												beginWithModel:( lsn::CWavEditorModel * )_pwemModel parent:( NSWindow * )_pwParent completion:( void (^)( BOOL ) )_bDone {
 	using namespace lsn;
 	m_pwemModel = _pwemModel;
 	m_bApplied = NO;
@@ -479,9 +489,21 @@ namespace {
 	m_pwWindow.contentMinSize = NSMakeSize( fW, 420.0 );
 	m_pwWindow.delegate = self;
 	[m_pwWindow makeFirstResponder:m_ptfTexts[0]];
-	[NSApp runModalForWindow:m_pwWindow];
-	[m_pwWindow orderOut:nil];
-	return m_bApplied;
+	[_pwParent beginSheet:m_pwWindow completionHandler:^( NSModalResponse ) {
+		[self->m_pwWindow orderOut:nil];
+		if ( _bDone ) { _bDone( self->m_bApplied ); }
+	}];
+}
+
+/**
+ * Closes the sheet.
+ *
+ * \param _mrCode The response code.
+ */
+- ( void )												endSheet:( NSModalResponse )_mrCode {
+	NSWindow * pwParent = m_pwWindow.sheetParent;
+	if ( pwParent ) { [pwParent endSheet:m_pwWindow returnCode:_mrCode]; }
+	else { [m_pwWindow orderOut:nil]; }
 }
 
 /**
@@ -542,7 +564,7 @@ namespace {
 	if ( iRow < 0 || size_t( iRow ) >= m_pwemModel->FindLoops().vResults.size() ) { return; }
 	m_pwemModel->FindLoopsApply( size_t( iRow ) );
 	m_bApplied = YES;
-	[NSApp stopModalWithCode:NSModalResponseOK];
+	[self endSheet:NSModalResponseOK];
 }
 
 /**
@@ -596,7 +618,7 @@ namespace {
 	switch ( [_pSender tag] ) {
 		case LSN_FL_FIND : { [self find]; break; }
 		case LSN_FL_APPLY : { [self apply]; break; }
-		case LSN_FL_CLOSE : { [NSApp stopModalWithCode:NSModalResponseCancel]; break; }
+		case LSN_FL_CLOSE : { [self endSheet:NSModalResponseCancel]; break; }
 		default : {}
 	}
 }
@@ -605,10 +627,10 @@ namespace {
  * Closes the dialog.
  *
  * \param _pwSender The window.
- * \return Returns NO (the modal loop closes the window).
+ * \return Returns NO (the sheet is ended instead).
  */
 - ( BOOL )												windowShouldClose:( NSWindow * )_pwSender {
-	[NSApp stopModalWithCode:NSModalResponseCancel];
+	[self endSheet:NSModalResponseCancel];
 	return NO;
 }
 
@@ -655,28 +677,47 @@ namespace {
 	NSButton *											m_pbVolMode[3];				/**< The master-volume radio buttons. */
 
 	BOOL												m_bSyncing;					/**< Set while the controls are updated from the model. */
+	lsn::LSN_WAV_EDITOR_WINDOW_OPTIONS *				m_pwewoTarget;				/**< Receives the window options when the window closes. */
+	std::function<void ()>								m_fClosed;					/**< Called after the window closes. */
 }
 /**
- * Shows the dialog (modal).
+ * Shows the dialog (modeless:  the emulator stays usable while it is open).
  *
- * \param _wewoOptions The saved window options.
+ * \param _wewoOptions The window options, read now and updated when the window closes (must outlive the window).
  * \param _pCharFolder The folder of the saved characteristics.
- * \return Returns the window options to save.
+ * \param _fClosed Called after the window closes and _wewoOptions has been updated.
  */
-- ( lsn::LSN_WAV_EDITOR_WINDOW_OPTIONS )				runWithOptions:( const lsn::LSN_WAV_EDITOR_WINDOW_OPTIONS & )_wewoOptions charFolder:( const std::filesystem::path & )_pCharFolder;
+- ( void )												showWithOptions:( lsn::LSN_WAV_EDITOR_WINDOW_OPTIONS & )_wewoOptions charFolder:( const std::filesystem::path & )_pCharFolder
+	closed:( const std::function<void ()> & )_fClosed;
+
+/**
+ * Stores the window options and closes the window.
+ */
+- ( void )												close;
+
+/**
+ * Brings the window to the front.
+ */
+- ( void )												bringToFront;
 @end
+
+/** The open WAV Editor (only 1 is open at a time); keeps it alive while its window is open. */
+static LSNWavEditorDialog * g_pwedOpen = nil;
 
 @implementation LSNWavEditorDialog
 
 /**
- * Shows the dialog (modal).
+ * Shows the dialog (modeless:  the emulator stays usable while it is open).
  *
- * \param _wewoOptions The saved window options.
+ * \param _wewoOptions The window options, read now and updated when the window closes (must outlive the window).
  * \param _pCharFolder The folder of the saved characteristics.
- * \return Returns the window options to save.
+ * \param _fClosed Called after the window closes and _wewoOptions has been updated.
  */
-- ( lsn::LSN_WAV_EDITOR_WINDOW_OPTIONS )				runWithOptions:( const lsn::LSN_WAV_EDITOR_WINDOW_OPTIONS & )_wewoOptions charFolder:( const std::filesystem::path & )_pCharFolder {
+- ( void )												showWithOptions:( lsn::LSN_WAV_EDITOR_WINDOW_OPTIONS & )_wewoOptions charFolder:( const std::filesystem::path & )_pCharFolder
+	closed:( const std::function<void ()> & )_fClosed {
 	using namespace lsn;
+	m_pwewoTarget = &_wewoOptions;
+	m_fClosed = _fClosed;
 	m_wemModel.Init( _wewoOptions, _pCharFolder );
 	m_paItems = [NSMutableArray array];
 	m_paSelectionButtons = [NSMutableArray array];
@@ -808,10 +849,7 @@ namespace {
 	m_pwWindow.delegate = self;
 	[self reloadFiles];
 	[m_pwWindow makeFirstResponder:m_povFiles];
-	[NSApp runModalForWindow:m_pwWindow];
-	[m_pwWindow makeFirstResponder:nil];
-	[m_pwWindow orderOut:nil];
-	return m_wemModel.WindowOptions();
+	[m_pwWindow makeKeyAndOrderFront:nil];
 }
 
 /**
@@ -1758,9 +1796,11 @@ namespace {
  */
 - ( void )												findLoops {
 	if ( !m_wemModel.SequencingState().bHasMetadata ) { return; }
+	if ( m_pwWindow.attachedSheet ) { return; }
 	LSNWavFindLoopsDialog * pfldDialog = [[LSNWavFindLoopsDialog alloc] init];
-	if ( [pfldDialog runWithModel:&m_wemModel] ) { [self refresh]; }
-	[m_pwWindow makeKeyAndOrderFront:nil];
+	[pfldDialog beginWithModel:&m_wemModel parent:m_pwWindow completion:^( BOOL _bApplied ) {
+		if ( _bApplied ) { [self refresh]; }
+	}];
 }
 
 /**
@@ -1851,20 +1891,40 @@ namespace {
 		}
 		case LSN_WT_BROWSE : { [self browseOutputFolder]; break; }
 		case LSN_WT_EXPORT : { [self exportAll]; break; }
-		case LSN_WT_CLOSE : { [NSApp stopModalWithCode:NSModalResponseCancel]; break; }
+		case LSN_WT_CLOSE : { [m_pwWindow close]; break; }
 		default : {}
 	}
 }
 
 /**
- * Closes the dialog.
+ * Finishes the dialog when its window closes:  stores the window options, calls the close handler, and lets the dialog be freed.
  *
- * \param _pwSender The window.
- * \return Returns NO (the modal loop closes the window).
+ * \param _nNotification The notification.
  */
-- ( BOOL )												windowShouldClose:( NSWindow * )_pwSender {
-	[NSApp stopModalWithCode:NSModalResponseCancel];
-	return NO;
+- ( void )												windowWillClose:( NSNotification * )_nNotification {
+	if ( _nNotification.object != m_pwWindow ) { return; }
+	__attribute__(( objc_precise_lifetime )) LSNWavEditorDialog * pwedKeep = self;
+	if ( NSWindow * pwSheet = m_pwWindow.attachedSheet ) { [m_pwWindow endSheet:pwSheet returnCode:NSModalResponseCancel]; }
+	[m_pwWindow makeFirstResponder:nil];
+	if ( m_pwewoTarget ) { (*m_pwewoTarget) = m_wemModel.WindowOptions(); }
+	std::function<void ()> fClosed = m_fClosed;
+	m_fClosed = nullptr;
+	g_pwedOpen = nil;
+	if ( fClosed ) { fClosed(); }
+}
+
+/**
+ * Stores the window options and closes the window.
+ */
+- ( void )												close {
+	[m_pwWindow close];
+}
+
+/**
+ * Brings the window to the front.
+ */
+- ( void )												bringToFront {
+	[m_pwWindow makeKeyAndOrderFront:nil];
 }
 
 @end
@@ -1872,14 +1932,27 @@ namespace {
 namespace lsn {
 
 	/**
-	 * Shows the WAV Editor dialog (modal).
+	 * Shows the WAV Editor dialog (modeless:  the emulator stays usable while it is open).  If it is already open, it is brought to the front.
 	 *
 	 * \param _pDataFolder The data folder of the application (the WAVEditor characteristics folder is kept in it).
-	 * \param _wewoOptions The WAV Editor window options (LSN_OPTIONS::wewoWavEditorWindow), updated when the dialog closes.
+	 * \param _wewoOptions The WAV Editor window options (LSN_OPTIONS::wewoWavEditorWindow), updated when the dialog closes.  Must outlive the dialog.
+	 * \param _fClosed Called after the dialog closes and _wewoOptions has been updated (to save the settings).
 	 */
-	void CMacWavEditorDialog::Show( const std::filesystem::path &_pDataFolder, LSN_WAV_EDITOR_WINDOW_OPTIONS &_wewoOptions ) {
+	void CMacWavEditorDialog::Show( const std::filesystem::path &_pDataFolder, LSN_WAV_EDITOR_WINDOW_OPTIONS &_wewoOptions, const std::function<void ()> &_fClosed ) {
+		if ( g_pwedOpen ) {
+			[g_pwedOpen bringToFront];
+			return;
+		}
 		LSNWavEditorDialog * pwedDialog = [[LSNWavEditorDialog alloc] init];
-		_wewoOptions = [pwedDialog runWithOptions:_wewoOptions charFolder:_pDataFolder / "WAVEditor"];
+		g_pwedOpen = pwedDialog;
+		[pwedDialog showWithOptions:_wewoOptions charFolder:_pDataFolder / "WAVEditor" closed:_fClosed];
+	}
+
+	/**
+	 * Closes the WAV Editor dialog if it is open (updating its options and calling its close handler).
+	 */
+	void CMacWavEditorDialog::Close() {
+		if ( g_pwedOpen ) { [g_pwedOpen close]; }
 	}
 
 }

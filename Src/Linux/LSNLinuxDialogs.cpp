@@ -357,6 +357,10 @@ namespace lsn {
 			TipIdle();
 			if ( fIdle ) { fIdle(); }
 			if ( fAppIdle ) { fAppIdle(); }
+			if ( fShouldEnd && fShouldEnd() ) {
+				End( -1 );
+				break;
+			}
 			if ( m_bDirty ) { Draw(); }
 			for ( auto pdThis : s_vOpen ) {
 				if ( pdThis != this && pdThis->m_bDirty && pdThis->m_wWindow ) { pdThis->Draw(); }
@@ -1952,6 +1956,26 @@ namespace lsn {
 	}
 
 	/**
+	 * Redraws an open dialog whose window the event belongs to (for event loops other than the dialog's own, such as menus opened while
+	 *	a modeless dialog is open).
+	 *
+	 * \param _eEvent The event.
+	 * \return Returns true if the event belongs to an open dialog.
+	 */
+	bool CLinuxDialog::HandleOpenDialogEvent( XEvent &_eEvent ) {
+		for ( auto pdThis : s_vOpen ) {
+			if ( pdThis->m_wWindow == _eEvent.xany.window ) {
+				if ( _eEvent.type == Expose ) {
+					pdThis->m_bDirty = true;
+					pdThis->Draw();
+				}
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Sends an event to the open dialog that owns its window, or to fOther.
 	 *
 	 * \param _eEvent The event.
@@ -1970,7 +1994,10 @@ namespace lsn {
 			case KeyPress : {}			LSN_FALLTHROUGH
 			case ButtonPress : {}		LSN_FALLTHROUGH
 			case ButtonRelease : {}		LSN_FALLTHROUGH
-			case MotionNotify : { return; }
+			case MotionNotify : {
+				if ( !bPassInput ) { return; }
+				break;
+			}
 			default : {}
 		}
 		if ( fOther ) { fOther( _eEvent ); }

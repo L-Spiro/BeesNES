@@ -908,10 +908,18 @@ namespace {
  */
 - ( void )												showWavEditor:( id )_pSender {
 	if ( !m_ppeEmu ) { return; }
-	lsn::CMacWavEditorDialog::Show( [self dataFolder], m_ppeEmu->Options().wewoWavEditorWindow );
-	m_ppeEmu->SaveSettings();
-	[self.window makeKeyAndOrderFront:nil];
-	[self.window makeFirstResponder:self.view];
+	lsn::CMacWavEditorDialog::Show( [self dataFolder], m_ppeEmu->Options().wewoWavEditorWindow, [self]() {
+		if ( self->m_ppeEmu ) { self->m_ppeEmu->SaveSettings(); }
+	} );
+}
+
+/**
+ * Closes the WAV Editor when the main window closes (so that the application can quit).
+ *
+ * \param _nNotification The notification.
+ */
+- ( void )												windowWillClose:( NSNotification * )_nNotification {
+	if ( _nNotification.object == self.window ) { lsn::CMacWavEditorDialog::Close(); }
 }
 
 /**
@@ -1340,6 +1348,7 @@ namespace {
  * \param _nNotification The notification.
  */
 - ( void )												applicationWillTerminate:( NSNotification * )_nNotification {
+	lsn::CMacWavEditorDialog::Close();
 	[self.timer invalidate];
 	if ( m_ppeEmu ) {
 		if ( m_ppeEmu->IsRecordingVideo() ) {

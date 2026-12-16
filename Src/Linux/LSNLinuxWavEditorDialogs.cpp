@@ -299,6 +299,8 @@ namespace lsn {
 			};
 			dDlg.fAppIdle = _cContext.fAppIdle;
 			dDlg.fOther = _cContext.fOther;
+			dDlg.fShouldEnd = _cContext.fShouldEnd;
+			dDlg.bPassInput = _cContext.bModeless;
 			dDlg.fClose = [&]() { dDlg.End( 0 ); };
 			dDlg.fIdle = [&]() {
 				const auto * pcDetails = dDlg.Find( LSN_FL_DETAILS );
@@ -345,7 +347,8 @@ namespace lsn {
 	}
 
 	/**
-	 * Shows the WAV Editor dialog.
+	 * Shows the WAV Editor dialog.  With _cContext.bModeless, the main window stays usable while it is open (fOther receives all of the
+	 *	main window's events) and _cContext.fShouldEnd closes it.
 	 *
 	 * \param _cContext The application context.
 	 * \param _pDataFolder The folder in which the WAV Editor keeps its characteristics (WAVEditor/).
@@ -1091,6 +1094,8 @@ namespace lsn {
 
 		dDlg.fAppIdle = _cContext.fAppIdle;
 		dDlg.fOther = _cContext.fOther;
+		dDlg.fShouldEnd = _cContext.fShouldEnd;
+		dDlg.bPassInput = _cContext.bModeless;
 		dDlg.fClose = [&]() { dDlg.End( 0 ); };
 		dDlg.fContext = [&]( int _iId, int _iX, int _iY ) {
 			if ( _iId != LSN_WT_FILES ) { return; }
