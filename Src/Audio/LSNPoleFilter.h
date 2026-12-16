@@ -12,6 +12,9 @@
 #include "../LSNLSpiroNes.h"
 #include "LSNAudioFilterBase.h"
 
+#include <algorithm>
+#include <cmath>
+
 namespace lsn {
 
 	/**
@@ -29,6 +32,12 @@ namespace lsn {
 		// == Functions.
 		/**
 		 * Sets the cut-off given a non-normalized cut-off frequency for an LPF and sample rate.
+		 *
+		 * When the cut-off is low relative to the sample rate (as with the APU's rate), the fast approximation (pole = 1 - w,
+		 *	w = 2 * pi * Fc / Rate) is used.  Above Rate / (2 * pi) that approximation's pole becomes negative, and above Rate / pi it
+		 *	is outside the unit circle, so the filter rings and then grows without bound (a 16,894 Hz cut-off on a 48,000 Hz file
+		 *	turns every sample into infinity or NaN).  In that range the exact bilinear-transform coefficients are used instead, which
+		 *	are stable for every cut-off below Rate / 2.
 		 * 
 		 * \param _fFc The normalized cut-off frequency.
 		 * \param _fSampleRate The input/output sample rate.
@@ -36,6 +45,13 @@ namespace lsn {
 		virtual bool				CreateLpf( float _fFc, float _fSampleRate ) {
 			if LSN_UNLIKELY( Dirty( _fFc, _fSampleRate ) ) {
 				m_dCornerFreq = (2.0 * std::numbers::pi * (double( _fFc ) / _fSampleRate));
+				if ( m_dCornerFreq > 1.0 ) {
+					const double dK = std::tan( std::numbers::pi * std::min( double( _fFc ) / _fSampleRate, 0.4999 ) );
+					m_dGain = (1.0 - dK) / (1.0 + dK);
+					m_dCornerFreq = dK / (1.0 + dK);
+					if ( _fFc >= _fSampleRate / 2.0f ) { m_bEnabled = false; }
+					return true;
+				}
 				m_dGain = 1.0 - m_dCornerFreq;
 				m_dCornerFreq *= 0.5;
 				//m_dGain *= 0.5;
