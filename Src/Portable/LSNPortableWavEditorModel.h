@@ -261,6 +261,25 @@ namespace lsn {
 		void													SetLastProjectsFolder( const std::string &_sFolder ) { m_wewoOptions.wsLastProjectsFolder = ToWide( _sFolder ); }
 
 		/**
+		 * Gets the file name (without its extension) of the last project saved or loaded.
+		 *
+		 * \return Returns the UTF-8 name, or an empty string.
+		 */
+		std::string												LastProjectName() const { return ToUtf8( m_wewoOptions.wsLastProjectName ); }
+
+		/**
+		 * Remembers the file name of the last project from its path (the default name the next time a project is saved).
+		 *
+		 * \param _sPath The UTF-8 path of the project.
+		 */
+		void													SetLastProjectPath( const std::string &_sPath ) {
+			try {
+				m_wewoOptions.wsLastProjectName = std::filesystem::path( reinterpret_cast<const char8_t *>(_sPath.c_str()) ).stem().wstring();
+			}
+			catch ( ... ) {}
+		}
+
+		/**
 		 * Adds WAV files (with their appended files and metadata, found automatically).
 		 *
 		 * \param _vPaths The UTF-8 paths of the files.

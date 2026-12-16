@@ -225,6 +225,13 @@ namespace lsn {
 		static const char * const							m_pcTtTcAllOn;					/**< The localized text "Sets every state to 1 (pressed). The length does not change.". */
 		static const char * const							m_pcTtTcAlternate;				/**< The localized text "Sets the states to 1 0 1 0 and so on (pressed on the first state). Th...". */
 		static const char * const							m_pcFile;						/**< The localized text "File". */
+		static const char * const							m_pcEdit;						/**< The localized text "Edit". */
+		static const char * const							m_pcEditUndo;					/**< The localized text "Undo". */
+		static const char * const							m_pcEditRedo;					/**< The localized text "Redo". */
+		static const char * const							m_pcEditCut;					/**< The localized text "Cut". */
+		static const char * const							m_pcEditCopy;					/**< The localized text "Copy". */
+		static const char * const							m_pcEditPaste;					/**< The localized text "Paste". */
+		static const char * const							m_pcEditDelete;					/**< The localized text "Delete". */
 		static const char * const							m_pcOpenRom;					/**< The localized text "Open ROM". */
 		static const char * const							m_pcOpenRecent;					/**< The localized text "Open Recent". */
 		static const char * const							m_pcClearRecent;				/**< The localized text "Clear Menu". */

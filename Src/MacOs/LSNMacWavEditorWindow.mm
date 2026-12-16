@@ -1712,6 +1712,7 @@ static LSNWavEditorDialog * g_pwedOpen = nil;
 	if ( [popPanel runModal] != NSModalResponseOK || !popPanel.URL.path ) { return; }
 	const std::string sPath = Str( popPanel.URL.path );
 	m_wemModel.SetLastProjectsFolder( Str( popPanel.URL.path.stringByDeletingLastPathComponent ) );
+	m_wemModel.SetLastProjectPath( sPath );
 	LSN_WAV_EDITOR_WINDOW_OPTIONS wewoProject;
 	std::string sError = CWavEditorModel::ReadProject( sPath, wewoProject );
 	if ( sError.size() ) {
@@ -1735,6 +1736,8 @@ static LSNWavEditorDialog * g_pwedOpen = nil;
 	pspPanel.canCreateDirectories = YES;
 	const std::string sFolder = m_wemModel.LastProjectsFolder();
 	if ( sFolder.size() ) { pspPanel.directoryURL = [NSURL fileURLWithPath:Ns( sFolder )]; }
+	const std::string sName = m_wemModel.LastProjectName();
+	if ( sName.size() ) { pspPanel.nameFieldStringValue = Ns( sName + ".bwav" ); }
 	if ( [pspPanel runModal] != NSModalResponseOK || !pspPanel.URL.path ) { return; }
 	const std::string sError = m_wemModel.SaveProject( Str( pspPanel.URL.path ) );
 	if ( sError.size() ) { ShowMessage( CPortableStrings::m_pcError, sError, true ); }

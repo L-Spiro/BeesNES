@@ -32,11 +32,19 @@
 #define LSN_ALL_FILES___________											All Files (*.*)\0*.*\0
 #define LSN_BWAV_FILES____BWAV____BWAV_										BWAV Projects (*.bwav)\0*.bwav\0
 #define LSN__FILE															&File
+#define LSN__EDIT															&Edit
 #define LSN__GAME															&Game
 #define LSN__OPTIONS														&Options
 #define LSN__TOOLS															&Tools
 #define LSN__WINDOW															&Window
 #define LSN__HELP															&Help
+// Edit menu.
+#define LSN_EDIT__UNDO														&Undo
+#define LSN_EDIT__REDO														&Redo
+#define LSN_EDIT_CU_T														Cu&t
+#define LSN_EDIT__COPY														&Copy
+#define LSN_EDIT__PASTE														&Paste
+#define LSN_EDIT__DELETE													&Delete
 // File menu.
 #define LSN_OPEN__ROM														Open R&OM
 #define LSN_OPEN_REC_ENT													Open Re&cent

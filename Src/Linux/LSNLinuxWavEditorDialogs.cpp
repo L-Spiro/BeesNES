@@ -952,6 +952,7 @@ namespace lsn {
 			const std::string sPath = _cContext.fOpenFile( Loc( CPortableStrings::m_pcWeLoad ), "BWAV", "*.bwav *.BWAV", wemModel.LastProjectsFolder() );
 			if ( sPath.empty() ) { return; }
 			wemModel.SetLastProjectsFolder( FolderOf( sPath ) );
+			wemModel.SetLastProjectPath( sPath );
 			LSN_WAV_EDITOR_WINDOW_OPTIONS wewoProject;
 			std::string sError = WEM::ReadProject( sPath, wewoProject );
 			if ( sError.size() ) {
@@ -966,7 +967,8 @@ namespace lsn {
 		};
 		auto aSaveProject = [&]() {
 			if ( !_cContext.fSaveFile ) { return; }
-			const std::string sPath = _cContext.fSaveFile( Loc( CPortableStrings::m_pcWeSave ), "BWAV", "*.bwav *.BWAV", wemModel.LastProjectsFolder(), std::string() );
+			const std::string sPath = _cContext.fSaveFile( Loc( CPortableStrings::m_pcWeSave ), "BWAV", "*.bwav *.BWAV", wemModel.LastProjectsFolder(),
+				wemModel.LastProjectName().size() ? wemModel.LastProjectName() + ".bwav" : std::string() );
 			if ( sPath.empty() ) { return; }
 			const std::string sError = wemModel.SaveProject( WithExtension( sPath, ".bwav" ) );
 			if ( sError.size() ) { ShowMessage( _cContext, dDlg.Wnd(), CPortableStrings::m_pcError, sError ); }

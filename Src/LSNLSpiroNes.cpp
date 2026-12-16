@@ -44,6 +44,33 @@ int main() {
 #ifdef LSN_USE_WINDOWS
 #if !defined( LSN_CPU_VERIFY )
 /**
+ * Gives a keyboard message for a modeless window (such as the WAV Editor or the Patch window) to ::IsDialogMessageW(), so that Tab and
+ *	Shift+Tab move between its controls, arrow keys move within groups, and Alt+mnemonics work.  Enter and Escape are not routed, so that
+ *	they keep going to the window as before (those windows use control IDs that would otherwise collide with IDOK and IDCANCEL).  Modal
+ *	dialogs run their own message loops and already get this behavior.
+ *
+ * \param _mMsg The message to route.
+ * \param _hMainWnd The main window, whose keyboard input is never routed (the emulator uses it for game input).
+ * \return Returns true if the message was handled and must not be translated or dispatched again.
+ */
+static bool RouteToModelessWindow( MSG &_mMsg, HWND _hMainWnd ) {
+	switch ( _mMsg.message ) {
+		case WM_KEYDOWN : {}
+		case WM_KEYUP : {}
+		case WM_CHAR : {}
+		case WM_SYSKEYDOWN : {}
+		case WM_SYSCHAR : { break; }
+		default : { return false; }
+	}
+	if ( !_mMsg.hwnd ) { return false; }
+	if ( _mMsg.wParam == VK_RETURN || _mMsg.wParam == VK_ESCAPE ) { return false; }
+	HWND hRoot = ::GetAncestor( _mMsg.hwnd, GA_ROOT );
+	if ( !hRoot || hRoot == _hMainWnd ) { return false; }
+	if ( !(::GetWindowLongPtrW( hRoot, GWL_EXSTYLE ) & WS_EX_CONTROLPARENT) ) { return false; }
+	return ::IsDialogMessageW( hRoot, &_mMsg ) != FALSE;
+}
+
+/**
  * The Windows entry point:  creates the main window and runs the message loop.
  *
  * \param _hInstance The instance of the program.
@@ -191,6 +218,7 @@ int WINAPI wWinMain( _In_ HINSTANCE _hInstance, _In_opt_ HINSTANCE /*_hPrevInsta
 			while ( (::PeekMessageW( &mMsg, NULL, 0U, 0U, PM_REMOVE ) != 0) ) {
 				// Translate and dispatch the message.
 				if ( !abIsAlive ) { break; }
+				if ( RouteToModelessWindow( mMsg, pwMainWindow->Wnd() ) ) { continue; }
 				if ( ::TranslateAcceleratorW( pwMainWindow->Wnd(), NULL, &mMsg ) == 0 ) {
 					::TranslateMessage( &mMsg );
 					::DispatchMessageW( &mMsg );

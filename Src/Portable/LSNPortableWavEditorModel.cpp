@@ -10,6 +10,8 @@
 #include <algorithm>
 #include <cfloat>
 #include <climits>
+#include <new>
+#include <stdexcept>
 #include <cmath>
 #include <format>
 #include <memory>
@@ -911,8 +913,16 @@ namespace lsn {
 			}
 			return true;
 		}
-		catch ( ... ) {
+		catch ( const std::bad_alloc & ) {
 			_eError.sMessage = CPortableStrings::m_pcOutOfMemory;
+			return false;
+		}
+		catch ( const std::exception &_eException ) {
+			_eError.sMessage = _eException.what();
+			return false;
+		}
+		catch ( ... ) {
+			_eError.sMessage = CPortableStrings::m_pcWeGenInternalError;
 			return false;
 		}
 	}
@@ -928,6 +938,7 @@ namespace lsn {
 			std::filesystem::path pPath( reinterpret_cast<const char8_t *>(_sPath.c_str()) );
 			m_wewoOptions.wsLastProjectsFolder = pPath.parent_path().wstring();
 			if ( !pPath.has_extension() ) { pPath += ".bwav"; }
+			m_wewoOptions.wsLastProjectName = pPath.stem().wstring();
 
 			LSN_WAV_EDITOR_WINDOW_OPTIONS wewoSaveMe = m_wewoOptions;
 			if ( !m_weEditor.SaveToStruct( wewoSaveMe ) ) { return CPortableStrings::m_pcWeGenInternalError; }
@@ -1012,12 +1023,14 @@ namespace lsn {
 			}
 			// The output settings (the folders of this window are kept).
 			const std::wstring wsLastWav = m_wewoOptions.wsLastWavFolder, wsLastMeta = m_wewoOptions.wsLastMetaFolder, wsLastProjects = m_wewoOptions.wsLastProjectsFolder;
+			const std::wstring wsLastProjectName = m_wewoOptions.wsLastProjectName;
 			auto vRemembered = m_wewoOptions.vPerFileOptions;
 			m_wewoOptions = _wewoProject;
 			m_wewoOptions.vPerFileOptions = vRemembered;
 			m_wewoOptions.wsLastWavFolder = wsLastWav;
 			m_wewoOptions.wsLastMetaFolder = wsLastMeta;
 			m_wewoOptions.wsLastProjectsFolder = wsLastProjects;
+			m_wewoOptions.wsLastProjectName = wsLastProjectName;
 			Refresh();
 			return std::string();
 		}

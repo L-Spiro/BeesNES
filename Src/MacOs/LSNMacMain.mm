@@ -440,7 +440,7 @@ namespace {
 }
 
 /**
- * Creates the menus:  the application menu, File, Options (Video Size, Full Screen, Video Filter), and Help, as on Windows.
+ * Creates the menus:  the application menu, File, Edit (the standard text-editing commands, sent to whichever control has the keyboard focus), Game, Options, Tools, and Help.
  */
 - ( void )												createMenus {
 	NSMenu * pmBar = [[NSMenu alloc] init];
@@ -463,6 +463,20 @@ namespace {
 	self.recentMenu.delegate = self;
 	[pmiRecent setSubmenu:self.recentMenu];
 	[pmiFile setSubmenu:pmFile];
+
+	NSMenuItem * pmiEdit = [[NSMenuItem alloc] init];
+	[pmBar addItem:pmiEdit];
+	NSMenu * pmEdit = [[NSMenu alloc] initWithTitle:ToNs( lsn::CPortableStrings::m_pcEdit )];
+	[pmEdit addItemWithTitle:ToNs( lsn::CPortableStrings::m_pcEditUndo ) action:@selector( undo: ) keyEquivalent:@"z"];
+	NSMenuItem * pmiRedo = [pmEdit addItemWithTitle:ToNs( lsn::CPortableStrings::m_pcEditRedo ) action:@selector( redo: ) keyEquivalent:@"z"];
+	pmiRedo.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagShift;
+	[pmEdit addItem:[NSMenuItem separatorItem]];
+	[pmEdit addItemWithTitle:ToNs( lsn::CPortableStrings::m_pcEditCut ) action:@selector( cut: ) keyEquivalent:@"x"];
+	[pmEdit addItemWithTitle:ToNs( lsn::CPortableStrings::m_pcEditCopy ) action:@selector( copy: ) keyEquivalent:@"c"];
+	[pmEdit addItemWithTitle:ToNs( lsn::CPortableStrings::m_pcEditPaste ) action:@selector( paste: ) keyEquivalent:@"v"];
+	[pmEdit addItemWithTitle:ToNs( lsn::CPortableStrings::m_pcEditDelete ) action:@selector( delete: ) keyEquivalent:@""];
+	[pmEdit addItemWithTitle:ToNs( lsn::CPortableStrings::m_pcWeSelectAll ) action:@selector( selectAll: ) keyEquivalent:@"a"];
+	[pmiEdit setSubmenu:pmEdit];
 
 	NSMenuItem * pmiGame = [[NSMenuItem alloc] init];
 	[pmBar addItem:pmiGame];
@@ -601,6 +615,7 @@ namespace {
 	self.window = [[NSWindow alloc] initWithContentRect:rFrame
 		styleMask:(NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable)
 		backing:NSBackingStoreBuffered defer:NO];
+	self.window.releasedWhenClosed = NO;
 	self.window.title = ToNs( lsn::CPortableStrings::m_pcBeesNes );
 	self.window.delegate = self;
 	self.window.collectionBehavior = NSWindowCollectionBehaviorFullScreenPrimary;
@@ -919,7 +934,11 @@ namespace {
  * \param _nNotification The notification.
  */
 - ( void )												windowWillClose:( NSNotification * )_nNotification {
-	if ( _nNotification.object == self.window ) { lsn::CMacWavEditorDialog::Close(); }
+	if ( _nNotification.object == self.window ) {
+		[self.timer invalidate];
+		self.timer = nil;
+		lsn::CMacWavEditorDialog::Close();
+	}
 }
 
 /**
@@ -1266,7 +1285,7 @@ namespace {
  * \param _tTimer The timer.
  */
 - ( void )												pollFrame:( NSTimer * )_tTimer {
-	if ( !m_ppeEmu || !self.view ) { return; }
+	if ( !m_ppeEmu || !self.view || !self.window || !self.window.isVisible ) { return; }
 	if ( m_ppeEmu->VideoRecordingNeedsStop() ) {
 		// The recording failed or reached its end condition.  Stop it (which finishes what can be finished) and report any error.
 		std::string sError;
@@ -1350,6 +1369,7 @@ namespace {
 - ( void )												applicationWillTerminate:( NSNotification * )_nNotification {
 	lsn::CMacWavEditorDialog::Close();
 	[self.timer invalidate];
+	self.timer = nil;
 	if ( m_ppeEmu ) {
 		if ( m_ppeEmu->IsRecordingVideo() ) {
 			// Let FFmpeg finish the movie file.

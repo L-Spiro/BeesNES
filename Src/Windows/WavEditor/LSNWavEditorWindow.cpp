@@ -208,6 +208,7 @@ namespace lsn {
 	 * \return Returns an LSW_HANDLED code.
 	 */
 	CWidget::LSW_HANDLED CWavEditorWindow::Close() {
+		if ( m_poOptions ) { m_poOptions->wewoWavEditorWindow.wsLastProjectName = m_wewoWindowOptions.wsLastProjectName; }
 		if ( m_pwParent ) {
 			::PostMessageW( m_pwParent->Wnd(), CWinUtilities::LSN_CLOSE_WAV_EDITOR, 0, 0 );
 		}
@@ -767,6 +768,10 @@ namespace lsn {
 			ofnOpenFile.nFilterIndex = 1;
 			ofnOpenFile.Flags = OFN_EXPLORER | OFN_OVERWRITEPROMPT | OFN_HIDEREADONLY;
 			ofnOpenFile.lpstrInitialDir = m_wewoWindowOptions.wsLastProjectsFolder.c_str();
+			if ( m_wewoWindowOptions.wsLastProjectName.size() ) {
+				const std::wstring wsName = m_wewoWindowOptions.wsLastProjectName + L".bwav";
+				if ( wsName.size() < szFileName.size() ) { std::memcpy( szFileName.data(), wsName.c_str(), wsName.size() * sizeof( wchar_t ) ); }
+			}
 	
 			std::u16string u16Path, u16FileName;
 			if ( ::GetSaveFileNameW( &ofnOpenFile ) ) {
@@ -775,6 +780,7 @@ namespace lsn {
 				if ( !pPath.has_extension() ) {
 					pPath += ".bwav";
 				}
+				m_wewoWindowOptions.wsLastProjectName = pPath.stem().wstring();
 
 				LSN_WAV_EDITOR_WINDOW_OPTIONS wewoSaveMe;
 				if ( !SaveProject( wewoSaveMe ) ) {
@@ -838,6 +844,7 @@ namespace lsn {
 			m_wewoWindowOptions.wsLastProjectsFolder = std::filesystem::path( ofnOpenFile.lpstrFile ).remove_filename();
 
 			auto pPath = std::filesystem::path( ofnOpenFile.lpstrFile );
+			m_wewoWindowOptions.wsLastProjectName = pPath.stem().wstring();
 			CStdFile sfFile;
 			if ( !sfFile.Open( pPath.generic_u16string().c_str() ) ) {
 				lsw::CBase::MessageBoxError( Wnd(), LSN_LSTR( LSN_FAILED_TO_OPEN_FILE ), LSN_LSTR( LSN_ERROR ) );

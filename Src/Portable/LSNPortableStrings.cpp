@@ -303,6 +303,13 @@ namespace lsn {
 	const char * const CPortableStrings::m_pcTtTcAllOn = Ui( LSN_STR( LSN_STR_TT_TC_ALL_ON ) );
 	const char * const CPortableStrings::m_pcTtTcAlternate = Ui( LSN_STR( LSN_STR_TT_TC_ALTERNATE ) );
 	const char * const CPortableStrings::m_pcFile = Ui( LSN_STR( LSN__FILE ) );
+	const char * const CPortableStrings::m_pcEdit = Ui( LSN_STR( LSN__EDIT ) );
+	const char * const CPortableStrings::m_pcEditUndo = Ui( LSN_STR( LSN_EDIT__UNDO ) );
+	const char * const CPortableStrings::m_pcEditRedo = Ui( LSN_STR( LSN_EDIT__REDO ) );
+	const char * const CPortableStrings::m_pcEditCut = Ui( LSN_STR( LSN_EDIT_CU_T ) );
+	const char * const CPortableStrings::m_pcEditCopy = Ui( LSN_STR( LSN_EDIT__COPY ) );
+	const char * const CPortableStrings::m_pcEditPaste = Ui( LSN_STR( LSN_EDIT__PASTE ) );
+	const char * const CPortableStrings::m_pcEditDelete = Ui( LSN_STR( LSN_EDIT__DELETE ) );
 	const char * const CPortableStrings::m_pcOpenRom = Ui( LSN_STR( LSN_OPEN__ROM ) );
 	const char * const CPortableStrings::m_pcOpenRecent = Ui( LSN_STR( LSN_OPEN_REC_ENT ) );
 	const char * const CPortableStrings::m_pcClearRecent = Ui( LSN_STR( LSN_STR_CLEAR_MENU ) );
