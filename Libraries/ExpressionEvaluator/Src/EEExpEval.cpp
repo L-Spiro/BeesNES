@@ -1555,16 +1555,18 @@ namespace ee {
 		}
 		else {
 			// Digits must be next.
-			if ( !IsDigit( (*_pcText) ) ) {
-				if ( _psEaten ) { (*_psEaten) = _pcText - _pcOrig; }
-				return 0.0;
-			}
-			while ( IsDigit( (*_pcText) ) ) { ++_pcText; }
+			const char * pcDigitsBegin = _pcText;
+			bool bHasDigits = false;
+			while ( IsDigit( (*_pcText) ) ) { ++_pcText; bHasDigits = true; }
 
 			// A decimal point and trailing digits are optional.
 			if ( (*_pcText) == '.' ) {
 				++_pcText;
-				while ( IsDigit( (*_pcText) ) ) { ++_pcText; }
+				while ( IsDigit( (*_pcText) ) ) { ++_pcText; bHasDigits = true; }
+			}
+			if ( !bHasDigits ) {
+				if ( _psEaten ) { (*_psEaten) = pcDigitsBegin - _pcOrig; }
+				return 0.0;
 			}
 			// Exponent.
 			if ( (*_pcText) == 'E' || (*_pcText) == 'e' ) {
