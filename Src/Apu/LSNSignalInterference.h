@@ -40,6 +40,9 @@
 #include <immintrin.h>
 #endif	// #if defined( __AVX__ ) || defined( __SSE2__ ) || defined( _M_X64 )
 
+#pragma warning( push )
+#pragma warning( disable : 4324 )	// warning C4324: 'lsn::CSignalInterference': structure was padded due to alignment specifier
+
 namespace lsn {
 
 	/**
@@ -407,3 +410,5 @@ namespace lsn {
 	}
 
 }	// namespace lsn
+
+#pragma warning( pop )
