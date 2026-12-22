@@ -847,6 +847,10 @@ namespace lsn {
 				OpenOutputFolder( CBeesNes::LSN_OF_SIGNALS );
 				break;
 			}
+			case CMainWindowLayout::LSN_MWMI_TOOLS_OPEN_DATA_FOLDER : {
+				OpenOutputFolder( CBeesNes::LSN_OF_DATA );
+				break;
+			}
 
 			case CMainWindowLayout::LSN_MWMI_INPUT : {
 				CInputWindowLayout::CreateInputDialog( this, m_bnEmulator.Options(), this );

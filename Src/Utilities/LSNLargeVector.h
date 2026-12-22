@@ -41,6 +41,17 @@
 
 namespace lsn {
 
+	/**
+	 * Gets the folder in which every large_vector keeps its disk files (in a per-process subfolder).  An application sets it once at
+	 *	start-up (CBeesNes::SetFolders()); if it is empty, the system's temporary folder is used.
+	 *
+	 * \return Returns a reference to the folder.
+	 */
+	inline std::filesystem::path & LargeVectorCacheFolder() {
+		static std::filesystem::path pFolder;
+		return pFolder;
+	}
+
 	//------------------------------------------------------------------------------
 	// large_vector: A Disk-Backed Vector with Automatic Unique File Path Generation
 	//------------------------------------------------------------------------------
@@ -49,7 +60,8 @@ namespace lsn {
 	 * \brief A disk–backed vector that inherits from std::vector and stores most of its data on disk.
 	 *
 	 * The complete set of elements is stored on disk while only a section (or cache) is kept in RAM.
-	 * The disk file path is generated automatically in a per-process folder of the system's temporary folder, the string "lvec",
+	 * The disk file path is generated automatically in a per-process folder of LargeVectorCacheFolder() (or of the system's temporary
+	 * folder if none is set), the string "lvec",
 	 * and a unique ID that is incremented for each created instance. The parameter _nMaxRamItems
 	 * determines how many elements remain in memory at a given time, and _nTotalSize is the overall
 	 * number of elements.
@@ -78,8 +90,8 @@ namespace lsn {
 		/**
 		 * \brief Constructs a large_vector.
 		 *
-		 * Generates a unique disk file path in a folder of the system's temporary folder that is unique to this process (the current
-		 *	directory is not writable when an application is started from the macOS Finder), and a unique ID.
+		 * Generates a unique disk file path in a folder of LargeVectorCacheFolder() (or of the system's temporary folder) that is unique
+		 *	to this process (the current directory is not writable when an application is started from the macOS Finder), and a unique ID.
 		 *
 		 * \param _nMaxRamItems Maximum number of items to keep in RAM at one time.
 		 * \param _nTotalSize Total number of elements that the vector will store.
@@ -94,7 +106,8 @@ namespace lsn {
 			{
 				std::lock_guard<std::mutex> lgLock( s_mMutex );
 				if ( s_nInstanceCount == 0 ) {
-					s_pBaseDirectory = std::filesystem::temp_directory_path() / ("BeesNES_lvec_" + std::to_string( std::random_device{}() ));
+					const std::filesystem::path pRoot = LargeVectorCacheFolder().empty() ? std::filesystem::temp_directory_path() : LargeVectorCacheFolder();
+					s_pBaseDirectory = pRoot / ("BeesNES_lvec_" + std::to_string( std::random_device{}() ));
 					std::error_code ecErr;
 					if ( !std::filesystem::create_directories( s_pBaseDirectory, ecErr ) && ecErr ) {
 						throw std::runtime_error( "Failed to create directories for large_vector file: " + ecErr.message() );
@@ -748,7 +761,7 @@ namespace lsn {
 	private :
 		mutable std::fstream									m_ofsDisk;				/**< Single handle for fast append. */
 		std::vector<T>											m_vWriteBuffer;			/**< Buffered push_back() elements. */
-		std::filesystem::path									m_pPathDiskFile;		/**< Generated disk file path in a per-process temporary folder, "lvec", and a unique ID. */
+		std::filesystem::path									m_pPathDiskFile;		/**< Generated disk file path in a per-process cache folder, "lvec", and a unique ID. */
 		size_t													m_nMaxRamItems;         /**< Maximum number of items to keep in RAM. */
 		size_t													m_nTotalSize;           /**< Total number of elements stored. */
 		size_t													m_nCurrentSectionStart; /**< Global index marking the start of the current RAM section. */

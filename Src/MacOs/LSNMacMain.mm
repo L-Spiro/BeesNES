@@ -414,6 +414,17 @@ namespace {
 }
 
 /**
+ * Gets the folder for temporary caches (~/Library/Caches/BeesNES).
+ *
+ * \return Returns the cache folder.
+ */
+- ( std::filesystem::path )								cacheFolder {
+	NSArray<NSString *> * paCaches = NSSearchPathForDirectoriesInDomains( NSCachesDirectory, NSUserDomainMask, YES );
+	if ( paCaches.count ) { return std::filesystem::path( [paCaches[0] fileSystemRepresentation] ) / "BeesNES"; }
+	return std::filesystem::path( [NSHomeDirectory() fileSystemRepresentation] ) / "Library" / "Caches" / "BeesNES";
+}
+
+/**
  * Gets the client (content) size for a scale (as CMainWindow::FinalWidth()/FinalHeight() on Windows).
  *
  * \param _dScale The scale.
@@ -573,6 +584,8 @@ namespace {
 	[pmSignal addItem:[NSMenuItem separatorItem]];
 	[self addItem:pmSignal title:lsn::CPortableStrings::m_pcOpenSignalsFolder action:@selector( openOutputFolder: ) tag:lsn::CBeesNes::LSN_OF_SIGNALS];
 	[pmiSignalMenu setSubmenu:pmSignal];
+	[pmTools addItem:[NSMenuItem separatorItem]];
+	[self addItem:pmTools title:lsn::CPortableStrings::m_pcOpenBeesNesFolder action:@selector( openOutputFolder: ) tag:lsn::CBeesNes::LSN_OF_DATA];
 	[pmiTools setSubmenu:pmTools];
 
 	NSMenuItem * pmiHelp = [[NSMenuItem alloc] init];
@@ -596,7 +609,7 @@ namespace {
 		reason:@"Emulating"];
 	m_bAudioStarted = lsn::CPortableEmulator::InitializeAudio();
 	::fprintf( stderr, "BeesNES: audio %s.\n", m_bAudioStarted ? "started" : "failed to start" );
-	lsn::CPortableEmulator::SetFolders( std::filesystem::path( [[[NSBundle mainBundle] resourcePath] fileSystemRepresentation] ), [self dataFolder] );
+	lsn::CPortableEmulator::SetFolders( std::filesystem::path( [[[NSBundle mainBundle] resourcePath] fileSystemRepresentation] ), [self dataFolder], [self cacheFolder] );
 	m_ppeEmu = std::make_unique<lsn::CPortableEmulator>();
 	m_ppeEmu->LoadSettings();
 	m_dScale = m_ppeEmu->Scale();
@@ -917,13 +930,13 @@ namespace {
 }
 
 /**
- * Handles Tools > WAV Editor:  shows the WAV Editor dialog (which keeps its settings in the data folder).
+ * Handles Tools > WAV Editor:  shows the WAV Editor dialog (which keeps its characteristics in the presets folder).
  *
  * \param _pSender The sender.
  */
 - ( void )												showWavEditor:( id )_pSender {
 	if ( !m_ppeEmu ) { return; }
-	lsn::CMacWavEditorDialog::Show( [self dataFolder], m_ppeEmu->Options().wewoWavEditorWindow, [self]() {
+	lsn::CMacWavEditorDialog::Show( lsn::CBeesNes::PresetsFolder(), m_ppeEmu->Options().wewoWavEditorWindow, [self]() {
 		if ( self->m_ppeEmu ) { self->m_ppeEmu->SaveSettings(); }
 	} );
 }
@@ -1167,7 +1180,7 @@ namespace {
 		}
 	}
 	if ( !m_bDatabaseLoaded ) {
-		lsn::CPortableEmulator::LoadDatabase( pRes, [self dataFolder] );
+		lsn::CPortableEmulator::LoadDatabase( pRes, [self cacheFolder] );
 		m_bDatabaseLoaded = YES;
 	}
 	if ( !m_ppeEmu->LoadRomFile( pRom, u16Entry, sError ) ) {

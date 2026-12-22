@@ -693,10 +693,10 @@ namespace lsn {
 		 *	main window's events) and _cContext.fShouldEnd closes it.
 		 *
 		 * \param _cContext The application context.
-		 * \param _pDataFolder The folder in which the WAV Editor keeps its characteristics (WAVEditor/).
+		 * \param _pPresetsFolder The folder of the user-defined presets (the WAV Editor keeps its characteristics in WAVEditor/ in it).
 		 * \param _wewoOptions The WAV Editor window options (LSN_OPTIONS::wewoWavEditorWindow), updated when the dialog closes.
 		 */
-		static void												ShowWavEditor( const LSN_CONTEXT &_cContext, const std::filesystem::path &_pDataFolder, LSN_WAV_EDITOR_WINDOW_OPTIONS &_wewoOptions );
+		static void												ShowWavEditor( const LSN_CONTEXT &_cContext, const std::filesystem::path &_pPresetsFolder, LSN_WAV_EDITOR_WINDOW_OPTIONS &_wewoOptions );
 	};
 
 }

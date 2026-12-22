@@ -845,6 +845,7 @@ namespace lsn {
 			LSN_C_OPEN_MOVIES_FOLDER,															/**< Tools > Record Video > Open Movies Folder. */
 			LSN_C_OPEN_SCREENSHOTS_FOLDER,														/**< Tools > Screenshot > Open Screenshots Folder. */
 			LSN_C_OPEN_SIGNALS_FOLDER,															/**< Tools > PPU Signal > Open Signals Folder. */
+			LSN_C_OPEN_DATA_FOLDER,																/**< Tools > Open BeesNES Folder. */
 			LSN_C_SIZE_BASE									= 100,								/**< Options > Video Size (+ the index into m_siSizes). */
 			LSN_C_FILTER_BASE								= 200,								/**< Options > Video Filter (+ the filter). */
 			LSN_C_RECENT_BASE								= 300,								/**< File > Open Recent (+ the index into the recent files). */
@@ -863,12 +864,13 @@ namespace lsn {
 		int												Run( int _iArgC, char ** _ppcArgV ) {
 			m_pRes = ResFolder();
 			m_pData = XdgFolder( "XDG_DATA_HOME", ".local/share" );
+			m_pCache = XdgFolder( "XDG_CACHE_HOME", ".cache" );
 
-			CPortableEmulator::LoadDatabase( m_pRes, m_pData );
+			CPortableEmulator::LoadDatabase( m_pRes, m_pCache );
 			if ( !CPortableEmulator::InitializeAudio() ) {
 				std::fprintf( stderr, "Unable to start audio; continuing without it.\n" );
 			}
-			CPortableEmulator::SetFolders( m_pRes, m_pData );
+			CPortableEmulator::SetFolders( m_pRes, m_pData, m_pCache );
 			m_ppeEmu = std::make_unique<CPortableEmulator>();
 			m_ppeEmu->LoadSettings();
 			m_cmControllers.Start();
@@ -944,6 +946,8 @@ namespace lsn {
 		std::filesystem::path							m_pRes;
 		/** The writable data folder. */
 		std::filesystem::path							m_pData;
+		/** The folder for temporary caches. */
+		std::filesystem::path							m_pCache;
 		/** The last frame. */
 		std::vector<uint32_t>							m_vFrame;
 		std::u16string									m_u16LastRom;	/**< The path of the last ROM loaded (for Reload ROM). */
@@ -1266,6 +1270,8 @@ namespace lsn {
 					miSignal.vSub.push_back( miSep );
 					miSignal.vSub.push_back( aItem( CPortableStrings::m_pcOpenSignalsFolder, LSN_C_OPEN_SIGNALS_FOLDER ) );
 					vRet.push_back( miSignal );
+					vRet.push_back( miSep );
+					vRet.push_back( aItem( CPortableStrings::m_pcOpenBeesNesFolder, LSN_C_OPEN_DATA_FOLDER ) );
 					break;
 				}
 				case 4 : {
@@ -1394,7 +1400,7 @@ namespace lsn {
 					};
 					cContext.fOther = [this]( XEvent &_eOther ) { HandleEvent( _eOther ); };
 					cContext.fShouldEnd = [this]() { return m_bQuit; };
-					CLinuxInputDialogs::ShowWavEditor( cContext, m_pData, m_ppeEmu->Options().wewoWavEditorWindow );
+					CLinuxInputDialogs::ShowWavEditor( cContext, CBeesNes::PresetsFolder(), m_ppeEmu->Options().wewoWavEditorWindow );
 					m_bWavEditorOpen = false;
 					m_ppeEmu->SaveSettings();
 					break;
@@ -1429,6 +1435,10 @@ namespace lsn {
 				}
 				case LSN_C_OPEN_SIGNALS_FOLDER : {
 					OpenOutputFolder( CBeesNes::LSN_OF_SIGNALS );
+					break;
+				}
+				case LSN_C_OPEN_DATA_FOLDER : {
+					OpenOutputFolder( CBeesNes::LSN_OF_DATA );
 					break;
 				}
 				case LSN_C_ABOUT : {

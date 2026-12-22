@@ -573,6 +573,7 @@ namespace lsn {
 	const char * const CPortableStrings::m_pcOpenMoviesFolder = Ui( LSN_STR( LSN_TOOLS_OPEN_MOVIES_FOLDER ) );
 	const char * const CPortableStrings::m_pcOpenScreenshotsFolder = Ui( LSN_STR( LSN_TOOLS_OPEN_SCREENSHOTS_FOLDER ) );
 	const char * const CPortableStrings::m_pcOpenSignalsFolder = Ui( LSN_STR( LSN_TOOLS_OPEN_SIGNALS_FOLDER ) );
+	const char * const CPortableStrings::m_pcOpenBeesNesFolder = Ui( LSN_STR( LSN_TOOLS_OPEN_BEESNES_FOLDER ) );
 	const char * const CPortableStrings::m_pcVeTitle = Ui( LSN_STR( LSN_VE_TITLE ) );
 	const char * const CPortableStrings::m_pcVrTitle = Ui( LSN_STR( LSN_VR_TITLE ) );
 	const char * const CPortableStrings::m_pcVrOutput = Ui( LSN_STR( LSN_VR_OUTPUT ) );

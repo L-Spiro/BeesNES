@@ -39,6 +39,7 @@ namespace lsn {
 
 		std::wstring								wsSaveFolder;											/**< Folder where ROM-specific data will be stored. */
 		std::u16string								u16SaveFilePrefix;										/**< The prefix for all of the files specific to this ROM. */
+		std::wstring								wsBatteryFolder;										/**< The folder of the battery-backed saves, or empty to keep them with u16SaveFilePrefix. */
 	};
 
 }	// namespace lsn

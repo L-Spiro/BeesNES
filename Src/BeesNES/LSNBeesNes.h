@@ -151,10 +151,53 @@ namespace lsn {
 		 *	writable data are not next to the executable (an application bundle, an installed program) set them; if a folder is empty,
 		 *	the folder of the executable is used.
 		 *
+		 * When a data folder is given, it is laid out as follows (on macOS it is ~/Library/Application Support/BeesNES/):
+		 *	Settings.lsn and GameSettings/ (configuration), Presets/ (turbo patterns and WAV Editor characteristics), Cheats/ (user
+		 *	cheats), Save States/, and Saves/ (battery-backed saves).  Files from older layouts (Turbo/, WAVEditor/, battery saves in
+		 *	GameSettings/) are moved into place, and the folders are created so that they can be found before anything is saved in them.
+		 *
 		 * \param _pResources The folder holding the read-only resources (Palettes/ and Cheats/Cheats.zip).
-		 * \param _pData The writable folder holding the turbo patterns (Turbo/) and the custom cheats (Cheats/).
+		 * \param _pData The writable folder holding the configuration, presets, cheats and saves.
+		 * \param _pCache The folder for temporary caches that can be deleted at any time (the converted game database and the
+		 *	disk-backed buffers of the WAV Editor), or empty for the system's temporary folder.
 		 */
-		static void								SetFolders( const std::filesystem::path &_pResources, const std::filesystem::path &_pData );
+		static void								SetFolders( const std::filesystem::path &_pResources, const std::filesystem::path &_pData, const std::filesystem::path &_pCache );
+
+		/**
+		 * Gets the writable data folder given to SetFolders().
+		 *
+		 * \return Returns the data folder, or an empty path if the executable's folder is used.
+		 */
+		static const std::filesystem::path &	DataFolder() { return m_pDataFolder; }
+
+		/**
+		 * Gets the folder of the user-defined presets (Presets/ in the data folder).
+		 *
+		 * \return Returns the presets folder, or an empty path if no data folder was given.
+		 */
+		static std::filesystem::path			PresetsFolder() { return m_pDataFolder.empty() ? std::filesystem::path() : m_pDataFolder / "Presets"; }
+
+		/**
+		 * Gets the folder of the save states (Save States/ in the data folder).
+		 *
+		 * \return Returns the save-states folder, or an empty path if no data folder was given.
+		 */
+		static std::filesystem::path			SaveStatesFolder() { return m_pDataFolder.empty() ? std::filesystem::path() : m_pDataFolder / "Save States"; }
+
+		/**
+		 * Gets the folder of the battery-backed saves (Saves/ in the data folder).
+		 *
+		 * \return Returns the saves folder, or an empty path if no data folder was given (the saves are then kept with the per-game
+		 *	settings).
+		 */
+		static std::filesystem::path			SavesFolder() { return m_pDataFolder.empty() ? std::filesystem::path() : m_pDataFolder / "Saves"; }
+
+		/**
+		 * Gets the folder for temporary caches given to SetFolders().
+		 *
+		 * \return Returns the cache folder, or an empty path if the system's temporary folder is used.
+		 */
+		static const std::filesystem::path &	CacheFolder() { return m_pCacheFolder; }
 
 		/**
 		 * Gets the path of the per-game settings of the loaded ROM.
@@ -827,7 +870,7 @@ namespace lsn {
 		static std::wstring						DefaultCheatsFolder();
 
 		/**
-		 * Gets the folder for turbo patterns (Turbo next to the executable).
+		 * Gets the folder for turbo patterns (Turbo next to the executable, or Presets/Turbo in the data folder).
 		 * 
 		 * \return Returns the folder in which turbo-pattern presets are saved, with a trailing separator.
 		 **/
@@ -939,6 +982,7 @@ namespace lsn {
 			LSN_OF_MOVIES,																			/**< MovieFolder(). */
 			LSN_OF_SCREENSHOTS,																		/**< DefaultScreenshotsFolder(). */
 			LSN_OF_SIGNALS,																			/**< DefaultSignalsFolder(). */
+			LSN_OF_DATA,																			/**< The folder of the settings, presets, cheats and saves (GetFolder()). */
 		};
 
 		/**
@@ -1280,8 +1324,10 @@ namespace lsn {
 		std::wstring							m_wsFolder;
 		/** The folder of the read-only resources, or empty for the executable's folder (see SetFolders()). */
 		static std::filesystem::path			m_pResourceFolder;
-		/** The writable folder of the turbo patterns and custom cheats, or empty for the executable's folder (see SetFolders()). */
+		/** The writable folder of the configuration, presets, cheats and saves, or empty for the executable's folder (see SetFolders()). */
 		static std::filesystem::path			m_pDataFolder;
+		/** The folder for temporary caches, or empty for the system's temporary folder (see SetFolders()). */
+		static std::filesystem::path			m_pCacheFolder;
 
 		/** The Cheat Manager. */
 		CCheatManager							m_cmCheatManager;
@@ -1590,6 +1636,13 @@ namespace lsn {
 		 * \return Returns the folder, including the trailing separator, or an empty string on failure.
 		 **/
 		static std::wstring						OutputFolder( const wchar_t * _pwcWindows, const wchar_t * _pwcMac, const wchar_t * _pwcLinux );
+
+		/**
+		 * Moves files from older layouts of the data folder into the standard folders:  Turbo/ to Presets/Turbo/, WAVEditor/ to
+		 *	Presets/WAVEditor/, and battery saves (.bat) in GameSettings/ to Saves/.  The old converted database (nes20db.lsdb), now
+		 *	kept in the cache folder, is deleted.  Nothing that already exists at the destination is replaced.
+		 */
+		static void								MoveLegacyDataFiles();
 
 		/**
 		 * Determines whether a captured frame belongs in the movie according to the start and end conditions.  Called on the rendering

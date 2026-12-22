@@ -181,6 +181,7 @@
 #define LSN_TOOLS_OPEN_MOVIES_FOLDER										&Open Movies Folder
 #define LSN_TOOLS_OPEN_SCREENSHOTS_FOLDER									&Open Screenshots Folder
 #define LSN_TOOLS_OPEN_SIGNALS_FOLDER										&Open Signals Folder
+#define LSN_TOOLS_OPEN_BEESNES_FOLDER										Open &BeesNES Folder
 #define LSN_TOOLS_RECORDING_SETTINGS										Recording S&ettings\u2026								// Recording Settings...
 
 // Main menu.

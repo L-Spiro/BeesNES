@@ -43,13 +43,14 @@ namespace lsn {
 
 		// == Functions.
 		/**
-		 * Sets the folders of the resources and of the writable data.  Call once, before creating a CPortableEmulator.
+		 * Sets the folders of the resources, of the writable data and of the caches.  Call once, before creating a CPortableEmulator.
 		 *
 		 * \param _pResFolder The folder holding the read-only resources (Palettes/, Database/, and Cheats/Cheats.zip).
-		 * \param _pDataFolder The writable folder holding the settings, the per-game settings and battery saves (GameSettings/), the turbo
-		 *	patterns (Turbo/), and the custom cheats (Cheats/).
+		 * \param _pDataFolder The writable folder holding the settings (Settings.lsn), the per-game settings (GameSettings/), the presets
+		 *	(Presets/), the custom cheats (Cheats/), the save states (Save States/) and the battery saves (Saves/).
+		 * \param _pCacheFolder The folder for temporary caches (the converted database and the WAV Editor's disk-backed buffers).
 		 */
-		static void										SetFolders( const std::filesystem::path &_pResFolder, const std::filesystem::path &_pDataFolder );
+		static void										SetFolders( const std::filesystem::path &_pResFolder, const std::filesystem::path &_pDataFolder, const std::filesystem::path &_pCacheFolder );
 
 		/**
 		 * Loads the settings (Settings.lsn in the data folder, as on Windows).  A saved Vulkan filter is kept as the preferred filter
@@ -224,13 +225,13 @@ namespace lsn {
 		static void										ShutdownAudio();
 
 		/**
-		 * Loads the ROM database (Database/nes20db.zip), converting it once to a fast .lsdb file in a writable folder.
+		 * Loads the ROM database (Database/nes20db.zip), converting it once to a fast .lsdb file in the cache folder.
 		 *
 		 * \param _pResFolder The folder containing the Database/ folder.
-		 * \param _pDataFolder A writable folder for the converted database.
+		 * \param _pCacheFolder A writable cache folder for the converted database.
 		 * \return Returns the number of database entries loaded.
 		 */
-		static size_t									LoadDatabase( const std::filesystem::path &_pResFolder, const std::filesystem::path &_pDataFolder );
+		static size_t									LoadDatabase( const std::filesystem::path &_pResFolder, const std::filesystem::path &_pCacheFolder );
 
 		/**
 		 * Starts running the loaded ROM on the emulation thread (and starts the render thread).

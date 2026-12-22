@@ -335,6 +335,10 @@ namespace lsn {
 		virtual std::filesystem::path					BatteryBackedPath() const {
 			if ( !m_prRom ) { return std::filesystem::path(); }
 			std::filesystem::path pPath( m_prRom->u16SaveFilePrefix );
+			if ( !m_prRom->wsBatteryFolder.empty() && !pPath.empty() ) {
+				std::filesystem::path pName = pPath.filename();
+				return std::filesystem::path( m_prRom->wsBatteryFolder ) / pName.replace_extension( ".bat" );
+			}
 			return pPath.replace_extension( ".bat" );
 		}
 

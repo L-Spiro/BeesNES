@@ -1,0 +1,53 @@
+BeesNES __VERSION__ for macOS (Universal: Apple Silicon and Intel)
+=================================================================
+
+Requirements
+------------
+- macOS 13.3 (Ventura) or later.
+- Apple Silicon, or an Intel Mac from 2013 or later (the Intel build requires AVX2).
+
+
+Installing
+----------
+1. Drag BeesNES.app into your Applications folder.
+2. Open BeesNES.
+
+BeesNES is not notarized by Apple, so the first time you open it macOS will say that it cannot verify that
+BeesNES is free of malware.  To allow it:
+
+3. Click Done (or Cancel) in that message.
+4. Open System Settings > Privacy & Security.
+5. Scroll down to the message about BeesNES and click "Open Anyway", then confirm with your password.
+
+You only need to do this once.  If you prefer Terminal, this does the same thing:
+
+    xattr -dr com.apple.quarantine /Applications/BeesNES.app
+
+If macOS says that BeesNES "is damaged and can't be opened", the download was altered after it was packaged.
+Download it again and unzip it with Finder (double-click the .zip).
+
+
+Where BeesNES keeps your files
+------------------------------
+Tools > Open BeesNES Folder opens the first of these folders in Finder.
+
+    Settings, per-game settings    ~/Library/Application Support/BeesNES/
+    Presets (turbo, WAV Editor)    ~/Library/Application Support/BeesNES/Presets/
+    Your cheats                    ~/Library/Application Support/BeesNES/Cheats/
+    Save states                    ~/Library/Application Support/BeesNES/Save States/
+    Battery-backed saves           ~/Library/Application Support/BeesNES/Saves/
+    Temporary caches               ~/Library/Caches/BeesNES/  (safe to delete)
+
+    Movies                         ~/Movies/BeesNES/
+    Screenshots                    ~/Pictures/BeesNES/Screenshots/
+    PPU signals                    ~/Documents/BeesNES/Signals/
+
+The Movies, Screenshots and Signals folders can each be opened from their menus under Tools.
+
+
+Licenses
+--------
+BeesNES is released under the MIT License.  The licenses of BeesNES and of the third-party code it contains are in
+the Licenses folder next to this file, and inside the application (BeesNES.app/Contents/Resources/Licenses).
+
+https://github.com/L-Spiro/BeesNES

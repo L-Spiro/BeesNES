@@ -163,3 +163,6 @@ Tools/PPU Generator/LSNGenFuncsPalN.inl
 /Tools/PPU Generator/.vs
 /Libraries/LSXML/Win32
 /Libraries/LSXML/x64
+
+# macOS release builds (Tools/macOS/make-mac-release.sh).
+Build/macOS/

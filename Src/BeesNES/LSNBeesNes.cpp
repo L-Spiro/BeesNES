@@ -12,6 +12,7 @@
 #include "../Filters/LSNGpuFilterBase.h"
 #include "../Options/LSNVideoOptionsFields.h"
 #include "../Peripherals/LSNStdController.h"
+#include "../Utilities/LSNLargeVector.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -40,8 +41,11 @@ namespace lsn {
 	/** The folder of the read-only resources, or empty for the executable's folder. */
 	std::filesystem::path CBeesNes::m_pResourceFolder;
 
-	/** The writable folder of the turbo patterns and custom cheats, or empty for the executable's folder. */
+	/** The writable folder of the configuration, presets, cheats and saves, or empty for the executable's folder. */
 	std::filesystem::path CBeesNes::m_pDataFolder;
+
+	/** The folder for temporary caches, or empty for the system's temporary folder. */
+	std::filesystem::path CBeesNes::m_pCacheFolder;
 
 	CBeesNes::CBeesNes( CDisplayHost * _pdhDisplayHost, CInputPoller * _pipPoller ) :
 		m_dScale( 3.0 ),
@@ -299,12 +303,63 @@ namespace lsn {
 	 *	writable data are not next to the executable (an application bundle, an installed program) set them; if a folder is empty,
 	 *	the folder of the executable is used.
 	 *
+	 * When a data folder is given, it is laid out as follows (on macOS it is ~/Library/Application Support/BeesNES/):
+	 *	Settings.lsn and GameSettings/ (configuration), Presets/ (turbo patterns and WAV Editor characteristics), Cheats/ (user
+	 *	cheats), Save States/, and Saves/ (battery-backed saves).  Files from older layouts (Turbo/, WAVEditor/, battery saves in
+	 *	GameSettings/) are moved into place, and the folders are created so that they can be found before anything is saved in them.
+	 *
 	 * \param _pResources The folder holding the read-only resources (Palettes/ and Cheats/Cheats.zip).
-	 * \param _pData The writable folder holding the turbo patterns (Turbo/) and the custom cheats (Cheats/).
+	 * \param _pData The writable folder holding the configuration, presets, cheats and saves.
+	 * \param _pCache The folder for temporary caches that can be deleted at any time (the converted game database and the
+	 *	disk-backed buffers of the WAV Editor), or empty for the system's temporary folder.
 	 */
-	void CBeesNes::SetFolders( const std::filesystem::path &_pResources, const std::filesystem::path &_pData ) {
+	void CBeesNes::SetFolders( const std::filesystem::path &_pResources, const std::filesystem::path &_pData, const std::filesystem::path &_pCache ) {
 		m_pResourceFolder = _pResources;
 		m_pDataFolder = _pData;
+		m_pCacheFolder = _pCache;
+		LargeVectorCacheFolder() = _pCache;
+		MoveLegacyDataFiles();
+		if ( !m_pDataFolder.empty() ) {
+			try {
+				std::error_code ecErr;
+				for ( const auto & pThis : { PresetsFolder(), m_pDataFolder / "Cheats", SaveStatesFolder(), SavesFolder() } ) {
+					std::filesystem::create_directories( pThis, ecErr );
+				}
+			}
+			catch ( ... ) {}
+		}
+	}
+
+	/**
+	 * Moves files from older layouts of the data folder into the standard folders:  Turbo/ to Presets/Turbo/, WAVEditor/ to
+	 *	Presets/WAVEditor/, and battery saves (.bat) in GameSettings/ to Saves/.  The old converted database (nes20db.lsdb), now
+	 *	kept in the cache folder, is deleted.  Nothing that already exists at the destination is replaced.
+	 */
+	void CBeesNes::MoveLegacyDataFiles() {
+		if ( m_pDataFolder.empty() ) { return; }
+		try {
+			std::error_code ecErr;
+			auto aMoveFolder = [&]( const std::filesystem::path &_pFrom, const std::filesystem::path &_pTo ) {
+				if ( !std::filesystem::is_directory( _pFrom, ecErr ) || std::filesystem::exists( _pTo, ecErr ) ) { return; }
+				std::filesystem::create_directories( _pTo.parent_path(), ecErr );
+				std::filesystem::rename( _pFrom, _pTo, ecErr );
+			};
+			aMoveFolder( m_pDataFolder / "Turbo", PresetsFolder() / "Turbo" );
+			aMoveFolder( m_pDataFolder / "WAVEditor", PresetsFolder() / "WAVEditor" );
+
+			const std::filesystem::path pGameSettings = m_pDataFolder / "GameSettings";
+			if ( std::filesystem::is_directory( pGameSettings, ecErr ) ) {
+				for ( const auto & deEntry : std::filesystem::directory_iterator( pGameSettings, ecErr ) ) {
+					if ( !deEntry.is_regular_file( ecErr ) || deEntry.path().extension() != ".bat" ) { continue; }
+					const std::filesystem::path pTo = SavesFolder() / deEntry.path().filename();
+					if ( std::filesystem::exists( pTo, ecErr ) ) { continue; }
+					std::filesystem::create_directories( SavesFolder(), ecErr );
+					std::filesystem::rename( deEntry.path(), pTo, ecErr );
+				}
+			}
+			if ( !m_pCacheFolder.empty() ) { std::filesystem::remove( m_pDataFolder / "nes20db.lsdb", ecErr ); }
+		}
+		catch ( ... ) {}
 	}
 
 	/**
@@ -1309,6 +1364,7 @@ namespace lsn {
 			m_psbSystem = m_psbSystems[m_pmSystem];
 			rTmp.wsSaveFolder = (std::filesystem::path( m_wsFolder ) / L"GameSettings" / L"").wstring();
 			rTmp.u16SaveFilePrefix = CUtilities::PerRomSettingsPath( rTmp.wsSaveFolder, rTmp.riInfo.ui32Crc, rTmp.riInfo.s16RomName );
+			if ( !m_pDataFolder.empty() ) { rTmp.wsBatteryFolder = (SavesFolder() / L"").wstring(); }
 			m_u16PerGameSettings = rTmp.u16SaveFilePrefix;
 			if ( rTmp.u16SaveFilePrefix.size() ) {
 				std::filesystem::path pPath( rTmp.u16SaveFilePrefix );
@@ -1645,12 +1701,12 @@ namespace lsn {
 	}
 
 	/**
-	 * Gets the folder for turbo patterns (Turbo next to the executable).
+	 * Gets the folder for turbo patterns (Turbo next to the executable, or Presets/Turbo in the data folder).
 	 * 
 	 * \return Returns the folder in which turbo-pattern presets are saved, with a trailing separator.
 	 **/
 	std::wstring CBeesNes::DefaultTurboFolder() {
-		if ( !m_pDataFolder.empty() ) { return (m_pDataFolder / L"Turbo" / L"").wstring(); }
+		if ( !m_pDataFolder.empty() ) { return (PresetsFolder() / L"Turbo" / L"").wstring(); }
 #if defined( _WIN32 )
 		std::wstring wsBuffer;
 		const DWORD dwSize = 0xFFFF;
@@ -1901,6 +1957,7 @@ namespace lsn {
 				case LSN_OF_MOVIES : { wsFolder = MovieFolder(); break; }
 				case LSN_OF_SCREENSHOTS : { wsFolder = DefaultScreenshotsFolder(); break; }
 				case LSN_OF_SIGNALS : { wsFolder = DefaultSignalsFolder(); break; }
+				case LSN_OF_DATA : { wsFolder = m_wsFolder; break; }
 				default : { return std::wstring(); }
 			}
 			if ( wsFolder.empty() ) { return std::wstring(); }
