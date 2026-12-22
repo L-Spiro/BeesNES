@@ -1824,6 +1824,7 @@ xcopy "$(ProjectDir)Cheats" "$(SolutionDir)$(Platform)\$(Configuration)\Cheats" 
     <ClInclude Include="Src\Apu\LSNLengthCounter.h" />
     <ClInclude Include="Src\Apu\LSNLinearCounter.h" />
     <ClInclude Include="Src\Apu\LSNNoise.h" />
+    <ClInclude Include="Src\Apu\LSNPpuInterference.h" />
     <ClInclude Include="Src\Apu\LSNPulse.h" />
     <ClInclude Include="Src\Apu\LSNSequencer.h" />
     <ClInclude Include="Src\Apu\LSNSweeper.h" />
@@ -2217,6 +2218,7 @@ xcopy "$(ProjectDir)Cheats" "$(SolutionDir)$(Platform)\$(Configuration)\Cheats" 
     <ClCompile Include="Src\Apu\LSNApuUnit.cpp" />
     <ClCompile Include="Src\Apu\LSNDmc.cpp" />
     <ClCompile Include="Src\Apu\LSNNoise.cpp" />
+    <ClCompile Include="Src\Apu\LSNPpuInterference.cpp" />
     <ClCompile Include="Src\Apu\LSNPulse.cpp" />
     <ClCompile Include="Src\Apu\LSNSequencer.cpp" />
     <ClCompile Include="Src\Apu\LSNTriangle.cpp" />

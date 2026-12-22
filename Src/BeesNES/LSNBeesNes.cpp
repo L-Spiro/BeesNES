@@ -2964,7 +2964,7 @@ namespace lsn {
 	 * \param _aoAudioOptions The audio options into which to load the settings data.
 	 * \return Returns true if the settings data was loaded.
 	 */
-	bool CBeesNes::LoadAudioSettings( uint32_t /*_ui32Version*/, CStream &_sFile, LSN_AUDIO_OPTIONS &_aoAudioOptions ) {
+	bool CBeesNes::LoadAudioSettings( uint32_t _ui32Version, CStream &_sFile, LSN_AUDIO_OPTIONS &_aoAudioOptions ) {
 		_aoAudioOptions = LSN_AUDIO_OPTIONS();	// Set default values.
 		if ( !_sFile.Read( _aoAudioOptions.afFormat.sfFormat ) ) { return false; }
 		if ( !_sFile.Read( _aoAudioOptions.ui32OutputHz ) ) { return false; }
@@ -2992,11 +2992,17 @@ namespace lsn {
 		if ( !_sFile.Read( _aoAudioOptions.apCharacteristics.fNVolume ) ) { return false; }
 		if ( !_sFile.Read( _aoAudioOptions.apCharacteristics.fDmcVolume ) ) { return false; }
 
-		if ( !_sFile.Read( _aoAudioOptions.apCharacteristics.bNoise ) ) { return false; }
+		if ( !_sFile.Read( _aoAudioOptions.apCharacteristics.bPpuInterference ) ) { return false; }
 		if ( !_sFile.Read( _aoAudioOptions.apCharacteristics.bInvert ) ) { return false; }
 		if ( !_sFile.Read( _aoAudioOptions.apCharacteristics.bRp2A02 ) ) { return false; }
 
 		if ( !_sFile.Read( _aoAudioOptions.apCharacteristics.fmFilterMode ) ) { return false; }
+		if ( _ui32Version >= LSN_BEESNES_SETTINGS_VERSION_PPU_INTERFERENCE ) {
+			if ( !_sFile.Read( _aoAudioOptions.apCharacteristics.fPpuInterference ) ) { return false; }
+		}
+		else {
+			_aoAudioOptions.apCharacteristics.bPpuInterference = false;
+		}
 		return true;
 	}
 
@@ -3034,11 +3040,12 @@ namespace lsn {
 		if ( !_sFile.Write( _aoAudioOptions.apCharacteristics.fNVolume ) ) { return false; }
 		if ( !_sFile.Write( _aoAudioOptions.apCharacteristics.fDmcVolume ) ) { return false; }
 
-		if ( !_sFile.Write( _aoAudioOptions.apCharacteristics.bNoise ) ) { return false; }
+		if ( !_sFile.Write( _aoAudioOptions.apCharacteristics.bPpuInterference ) ) { return false; }
 		if ( !_sFile.Write( _aoAudioOptions.apCharacteristics.bInvert ) ) { return false; }
 		if ( !_sFile.Write( _aoAudioOptions.apCharacteristics.bRp2A02 ) ) { return false; }
 
 		if ( !_sFile.Write( _aoAudioOptions.apCharacteristics.fmFilterMode ) ) { return false; }
+		if ( !_sFile.Write( _aoAudioOptions.apCharacteristics.fPpuInterference ) ) { return false; }
 		return true;
 	}
 

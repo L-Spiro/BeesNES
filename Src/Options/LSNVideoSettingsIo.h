@@ -6,7 +6,7 @@
 #include "LSNPaletteOptions.h"
 #include "LSNVideoFilterOptions.h"
 
-#define LSN_BEESNES_SETTINGS_VERSION			8
+#define LSN_BEESNES_SETTINGS_VERSION			9
 /** The last settings version written before NTSC-J was added (5 regions:  NTSC, PAL, Dendy, PAL-M, PAL-N). */
 #define LSN_BEESNES_SETTINGS_VERSION_5_REGIONS	2
 /** The first settings version in which the parameters of the filter functions are the values used directly (Lanczos lobes, Kaiser beta, etc.). */
@@ -20,6 +20,9 @@
 #define LSN_BEESNES_SETTINGS_VERSION_TURBO		7
 /** The first settings version that saves whether the per-game input settings use the global settings. */
 #define LSN_BEESNES_SETTINGS_VERSION_INPUT_GLOBAL	8
+/** The first settings version that saves the volume of the PPU's interference (and in which the old Noise/Mains Hum setting became PPU
+ *	Interference). */
+#define LSN_BEESNES_SETTINGS_VERSION_PPU_INTERFERENCE	9
 
 namespace lsn {
 

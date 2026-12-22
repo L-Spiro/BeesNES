@@ -20,15 +20,16 @@ namespace lsn {
 	public :
 		/** The track bars of the General page. */
 		enum LSN_TRACKS {
-			LSN_TR_VOLUME,			/**< The master volume. */
-			LSN_TR_BG_VOL,			/**< The volume while in the background. */
-			LSN_TR_CHAR_VOLUME,		/**< The volume of the characteristics (the output filters). */
-			LSN_TR_PULSE1,			/**< The volume of pulse 1. */
-			LSN_TR_PULSE2,			/**< The volume of pulse 2. */
-			LSN_TR_TRIANGLE,		/**< The volume of the triangle. */
-			LSN_TR_NOISE,			/**< The volume of the noise. */
-			LSN_TR_DMC,				/**< The volume of the DMC. */
-			LSN_TR_TOTAL			/**< The number of track bars. */
+			LSN_TR_VOLUME,				/**< The master volume. */
+			LSN_TR_BG_VOL,				/**< The volume while in the background. */
+			LSN_TR_CHAR_VOLUME,			/**< The volume of the characteristics (the output filters). */
+			LSN_TR_PULSE1,				/**< The volume of pulse 1. */
+			LSN_TR_PULSE2,				/**< The volume of pulse 2. */
+			LSN_TR_TRIANGLE,			/**< The volume of the triangle. */
+			LSN_TR_NOISE,				/**< The volume of the noise. */
+			LSN_TR_DMC,					/**< The volume of the DMC. */
+			LSN_TR_PPU_INTERFERENCE,	/**< The volume of the PPU's interference. */
+			LSN_TR_TOTAL				/**< The number of track bars. */
 		};
 
 		/** The filter fields of the General page. */
@@ -42,16 +43,16 @@ namespace lsn {
 
 		/** The check boxes of the General page. */
 		enum LSN_CHECKS {
-			LSN_CH_ENABLED,		/**< Enabled. */
-			LSN_CH_DITHER,		/**< Dither. */
-			LSN_CH_LPF,			/**< The low-pass filter. */
-			LSN_CH_HPF0,		/**< The first high-pass filter. */
-			LSN_CH_HPF1,		/**< The second high-pass filter. */
-			LSN_CH_HPF2,		/**< The third high-pass filter. */
-			LSN_CH_INVERT,		/**< Invert. */
-			LSN_CH_NOISE,		/**< Noise. */
-			LSN_CH_RP2A02,		/**< The RP2A02/RP2A03 setting. */
-			LSN_CH_TOTAL		/**< The number of check boxes. */
+			LSN_CH_ENABLED,				/**< Enabled. */
+			LSN_CH_DITHER,				/**< Dither. */
+			LSN_CH_LPF,					/**< The low-pass filter. */
+			LSN_CH_HPF0,				/**< The first high-pass filter. */
+			LSN_CH_HPF1,				/**< The second high-pass filter. */
+			LSN_CH_HPF2,				/**< The third high-pass filter. */
+			LSN_CH_INVERT,				/**< Invert. */
+			LSN_CH_PPU_INTERFERENCE,	/**< PPU Interference. */
+			LSN_CH_RP2A02,				/**< The RP2A02/RP2A03 setting. */
+			LSN_CH_TOTAL				/**< The number of check boxes. */
 		};
 
 		/**

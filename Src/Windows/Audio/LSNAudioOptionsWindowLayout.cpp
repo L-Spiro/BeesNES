@@ -42,7 +42,7 @@ namespace lsn {
 
 #define LSN_AUDIO_OPTIONS_CHAR_GROUP_TOP					(LSN_AUDIO_OPTIONS_GENERAL_GROUP_TOP + LSN_AUDIO_OPTIONS_GENERAL_GROUP_H)
 #define LSN_AUDIO_OPTIONS_CHAR_GROUP_W						LSN_AUDIO_OPTIONS_GENERAL_GROUP_W
-#define LSN_AUDIO_OPTIONS_CHAR_GROUP_H						(LSN_GROUP_TOP + LSN_GROUP_BOTTOM + (LSN_DEF_COMBO_HEIGHT) + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) * 3 + (LSN_TOP_JUST * 2) + LSN_DEF_CHECK_HEIGHT + LSN_TOP_JUST + (LSN_DEF_TRACKBAR_HEIGHT + LSN_TOP_JUST) * 6)
+#define LSN_AUDIO_OPTIONS_CHAR_GROUP_H						(LSN_GROUP_TOP + LSN_GROUP_BOTTOM + (LSN_DEF_COMBO_HEIGHT) + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) * 3 + (LSN_TOP_JUST * 2) + LSN_DEF_CHECK_HEIGHT + LSN_TOP_JUST + (LSN_DEF_TRACKBAR_HEIGHT + LSN_TOP_JUST) * 7)
 
 #define LSN_AUDIO_OPTIONS_RAW_GROUP_TOP						LSN_TOP_JUST
 #define LSN_META_RAW_GROUP_T								(LSN_AUDIO_OPTIONS_RAW_GROUP_TOP + LSN_GROUP_TOP + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) * 2 + (LSN_DEF_COMBO_HEIGHT + LSN_TOP_JUST) * 4 + LSN_TOP_JUST)
@@ -856,7 +856,59 @@ namespace lsn {
 			CWinUtilities::LSN_AOWI_PAGE_GLOBAL,			// dwParentId
 		},
 
-		// Noise/Invert
+
+		// PPU Interference.
+		{
+			LSW_LT_LABEL,									// ltType
+			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_LABEL,	// wId
+			nullptr,										// lpwcClass
+			TRUE,											// bEnabled
+			FALSE,											// bActive
+			LSN_LEFT_JUST + LSN_GROUP_LEFT,					// iLeft
+			LSN_AUDIO_OPTIONS_CHAR_GROUP_TOP + LSN_GROUP_TOP + (LSN_DEF_COMBO_HEIGHT + LSN_TOP_JUST * 2) * 1 + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) * 4 + (LSN_DEF_TRACKBAR_HEIGHT + LSN_TOP_JUST) * 6 + ((LSN_DEF_TRACKBAR_HEIGHT - LSN_DEF_STATIC_HEIGHT * 2) >> 1),				// iTop
+			LSN_GENERAL_LABEL0_W,							// dwWidth
+			LSN_DEF_STATIC_HEIGHT * 2,						// dwHeight
+			LSN_STATICSTYLE,								// dwStyle
+			0,												// dwStyleEx
+			LSN_LSTR( LSN_AUDIO_OPTIONS_PPU_INTERFERENCE_VOLUME ),	// pwcText
+			0,												// sTextLen
+			CWinUtilities::LSN_AOWI_PAGE_GLOBAL,			// dwParentId
+		},
+		{
+			LSW_LT_TRACKBAR,								// ltType
+			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_TRACKBAR,																																									// wId
+			nullptr,										// lpwcClass
+			TRUE,											// bEnabled
+			FALSE,											// bActive
+			LSN_GENERAL_TRACK_L,							// iLeft
+			LSN_AUDIO_OPTIONS_CHAR_GROUP_TOP + LSN_GROUP_TOP + (LSN_DEF_COMBO_HEIGHT + LSN_TOP_JUST * 2) * 1 + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) * 4 + (LSN_DEF_TRACKBAR_HEIGHT + LSN_TOP_JUST) * 6,							// iTop
+			LSN_GENERAL_TRACK_W,							// dwWidth
+			LSN_DEF_TRACKBAR_HEIGHT,						// dwHeight
+			LSN_TRACKBAR_STYLE,								// dwStyle
+			0,												// dwStyleEx
+			nullptr,										// pwcText
+			0,												// sTextLen
+			CWinUtilities::LSN_AOWI_PAGE_GLOBAL,			// dwParentId
+		},
+		{
+			LSW_LT_EDIT,									// ltType
+			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_EDIT,	// wId
+			nullptr,										// lpwcClass
+			TRUE,											// bEnabled
+			FALSE,											// bActive
+			LSN_GENERAL_CHECK0_L,							// iLeft
+			LSN_AUDIO_OPTIONS_CHAR_GROUP_TOP + LSN_GROUP_TOP + (LSN_DEF_COMBO_HEIGHT + LSN_TOP_JUST * 2) * 1 + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) * 4 + (LSN_DEF_TRACKBAR_HEIGHT + LSN_TOP_JUST) * 6 + ((LSN_DEF_TRACKBAR_HEIGHT - LSN_DEF_EDIT_HEIGHT) >> 1),				// iTop
+			LSN_GENERAL_CHECK0_W,							// dwWidth
+			LSN_DEF_EDIT_HEIGHT,							// dwHeight
+			LSN_EDITSTYLE,									// dwStyle
+			WS_EX_CLIENTEDGE,								// dwStyleEx
+			nullptr,										// pwcText
+			0,												// sTextLen
+			CWinUtilities::LSN_AOWI_PAGE_GLOBAL,			// dwParentId
+		},
+
+
+		// Invert/PPU Interference/RP2A03
 		{
 			LSW_LT_CHECK,									// ltType
 			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_INVERT_CHECK,		// wId
@@ -864,7 +916,7 @@ namespace lsn {
 			TRUE,											// bEnabled
 			FALSE,											// bActive
 			LSN_INV_CHECK_( 0 ),							// iLeft
-			LSN_AUDIO_OPTIONS_CHAR_GROUP_TOP + LSN_GROUP_TOP + (LSN_DEF_COMBO_HEIGHT + LSN_TOP_JUST * 8) * 1 + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) * 4 + LSN_DEF_TRACKBAR_HEIGHT * 6,											// iTop
+			LSN_AUDIO_OPTIONS_CHAR_GROUP_TOP + LSN_GROUP_TOP + (LSN_DEF_COMBO_HEIGHT + LSN_TOP_JUST * 9) * 1 + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) * 4 + LSN_DEF_TRACKBAR_HEIGHT * 7,											// iTop
 			LSN_INV_CHECK_( 1 ) - LSN_INV_CHECK_( 0 ),		// dwWidth
 			LSN_DEF_CHECK_HEIGHT,							// dwHeight
 			LSN_CHECKSTYLE,									// dwStyle
@@ -875,17 +927,17 @@ namespace lsn {
 		},
 		{
 			LSW_LT_CHECK,									// ltType
-			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_NOISE_CHECK,		// wId
+			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_CHECK,	// wId
 			WC_BUTTONW,										// lpwcClass
 			TRUE,											// bEnabled
 			FALSE,											// bActive
 			LSN_INV_CHECK_( 1 ),							// iLeft
-			LSN_AUDIO_OPTIONS_CHAR_GROUP_TOP + LSN_GROUP_TOP + (LSN_DEF_COMBO_HEIGHT + LSN_TOP_JUST * 8) * 1 + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) * 4 + LSN_DEF_TRACKBAR_HEIGHT * 6,											// iTop
+			LSN_AUDIO_OPTIONS_CHAR_GROUP_TOP + LSN_GROUP_TOP + (LSN_DEF_COMBO_HEIGHT + LSN_TOP_JUST * 9) * 1 + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) * 4 + LSN_DEF_TRACKBAR_HEIGHT * 7,											// iTop
 			LSN_INV_CHECK_( 2 ) - LSN_INV_CHECK_( 1 ),		// dwWidth
 			LSN_DEF_CHECK_HEIGHT,							// dwHeight
 			LSN_CHECKSTYLE,									// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_NOISE_MAINS_HUM ),	// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_PPU_INTERFERENCE ),	// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_GLOBAL,			// dwParentId
 		},
@@ -896,7 +948,7 @@ namespace lsn {
 			TRUE,											// bEnabled
 			FALSE,											// bActive
 			LSN_INV_CHECK_( 2 ),							// iLeft
-			LSN_AUDIO_OPTIONS_CHAR_GROUP_TOP + LSN_GROUP_TOP + (LSN_DEF_COMBO_HEIGHT + LSN_TOP_JUST * 8) * 1 + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) * 4 + LSN_DEF_TRACKBAR_HEIGHT * 6,											// iTop
+			LSN_AUDIO_OPTIONS_CHAR_GROUP_TOP + LSN_GROUP_TOP + (LSN_DEF_COMBO_HEIGHT + LSN_TOP_JUST * 9) * 1 + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) * 4 + LSN_DEF_TRACKBAR_HEIGHT * 7,											// iTop
 			LSN_INV_CHECK_( 3 ) - LSN_INV_CHECK_( 2 ),		// dwWidth
 			LSN_DEF_CHECK_HEIGHT,							// dwHeight
 			LSN_CHECKSTYLE,									// dwStyle
@@ -1695,7 +1747,59 @@ namespace lsn {
 			CWinUtilities::LSN_AOWI_PAGE_PERGAME,			// dwParentId
 		},
 
-		// Noise/Invert
+
+		// PPU Interference.
+		{
+			LSW_LT_LABEL,									// ltType
+			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_LABEL,	// wId
+			nullptr,										// lpwcClass
+			TRUE,											// bEnabled
+			FALSE,											// bActive
+			LSN_LEFT_JUST + LSN_GROUP_LEFT,					// iLeft
+			LSN_AUDIO_OPTIONS_CHAR_GROUP_TOP + LSN_GROUP_TOP + (LSN_DEF_COMBO_HEIGHT + LSN_TOP_JUST * 2) * 1 + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) * 4 + (LSN_DEF_TRACKBAR_HEIGHT + LSN_TOP_JUST) * 6 + ((LSN_DEF_TRACKBAR_HEIGHT - LSN_DEF_STATIC_HEIGHT * 2) >> 1),				// iTop
+			LSN_GENERAL_LABEL0_W,							// dwWidth
+			LSN_DEF_STATIC_HEIGHT * 2,						// dwHeight
+			LSN_STATICSTYLE,								// dwStyle
+			0,												// dwStyleEx
+			LSN_LSTR( LSN_AUDIO_OPTIONS_PPU_INTERFERENCE_VOLUME ),	// pwcText
+			0,												// sTextLen
+			CWinUtilities::LSN_AOWI_PAGE_PERGAME,			// dwParentId
+		},
+		{
+			LSW_LT_TRACKBAR,								// ltType
+			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_TRACKBAR,																																									// wId
+			nullptr,										// lpwcClass
+			TRUE,											// bEnabled
+			FALSE,											// bActive
+			LSN_GENERAL_TRACK_L,							// iLeft
+			LSN_AUDIO_OPTIONS_CHAR_GROUP_TOP + LSN_GROUP_TOP + (LSN_DEF_COMBO_HEIGHT + LSN_TOP_JUST * 2) * 1 + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) * 4 + (LSN_DEF_TRACKBAR_HEIGHT + LSN_TOP_JUST) * 6,							// iTop
+			LSN_GENERAL_TRACK_W,							// dwWidth
+			LSN_DEF_TRACKBAR_HEIGHT,						// dwHeight
+			LSN_TRACKBAR_STYLE,								// dwStyle
+			0,												// dwStyleEx
+			nullptr,										// pwcText
+			0,												// sTextLen
+			CWinUtilities::LSN_AOWI_PAGE_PERGAME,			// dwParentId
+		},
+		{
+			LSW_LT_EDIT,									// ltType
+			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_EDIT,	// wId
+			nullptr,										// lpwcClass
+			TRUE,											// bEnabled
+			FALSE,											// bActive
+			LSN_GENERAL_CHECK0_L,							// iLeft
+			LSN_AUDIO_OPTIONS_CHAR_GROUP_TOP + LSN_GROUP_TOP + (LSN_DEF_COMBO_HEIGHT + LSN_TOP_JUST * 2) * 1 + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) * 4 + (LSN_DEF_TRACKBAR_HEIGHT + LSN_TOP_JUST) * 6 + ((LSN_DEF_TRACKBAR_HEIGHT - LSN_DEF_EDIT_HEIGHT) >> 1),				// iTop
+			LSN_GENERAL_CHECK0_W,							// dwWidth
+			LSN_DEF_EDIT_HEIGHT,							// dwHeight
+			LSN_EDITSTYLE,									// dwStyle
+			WS_EX_CLIENTEDGE,								// dwStyleEx
+			nullptr,										// pwcText
+			0,												// sTextLen
+			CWinUtilities::LSN_AOWI_PAGE_PERGAME,			// dwParentId
+		},
+
+
+		// Invert/PPU Interference/RP2A03
 		{
 			LSW_LT_CHECK,									// ltType
 			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_INVERT_CHECK,		// wId
@@ -1703,7 +1807,7 @@ namespace lsn {
 			TRUE,											// bEnabled
 			FALSE,											// bActive
 			LSN_INV_CHECK_( 0 ),							// iLeft
-			LSN_AUDIO_OPTIONS_CHAR_GROUP_TOP + LSN_GROUP_TOP + (LSN_DEF_COMBO_HEIGHT + LSN_TOP_JUST * 8) * 1 + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) * 4 + LSN_DEF_TRACKBAR_HEIGHT * 6,											// iTop
+			LSN_AUDIO_OPTIONS_CHAR_GROUP_TOP + LSN_GROUP_TOP + (LSN_DEF_COMBO_HEIGHT + LSN_TOP_JUST * 9) * 1 + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) * 4 + LSN_DEF_TRACKBAR_HEIGHT * 7,											// iTop
 			LSN_INV_CHECK_( 1 ) - LSN_INV_CHECK_( 0 ),		// dwWidth
 			LSN_DEF_CHECK_HEIGHT,							// dwHeight
 			LSN_CHECKSTYLE,									// dwStyle
@@ -1714,17 +1818,17 @@ namespace lsn {
 		},
 		{
 			LSW_LT_CHECK,									// ltType
-			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_NOISE_CHECK,		// wId
+			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_CHECK,	// wId
 			WC_BUTTONW,										// lpwcClass
 			TRUE,											// bEnabled
 			FALSE,											// bActive
 			LSN_INV_CHECK_( 1 ),							// iLeft
-			LSN_AUDIO_OPTIONS_CHAR_GROUP_TOP + LSN_GROUP_TOP + (LSN_DEF_COMBO_HEIGHT + LSN_TOP_JUST * 8) * 1 + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) * 4 + LSN_DEF_TRACKBAR_HEIGHT * 6,											// iTop
+			LSN_AUDIO_OPTIONS_CHAR_GROUP_TOP + LSN_GROUP_TOP + (LSN_DEF_COMBO_HEIGHT + LSN_TOP_JUST * 9) * 1 + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) * 4 + LSN_DEF_TRACKBAR_HEIGHT * 7,											// iTop
 			LSN_INV_CHECK_( 2 ) - LSN_INV_CHECK_( 1 ),		// dwWidth
 			LSN_DEF_CHECK_HEIGHT,							// dwHeight
 			LSN_CHECKSTYLE,									// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_NOISE_MAINS_HUM ),	// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_PPU_INTERFERENCE ),	// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_PERGAME,			// dwParentId
 		},
@@ -1735,7 +1839,7 @@ namespace lsn {
 			TRUE,											// bEnabled
 			FALSE,											// bActive
 			LSN_INV_CHECK_( 2 ),							// iLeft
-			LSN_AUDIO_OPTIONS_CHAR_GROUP_TOP + LSN_GROUP_TOP + (LSN_DEF_COMBO_HEIGHT + LSN_TOP_JUST * 8) * 1 + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) * 4 + LSN_DEF_TRACKBAR_HEIGHT * 6,											// iTop
+			LSN_AUDIO_OPTIONS_CHAR_GROUP_TOP + LSN_GROUP_TOP + (LSN_DEF_COMBO_HEIGHT + LSN_TOP_JUST * 9) * 1 + (LSN_DEF_EDIT_HEIGHT + LSN_TOP_JUST) * 4 + LSN_DEF_TRACKBAR_HEIGHT * 7,											// iTop
 			LSN_INV_CHECK_( 3 ) - LSN_INV_CHECK_( 2 ),		// dwWidth
 			LSN_DEF_CHECK_HEIGHT,							// dwHeight
 			LSN_CHECKSTYLE,									// dwStyle

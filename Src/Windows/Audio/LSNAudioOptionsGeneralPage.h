@@ -28,6 +28,9 @@
 #define LSN_SLIDER_PRES_VOLF					static_cast<float>(LSN_SLIDER_PRES_VOL)
 #define LSN_VOL_SLIDER_MULT						5
 
+#define LSN_SLIDER_PREC_PPU						10000
+#define LSN_SLIDER_PREC_PPUF					static_cast<float>(LSN_SLIDER_PREC_PPU)
+
 using namespace lsw;
 
 namespace lsn {
@@ -155,6 +158,15 @@ namespace lsn {
 				auto aEdit = FindChild( Layout::LSN_AOWI_PAGE_CHARACTERISTICS_DMC_VOLUME_EDIT );
 				if ( aEdit ) { aEdit->SetTextA( std::to_string( ptbTrackBar->GetPos() / LSN_SLIDER_PRECF ).c_str() ); }
 			}
+			ptbTrackBar = reinterpret_cast<lsw::CTrackBar *>(FindChild( Layout::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_TRACKBAR ));
+			if ( ptbTrackBar ) {
+				ptbTrackBar->SetRange( TRUE, 0, LSN_SLIDER_PREC );
+				ptbTrackBar->SetTicFreq( LSN_SLIDER_PREC / 20 );
+				ptbTrackBar->SetPos( TRUE, LPARAM( std::round( aoOptions.apCharacteristics.fPpuInterference * LSN_SLIDER_PREC_PPUF ) ) );
+
+				auto aEdit = FindChild( Layout::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_EDIT );
+				if ( aEdit ) { aEdit->SetTextA( std::to_string( ptbTrackBar->GetPos() / LSN_SLIDER_PREC_PPUF ).c_str() ); }
+			}
 
 			{
 				pcbCombo = reinterpret_cast<lsw::CComboBox *>(FindChild( Layout::LSN_AOWI_PAGE_CHARACTERISTICS_PRESETS_COMBO ));
@@ -198,9 +210,9 @@ namespace lsn {
 			if ( pcbCheck ) {
 				pcbCheck->SetCheck( aoOptions.apCharacteristics.bInvert );
 			}
-			pcbCheck = reinterpret_cast<lsw::CCheckButton *>(FindChild( Layout::LSN_AOWI_PAGE_CHARACTERISTICS_NOISE_CHECK ));
+			pcbCheck = reinterpret_cast<lsw::CCheckButton *>(FindChild( Layout::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_CHECK ));
 			if ( pcbCheck ) {
-				pcbCheck->SetCheck( aoOptions.apCharacteristics.bNoise );
+				pcbCheck->SetCheck( aoOptions.apCharacteristics.bPpuInterference );
 			}
 			pcbCheck = reinterpret_cast<lsw::CCheckButton *>(FindChild( Layout::LSN_AOWI_PAGE_CHARACTERISTICS_OLD_NES_CHECK ));
 			if ( pcbCheck ) {
@@ -355,6 +367,19 @@ namespace lsn {
 					}
 					break;
 				}
+				case Layout::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_EDIT : {
+					if ( _wCtrlCode == EN_CHANGE ) {
+						lsw::CTrackBar * ptbTrackBar = reinterpret_cast<lsw::CTrackBar *>(FindChild( Layout::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_TRACKBAR ));
+						if ( ptbTrackBar ) {
+							ee::CExpEvalContainer::EE_RESULT rRes;
+							if ( _pwSrc->GetTextAsDoubleExpression( rRes ) ) {
+								rRes.u.ui64Val = std::clamp<uint64_t>( uint64_t( std::round( std::max( rRes.u.dVal, 0.0 ) * LSN_SLIDER_PREC_PPUF ) ), 0, LSN_SLIDER_PREC );
+								ptbTrackBar->SetPos( TRUE, LPARAM( rRes.u.ui64Val ) );
+							}
+						}
+					}
+					break;
+				}
 
 				case Layout::LSN_AOWI_PAGE_CHARACTERISTICS_PRESETS_COMBO : {
 					if ( _wCtrlCode == CBN_SELENDOK ) {
@@ -403,9 +428,9 @@ namespace lsn {
 								if ( pcbCheck ) {
 									pcbCheck->SetCheck( LSN_AUDIO_OPTIONS::s_apProfiles[lpSel].bInvert );
 								}
-								pcbCheck = reinterpret_cast<lsw::CCheckButton *>(FindChild( Layout::LSN_AOWI_PAGE_CHARACTERISTICS_NOISE_CHECK ));
+								pcbCheck = reinterpret_cast<lsw::CCheckButton *>(FindChild( Layout::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_CHECK ));
 								if ( pcbCheck ) {
-									pcbCheck->SetCheck( LSN_AUDIO_OPTIONS::s_apProfiles[lpSel].bNoise );
+									pcbCheck->SetCheck( LSN_AUDIO_OPTIONS::s_apProfiles[lpSel].bPpuInterference );
 								}
 								pcbCheck = reinterpret_cast<lsw::CCheckButton *>(FindChild( Layout::LSN_AOWI_PAGE_CHARACTERISTICS_OLD_NES_CHECK ));
 								if ( pcbCheck ) {
@@ -453,6 +478,13 @@ namespace lsn {
 
 									aEdit = FindChild( Layout::LSN_AOWI_PAGE_CHARACTERISTICS_DMC_VOLUME_EDIT );
 									if ( aEdit ) { aEdit->SetTextA( std::to_string( ptbTrackBar->GetPos() / LSN_SLIDER_PRECF ).c_str() ); }
+								}
+								ptbTrackBar = reinterpret_cast<lsw::CTrackBar *>(FindChild( Layout::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_TRACKBAR ));
+								if ( ptbTrackBar ) {
+									ptbTrackBar->SetPos( TRUE, LPARAM( std::round( LSN_AUDIO_OPTIONS::s_apProfiles[lpSel].fPpuInterference * LSN_SLIDER_PREC_PPUF ) ) );
+
+									aEdit = FindChild( Layout::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_EDIT );
+									if ( aEdit ) { aEdit->SetTextA( std::to_string( ptbTrackBar->GetPos() / LSN_SLIDER_PREC_PPUF ).c_str() ); }
 								}
 							}
 						}
@@ -517,6 +549,12 @@ namespace lsn {
 				lsw::CTrackBar * ptbTrackBar = reinterpret_cast<lsw::CTrackBar *>(_pwWidget);
 				auto aEdit = FindChild( Layout::LSN_AOWI_PAGE_CHARACTERISTICS_DMC_VOLUME_EDIT );
 				if ( aEdit ) { aEdit->SetTextA( std::to_string( ptbTrackBar->GetPos() / LSN_SLIDER_PRECF ).c_str() ); }
+				Update();
+			}
+			else if ( _pwWidget->Id() == Layout::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_TRACKBAR ) {
+				lsw::CTrackBar * ptbTrackBar = reinterpret_cast<lsw::CTrackBar *>(_pwWidget);
+				auto aEdit = FindChild( Layout::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_EDIT );
+				if ( aEdit ) { aEdit->SetTextA( std::to_string( ptbTrackBar->GetPos() / LSN_SLIDER_PREC_PPUF ).c_str() ); }
 				Update();
 			}
 			return LSW_H_CONTINUE;
@@ -601,8 +639,11 @@ namespace lsn {
 						Layout::LSN_AOWI_PAGE_CHARACTERISTICS_DMC_VOLUME_TRACKBAR,
 						Layout::LSN_AOWI_PAGE_CHARACTERISTICS_DMC_VOLUME_EDIT,
 
+						Layout::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_TRACKBAR,
+						Layout::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_EDIT,
+
 						Layout::LSN_AOWI_PAGE_CHARACTERISTICS_INVERT_CHECK,
-						Layout::LSN_AOWI_PAGE_CHARACTERISTICS_NOISE_CHECK,
+						Layout::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_CHECK,
 						Layout::LSN_AOWI_PAGE_CHARACTERISTICS_OLD_NES_CHECK,
 					};
 					
@@ -645,9 +686,9 @@ namespace lsn {
 								pcbCheck = reinterpret_cast<lsw::CCheckButton *>(FindChild( Layout::LSN_AOWI_PAGE_CHARACTERISTICS_INVERT_CHECK ));
 								if ( pcbCheck ) {
 									apProfile.bInvert = pcbCheck->IsChecked();
-									pcbCheck = reinterpret_cast<lsw::CCheckButton *>(FindChild( Layout::LSN_AOWI_PAGE_CHARACTERISTICS_NOISE_CHECK ));
+									pcbCheck = reinterpret_cast<lsw::CCheckButton *>(FindChild( Layout::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_CHECK ));
 									if ( pcbCheck ) {
-										apProfile.bNoise = pcbCheck->IsChecked();
+										apProfile.bPpuInterference = pcbCheck->IsChecked();
 										pcbCheck = reinterpret_cast<lsw::CCheckButton *>(FindChild( Layout::LSN_AOWI_PAGE_CHARACTERISTICS_OLD_NES_CHECK ));
 										if ( pcbCheck ) {
 											apProfile.bRp2A02 = pcbCheck->IsChecked();
@@ -681,6 +722,8 @@ namespace lsn {
 																				ptbTrackBar = reinterpret_cast<lsw::CTrackBar *>(FindChild( Layout::LSN_AOWI_PAGE_CHARACTERISTICS_DMC_VOLUME_TRACKBAR ));
 																				if ( ptbTrackBar ) {
 																					apProfile.fDmcVolume = (ptbTrackBar->GetPos() / LSN_SLIDER_PRECF);
+																					ptbTrackBar = reinterpret_cast<lsw::CTrackBar *>(FindChild( Layout::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_TRACKBAR ));
+																					if ( ptbTrackBar ) { apProfile.fPpuInterference = (ptbTrackBar->GetPos() / LSN_SLIDER_PREC_PPUF); }
 																					LPARAM lpSel = -1;
 																					for ( auto I = LSN_AUDIO_OPTIONS::PresetTotal(); I--; ) {
 																						if ( LSN_AUDIO_OPTIONS::s_apProfiles[I].bLpfEnable == apProfile.bLpfEnable &&
@@ -688,7 +731,7 @@ namespace lsn {
 																							LSN_AUDIO_OPTIONS::s_apProfiles[I].bHpf1Enable == apProfile.bHpf1Enable &&
 																							LSN_AUDIO_OPTIONS::s_apProfiles[I].bHpf2Enable == apProfile.bHpf2Enable &&
 																							LSN_AUDIO_OPTIONS::s_apProfiles[I].bInvert == apProfile.bInvert &&
-																							LSN_AUDIO_OPTIONS::s_apProfiles[I].bNoise == apProfile.bNoise &&
+																							LSN_AUDIO_OPTIONS::s_apProfiles[I].bPpuInterference == apProfile.bPpuInterference &&
 																							LSN_AUDIO_OPTIONS::s_apProfiles[I].bRp2A02 == apProfile.bRp2A02 &&
 																							(!apProfile.bLpfEnable || LSN_AUDIO_OPTIONS::s_apProfiles[I].fLpf == apProfile.fLpf) &&
 																							(!apProfile.bLpfEnable || LSN_AUDIO_OPTIONS::s_apProfiles[I].fZero == apProfile.fZero) &&
@@ -700,7 +743,8 @@ namespace lsn {
 																							LSN_AUDIO_OPTIONS::s_apProfiles[I].fP2Volume == apProfile.fP2Volume &&
 																							LSN_AUDIO_OPTIONS::s_apProfiles[I].fTVolume == apProfile.fTVolume &&
 																							LSN_AUDIO_OPTIONS::s_apProfiles[I].fNVolume == apProfile.fNVolume &&
-																							LSN_AUDIO_OPTIONS::s_apProfiles[I].fDmcVolume == apProfile.fDmcVolume ) {
+																							LSN_AUDIO_OPTIONS::s_apProfiles[I].fDmcVolume == apProfile.fDmcVolume &&
+																							LSN_AUDIO_OPTIONS::s_apProfiles[I].fPpuInterference == apProfile.fPpuInterference ) {
 																							lpSel = I;
 																							break;
 																						}
@@ -778,6 +822,10 @@ namespace lsn {
 			if ( ptbTrackBar ) {
 				aoOptions.apCharacteristics.fDmcVolume = (ptbTrackBar->GetPos() / LSN_SLIDER_PRECF);
 			}
+			ptbTrackBar = reinterpret_cast<lsw::CTrackBar *>(FindChild( Layout::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_TRACKBAR ));
+			if ( ptbTrackBar ) {
+				aoOptions.apCharacteristics.fPpuInterference = (ptbTrackBar->GetPos() / LSN_SLIDER_PREC_PPUF);
+			}
 
 
 			lsw::CCheckButton * pcbCheck = reinterpret_cast<lsw::CCheckButton *>(FindChild( Layout::LSN_AOWI_PAGE_GENERAL_ENABLE_CHECK ));
@@ -808,9 +856,9 @@ namespace lsn {
 			if ( pcbCheck ) {
 				aoOptions.apCharacteristics.bInvert = pcbCheck->IsChecked();
 			}
-			pcbCheck = reinterpret_cast<lsw::CCheckButton *>(FindChild( Layout::LSN_AOWI_PAGE_CHARACTERISTICS_NOISE_CHECK ));
+			pcbCheck = reinterpret_cast<lsw::CCheckButton *>(FindChild( Layout::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_CHECK ));
 			if ( pcbCheck ) {
-				aoOptions.apCharacteristics.bNoise = pcbCheck->IsChecked();
+				aoOptions.apCharacteristics.bPpuInterference = pcbCheck->IsChecked();
 			}
 			pcbCheck = reinterpret_cast<lsw::CCheckButton *>(FindChild( Layout::LSN_AOWI_PAGE_CHARACTERISTICS_OLD_NES_CHECK ));
 			if ( pcbCheck ) {
@@ -947,6 +995,8 @@ namespace lsn {
 
 }	// namespace lsn
 
+#undef LSN_SLIDER_PREC_PPUF
+#undef LSN_SLIDER_PREC_PPU
 #undef LSN_SLIDER_PRECF
 #undef LSN_SLIDER_PREC
 

@@ -2611,7 +2611,7 @@ namespace lsn {
 			LSN_AI_DITHER,												/**< The Dither check box. */
 			LSN_AI_PRESET,												/**< The preset combo box. */
 			LSN_AI_INVERT,												/**< The Invert check box. */
-			LSN_AI_NOISE,												/**< The Noise check box. */
+			LSN_AI_PPU_INTERFERENCE,									/**< The PPU Interference check box. */
 			LSN_AI_RP2A03,												/**< The RP2A03 check box. */
 			LSN_AI_TRACK										= 10,	/**< The first track bar. */
 			LSN_AI_TRACK_EDIT									= 20,	/**< The first field beside a track bar. */
@@ -2676,6 +2676,7 @@ namespace lsn {
 		const char * pcTrackLabels[CAudioPageModel::LSN_TR_TOTAL] = {
 			CPortableStrings::m_pcAoVolume, CPortableStrings::m_pcAoBgVol, CPortableStrings::m_pcAoVolume, CPortableStrings::m_pcAoP1Volume,
 			CPortableStrings::m_pcAoP2Volume, CPortableStrings::m_pcAoTriVolume, CPortableStrings::m_pcAoNoiseVolume, CPortableStrings::m_pcAoDmcVolume,
+			CPortableStrings::m_pcAoPpuInterferenceVolume,
 		};
 		const char * pcFilterLabels[CAudioPageModel::LSN_FE_TOTAL] = {
 			CPortableStrings::m_pcAoLpf, CPortableStrings::m_pcAoHpf1, CPortableStrings::m_pcAoHpf2, CPortableStrings::m_pcAoHpf3,
@@ -2706,7 +2707,7 @@ namespace lsn {
 				aAdd( CLinuxDialog::LSN_T_EDIT, LSN_AI_TRACK_EDIT + I, gpLayout.rTrackEdit[I], "" );
 			}
 			aAdd( CLinuxDialog::LSN_T_CHECK, LSN_AI_INVERT, gpLayout.rInvert, CPortableStrings::m_pcAoInvert );
-			aAdd( CLinuxDialog::LSN_T_CHECK, LSN_AI_NOISE, gpLayout.rNoise, CPortableStrings::m_pcAoNoiseHum );
+			aAdd( CLinuxDialog::LSN_T_CHECK, LSN_AI_PPU_INTERFERENCE, gpLayout.rPpuInterference, CPortableStrings::m_pcAoPpuInterference );
 			aAdd( CLinuxDialog::LSN_T_CHECK, LSN_AI_RP2A03, gpLayout.rRp2A03, CPortableStrings::m_pcAoRp2A03 );
 		}
 		const int iRecBase = LSN_ID_PAGE_BASE + 2 * LSN_ID_PAGE_STRIDE;
@@ -2772,7 +2773,7 @@ namespace lsn {
 				dDlg.SetChecked( iBase + LSN_AI_DITHER, apmThis.Checked( CAudioPageModel::LSN_CH_DITHER ) );
 				dDlg.SetEnabled( iBase + LSN_AI_DITHER, bPage && apmThis.DitherEnabled() );
 				dDlg.SetChecked( iBase + LSN_AI_INVERT, apmThis.Checked( CAudioPageModel::LSN_CH_INVERT ) );
-				dDlg.SetChecked( iBase + LSN_AI_NOISE, apmThis.Checked( CAudioPageModel::LSN_CH_NOISE ) );
+				dDlg.SetChecked( iBase + LSN_AI_PPU_INTERFERENCE, apmThis.Checked( CAudioPageModel::LSN_CH_PPU_INTERFERENCE ) );
 				dDlg.SetChecked( iBase + LSN_AI_RP2A03, apmThis.Checked( CAudioPageModel::LSN_CH_RP2A02 ) );
 				for ( int I = 0; I < CAudioPageModel::LSN_FE_TOTAL; ++I ) {
 					dDlg.SetText( iBase + LSN_AI_FILTER + I, apmThis.FilterText( CAudioPageModel::LSN_FILTERS( I ) ) );
@@ -2920,7 +2921,7 @@ namespace lsn {
 			else if ( iCtrl == LSN_AI_ENABLED ) { apmThis.SetChecked( CAudioPageModel::LSN_CH_ENABLED, pcCtrl->bChecked ); }
 			else if ( iCtrl == LSN_AI_DITHER ) { apmThis.SetChecked( CAudioPageModel::LSN_CH_DITHER, pcCtrl->bChecked ); }
 			else if ( iCtrl == LSN_AI_INVERT ) { apmThis.SetChecked( CAudioPageModel::LSN_CH_INVERT, pcCtrl->bChecked ); }
-			else if ( iCtrl == LSN_AI_NOISE ) { apmThis.SetChecked( CAudioPageModel::LSN_CH_NOISE, pcCtrl->bChecked ); }
+			else if ( iCtrl == LSN_AI_PPU_INTERFERENCE ) { apmThis.SetChecked( CAudioPageModel::LSN_CH_PPU_INTERFERENCE, pcCtrl->bChecked ); }
 			else if ( iCtrl == LSN_AI_RP2A03 ) { apmThis.SetChecked( CAudioPageModel::LSN_CH_RP2A02, pcCtrl->bChecked ); }
 			else if ( iCtrl >= LSN_AI_TRACK && iCtrl < LSN_AI_TRACK + CAudioPageModel::LSN_TR_TOTAL ) {
 				apmThis.SetTrack( CAudioPageModel::LSN_TRACKS( iCtrl - LSN_AI_TRACK ), pcCtrl->iSel );

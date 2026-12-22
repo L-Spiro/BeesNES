@@ -39,7 +39,7 @@ namespace lsn {
 			LSN_UI_RECT											rFilter[CAudioPageModel::LSN_FE_TOTAL];			/**< The rectangles of the filter fields. */
 			LSN_UI_RECT											rFilterCheck[CAudioPageModel::LSN_FE_TOTAL];	/**< The rectangles of the filter check boxes. */
 			LSN_UI_RECT											rInvert;										/**< The rectangle of the Invert check box. */
-			LSN_UI_RECT											rNoise;											/**< The rectangle of the Noise check box. */
+			LSN_UI_RECT											rPpuInterference;								/**< The rectangle of the PPU Interference check box. */
 			LSN_UI_RECT											rRp2A03;										/**< The rectangle of the RP2A03 check box. */
 			int													iW = 0;											/**< The width. */
 			int													iH = 0;											/**< The height. */
@@ -139,7 +139,7 @@ namespace lsn {
 			iY += LSN_M;
 			const int iThird = (iGroupW - LSN_M * 2) / 3;
 			gpRet.rInvert = { iInX, iY, iThird - LSN_M, LSN_LABEL + 2 };
-			gpRet.rNoise = { iInX + iThird, iY, iThird - LSN_M, LSN_LABEL + 2 };
+			gpRet.rPpuInterference = { iInX + iThird, iY, iThird - LSN_M, LSN_LABEL + 2 };
 			gpRet.rRp2A03 = { iInX + iThird * 2, iY, iGroupW - LSN_M * 2 - iThird * 2, LSN_LABEL + 2 };
 			iY += LSN_LABEL + 2 + LSN_M;
 			gpRet.rCharGroup = { LSN_M, iCharY, iGroupW, iY - iCharY };

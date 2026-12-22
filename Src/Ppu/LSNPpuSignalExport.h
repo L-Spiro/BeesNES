@@ -107,7 +107,6 @@ namespace lsn {
 		static uint16_t									ToU16( float _fSample, const LSN_SIGNAL &_sSignal );
 
 
-	protected :
 		// == Enumerations.
 		/** What a dot of the signal shows. */
 		enum LSN_DOT_KIND : uint8_t {

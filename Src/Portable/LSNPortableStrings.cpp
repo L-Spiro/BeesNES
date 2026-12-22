@@ -405,7 +405,8 @@ namespace lsn {
 	const char * const CPortableStrings::m_pcAoNoiseVolume = Ui( LSN_STR( LSN_AUDIO_OPTIONS_NOISE_VOLUME ) );
 	const char * const CPortableStrings::m_pcAoDmcVolume = Ui( LSN_STR( LSN_AUDIO_OPTIONS_DMC_VOLUME ) );
 	const char * const CPortableStrings::m_pcAoInvert = Ui( LSN_STR( LSN_AUDIO_OPTIONS_INVERT ) );
-	const char * const CPortableStrings::m_pcAoNoiseHum = Ui( LSN_STR( LSN_AUDIO_OPTIONS_NOISE_MAINS_HUM ) );
+	const char * const CPortableStrings::m_pcAoPpuInterference = Ui( LSN_STR( LSN_AUDIO_OPTIONS_PPU_INTERFERENCE ) );
+	const char * const CPortableStrings::m_pcAoPpuInterferenceVolume = Ui( LSN_STR( LSN_AUDIO_OPTIONS_PPU_INTERFERENCE_VOLUME ) );
 	const char * const CPortableStrings::m_pcAoRp2A03 = Ui( LSN_STR( LSN_AUDIO_OPTIONS_RP2A03_4B2_40 ) );
 	const char * const CPortableStrings::m_pcAoRaw = Ui( LSN_STR( LSN_AUDIO_OPTIONS_RAW ) );
 	const char * const CPortableStrings::m_pcAoCaptureOutput = Ui( LSN_STR( LSN_AUDIO_OPTIONS_CAPTURE_OUTPUT ) );

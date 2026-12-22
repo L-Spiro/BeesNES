@@ -61,6 +61,7 @@ namespace lsn {
 			m_pPpu( &m_bBus, &m_cCpu ),
 			m_aApu( &m_bBus, &m_cCpu, &m_cCpu ) {
 			m_cCpu.SetDmaKeepsHaltRead( _cApu::ApuType() == LSN_AT_PAL );
+			m_aApu.SetPpu( &m_pPpu );
 			
 			InitComponentTable();
 

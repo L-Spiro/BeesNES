@@ -307,7 +307,8 @@ namespace lsn {
 		static const char * const							m_pcAoNoiseVolume;				/**< The localized text "Noise Vol:". */
 		static const char * const							m_pcAoDmcVolume;				/**< The localized text "DMC Vol:". */
 		static const char * const							m_pcAoInvert;					/**< The localized text "Invert". */
-		static const char * const							m_pcAoNoiseHum;					/**< The localized text "Noise/Mains Hum". */
+		static const char * const							m_pcAoPpuInterference;			/**< The localized text "PPU Interference" (the check box). */
+		static const char * const							m_pcAoPpuInterferenceVolume;	/**< The localized text "PPU Interference:" (the track-bar label). */
 		static const char * const							m_pcAoRp2A03;					/**< The localized text "RP2A03 (Original Console)". */
 		static const char * const							m_pcAoRaw;						/**< The localized text "Raw Audio Signal". */
 		static const char * const							m_pcAoCaptureOutput;			/**< The localized text "Capture Output". */

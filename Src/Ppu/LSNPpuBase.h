@@ -79,6 +79,28 @@ namespace lsn {
 			return false;
 		}
 
+		/**
+		 * Gets the dots of the frame that holds the dot output on a given PPU cycle, and the position of that dot in it.  Only the frame
+		 *	being written and the frame before it can be found.  Call only on the emulation thread (between PPU cycles).
+		 *
+		 * \param _ui64Cycle The PPU cycle on which the dot was output (less than GetCycleCount()).
+		 * \param _sPos Receives the position of the dot in the frame (scanline * dots-per-scanline + dot).
+		 * \return Returns the dots of the frame, or nullptr if the dot is no longer kept.
+		 */
+		inline const uint16_t *							DotsOfCycle( uint64_t _ui64Cycle, size_t &_sPos ) const {
+			const uint64_t ui64Done = m_aui64DotFramesDone.load( std::memory_order_relaxed );
+			const LSN_DOT_FRAME & dfCur = m_dfDotFrames[ui64Done%LSN_DOT_FRAMES];
+			if LSN_LIKELY( !m_bDotFrameStart && _ui64Cycle >= dfCur.ui64FirstCycle ) {
+				_sPos = size_t( _ui64Cycle - dfCur.ui64FirstCycle ) + (dfCur.bSkippedDot ? 1 : 0);
+				return dfCur.vDots.data();
+			}
+			if ( !ui64Done ) { return nullptr; }
+			const LSN_DOT_FRAME & dfPrev = m_dfDotFrames[(ui64Done-1)%LSN_DOT_FRAMES];
+			if ( _ui64Cycle < dfPrev.ui64FirstCycle ) { return nullptr; }
+			_sPos = size_t( _ui64Cycle - dfPrev.ui64FirstCycle ) + (dfPrev.bSkippedDot ? 1 : 0);
+			return dfPrev.vDots.data();
+		}
+
 
 	protected :
 		// == Enumerations.
