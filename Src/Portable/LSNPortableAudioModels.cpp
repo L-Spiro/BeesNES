@@ -16,7 +16,7 @@ namespace lsn {
 	namespace {
 
 		constexpr int											LSN_PREC = 1000;
-		/** The track-bar steps per unit of the PPU Interference volume (its track bar covers 0 to 0.1). */
+		/** The track-bar steps per unit of the Signal Interference volume (its track bar covers 0 to 0.1). */
 		constexpr int											LSN_PPU_PREC = 10000;
 		constexpr int											LSN_VOL_MULT = 5;
 		constexpr uint32_t										LSN_DEFAULT_FORMAT = (uint32_t( LSN_SF_MONO_16 ) << 24) | (44100 / 25);
@@ -83,7 +83,7 @@ namespace lsn {
 		apProfile.bHpf1Enable = m_bCheck[LSN_CH_HPF1];
 		apProfile.bHpf2Enable = m_bCheck[LSN_CH_HPF2];
 		apProfile.bInvert = m_bCheck[LSN_CH_INVERT];
-		apProfile.bPpuInterference = m_bCheck[LSN_CH_PPU_INTERFERENCE];
+		apProfile.bSignalInterference = m_bCheck[LSN_CH_SIGNAL_INTERFERENCE];
 		apProfile.bRp2A02 = m_bCheck[LSN_CH_RP2A02];
 		apProfile.fVolume = m_iTrack[LSN_TR_CHAR_VOLUME] / float( LSN_PREC );
 		apProfile.fP1Volume = m_iTrack[LSN_TR_PULSE1] / float( LSN_PREC );
@@ -91,7 +91,7 @@ namespace lsn {
 		apProfile.fTVolume = m_iTrack[LSN_TR_TRIANGLE] / float( LSN_PREC );
 		apProfile.fNVolume = m_iTrack[LSN_TR_NOISE] / float( LSN_PREC );
 		apProfile.fDmcVolume = m_iTrack[LSN_TR_DMC] / float( LSN_PREC );
-		apProfile.fPpuInterference = m_iTrack[LSN_TR_PPU_INTERFERENCE] / float( LSN_PPU_PREC );
+		apProfile.fSignalInterference = m_iTrack[LSN_TR_SIGNAL_INTERFERENCE] / float( LSN_PPU_PREC );
 		ParseLpf( m_sFilter[LSN_FE_LPF], apProfile.fLpf, apProfile.fZero );
 		double dTmp;
 		if ( ParseDouble( m_sFilter[LSN_FE_HPF0], dTmp ) ) { apProfile.fHpf0 = float( dTmp ); }
@@ -178,7 +178,7 @@ namespace lsn {
 					apThis.bHpf1Enable == apProfile.bHpf1Enable &&
 					apThis.bHpf2Enable == apProfile.bHpf2Enable &&
 					apThis.bInvert == apProfile.bInvert &&
-					apThis.bPpuInterference == apProfile.bPpuInterference &&
+					apThis.bSignalInterference == apProfile.bSignalInterference &&
 					apThis.bRp2A02 == apProfile.bRp2A02 &&
 					(!apProfile.bLpfEnable || apThis.fLpf == apProfile.fLpf) &&
 					(!apProfile.bLpfEnable || apThis.fZero == apProfile.fZero) &&
@@ -191,7 +191,7 @@ namespace lsn {
 					apThis.fTVolume == apProfile.fTVolume &&
 					apThis.fNVolume == apProfile.fNVolume &&
 					apThis.fDmcVolume == apProfile.fDmcVolume &&
-					apThis.fPpuInterference == apProfile.fPpuInterference ) {
+					apThis.fSignalInterference == apProfile.fSignalInterference ) {
 					i64Sel = int64_t( I );
 					break;
 				}
@@ -260,7 +260,7 @@ namespace lsn {
 			m_sTrackText[_tTrack] = std::to_string( m_iTrack[_tTrack] );
 		}
 		else {
-			m_sTrackText[_tTrack] = std::to_string( m_iTrack[_tTrack] / float( (_tTrack == LSN_TR_PPU_INTERFERENCE) ? LSN_PPU_PREC : LSN_PREC ) );
+			m_sTrackText[_tTrack] = std::to_string( m_iTrack[_tTrack] / float( (_tTrack == LSN_TR_SIGNAL_INTERFERENCE) ? LSN_PPU_PREC : LSN_PREC ) );
 		}
 	}
 
@@ -279,7 +279,7 @@ namespace lsn {
 		else {
 			double dVal;
 			if ( ParseDouble( _sText, dVal ) ) {
-				m_iTrack[_tTrack] = int( std::clamp<double>( std::round( dVal * ((_tTrack == LSN_TR_PPU_INTERFERENCE) ? LSN_PPU_PREC : LSN_PREC) ), 0.0, double( TrackMax( _tTrack ) ) ) );
+				m_iTrack[_tTrack] = int( std::clamp<double>( std::round( dVal * ((_tTrack == LSN_TR_SIGNAL_INTERFERENCE) ? LSN_PPU_PREC : LSN_PREC) ), 0.0, double( TrackMax( _tTrack ) ) ) );
 			}
 		}
 	}
@@ -388,7 +388,7 @@ namespace lsn {
 		_apProfile.bHpf1Enable = m_bCheck[LSN_CH_HPF1];
 		_apProfile.bHpf2Enable = m_bCheck[LSN_CH_HPF2];
 		_apProfile.bInvert = m_bCheck[LSN_CH_INVERT];
-		_apProfile.bPpuInterference = m_bCheck[LSN_CH_PPU_INTERFERENCE];
+		_apProfile.bSignalInterference = m_bCheck[LSN_CH_SIGNAL_INTERFERENCE];
 		_apProfile.bRp2A02 = m_bCheck[LSN_CH_RP2A02];
 		if ( !ParseLpf( m_sFilter[LSN_FE_LPF], _apProfile.fLpf, _apProfile.fZero ) ) { return false; }
 		double dTmp;
@@ -404,7 +404,7 @@ namespace lsn {
 		_apProfile.fTVolume = m_iTrack[LSN_TR_TRIANGLE] / float( LSN_PREC );
 		_apProfile.fNVolume = m_iTrack[LSN_TR_NOISE] / float( LSN_PREC );
 		_apProfile.fDmcVolume = m_iTrack[LSN_TR_DMC] / float( LSN_PREC );
-		_apProfile.fPpuInterference = m_iTrack[LSN_TR_PPU_INTERFERENCE] / float( LSN_PPU_PREC );
+		_apProfile.fSignalInterference = m_iTrack[LSN_TR_SIGNAL_INTERFERENCE] / float( LSN_PPU_PREC );
 		return true;
 	}
 
@@ -423,7 +423,7 @@ namespace lsn {
 		m_bCheck[LSN_CH_HPF1] = _apProfile.bHpf1Enable;
 		m_bCheck[LSN_CH_HPF2] = _apProfile.bHpf2Enable;
 		m_bCheck[LSN_CH_INVERT] = _apProfile.bInvert;
-		m_bCheck[LSN_CH_PPU_INTERFERENCE] = _apProfile.bPpuInterference;
+		m_bCheck[LSN_CH_SIGNAL_INTERFERENCE] = _apProfile.bSignalInterference;
 		m_bCheck[LSN_CH_RP2A02] = _apProfile.bRp2A02;
 		SetTrack( LSN_TR_CHAR_VOLUME, int( std::round( _apProfile.fVolume * LSN_PREC ) ) );
 		SetTrack( LSN_TR_PULSE1, int( std::round( _apProfile.fP1Volume * LSN_PREC ) ) );
@@ -431,7 +431,7 @@ namespace lsn {
 		SetTrack( LSN_TR_TRIANGLE, int( std::round( _apProfile.fTVolume * LSN_PREC ) ) );
 		SetTrack( LSN_TR_NOISE, int( std::round( _apProfile.fNVolume * LSN_PREC ) ) );
 		SetTrack( LSN_TR_DMC, int( std::round( _apProfile.fDmcVolume * LSN_PREC ) ) );
-		SetTrack( LSN_TR_PPU_INTERFERENCE, int( std::round( _apProfile.fPpuInterference * LSN_PPU_PREC ) ) );
+		SetTrack( LSN_TR_SIGNAL_INTERFERENCE, int( std::round( _apProfile.fSignalInterference * LSN_PPU_PREC ) ) );
 	}
 
 	/**

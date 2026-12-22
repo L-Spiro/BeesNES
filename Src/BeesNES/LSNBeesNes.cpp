@@ -2992,16 +2992,16 @@ namespace lsn {
 		if ( !_sFile.Read( _aoAudioOptions.apCharacteristics.fNVolume ) ) { return false; }
 		if ( !_sFile.Read( _aoAudioOptions.apCharacteristics.fDmcVolume ) ) { return false; }
 
-		if ( !_sFile.Read( _aoAudioOptions.apCharacteristics.bPpuInterference ) ) { return false; }
+		if ( !_sFile.Read( _aoAudioOptions.apCharacteristics.bSignalInterference ) ) { return false; }
 		if ( !_sFile.Read( _aoAudioOptions.apCharacteristics.bInvert ) ) { return false; }
 		if ( !_sFile.Read( _aoAudioOptions.apCharacteristics.bRp2A02 ) ) { return false; }
 
 		if ( !_sFile.Read( _aoAudioOptions.apCharacteristics.fmFilterMode ) ) { return false; }
-		if ( _ui32Version >= LSN_BEESNES_SETTINGS_VERSION_PPU_INTERFERENCE ) {
-			if ( !_sFile.Read( _aoAudioOptions.apCharacteristics.fPpuInterference ) ) { return false; }
+		if ( _ui32Version >= LSN_BEESNES_SETTINGS_VERSION_SIGNAL_INTERFERENCE ) {
+			if ( !_sFile.Read( _aoAudioOptions.apCharacteristics.fSignalInterference ) ) { return false; }
 		}
 		else {
-			_aoAudioOptions.apCharacteristics.bPpuInterference = false;
+			_aoAudioOptions.apCharacteristics.bSignalInterference = false;
 		}
 		return true;
 	}
@@ -3040,12 +3040,12 @@ namespace lsn {
 		if ( !_sFile.Write( _aoAudioOptions.apCharacteristics.fNVolume ) ) { return false; }
 		if ( !_sFile.Write( _aoAudioOptions.apCharacteristics.fDmcVolume ) ) { return false; }
 
-		if ( !_sFile.Write( _aoAudioOptions.apCharacteristics.bPpuInterference ) ) { return false; }
+		if ( !_sFile.Write( _aoAudioOptions.apCharacteristics.bSignalInterference ) ) { return false; }
 		if ( !_sFile.Write( _aoAudioOptions.apCharacteristics.bInvert ) ) { return false; }
 		if ( !_sFile.Write( _aoAudioOptions.apCharacteristics.bRp2A02 ) ) { return false; }
 
 		if ( !_sFile.Write( _aoAudioOptions.apCharacteristics.fmFilterMode ) ) { return false; }
-		if ( !_sFile.Write( _aoAudioOptions.apCharacteristics.fPpuInterference ) ) { return false; }
+		if ( !_sFile.Write( _aoAudioOptions.apCharacteristics.fSignalInterference ) ) { return false; }
 		return true;
 	}
 

@@ -413,7 +413,9 @@ namespace lsn {
 
 		/**
 		 * Applies the tuned L. Spiro defaults of a region:  the TV preset (color space, decoder chip, and saturation), the color correction
-		 *	of the GPU filters, the standard settings, the Deep Internals, and the noise.  The Deep Internals are given to the software filter
+		 *	of the GPU filters, the standard settings, the Deep Internals, and the noise.  The Deep Internals are the Deep Internals presets
+		 *	(CLSpiroPresets::DeepPresets()) of each region:  NTSC Standard (NTSC-M), NTSC Soft (NTSC-J), PAL-I (PAL), PAL-D/K (Dendy), PAL-M,
+		 *	and PAL-N.  The Deep Internals are given to the software filter
 		 *	only on CPUs with AVX (the cheaper kernels set by Defaults() are kept otherwise).
 		 *
 		 * \param _froOptions The settings to update.
@@ -450,7 +452,7 @@ namespace lsn {
 				}
 				case LSN_PM_PAL : {
 					rdThis = { CColorSpace::LSN_CSP_SONY_PVM_CXA2060BS_PAL, CNesPalette::LSN_G_CRT1, true, 0.0f, 1.0f, 0.0f,
-						LSN_FF_GAUSSIANX, 53, LSN_FF_LANCZOSX, 3.0f, 59, uint8_t( CLSpiroPalFilterBase::LSN_CF_3_LINE ), 0.02f, 1.0f, fSwPeriodDef };
+						LSN_FF_GAUSSIANX, 53, LSN_FF_LANCZOSX, 2.0f, 49, uint8_t( CLSpiroPalFilterBase::LSN_CF_3_LINE ), 0.02f, 1.0f, fSwPeriodDef };
 					break;
 				}
 				case LSN_PM_DENDY : {
@@ -471,7 +473,7 @@ namespace lsn {
 				default : {
 					// NTSC-M.
 					rdThis = { CColorSpace::LSN_CSP_RCA_COLORTRAK, CNesPalette::LSN_G_CRT2, true, 0.0f, 1.0f, 0.0f,
-						LSN_FF_GAUSSIANX, 53, LSN_FF_LANCZOSX, 3.4f, 59, uint8_t( CLSpiroNtscFilterBase::LSN_CF_NONE ), 0.015f, 0.25f, fSwPeriodDef };
+						LSN_FF_GAUSSIANX, 53, LSN_FF_LANCZOSX, 2.0f, 49, uint8_t( CLSpiroNtscFilterBase::LSN_CF_3_LINE ), 0.015f, 0.25f, fSwPeriodDef };
 				}
 			}
 			const bool bPal = _pmRegion == LSN_PM_PAL || _pmRegion == LSN_PM_DENDY || _pmRegion == LSN_PM_PALM || _pmRegion == LSN_PM_PALN;

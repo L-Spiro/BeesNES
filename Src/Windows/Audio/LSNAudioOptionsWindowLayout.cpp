@@ -857,10 +857,10 @@ namespace lsn {
 		},
 
 
-		// PPU Interference.
+		// Signal Interference.
 		{
 			LSW_LT_LABEL,									// ltType
-			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_LABEL,	// wId
+			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_SIGNAL_INTERFERENCE_LABEL,	// wId
 			nullptr,										// lpwcClass
 			TRUE,											// bEnabled
 			FALSE,											// bActive
@@ -870,13 +870,13 @@ namespace lsn {
 			LSN_DEF_STATIC_HEIGHT * 2,						// dwHeight
 			LSN_STATICSTYLE,								// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_PPU_INTERFERENCE_VOLUME ),	// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_SIGNAL_INTERFERENCE_VOLUME ),	// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_GLOBAL,			// dwParentId
 		},
 		{
 			LSW_LT_TRACKBAR,								// ltType
-			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_TRACKBAR,																																									// wId
+			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_SIGNAL_INTERFERENCE_TRACKBAR,																																								// wId
 			nullptr,										// lpwcClass
 			TRUE,											// bEnabled
 			FALSE,											// bActive
@@ -892,7 +892,7 @@ namespace lsn {
 		},
 		{
 			LSW_LT_EDIT,									// ltType
-			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_EDIT,	// wId
+			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_SIGNAL_INTERFERENCE_EDIT,	// wId
 			nullptr,										// lpwcClass
 			TRUE,											// bEnabled
 			FALSE,											// bActive
@@ -908,7 +908,7 @@ namespace lsn {
 		},
 
 
-		// Invert/PPU Interference/RP2A03
+		// Invert/Signal Interference/RP2A03
 		{
 			LSW_LT_CHECK,									// ltType
 			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_INVERT_CHECK,		// wId
@@ -927,7 +927,7 @@ namespace lsn {
 		},
 		{
 			LSW_LT_CHECK,									// ltType
-			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_CHECK,	// wId
+			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_SIGNAL_INTERFERENCE_CHECK,	// wId
 			WC_BUTTONW,										// lpwcClass
 			TRUE,											// bEnabled
 			FALSE,											// bActive
@@ -937,7 +937,7 @@ namespace lsn {
 			LSN_DEF_CHECK_HEIGHT,							// dwHeight
 			LSN_CHECKSTYLE,									// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_PPU_INTERFERENCE ),	// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_SIGNAL_INTERFERENCE ),	// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_GLOBAL,			// dwParentId
 		},
@@ -1748,10 +1748,10 @@ namespace lsn {
 		},
 
 
-		// PPU Interference.
+		// Signal Interference.
 		{
 			LSW_LT_LABEL,									// ltType
-			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_LABEL,	// wId
+			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_SIGNAL_INTERFERENCE_LABEL,	// wId
 			nullptr,										// lpwcClass
 			TRUE,											// bEnabled
 			FALSE,											// bActive
@@ -1761,13 +1761,13 @@ namespace lsn {
 			LSN_DEF_STATIC_HEIGHT * 2,						// dwHeight
 			LSN_STATICSTYLE,								// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_PPU_INTERFERENCE_VOLUME ),	// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_SIGNAL_INTERFERENCE_VOLUME ),	// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_PERGAME,			// dwParentId
 		},
 		{
 			LSW_LT_TRACKBAR,								// ltType
-			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_TRACKBAR,																																									// wId
+			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_SIGNAL_INTERFERENCE_TRACKBAR,																																								// wId
 			nullptr,										// lpwcClass
 			TRUE,											// bEnabled
 			FALSE,											// bActive
@@ -1783,7 +1783,7 @@ namespace lsn {
 		},
 		{
 			LSW_LT_EDIT,									// ltType
-			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_EDIT,	// wId
+			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_SIGNAL_INTERFERENCE_EDIT,	// wId
 			nullptr,										// lpwcClass
 			TRUE,											// bEnabled
 			FALSE,											// bActive
@@ -1799,7 +1799,7 @@ namespace lsn {
 		},
 
 
-		// Invert/PPU Interference/RP2A03
+		// Invert/Signal Interference/RP2A03
 		{
 			LSW_LT_CHECK,									// ltType
 			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_INVERT_CHECK,		// wId
@@ -1818,7 +1818,7 @@ namespace lsn {
 		},
 		{
 			LSW_LT_CHECK,									// ltType
-			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_PPU_INTERFERENCE_CHECK,	// wId
+			CWinUtilities::LSN_AOWI_PAGE_CHARACTERISTICS_SIGNAL_INTERFERENCE_CHECK,	// wId
 			WC_BUTTONW,										// lpwcClass
 			TRUE,											// bEnabled
 			FALSE,											// bActive
@@ -1828,7 +1828,7 @@ namespace lsn {
 			LSN_DEF_CHECK_HEIGHT,							// dwHeight
 			LSN_CHECKSTYLE,									// dwStyle
 			0,												// dwStyleEx
-			LSN_LSTR( LSN_AUDIO_OPTIONS_PPU_INTERFERENCE ),	// pwcText
+			LSN_LSTR( LSN_AUDIO_OPTIONS_SIGNAL_INTERFERENCE ),	// pwcText
 			0,												// sTextLen
 			CWinUtilities::LSN_AOWI_PAGE_PERGAME,			// dwParentId
 		},

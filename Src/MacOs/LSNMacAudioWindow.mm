@@ -30,7 +30,7 @@ namespace {
 		LSN_AI_DITHER,													/**< The Dither check box. */
 		LSN_AI_PRESET,													/**< The preset combo box. */
 		LSN_AI_INVERT,													/**< The Invert check box. */
-		LSN_AI_PPU_INTERFERENCE,										/**< The PPU Interference check box. */
+		LSN_AI_SIGNAL_INTERFERENCE,										/**< The Signal Interference check box. */
 		LSN_AI_RP2A03,													/**< The RP2A03 check box. */
 		LSN_AI_TRACK											= 10,	/**< The first track bar. */
 		LSN_AI_TRACK_EDIT										= 20,	/**< The first field beside a track bar. */
@@ -153,7 +153,7 @@ namespace {
 	const char * pcTrackLabels[CAudioPageModel::LSN_TR_TOTAL] = {
 		CPortableStrings::m_pcAoVolume, CPortableStrings::m_pcAoBgVol, CPortableStrings::m_pcAoVolume, CPortableStrings::m_pcAoP1Volume,
 		CPortableStrings::m_pcAoP2Volume, CPortableStrings::m_pcAoTriVolume, CPortableStrings::m_pcAoNoiseVolume, CPortableStrings::m_pcAoDmcVolume,
-		CPortableStrings::m_pcAoPpuInterferenceVolume,
+		CPortableStrings::m_pcAoSignalInterferenceVolume,
 	};
 	const char * pcFilterLabels[CAudioPageModel::LSN_FE_TOTAL] = {
 		CPortableStrings::m_pcAoLpf, CPortableStrings::m_pcAoHpf1, CPortableStrings::m_pcAoHpf2, CPortableStrings::m_pcAoHpf3,
@@ -188,7 +188,7 @@ namespace {
 			[self keep:Edit( pvPage, gpLayout.rTrackEdit[I], self, iBase + LSN_AI_TRACK_EDIT + I ) tag:iBase + LSN_AI_TRACK_EDIT + I];
 		}
 		[self keep:Check( pvPage, gpLayout.rInvert, CPortableStrings::m_pcAoInvert, self, sAction, iBase + LSN_AI_INVERT ) tag:iBase + LSN_AI_INVERT];
-		[self keep:Check( pvPage, gpLayout.rPpuInterference, CPortableStrings::m_pcAoPpuInterference, self, sAction, iBase + LSN_AI_PPU_INTERFERENCE ) tag:iBase + LSN_AI_PPU_INTERFERENCE];
+		[self keep:Check( pvPage, gpLayout.rSignalInterference, CPortableStrings::m_pcAoSignalInterference, self, sAction, iBase + LSN_AI_SIGNAL_INTERFERENCE ) tag:iBase + LSN_AI_SIGNAL_INTERFERENCE];
 		[self keep:Check( pvPage, gpLayout.rRp2A03, CPortableStrings::m_pcAoRp2A03, self, sAction, iBase + LSN_AI_RP2A03 ) tag:iBase + LSN_AI_RP2A03];
 		vPages.push_back( pvPage );
 	}
@@ -291,7 +291,7 @@ namespace {
 		[self check:iBase + LSN_AI_DITHER on:apmThis.Checked( CAudioPageModel::LSN_CH_DITHER )];
 		((NSControl *)[self ctrl:iBase + LSN_AI_DITHER]).enabled = bPage && apmThis.DitherEnabled();
 		[self check:iBase + LSN_AI_INVERT on:apmThis.Checked( CAudioPageModel::LSN_CH_INVERT )];
-		[self check:iBase + LSN_AI_PPU_INTERFERENCE on:apmThis.Checked( CAudioPageModel::LSN_CH_PPU_INTERFERENCE )];
+		[self check:iBase + LSN_AI_SIGNAL_INTERFERENCE on:apmThis.Checked( CAudioPageModel::LSN_CH_SIGNAL_INTERFERENCE )];
 		[self check:iBase + LSN_AI_RP2A03 on:apmThis.Checked( CAudioPageModel::LSN_CH_RP2A02 )];
 		for ( NSInteger I = 0; I < CAudioPageModel::LSN_FE_TOTAL; ++I ) {
 			SetText( ((NSControl *)[self ctrl:iBase + LSN_AI_FILTER + I]), apmThis.FilterText( CAudioPageModel::LSN_FILTERS( I ) ) );
@@ -477,7 +477,7 @@ namespace {
 	else if ( iCtrl == LSN_AI_ENABLED ) { apmThis.SetChecked( CAudioPageModel::LSN_CH_ENABLED, bChecked ); }
 	else if ( iCtrl == LSN_AI_DITHER ) { apmThis.SetChecked( CAudioPageModel::LSN_CH_DITHER, bChecked ); }
 	else if ( iCtrl == LSN_AI_INVERT ) { apmThis.SetChecked( CAudioPageModel::LSN_CH_INVERT, bChecked ); }
-	else if ( iCtrl == LSN_AI_PPU_INTERFERENCE ) { apmThis.SetChecked( CAudioPageModel::LSN_CH_PPU_INTERFERENCE, bChecked ); }
+	else if ( iCtrl == LSN_AI_SIGNAL_INTERFERENCE ) { apmThis.SetChecked( CAudioPageModel::LSN_CH_SIGNAL_INTERFERENCE, bChecked ); }
 	else if ( iCtrl == LSN_AI_RP2A03 ) { apmThis.SetChecked( CAudioPageModel::LSN_CH_RP2A02, bChecked ); }
 	else if ( iCtrl >= LSN_AI_TRACK && iCtrl < LSN_AI_TRACK + CAudioPageModel::LSN_TR_TOTAL ) {
 		apmThis.SetTrack( CAudioPageModel::LSN_TRACKS( iCtrl - LSN_AI_TRACK ), int( std::lround( _pcSender.doubleValue ) ) );

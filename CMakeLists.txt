@@ -57,7 +57,7 @@ set( LSN_CORE_SOURCES
 	Src/Apu/LSNApuUnit.cpp
 	Src/Apu/LSNDmc.cpp
 	Src/Apu/LSNNoise.cpp
-	Src/Apu/LSNPpuInterference.cpp
+	Src/Apu/LSNSignalInterference.cpp
 	Src/Apu/LSNPulse.cpp
 	Src/Apu/LSNSequencer.cpp
 	Src/Apu/LSNTriangle.cpp

@@ -23,7 +23,7 @@
 #include "../Utilities/LSNRingBuffer.h"
 #include "LSNApuBase.h"
 #include "LSNApuUnit.h"
-#include "LSNPpuInterference.h"
+#include "LSNSignalInterference.h"
 #include "LSNDmc.h"
 #include "LSNNoise.h"
 #include "LSNPulse.h"
@@ -548,8 +548,8 @@ namespace lsn {
 				if LSN_UNLIKELY( m_pwfRawStream ) {
 					m_pwfRawStream->AddStreamSample( fFinal );
 				}
-				if LSN_UNLIKELY( m_bPpuInterference ) {
-					fFinal += m_piPpuInterference.Tick( (*m_ppbPpu) ) * m_fPpuInterferenceVol;
+				if LSN_UNLIKELY( m_bSignalInterference ) {
+					fFinal += m_siSignalInterference.Tick( (*m_ppbPpu) ) * m_fSignalInterferenceVol;
 				}
 
 				fFinal = float( m_pfLpf.Process( fFinal ) );
@@ -763,20 +763,20 @@ namespace lsn {
 			if ( m_bLetterless ) {
 				m_nNoise.SetModeFlag( false );
 			}
-			m_fPpuInterferenceVol = _aoOptions.apCharacteristics.fPpuInterference;
-			m_bPpuInterference = _aoOptions.apCharacteristics.bPpuInterference && m_fPpuInterferenceVol != 0.0f && m_ppbPpu != nullptr;
-			if ( !m_bPpuInterference ) { m_piPpuInterference.Release(); }
+			m_fSignalInterferenceVol = _aoOptions.apCharacteristics.fSignalInterference;
+			m_bSignalInterference = _aoOptions.apCharacteristics.bSignalInterference && m_fSignalInterferenceVol != 0.0f && m_ppbPpu != nullptr;
+			if ( !m_bSignalInterference ) { m_siSignalInterference.Release(); }
 		}
 
 		/**
-		 * Sets the PPU whose video signal interferes with the audio (when PPU interference is enabled).
+		 * Sets the PPU whose video signal interferes with the audio (when signal interference is enabled).
 		 * 
 		 * \param _ppbPpu The PPU of the same system.
 		 **/
 		void											SetPpu( const CPpuBase * _ppbPpu ) {
 			m_ppbPpu = _ppbPpu;
-			m_piPpuInterference.SetRegion( LSN_PPU_METRICS( _tType ), _tApuDiv );
-			if ( !m_ppbPpu ) { m_bPpuInterference = false; }
+			m_siSignalInterference.SetRegion( LSN_PPU_METRICS( _tType ), _tApuDiv );
+			if ( !m_ppbPpu ) { m_bSignalInterference = false; }
 		}
 
 		/**
@@ -802,7 +802,7 @@ namespace lsn {
 		 **/
 		virtual void									SetAsInactive() {
 			m_pwfOutStream = m_pwfRawStream = nullptr;
-			m_piPpuInterference.Release();
+			m_siSignalInterference.Release();
 		}
 
 		/**
@@ -1080,12 +1080,12 @@ namespace lsn {
 		float											m_fDmcVol = 0.0f;
 		/** DMC voluem (from register 4011, not settings). */
 		float											m_fDmcRegVol = 0.0f;
-		/** The volume of the PPU's interference. */
-		float											m_fPpuInterferenceVol = 0.0f;
-		/** The PPU of the same system (for PPU interference). */
+		/** The volume of the signal interference (the PPU's video signal and mains hum). */
+		float											m_fSignalInterferenceVol = 0.0f;
+		/** The PPU of the same system (for signal interference). */
 		const CPpuBase *								m_ppbPpu = nullptr;
-		/** The PPU's interference with the audio. */
-		CPpuInterference								m_piPpuInterference;
+		/** The signal interference (the PPU's video signal and mains hum) in the audio. */
+		CSignalInterference								m_siSignalInterference;
 		/** Pulse 1. */
 		CPulse											m_pPulse1;
 		/** Pulse 2. */
@@ -1131,8 +1131,8 @@ namespace lsn {
 		uint32_t										m_ui32RegWrites = 0;
 		/** The old letterless buggy RP2A03 version. */
 		bool											m_bLetterless = false;
-		/** True to add the PPU's interference (enabled, with a non-zero volume, and with a PPU). */
-		bool											m_bPpuInterference = false;
+		/** True to add the signal interference (enabled, with a non-zero volume, and with a PPU). */
+		bool											m_bSignalInterference = false;
 		/** On/off status tracker for each channel. */
 		bool											m_ChannelOutputting[5];
 		/** Lats on/off status for each channel. */

@@ -307,8 +307,8 @@ namespace lsn {
 		static const char * const							m_pcAoNoiseVolume;				/**< The localized text "Noise Vol:". */
 		static const char * const							m_pcAoDmcVolume;				/**< The localized text "DMC Vol:". */
 		static const char * const							m_pcAoInvert;					/**< The localized text "Invert". */
-		static const char * const							m_pcAoPpuInterference;			/**< The localized text "PPU Interference" (the check box). */
-		static const char * const							m_pcAoPpuInterferenceVolume;	/**< The localized text "PPU Interference:" (the track-bar label). */
+		static const char * const							m_pcAoSignalInterference;		/**< The localized text "Signal Interference" (the check box). */
+		static const char * const							m_pcAoSignalInterferenceVolume;	/**< The localized text "Signal Interference:" (the track-bar label). */
 		static const char * const							m_pcAoRp2A03;					/**< The localized text "RP2A03 (Original Console)". */
 		static const char * const							m_pcAoRaw;						/**< The localized text "Raw Audio Signal". */
 		static const char * const							m_pcAoCaptureOutput;			/**< The localized text "Capture Output". */
@@ -602,7 +602,7 @@ namespace lsn {
 		static const char * const							m_pcWeYear;									/**< The localized text "Year:". */
 		static const char * const							m_pcWeComments;								/**< The localized text "Comments:". */
 		static const char * const							m_pcWeApplyToAll;							/**< The localized text "Apply to All". */
-		static const char * const							m_pcWeNoise;									/**< The localized text "Noise (PPU Interference/White Noise)". */
+		static const char * const							m_pcWeNoise;									/**< The localized text "Noise (Signal Interference/White Noise)". */
 		static const char * const							m_pcWeMasterVolume;							/**< The localized text "Master Volume". */
 		static const char * const							m_pcWeAbsolute;								/**< The localized text "Absolute:". */
 		static const char * const							m_pcWeNormalize;								/**< The localized text "Normalize to:". */

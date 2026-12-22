@@ -39,7 +39,7 @@ namespace lsn {
 			LSN_UI_RECT											rFilter[CAudioPageModel::LSN_FE_TOTAL];			/**< The rectangles of the filter fields. */
 			LSN_UI_RECT											rFilterCheck[CAudioPageModel::LSN_FE_TOTAL];	/**< The rectangles of the filter check boxes. */
 			LSN_UI_RECT											rInvert;										/**< The rectangle of the Invert check box. */
-			LSN_UI_RECT											rPpuInterference;								/**< The rectangle of the PPU Interference check box. */
+			LSN_UI_RECT											rSignalInterference;							/**< The rectangle of the Signal Interference check box. */
 			LSN_UI_RECT											rRp2A03;										/**< The rectangle of the RP2A03 check box. */
 			int													iW = 0;											/**< The width. */
 			int													iH = 0;											/**< The height. */
@@ -139,7 +139,7 @@ namespace lsn {
 			iY += LSN_M;
 			const int iThird = (iGroupW - LSN_M * 2) / 3;
 			gpRet.rInvert = { iInX, iY, iThird - LSN_M, LSN_LABEL + 2 };
-			gpRet.rPpuInterference = { iInX + iThird, iY, iThird - LSN_M, LSN_LABEL + 2 };
+			gpRet.rSignalInterference = { iInX + iThird, iY, iThird - LSN_M, LSN_LABEL + 2 };
 			gpRet.rRp2A03 = { iInX + iThird * 2, iY, iGroupW - LSN_M * 2 - iThird * 2, LSN_LABEL + 2 };
 			iY += LSN_LABEL + 2 + LSN_M;
 			gpRet.rCharGroup = { LSN_M, iCharY, iGroupW, iY - iCharY };
@@ -230,7 +230,7 @@ namespace lsn {
 		static constexpr int									LSN_TRACK = CPortableInputLayouts::LSN_TRACK;	/**< The height of a track bar. */
 		static constexpr int									LSN_TRACK_ROW = 28;								/**< The distance from one track-bar row to the next. */
 		static constexpr int									LSN_CHECK_ROW = 24;								/**< The distance from one check-box row to the next. */
-		static constexpr int									LSN_LABEL_W = 110;								/**< The width of the labels. */
+		static constexpr int									LSN_LABEL_W = 130;								/**< The width of the labels (wide enough for "Signal Interference:"). */
 		static constexpr int									LSN_CTRL_W = 340;								/**< The width of the controls. */
 		static constexpr int									LSN_CHECK_W = 100;								/**< The width of the check boxes. */
 		static constexpr int									LSN_EDIT_W = 90;								/**< The width of the fields. */

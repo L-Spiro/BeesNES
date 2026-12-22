@@ -28,7 +28,7 @@ namespace lsn {
 			LSN_TR_TRIANGLE,			/**< The volume of the triangle. */
 			LSN_TR_NOISE,				/**< The volume of the noise. */
 			LSN_TR_DMC,					/**< The volume of the DMC. */
-			LSN_TR_PPU_INTERFERENCE,	/**< The volume of the PPU's interference. */
+			LSN_TR_SIGNAL_INTERFERENCE,	/**< The volume of the signal interference. */
 			LSN_TR_TOTAL				/**< The number of track bars. */
 		};
 
@@ -50,7 +50,7 @@ namespace lsn {
 			LSN_CH_HPF1,				/**< The second high-pass filter. */
 			LSN_CH_HPF2,				/**< The third high-pass filter. */
 			LSN_CH_INVERT,				/**< Invert. */
-			LSN_CH_PPU_INTERFERENCE,	/**< PPU Interference. */
+			LSN_CH_SIGNAL_INTERFERENCE,	/**< Signal Interference. */
 			LSN_CH_RP2A02,				/**< The RP2A02/RP2A03 setting. */
 			LSN_CH_TOTAL				/**< The number of check boxes. */
 		};

@@ -129,7 +129,7 @@
 		A46352C0AEA78C5C49B1E267 /* LSNZipFile.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 735D973E323F079704616A7C /* LSNZipFile.cpp */; };
 		A4F1D58216BC46D05FCAC993 /* LSNVulkanDevice.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F695037E37FE769ADAAB4BE9 /* LSNVulkanDevice.cpp */; };
 		A5D5FF60CD4E9B55827ADBA4 /* LSNPulse.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 745CCDC147DEE05DA463C593 /* LSNPulse.cpp */; };
-		71EC4AFB47734D91B1D10744 /* LSNPpuInterference.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 54C59275815AC25A1F1FD932 /* LSNPpuInterference.cpp */; };
+		71EC4AFB47734D91B1D10744 /* LSNSignalInterference.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 54C59275815AC25A1F1FD932 /* LSNSignalInterference.cpp */; };
 		A6126AD3C23C2BCC0F8CC744 /* LSNDatabase.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0E48A4B86D88D0851E3E92D1 /* LSNDatabase.cpp */; };
 		A814105FE52A080F0C191962 /* LSXml.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8EAFEED346AD4DA421F59F39 /* LSXml.cpp */; };
 		AA339EA299472D3C43519222 /* LSNPortableAudioModels.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D89BC9FABBB6BC742FD9020A /* LSNPortableAudioModels.cpp */; };
@@ -379,8 +379,8 @@
 		4B66A5D7A3CA37B6A4CCFCE4 /* LSNSrgbPostProcess.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNSrgbPostProcess.h; sourceTree = "<group>"; };
 		4D459B8A1DC68ABA8BEEADF9 /* LSNVideoSettingsIo.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNVideoSettingsIo.cpp; sourceTree = "<group>"; };
 		4E05E2F8AA629AAB8D77F4C4 /* LSNDmc.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNDmc.cpp; sourceTree = "<group>"; };
-		54C59275815AC25A1F1FD932 /* LSNPpuInterference.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNPpuInterference.cpp; sourceTree = "<group>"; };
-		1916BA862924C0987B8F668E /* LSNPpuInterference.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNPpuInterference.h; sourceTree = "<group>"; };
+		54C59275815AC25A1F1FD932 /* LSNSignalInterference.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNSignalInterference.cpp; sourceTree = "<group>"; };
+		1916BA862924C0987B8F668E /* LSNSignalInterference.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNSignalInterference.h; sourceTree = "<group>"; };
 		4E0B0F489A7B6AAB0650D0EE /* LSNPortableAudioModels.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNPortableAudioModels.h; sourceTree = "<group>"; };
 		4E96A15D85CEEF56AD889025 /* demo_impl.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = demo_impl.h; sourceTree = "<group>"; };
 		4F027E4D7FBA3E2232C8BE54 /* LSNPalCrtFullFilter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNPalCrtFullFilter.cpp; sourceTree = "<group>"; };
@@ -1554,8 +1554,8 @@
 				9DED47517927399882C7A331 /* LSNLinearCounter.h */,
 				DB8242DF892EDEE9730D0139 /* LSNNoise.cpp */,
 				208732D933F3D71F704A8C93 /* LSNNoise.h */,
-				54C59275815AC25A1F1FD932 /* LSNPpuInterference.cpp */,
-				1916BA862924C0987B8F668E /* LSNPpuInterference.h */,
+				54C59275815AC25A1F1FD932 /* LSNSignalInterference.cpp */,
+				1916BA862924C0987B8F668E /* LSNSignalInterference.h */,
 				745CCDC147DEE05DA463C593 /* LSNPulse.cpp */,
 				F8E954B14D14087D0F7F4ADE /* LSNPulse.h */,
 				9C8D614490E566167AAF23A1 /* LSNSequencer.cpp */,
@@ -1980,7 +1980,7 @@
 				BC4EEB2C9C41807E20141676 /* LSNDmc.cpp in Sources */,
 				F96DAEA5A80012AFB725E311 /* LSNNoise.cpp in Sources */,
 				A5D5FF60CD4E9B55827ADBA4 /* LSNPulse.cpp in Sources */,
-				71EC4AFB47734D91B1D10744 /* LSNPpuInterference.cpp in Sources */,
+				71EC4AFB47734D91B1D10744 /* LSNSignalInterference.cpp in Sources */,
 				B51B162071C68E00F776D005 /* LSNSequencer.cpp in Sources */,
 				1F59BF05C51AE0D0CDE0083F /* LSNTriangle.cpp in Sources */,
 				1F1CC3EED372090E4205C382 /* LSNAudio.cpp in Sources */,

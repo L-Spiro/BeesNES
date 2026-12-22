@@ -85,12 +85,12 @@ namespace lsn {
 		bool											bHpf1Enable = true;
 		bool											bHpf2Enable = true;
 		bool											bInvert = true;
-		bool											bPpuInterference = false;
+		bool											bSignalInterference = false;
 		bool											bRp2A02 = false;
 		bool											bSunsoft5b = false;
-		/** The volume of the PPU's interference (the composite video signal leaking into the audio), in units of the full composite signal
+		/** The volume of the signal interference (the PPU's composite video signal and the mains hum leaking into the audio), in units of the full composite signal
 		 *	(sync to white = 1) relative to the APU's output.  The default was measured from a front-loading NES (N13721267). */
-		float											fPpuInterference = 0.023f;
+		float											fSignalInterference = 0.023f;
 	};
 
 	/** Audio-related options. */

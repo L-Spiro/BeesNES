@@ -23,11 +23,12 @@ namespace lsn {
 	};
 
 	LSN_AUDIO_PROFILE LSN_AUDIO_OPTIONS::s_apProfiles[] = {
-		//wsDevice														fLpf						fZero						fHpf0						fHpf1						fHpf2					fVolume		fP1Volume	fP2Volume	fTVolume	fNVolume	fDmcVolume	fmFilterMode	bLpfEnable	bHpf0Enable	bHpf1Enable	bHpf2Enable	bInvert	bPpuInterference	bRp2A02	bSunsoft5b	fPpuInterference
+		//wsDevice														fLpf						fZero						fHpf0						fHpf1						fHpf2					fVolume		fP1Volume	fP2Volume	fTVolume	fNVolume	fDmcVolume	fmFilterMode	bLpfEnable	bHpf0Enable	bHpf1Enable	bHpf2Enable	bInvert	bSignalInterference	bRp2A02	bSunsoft5b	fSignalInterference
 		// 1789806.67721439967863261699676513671875 Hz
 		{ LSN_LSTR( LSN_AUDIO_OPTIONS_NES_FL_N0260073 ),				18383.331849143484f,		0.0f,						128.203310801000f,			36.579855150267f,			36.579848133916f,		2.601f,		1.0f,		1.0f,		0.933f,		0.744f,		0.938f,		LSN_FM_NORMAL,	true,		true,		true,		true,		true,	false,	true,	 false,		0.023f },
 
-		{ LSN_LSTR( LSN_AUDIO_OPTIONS_NES_FL_N1151667 ),				16596.500112773516f,		0.0f,						91.670577848853171f,		37.490016890980982f,		7.9671720814703768f,	0.360f,		1.0f,		1.0f,		0.924f,		0.883f,		0.943f,		LSN_FM_NORMAL,	true,		true,		true,		true,		true,	false,	false,	 false,		0.023f },
+		// 1789774.6381226372905075550079345703125 Hz
+		{ LSN_LSTR( LSN_AUDIO_OPTIONS_NES_FL_N1151667 ),				16457.873901066176f,		0.0f,						98.410887418128f,			33.085111175402f,			8.200365634489f,		0.360f,		1.0f,		1.0f,		0.924f,		0.883f,		0.943f,		LSN_FM_NORMAL,	true,		true,		true,		true,		true,	false,	false,	 false,		0.023f },
 
 		// 1789738.95888538309372961521148681640625 Hz
 		{ LSN_LSTR( LSN_AUDIO_OPTIONS_NES_FL_N13721267 ),				17524.208150165094f,		144384.174617951474f,		97.341173341196f,			61.825863515323f,			6.059893000666f,		1.161f,		1.0f,		0.994f,		0.975f,		0.952f,		0.966f,		LSN_FM_NORMAL,	true,		true,		true,		true,		true,	false,	false,	 false,		0.023f },

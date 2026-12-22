@@ -326,11 +326,11 @@
 #define LSN_AUDIO_OPTIONS_TRI_VOLUME										&Triangle Vol:
 #define LSN_AUDIO_OPTIONS_NOISE_VOLUME										&Noise Vol:
 #define LSN_AUDIO_OPTIONS_DMC_VOLUME										D&MC Vol:
-#define LSN_AUDIO_OPTIONS_PPU_INTERFERENCE_VOLUME							PPU Interference:
+#define LSN_AUDIO_OPTIONS_SIGNAL_INTERFERENCE_VOLUME						Signal Interference:
 #define LSN_AUDIO_OPTIONS_LOCK_VOL											Loc&k Volume
 #define LSN_AUDIO_OPTIONS_INVERT											&Invert
 #define LSN_AUDIO_OPTIONS_INVERT_N											I&nvert
-#define LSN_AUDIO_OPTIONS_PPU_INTERFERENCE									PPU Interferen&ce
+#define LSN_AUDIO_OPTIONS_SIGNAL_INTERFERENCE								Signal Interferen&ce
 #define LSN_AUDIO_OPTIONS_RP2A03_4B2_40										&RP2A03 (Original Console)
 
 #define LSN_AUDIO_OPTIONS_INTERNAL											Internal

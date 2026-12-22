@@ -20,9 +20,9 @@
 #define LSN_BEESNES_SETTINGS_VERSION_TURBO		7
 /** The first settings version that saves whether the per-game input settings use the global settings. */
 #define LSN_BEESNES_SETTINGS_VERSION_INPUT_GLOBAL	8
-/** The first settings version that saves the volume of the PPU's interference (and in which the old Noise/Mains Hum setting became PPU
+/** The first settings version that saves the volume of the signal interference (and in which the old Noise/Mains Hum setting became Signal
  *	Interference). */
-#define LSN_BEESNES_SETTINGS_VERSION_PPU_INTERFERENCE	9
+#define LSN_BEESNES_SETTINGS_VERSION_SIGNAL_INTERFERENCE	9
 
 namespace lsn {
 
