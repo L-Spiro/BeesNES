@@ -222,6 +222,8 @@ namespace lsn {
 		 *
 		 * Description: The tables.
 		 */
+#pragma warning( push )
+#pragma warning( disable : 4324 )	// warning C4324: 'lsn::CPpuSignalTables::LSN_TABLES': structure was padded due to alignment specifier
 		struct LSN_TABLES {
 			LSN_TABLES();
 
@@ -232,6 +234,7 @@ namespace lsn {
 			LSN_ALIGN( 64 )
 			float													fPal[2][LSN_ENTRIES][LSN_ENTRY];					/**< The PAL signals of each index on even ([0]) and odd ([1]) scanlines. */
 		};
+#pragma warning( pop )
 
 
 		// == Members.
