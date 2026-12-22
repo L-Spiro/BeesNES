@@ -13,6 +13,13 @@
  *	thing (flat colors, borders, sync, and blanking, which is most of a frame), so such a CPU cycle costs LSN_TAPS additions in all.
  *	The dots are processed in batches of LSN_BATCH CPU cycles, so the interference is LSN_BATCH CPU cycles (about 36 microseconds)
  *	behind the APU.  The tables are built only for the running region, and only while the interference is enabled.
+ *
+ *	The coupling is fitted to recordings of a console (the 240p test suite's black, white, and SMPTE-bar screens):
+ *	- The picture couples mostly at high frequencies:  the line-rate buzz follows the picture, but its level over a frame (the brightness)
+ *		comes through at only LSN_LOW_GAIN of that (a shelf at LSN_SHELF_HZ), so a bright screen does not add a strong 60 Hz buzz.
+ *	- Sync couples at only LSN_SYNC_WEIGHT of its signal level (a black screen is almost silent at the line rate).
+ *	- The PPU's memory fetches add LSN_ACTIVITY on the scanlines it fetches on while rendering is enabled, so vertical blanking (when it
+ *		does not fetch) adds a buzz at the frame rate whatever the screen shows.
  */
 
 #pragma once
@@ -48,6 +55,11 @@ namespace lsn {
 			LSN_TAPS									= 24,											/**< The APU samples each dot contributes to (the length of the decimation filter in CPU cycles). */
 			LSN_BATCH									= 64,											/**< The CPU cycles processed at a time (and so the delay of the interference). */
 		};
+
+		static constexpr double							LSN_SYNC_WEIGHT = 0.075;						/**< How strongly sync couples, relative to the picture. */
+		static constexpr float							LSN_LOW_GAIN = 0.06f;							/**< How strongly the picture couples below LSN_SHELF_HZ, relative to above it. */
+		static constexpr double							LSN_SHELF_HZ = 3000.0;							/**< The corner of the shelf between the low and high coupling of the picture. */
+		static constexpr float							LSN_ACTIVITY = 0.22f;							/**< The level added while the PPU fetches from memory (rendering enabled on a rendered or pre-render scanline). */
 
 
 		// == Functions.
@@ -86,6 +98,9 @@ namespace lsn {
 			LSN_DYNAMIC									= 0x8000,										/**< A map flag:  the entry is the output index of the dot (the picture, the borders, and the pulse). */
 			LSN_GREY									= 0x4000,										/**< A map flag:  only the luma bits of the output index are used (the 2C02 pulse). */
 			LSN_ODD										= 0x2000,										/**< A map flag:  the scanline of the signal is odd (selects the PAL phase alternation). */
+			LSN_FETCH_START								= 0x1000,										/**< A map flag:  the PPU starts fetching on this dot (the pre-render scanline). */
+			LSN_FETCH_STOP								= 0x0800,										/**< A map flag:  the PPU stops fetching on this dot (the post-render scanline). */
+			LSN_FETCH_MASK								= LSN_FETCH_START | LSN_FETCH_STOP,				/**< The map flags that change the fetching. */
 			LSN_DELAY_MASK								= 0x0003,										/**< The map bits that give how many dots earlier the output index is read (the 2C07 picture). */
 			LSN_ENTRY_MASK								= 0x03FF,										/**< The map bits that give the fixed entry (sync or color burst). */
 		};
@@ -119,6 +134,8 @@ namespace lsn {
 			std::vector<uint8_t>						vCycleStep;										/**< Per variant, the CPU cycles from the start of the dot to the start of the next dot (0 or 1). */
 			std::vector<uint8_t>						vGroupLen;										/**< Per variant, the dots in its group if the variant starts a group, otherwise 0. */
 			std::vector<uint16_t>						vGroupIdx;										/**< Per variant, the index of its group if the variant starts a group. */
+			std::vector<float>							vStep;											/**< Per variant, the LSN_TAPS contributions of a step of 1 at the start of a dot, less 1 (the step itself is added to every later sample), with room to align them. */
+			const float *								pfStep = nullptr;								/**< The aligned steps. */
 		};
 
 
@@ -129,6 +146,7 @@ namespace lsn {
 		const uint8_t *									m_pui8CycleStep = nullptr;						/**< The CPU-cycle steps per variant (m_ptTables->vCycleStep). */
 		const uint8_t *									m_pui8GroupLen = nullptr;						/**< The group lengths per variant (m_ptTables->vGroupLen). */
 		const uint16_t *								m_pui16GroupIdx = nullptr;						/**< The group indices per variant (m_ptTables->vGroupIdx). */
+		const float *									m_pfStep = nullptr;								/**< The steps per variant (m_ptTables->pfStep). */
 		std::vector<uint16_t>							m_vMap;											/**< What each dot of a frame shows (row by row, as in CPpuBase::LSN_DOT_FRAME). */
 		uint64_t										m_ui64NextCycle = 0;							/**< The PPU cycle of the next dot to add. */
 		size_t											m_sHead = 0;									/**< The accumulator index of the next APU sample to finish. */
@@ -141,10 +159,18 @@ namespace lsn {
 		uint32_t										m_ui32ReadIdx = 0;								/**< The index of the next finished APU sample to return. */
 		uint32_t										m_ui32WriteIdx = 0;								/**< The index at which the next finished APU sample is written. */
 		uint32_t										m_ui32CpuDiv = 12;								/**< The master clocks per CPU cycle. */
+		uint32_t										m_ui32Lines = 262;								/**< The scanlines per frame. */
+		float											m_fLevel = 0.0f;								/**< The fetch level added to every finished sample. */
+		float											m_fShelf = 0.0f;								/**< The low-passed picture, of which (1 - LSN_LOW_GAIN) is removed. */
+		float											m_fShelfK = 0.0f;								/**< The coefficient of the low pass of the shelf. */
 		LSN_PPU_METRICS									m_pmRegion = LSN_PM_UNKNOWN;					/**< The region. */
 		bool											m_bSynced = false;								/**< False until the position has been matched to the PPU. */
 		bool											m_bAvx = false;									/**< True if AVX can be used. */
+		bool											m_bFetchLine = false;							/**< True while the next dot is on a scanline on which the PPU fetches (if rendering is enabled). */
+		bool											m_bRendering = false;							/**< The rendering state of the last batch. */
+		bool											m_bLineKnown = false;							/**< False until m_bFetchLine has been found after a sync. */
 		alignas( 32 ) float								m_fAcc[LSN_ACC_SIZE] = {};						/**< The APU samples being accumulated. */
+		float											m_fStepAcc[LSN_ACC_SIZE] = {};					/**< The band-limited edges of the fetch level being accumulated (kept apart from the picture so they skip the shelf). */
 		float											m_fReady[LSN_READY_SIZE] = {};					/**< The finished APU samples waiting to be returned. */
 
 
@@ -177,6 +203,20 @@ namespace lsn {
 		inline void										Finish();
 
 		/**
+		 * Changes the fetch level at the start of the next dot to add.
+		 *
+		 * \param _fDelta The change in the level.
+		 */
+		void											Step( float _fDelta );
+
+		/**
+		 * Sets the fetching state from the next dot's position in its frame, without a step (after a sync).
+		 *
+		 * \param _sPos The position of the next dot in its frame.
+		 */
+		void											FindLine( size_t _sPos );
+
+		/**
 		 * Adds the LSN_TAPS contributions of a dot or a group to the accumulator.
 		 *
 		 * \param _pfDst The accumulator, at the APU sample of the dot's CPU cycle.
@@ -205,12 +245,17 @@ namespace lsn {
 	 */
 	inline void CPpuInterference::Finish() {
 		while ( m_ui32Ahead ) {
-			m_fReady[(m_ui32WriteIdx++)&(LSN_READY_SIZE-1)] = m_fAcc[m_sHead];
+			const float fThis = m_fAcc[m_sHead];
+			m_fShelf += m_fShelfK * (fThis - m_fShelf);
+			m_fReady[(m_ui32WriteIdx++)&(LSN_READY_SIZE-1)] = fThis - (1.0f - LSN_LOW_GAIN) * m_fShelf + m_fStepAcc[m_sHead] + m_fLevel;
 			m_fAcc[m_sHead] = 0.0f;
+			m_fStepAcc[m_sHead] = 0.0f;
 			--m_ui32Ahead;
 			if LSN_UNLIKELY( ++m_sHead == LSN_ACC_WRAP ) {
 				std::memmove( m_fAcc, m_fAcc + m_sHead, (LSN_TAPS + 4) * sizeof( float ) );
 				std::memset( m_fAcc + LSN_TAPS + 4, 0, (LSN_ACC_SIZE - (LSN_TAPS + 4)) * sizeof( float ) );
+				std::memmove( m_fStepAcc, m_fStepAcc + m_sHead, (LSN_TAPS + 4) * sizeof( float ) );
+				std::memset( m_fStepAcc + LSN_TAPS + 4, 0, (LSN_ACC_SIZE - (LSN_TAPS + 4)) * sizeof( float ) );
 				m_sHead = 0;
 			}
 		}

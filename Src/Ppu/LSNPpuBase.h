@@ -101,6 +101,13 @@ namespace lsn {
 			return dfPrev.vDots.data();
 		}
 
+		/**
+		 * Determines whether rendering (the background or sprites) is enabled, so the PPU fetches from memory on the rendered scanlines.
+		 *
+		 * \return Returns true if rendering is enabled.
+		 */
+		inline bool										RenderingEnabled() const { return m_bRenderingEnabled; }
+
 
 	protected :
 		// == Enumerations.
@@ -118,6 +125,7 @@ namespace lsn {
 		std::atomic<uint64_t>							m_aui64DotFramesDone = 0;						/**< The number of frames of dots completed since the last reset. */
 		uint16_t *										m_pui16Dots = nullptr;							/**< The dots of the frame being written. */
 		bool											m_bDotFrameStart = true;						/**< True when the next dot is the first dot of a frame. */
+		bool											m_bRenderingEnabled = false;					/**< True when rendering (the background or sprites) is enabled. */
 
 
 		// == Functions.

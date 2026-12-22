@@ -2201,6 +2201,7 @@ namespace lsn {
 			ppPpu->m_bShowBg = !!_tNewVal.s.ui8ShowBackground;
 			ppPpu->m_bShowSprites = !!_tNewVal.s.ui8ShowSprites;
 			ppPpu->m_bRendering = bool( ppPpu->m_bShowBg | ppPpu->m_bShowSprites );
+			ppPpu->m_bRenderingEnabled = ppPpu->m_bRendering;
 			if ( bWasRendering && !ppPpu->m_bRendering ) { ppPpu->DriveIdleAddress(); }
 
 			if ( bWasRendering != ppPpu->m_bRendering &&

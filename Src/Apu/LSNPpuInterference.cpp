@@ -87,6 +87,8 @@ namespace lsn {
 		m_pfGroups = nullptr;
 		m_pui8GroupLen = nullptr;
 		m_pui16GroupIdx = nullptr;
+		m_pfStep = nullptr;
+		m_fLevel = 0.0f;
 		m_ptTables.reset();
 		m_bSynced = false;
 	}
@@ -119,6 +121,10 @@ namespace lsn {
 							case CPpuSignalExport::LSN_DK_BORDER : { ui16Code = uint16_t( LSN_DYNAMIC ) | ui16Odd; break; }
 							case CPpuSignalExport::LSN_DK_PICTURE : { ui16Code = uint16_t( LSN_DYNAMIC | ui16Delay ) | ui16Odd; break; }
 							default : { ui16Code = LSN_SKIP; }
+						}
+						if ( X == 0 && (Y == 240 || Y == tTiming.ui32Lines - 1) ) {
+							if ( ui16Code == LSN_SKIP ) { ui16Code = uint16_t( CPpuSignalTables::LSN_BLANK ) | ui16Odd; }
+							ui16Code |= (Y == 240) ? uint16_t( LSN_FETCH_STOP ) : uint16_t( LSN_FETCH_START );
 						}
 						m_vMap[size_t( Y )*ui32Width+X] = ui16Code;
 					}
@@ -153,6 +159,12 @@ namespace lsn {
 			m_pfGroups = m_ptTables->pfGroups;
 			m_pui8GroupLen = m_ptTables->vGroupLen.data();
 			m_pui16GroupIdx = m_ptTables->vGroupIdx.data();
+			m_pfStep = m_ptTables->pfStep;
+			m_ui32Lines = tTiming.ui32Lines;
+			{
+				const double dCpuHz = double( tTiming.ui64Master ) * 2.0 / double( tTiming.ui64MasterDiv ) / double( ui32Spc );
+				m_fShelfK = float( 1.0 - std::exp( -2.0 * std::numbers::pi * LSN_SHELF_HZ / dCpuHz ) );
+			}
 			m_ui32Groups = m_ptTables->ui32Groups;
 			m_ui32ParityMask = m_ptTables->ui32Parities - 1;
 			m_bAvx = CUtilities::IsAvxSupported();
@@ -178,7 +190,13 @@ namespace lsn {
 		const uint64_t ui64End = _pbPpu.GetCycleCount();
 		if LSN_UNLIKELY( !m_bSynced || ui64End < m_ui64NextCycle || ui64End - m_ui64NextCycle > LSN_MAX_GAP ) {
 			Sync( ui64End );
+			m_bRendering = _pbPpu.RenderingEnabled();
 			return;
+		}
+		const bool bRendering = _pbPpu.RenderingEnabled();
+		if LSN_UNLIKELY( bRendering != m_bRendering ) {
+			m_bRendering = bRendering;
+			if ( m_bLineKnown && m_bFetchLine ) { Step( bRendering ? LSN_ACTIVITY : -LSN_ACTIVITY ); }
 		}
 		const uint16_t * pui16Map = m_vMap.data();
 		const size_t sMapSize = m_vMap.size();
@@ -199,6 +217,7 @@ namespace lsn {
 					Sync( ui64End );
 					return;
 				}
+				if LSN_UNLIKELY( !m_bLineKnown ) { FindLine( sPos ); }
 			}
 			const uint32_t ui32Len = m_pui8GroupLen[m_ui32Variant];
 			if LSN_LIKELY( ui32Len ) {
@@ -237,6 +256,11 @@ namespace lsn {
 				if ( ui16Code != LSN_SKIP ) {
 					const size_t sRow = size_t( m_ui32Variant * ui32Parities + ((ui16Code >> 13) & m_ui32ParityMask) ) * LSN_TAPS;
 					Accumulate( m_fAcc + m_sHead + m_ui32Ahead, m_pfTable + aEntry( ui16Code, sPos ) * sEntryStride + sRow );
+					if LSN_UNLIKELY( ui16Code & LSN_FETCH_MASK ) {
+						const bool bFetch = (ui16Code & LSN_FETCH_START) != 0;
+						if ( m_bLineKnown && bFetch != m_bFetchLine && m_bRendering ) { Step( bFetch ? LSN_ACTIVITY : -LSN_ACTIVITY ); }
+						m_bFetchLine = bFetch;
+					}
 				}
 				m_ui32Ahead += m_pui8CycleStep[m_ui32Variant];
 				if ( ++m_ui32Variant == m_ui32Variants ) { m_ui32Variant = 0; }
@@ -260,7 +284,36 @@ namespace lsn {
 		m_sHead = 0;
 		m_ui32ReadIdx = m_ui32WriteIdx = 0;
 		std::memset( m_fAcc, 0, sizeof( m_fAcc ) );
+		std::memset( m_fStepAcc, 0, sizeof( m_fStepAcc ) );
+		m_fShelf = 0.0f;
+		m_bLineKnown = false;
 		m_bSynced = true;
+	}
+
+	/**
+	 * Changes the fetch level at the start of the next dot to add.
+	 *
+	 * \param _fDelta The change in the level.
+	 */
+	void CPpuInterference::Step( float _fDelta ) {
+		float * pfDst = m_fStepAcc + m_sHead;
+		for ( uint32_t I = 0; I < m_ui32Ahead; ++I ) { pfDst[I] -= _fDelta; }
+		pfDst += m_ui32Ahead;
+		const float * pfStep = m_pfStep + size_t( m_ui32Variant ) * LSN_TAPS;
+		for ( uint32_t I = 0; I < LSN_TAPS; ++I ) { pfDst[I] += _fDelta * pfStep[I]; }
+		m_fLevel += _fDelta;
+	}
+
+	/**
+	 * Sets the fetching state from the next dot's position in its frame, without a step (after a sync).
+	 *
+	 * \param _sPos The position of the next dot in its frame.
+	 */
+	void CPpuInterference::FindLine( size_t _sPos ) {
+		const size_t sLine = _sPos / 341;
+		m_bFetchLine = sLine < 240 || sLine == m_ui32Lines - 1;
+		m_fLevel = (m_bFetchLine && m_bRendering) ? LSN_ACTIVITY : 0.0f;
+		m_bLineKnown = true;
 	}
 
 	/**
@@ -322,6 +375,20 @@ namespace lsn {
 		const double dBlank = _bPal ? CPpuSignalTables::m_fPalBlank : CPpuSignalTables::m_fNtscBlank;
 		const double dNorm = 1.0 / (1.1 - dSync);
 
+		_ptTables.vStep.assign( size_t( _ptTables.ui32Variants ) * LSN_TAPS + 8, 0.0f );
+		float * pfStep = _ptTables.vStep.data();
+		while ( (reinterpret_cast<uintptr_t>(pfStep) & 31) != 0 ) { ++pfStep; }
+		_ptTables.pfStep = pfStep;
+		for ( uint32_t V = 0; V < _ptTables.ui32Variants; ++V ) {
+			const int64_t i64Offset = int64_t( (ui32Spd * V) % ui32Spc );
+			for ( uint32_t M = 0; M < LSN_TAPS; ++M ) {
+				const int64_t i64Last = std::min<int64_t>( int64_t( M ) * ui32Spc - i64Offset, int64_t( sTaps ) - 1 );
+				double dSum = 0.0;
+				for ( int64_t I = 0; I <= i64Last; ++I ) { dSum += vKernel[size_t( I )]; }
+				pfStep[size_t( V )*LSN_TAPS+M] = float( dSum - 1.0 );
+			}
+		}
+
 		const size_t sRows = size_t( CPpuSignalTables::LSN_ENTRIES ) * _ptTables.ui32Variants * _ptTables.ui32Parities;
 		_ptTables.vTable.assign( sRows * LSN_TAPS + 8, 0.0f );
 		float * pfTable = _ptTables.vTable.data();
@@ -334,6 +401,7 @@ namespace lsn {
 		_ptTables.pfGroups = pfGroups;
 
 		for ( size_t E = 0; E < CPpuSignalTables::LSN_ENTRIES; ++E ) {
+			const double dWeight = (E == CPpuSignalTables::LSN_SYNC) ? LSN_SYNC_WEIGHT : 1.0;
 			for ( uint32_t V = 0; V < _ptTables.ui32Variants; ++V ) {
 				const uint32_t ui32Offset = (ui32Spd * V) % ui32Spc;
 				const uint32_t ui32Phase = (ui32Spd * (V + 1)) % ui32Phases;
@@ -345,7 +413,7 @@ namespace lsn {
 						for ( uint32_t J = 0; J < ui32Spd; ++J ) {
 							const int64_t i64Tap = int64_t( M ) * ui32Spc - int64_t( ui32Offset + J );
 							if ( i64Tap < 0 || i64Tap >= int64_t( sTaps ) ) { continue; }
-							dAcc += vKernel[size_t( i64Tap )] * ((double( pfSignal[J] ) - dBlank) * dNorm);
+							dAcc += vKernel[size_t( i64Tap )] * ((double( pfSignal[J] ) - dBlank) * dNorm * dWeight);
 						}
 						pfDst[M] = float( dAcc );
 					}
