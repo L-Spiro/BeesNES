@@ -1916,6 +1916,10 @@ namespace lsn {
 			paApu->m_ui8Registers[0x17] = _ui8Val;
 			paApu->m_dvRegisters3_4017.WriteWithDelay( _ui8Val );
 			paApu->m_ui8Last4017 = _ui8Val;
+			if ( _ui8Val & 0b01000000 ) {
+				paApu->m_bFrameIrqFlag = false;
+				paApu->m_piIrqTarget->ClearIrq( LSN_IS_APU );
+			}
 			if LSN_LIKELY( !paApu->m_ui8FrameClockWait ) {
 				// 2 ticks if the tick after next is an APU cycle (even m_ui64Cycles), otherwise 3.  The first write starts the wait, so the second
 				//	write of a read-modify-write does not delay the clocks.
