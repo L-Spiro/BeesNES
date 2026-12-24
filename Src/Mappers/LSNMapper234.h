@@ -54,7 +54,7 @@ namespace lsn {
 			SanitizeRegs<PgmBankSize(), ChrBankSize()>();
 			m_ui8Reg80 = m_ui8RegE8 = 0;
 			m_sPgmMask = m_prRom->vPrgRom.size() - 1;
-			m_sChrMask = m_prRom->vChrRom.size() - 1;
+			m_sChrMask = m_sChrDataSize - 1;
 			/*SetPgmBank<0, PgmBankSize()>( (m_ui8Bank & 0b1100) | 0x3 );
 			SetPgmBank<1, PgmBankSize()>( m_ui8Bank );*/
 		}
@@ -207,7 +207,7 @@ namespace lsn {
 				sOff = ((pmThis->m_ui8Reg80 & 0b1111) << 2) | ((pmThis->m_ui8RegE8 >> 4) & 0b11); 
 			}
 			sOff *= ChrBankSize();
-			_ui8Ret = pmThis->m_prRom->vChrRom.data()[(sOff+_ui16Parm1)&pmThis->m_sChrMask];
+			_ui8Ret = pmThis->m_pui8ChrData[(sOff+_ui16Parm1)&pmThis->m_sChrMask];
 		}
 
 		/**

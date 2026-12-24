@@ -288,6 +288,23 @@ namespace lsn {
 		 */
 		virtual void									InitWithRom( LSN_ROM &_rRom, CCpuBase * _pcbCpuBase, CPpuBase * _ppbPpuBase, CInterruptable * _piInter, CBussable * _pbPpuBus ) {
 			m_prRom = &_rRom;
+			m_vChrRamEx.clear();
+			if ( _rRom.vChrRom.size() ) {
+				m_pui8ChrData = _rRom.vChrRom.data();
+				m_sChrDataSize = _rRom.vChrRom.size();
+			}
+			else {
+				size_t sSize = size_t( std::max( _rRom.i32ChrRamSize, 0 ) ) + size_t( std::max( _rRom.i32SaveChrRamSize, 0 ) );
+				sSize = (std::max( sSize, sizeof( m_ui8DefaultChrRam ) ) + 0x3FF) & ~size_t( 0x3FF );
+				if ( sSize > sizeof( m_ui8DefaultChrRam ) ) {
+					m_vChrRamEx.resize( sSize );
+					m_pui8ChrData = m_vChrRamEx.data();
+				}
+				else {
+					m_pui8ChrData = m_ui8DefaultChrRam;
+				}
+				m_sChrDataSize = sSize;
+			}
 			m_pcbCpu = _pcbCpuBase;
 			m_ppbPpu = _ppbPpuBase;
 			m_pbPpuBus = _pbPpuBus;
@@ -312,6 +329,24 @@ namespace lsn {
 			}
 			else {
 				ApplyStdChrRom( _pbPpuBus );
+			}
+		}
+
+		/**
+		 * When the ROM has no CHR ROM, pairs every PPU address that a ChrBankRead() function reads with the matching ChrBankWrite() function so
+		 *	that CHR RAM is banked the same way for writes as for reads.  Call after ApplyMap().
+		 *
+		 * \param _pbPpuBus A pointer to the PPU bus.
+		 */
+		void											ApplyChrRamWrites( CPpuBus * _pbPpuBus ) {
+			if ( !m_prRom || m_prRom->vChrRom.size() ) { return; }
+			for ( uint32_t I = LSN_PPU_PATTERN_TABLES; I < LSN_PPU_NAMETABLES; ++I ) {
+				const CPpuBus::LSN_ADDR_ACCESSOR & aaAcc = _pbPpuBus->GetAccessor( uint16_t( I ) );
+				if ( aaAcc.pvReaderParm0 != this ) { continue; }
+				CPpuBus::PfWriteFunc pfWrite = ChrWriteForRead( aaAcc.pfReader );
+				if ( pfWrite ) {
+					_pbPpuBus->SetWriteFunc( uint16_t( I ), pfWrite, this, aaAcc.ui16ReaderParm1 );
+				}
 			}
 		}
 
@@ -436,6 +471,12 @@ namespace lsn {
 		uint8_t											m_ui8ChrBanks[32];
 		/** If the ROM CHR size is 0, it uses CHR RAM instead. */
 		uint8_t											m_ui8DefaultChrRam[8*1024];
+		/** CHR RAM larger than m_ui8DefaultChrRam (no CHR ROM). */
+		std::vector<uint8_t>							m_vChrRamEx;
+		/** The CHR data that ChrBankRead() banks: the CHR ROM, or the CHR RAM if there is no CHR ROM. */
+		uint8_t *										m_pui8ChrData = nullptr;
+		/** The size of m_pui8ChrData. */
+		size_t											m_sChrDataSize = 0;
 		/** The ROM used to initialize this mapper. */
 		LSN_ROM *										m_prRom = nullptr;
 		/** The CPU, for reading information such as cycle counts and for sending IRQ's. */
@@ -544,7 +585,54 @@ namespace lsn {
 		template <unsigned _uReg, unsigned _uSize>
 		static void LSN_FASTCALL						ChrBankRead( void * _pvParm0, uint16_t _ui16Parm1, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
 			CMapperBase * pmThis = reinterpret_cast<CMapperBase *>(_pvParm0);
-			_ui8Ret = pmThis->m_prRom->vChrRom.data()[size_t(_ui16Parm1)+(size_t(pmThis->m_ui8ChrBanks[_uReg])*_uSize)];
+			_ui8Ret = pmThis->m_pui8ChrData[size_t(_ui16Parm1)+(size_t(pmThis->m_ui8ChrBanks[_uReg])*_uSize)];
+		}
+
+		/**
+		 * Writes to CHR RAM using m_ui8ChrBanks[_uReg] to select a bank among _uSize-sized banks (the write counterpart of ChrBankRead()).
+		 *
+		 * \param _pvParm0 A data value assigned to this address.
+		 * \param _ui16Parm1 A 16-bit parameter assigned to this address.  Typically this will be the address to write to _pui8Data.
+		 * \param _pui8Data The buffer to which to write.
+		 * \param _ui8Val The value to write.
+		 * \tparam _uReg The register index.
+		 * \tparam _uSize The bank size.
+		 */
+		template <unsigned _uReg, unsigned _uSize>
+		static void LSN_FASTCALL						ChrBankWrite( void * _pvParm0, uint16_t _ui16Parm1, uint8_t * /*_pui8Data*/, uint8_t _ui8Val ) {
+			CMapperBase * pmThis = reinterpret_cast<CMapperBase *>(_pvParm0);
+			pmThis->m_pui8ChrData[size_t(_ui16Parm1)+(size_t(pmThis->m_ui8ChrBanks[_uReg])*_uSize)] = _ui8Val;
+		}
+
+		/**
+		 * Gets the ChrBankWrite() function that matches a ChrBankRead() function.
+		 *
+		 * \param _pfRead The read function.
+		 * \return Returns the matching write function, or nullptr if _pfRead is not a ChrBankRead() function.
+		 */
+		static CPpuBus::PfWriteFunc						ChrWriteForRead( CPpuBus::PfReadFunc _pfRead ) {
+			if ( _pfRead == &ChrBankRead_2000 ) { return &ChrBankWrite<0, 0x2000>; }
+			if ( _pfRead == &ChrBankRead_1000 ) { return &ChrBankWrite<0, 0x1000>; }
+			if ( _pfRead == &ChrBankRead_0800 ) { return &ChrBankWrite<0, 0x0800>; }
+			CPpuBus::PfWriteFunc pfRet = nullptr;
+			ChrWriteForReadSize<0x0400>( _pfRead, pfRet, std::make_integer_sequence<unsigned, 8>() );
+			ChrWriteForReadSize<0x0800>( _pfRead, pfRet, std::make_integer_sequence<unsigned, 8>() );
+			ChrWriteForReadSize<0x1000>( _pfRead, pfRet, std::make_integer_sequence<unsigned, 8>() );
+			ChrWriteForReadSize<0x2000>( _pfRead, pfRet, std::make_integer_sequence<unsigned, 8>() );
+			return pfRet;
+		}
+
+		/**
+		 * Finds the ChrBankWrite() function that matches a ChrBankRead() function among the registers of one bank size.
+		 *
+		 * \param _pfRead The read function.
+		 * \param _pfRet Receives the matching write function if one is found.
+		 * \tparam _uSize The bank size.
+		 * \tparam _uRegs The register indices.
+		 */
+		template <unsigned _uSize, unsigned ... _uRegs>
+		static void										ChrWriteForReadSize( CPpuBus::PfReadFunc _pfRead, CPpuBus::PfWriteFunc &_pfRet, std::integer_sequence<unsigned, _uRegs...> ) {
+			((_pfRead == &ChrBankRead<_uRegs, _uSize> ? (_pfRet = &ChrBankWrite<_uRegs, _uSize>, 0) : 0), ...);
 		}
 
 		/**
@@ -656,7 +744,7 @@ namespace lsn {
 		 */
 		template <unsigned _uSize>
 		uint8_t											GetChrBank( int16_t _i16Bank ) {
-			size_t stBanks = m_prRom->vChrRom.size() / _uSize;
+			size_t stBanks = m_sChrDataSize / _uSize;
 			if ( stBanks ) {
 				size_t stIdx;
 				if ( _i16Bank < 0 ) {
@@ -836,7 +924,7 @@ namespace lsn {
 		 */
 		static void LSN_FASTCALL						DefaultChrRamRead( void * _pvParm0, uint16_t _ui16Parm1, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
 			CMapperBase * pmThis = reinterpret_cast<CMapperBase *>(_pvParm0);
-			_ui8Ret = pmThis->m_ui8DefaultChrRam[_ui16Parm1];
+			_ui8Ret = pmThis->m_pui8ChrData[_ui16Parm1];
 		}
 
 		/**
@@ -849,7 +937,7 @@ namespace lsn {
 		 */
 		static void LSN_FASTCALL						DefaultChrRamWrite( void * _pvParm0, uint16_t _ui16Parm1, uint8_t * /*_pui8Data*/, uint8_t _ui8Val ) {
 			CMapperBase * pmThis = reinterpret_cast<CMapperBase *>(_pvParm0);
-			pmThis->m_ui8DefaultChrRam[_ui16Parm1] = _ui8Val;
+			pmThis->m_pui8ChrData[_ui16Parm1] = _ui8Val;
 		}
 
 		/**

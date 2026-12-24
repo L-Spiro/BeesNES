@@ -132,10 +132,12 @@ namespace lsn {
 					}
 				}
 			}
+			if ( !(uint32_t( m_uiNumChannels ) * m_uiBytesPerSample) ) { return false; }
 			
 			for ( size_t I = 0; I < ceChunks.size(); ++I ) {
 				switch ( ceChunks[I].u.uiName ) {
 					case LSN_C_DATA : {		// "data"
+						if ( !(uint32_t( m_uiNumChannels ) * m_uiBytesPerSample) ) { return false; }
 						m_ui32OriginalSampleCount = ceChunks[I].uiSize / (m_uiNumChannels * m_uiBytesPerSample);
 						if ( !(_ui32LoadFlags & LSN_LF_DATA) ) { break; }
 
@@ -224,6 +226,7 @@ namespace lsn {
 #define LSN_PTR( TYPE, OFFSET )						LSN_PTR_SIZE( TYPE, OFFSET, sizeof( TYPE ) )
 #define LSN_READ_32( VAL )							pui32Scratch = LSN_PTR( uint32_t, stOffset ); if ( !pui32Scratch ) { return false; } stOffset += sizeof( uint32_t ); VAL = (*pui32Scratch)
 #define LSN_READ_STRUCT( TYPE, VAL )				VAL = LSN_PTR( TYPE, stOffset ); if ( !VAL ) { return false; } stOffset += sizeof( TYPE )
+#define LSN_CHUNK_PTR( TYPE, OFFSET, SIZE )			(size_t( OFFSET ) + sizeof( LSN_CHUNK_HEADER ) + size_t( SIZE )) > _vData.size() ? nullptr : reinterpret_cast<const TYPE *>(&_vData[OFFSET])
 
 
 		//do {
@@ -243,14 +246,14 @@ namespace lsn {
 				LSN_READ_32( ceThis.uiSize );
 
 				ceChunks.push_back( ceThis );
-				stOffset += ceThis.uiSize;
+				stOffset += size_t( ceThis.uiSize ) + (ceThis.uiSize & 1);
 			}
 
 			// Do the format chunk first.
 			for ( size_t I = 0; I < ceChunks.size(); ++I ) {
 				switch ( ceChunks[I].u.uiName ) {
 					case LSN_C_FMT_ : {		// "fmt "
-						const LSN_FMT_CHUNK * pfcFmt = LSN_PTR_SIZE( LSN_FMT_CHUNK, ceChunks[I].uiOffset, ceChunks[I].uiSize );
+						const LSN_FMT_CHUNK * pfcFmt = LSN_CHUNK_PTR( LSN_FMT_CHUNK, ceChunks[I].uiOffset, ceChunks[I].uiSize );
 						if ( !pfcFmt ) { return false; }
 
 						if ( !LoadFmt( pfcFmt ) ) { return false; }
@@ -258,12 +261,14 @@ namespace lsn {
 					}
 				}
 			}
+			if ( !(uint32_t( m_uiNumChannels ) * m_uiBytesPerSample) ) { return false; }
 
 			for ( size_t I = 0; I < ceChunks.size(); ++I ) {
 				switch ( ceChunks[I].u.uiName ) {
 					case LSN_C_DATA : {		// "data"
-						const LSN_DATA_CHUNK * pfcData = LSN_PTR_SIZE( LSN_DATA_CHUNK, ceChunks[I].uiOffset, ceChunks[I].uiSize );
+						const LSN_DATA_CHUNK * pfcData = LSN_CHUNK_PTR( LSN_DATA_CHUNK, ceChunks[I].uiOffset, ceChunks[I].uiSize );
 						if ( !pfcData ) { return false; }
+						if ( !(uint32_t( m_uiNumChannels ) * m_uiBytesPerSample) ) { return false; }
 						m_ui32OriginalSampleCount = pfcData->chHeader.uiSize / (m_uiNumChannels * m_uiBytesPerSample);
 
 						if ( !(_ui32LoadFlags & LSN_LF_DATA) ) { break; }
@@ -272,7 +277,7 @@ namespace lsn {
 					}
 					case LSN_C_SMPL : {		// "smpl"
 						if ( !(_ui32LoadFlags & LSN_LF_SMPL) ) { break; }
-						const LSN_SMPL_CHUNK * pfcSmpl = LSN_PTR_SIZE( LSN_SMPL_CHUNK, ceChunks[I].uiOffset, ceChunks[I].uiSize );
+						const LSN_SMPL_CHUNK * pfcSmpl = LSN_CHUNK_PTR( LSN_SMPL_CHUNK, ceChunks[I].uiOffset, ceChunks[I].uiSize );
 						if ( !pfcSmpl ) { return false; }
 
 						if ( !LoadSmpl( pfcSmpl ) ) { return false; }
@@ -280,7 +285,7 @@ namespace lsn {
 					}
 					case LSN_C_LIST : {		// "LIST"
 						if ( !(_ui32LoadFlags & LSN_LF_LIST) ) { break; }
-						const LSN_LIST_CHUNK * plcList = LSN_PTR_SIZE( LSN_LIST_CHUNK, ceChunks[I].uiOffset, ceChunks[I].uiSize );
+						const LSN_LIST_CHUNK * plcList = LSN_CHUNK_PTR( LSN_LIST_CHUNK, ceChunks[I].uiOffset, ceChunks[I].uiSize );
 						if ( !plcList ) { return false; }
 
 						if ( !LoadList( plcList ) ) { return false; }
@@ -288,7 +293,7 @@ namespace lsn {
 					}
 					case LSN_C_ID3_ : {		// "id3 "
 						if ( !(_ui32LoadFlags & LSN_LF_ID3) ) { break; }
-						const LSN_ID3_CHUNK * picList = LSN_PTR_SIZE( LSN_ID3_CHUNK, ceChunks[I].uiOffset, ceChunks[I].uiSize );
+						const LSN_ID3_CHUNK * picList = LSN_CHUNK_PTR( LSN_ID3_CHUNK, ceChunks[I].uiOffset, ceChunks[I].uiSize );
 						if ( !picList ) { return false; }
 
 						if ( !LoadId3( picList ) ) { return false; }
@@ -296,7 +301,7 @@ namespace lsn {
 					}
 					case LSN_C_INST : {		// "inst"
 						if ( !(_ui32LoadFlags & LSN_LF_INST) ) { break; }
-						const LSN_INST_CHUNK * picList = LSN_PTR_SIZE( LSN_INST_CHUNK, ceChunks[I].uiOffset, ceChunks[I].uiSize );
+						const LSN_INST_CHUNK * picList = LSN_CHUNK_PTR( LSN_INST_CHUNK, ceChunks[I].uiOffset, ceChunks[I].uiSize );
 						if ( !picList ) { return false; }
 
 						if ( !LoadInst( picList ) ) { return false; }
@@ -308,6 +313,7 @@ namespace lsn {
 		//} while ( stOffset < _vData.size() );
 
 
+#undef LSN_CHUNK_PTR
 #undef LSN_READ_STRUCT
 #undef LSN_READ_32
 #undef LSN_PTR
@@ -937,6 +943,7 @@ namespace lsn {
 	 * \return Returns true if everything loaded fine.
 	 */
 	bool CWavFile::LoadFmt( const LSN_FMT_CHUNK * _pfcChunk ) {
+		if ( _pfcChunk->chHeader.uiSize < offsetof( LSN_FMT_CHUNK, uiExtraParamSize ) - sizeof( LSN_CHUNK_HEADER ) ) { return false; }
 		m_uiNumChannels = _pfcChunk->uiNumChannels;
 		m_uiSampleRate = _pfcChunk->uiSampleRate;
 		m_uiBitsPerSample = _pfcChunk->uiBitsPerSample;
@@ -952,6 +959,7 @@ namespace lsn {
 	 * \return Returns true if everything loaded fine.
 	 */
 	bool CWavFile::LoadData( const LSN_DATA_CHUNK * _pdcChunk, uint32_t _ui32StartSample, uint32_t _ui32EndSample ) {
+		if ( !(uint32_t( m_uiNumChannels ) * m_uiBytesPerSample) ) { return false; }
 		_ui32EndSample = std::min<uint32_t>( _ui32EndSample, _pdcChunk->chHeader.uiSize / (m_uiNumChannels * m_uiBytesPerSample) );
 		_ui32StartSample = std::min<uint32_t>( _ui32StartSample, _ui32EndSample );
 		size_t sTotalSamples = std::min<size_t>( _ui32EndSample - _ui32StartSample, _pdcChunk->chHeader.uiSize / (m_uiNumChannels * m_uiBytesPerSample) - _ui32StartSample ) * m_uiNumChannels;
@@ -973,8 +981,11 @@ namespace lsn {
 	 * \return Returns true if everything loaded fine.
 	 */
 	bool CWavFile::LoadSmpl( const LSN_SMPL_CHUNK * _pscChunk ) {
+		const size_t sFixed = offsetof( LSN_SMPL_CHUNK, lpLoops ) - sizeof( LSN_CHUNK_HEADER );
+		if ( _pscChunk->chHeader.uiSize < sFixed ) { return false; }
 		m_uiBaseNote = _pscChunk->uiMIDIUnityNote;
-		for ( size_t I = 0; I < _pscChunk->uiNumSampleLoops; ++I ) {
+		const size_t sLoops = std::min<size_t>( _pscChunk->uiNumSampleLoops, (_pscChunk->chHeader.uiSize - sFixed) / sizeof( LSN_LOOP_POINT ) );
+		for ( size_t I = 0; I < sLoops; ++I ) {
 			if ( _pscChunk->lpLoops[I].uiStart < m_vSamples.size() && _pscChunk->lpLoops[I].uiEnd < m_vSamples.size() ) {
 				m_vLoops.push_back( _pscChunk->lpLoops[I] );
 			}
@@ -989,6 +1000,7 @@ namespace lsn {
 	 * \return Returns true if everything loaded fine.
 	 */
 	bool CWavFile::LoadList( const LSN_LIST_CHUNK * _plcChunk ) {
+		if ( _plcChunk->chHeader.uiSize < sizeof( _plcChunk->u ) ) { return false; }
 		const uint8_t * pui8Data = _plcChunk->ui8Data;
 		const uint8_t * pui8End = pui8Data + _plcChunk->chHeader.uiSize - sizeof( _plcChunk->u );
 		switch ( _plcChunk->u.uiTypeId ) {
@@ -1028,16 +1040,22 @@ namespace lsn {
 	 * \return Returns true if everything loaded fine.
 	 */
 	bool CWavFile::LoadId3( const LSN_ID3_CHUNK * _picChunk ) {
+		const size_t sFixed = offsetof( LSN_ID3_CHUNK, ui8Data ) - sizeof( LSN_CHUNK_HEADER );
+		if ( _picChunk->chHeader.uiSize < sFixed ) { return false; }
 		if ( _picChunk->ui16Version == 0x3 ) {
-			uint32_t ui32Len = DecodeSize(_picChunk->ui32Size );
+			const uint32_t ui32Avail = uint32_t( _picChunk->chHeader.uiSize - sFixed );
+			uint32_t ui32Len = std::min( DecodeSize( _picChunk->ui32Size ), ui32Avail );
+			constexpr uint32_t ui32FrameHeader = sizeof( uint32_t ) * 2 + sizeof( uint16_t );
 
 			for ( uint32_t ui32Offset = 0; ui32Offset < ui32Len; ) {
+				if ( ui32Len - ui32Offset < ui32FrameHeader ) { break; }
 				uint32_t ui32Id = (*reinterpret_cast<const uint32_t *>(&_picChunk->ui8Data[ui32Offset]));
 				ui32Offset += sizeof( uint32_t );
 				uint32_t ui32Size = DecodeSize( (*reinterpret_cast<const uint32_t *>(&_picChunk->ui8Data[ui32Offset])) );
 				ui32Offset += sizeof( uint32_t );
 				uint16_t ui16Flags = (*reinterpret_cast<const uint16_t *>(&_picChunk->ui8Data[ui32Offset]));
 				ui32Offset += sizeof( uint16_t );
+				ui32Size = std::min( ui32Size, ui32Len - ui32Offset );
 				LSN_ID3_ENTRY ieEntry;
 				ieEntry.u.uiIfoId = ui32Id;
 				ieEntry.ui16Flags = ui16Flags;
@@ -1059,6 +1077,7 @@ namespace lsn {
 	 * \return Returns true if everything loaded fine.
 	 */
 	bool CWavFile::LoadInst( const LSN_INST_CHUNK * _picChunk ) {
+		if ( _picChunk->chHeader.uiSize < sizeof( LSN_INST_CHUNK ) - sizeof( LSN_CHUNK_HEADER ) ) { return false; }
 #define LSN_COPY( VAL )		m_ieInstEntry.VAL = _picChunk->VAL
 		LSN_COPY( ui8UnshiftedNote );
 		LSN_COPY( ui8FineTune );

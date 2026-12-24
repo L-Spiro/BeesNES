@@ -69,8 +69,6 @@ namespace lsn {
 
 			m_prPgmBank.ui8PgmBank[0] = m_ui8PgmBanks[0];
 			m_prPgmBank.ui8PgmBank[1] = m_ui8PgmBanks[1];
-			m_crChrBanks[0].ui8ChrBank = m_ui8ChrBanks[0];
-			m_crChrBanks[1].ui8ChrBank = m_ui8ChrBanks[1];
 			for ( size_t I = 0; I < std::size( m_crChrBanks ); ++I ) {
 				m_crChrBanks[I].ui8PgmRamBank = 0;
 				m_crChrBanks[I].ui8PgmRomBank = 0;
@@ -107,6 +105,8 @@ namespace lsn {
 			}
 			m_vChrRam.resize( std::max<size_t>( m_prRom->vChrRom.size(), 8 * 1024 ) );
 			std::memcpy( m_vChrRam.data(), m_prRom->vChrRom.data(), m_prRom->vChrRom.size() );
+			m_crChrBanks[0].ui8ChrBank = GetBank( m_ui8ChrBanks[0], m_vChrRam.size(), ChrBankSize() );
+			m_crChrBanks[1].ui8ChrBank = GetBank( m_ui8ChrBanks[1], m_vChrRam.size(), ChrBankSize() );
 
 
 			for ( size_t I = 0; I < std::size( m_crChrBanks ); ++I ) {

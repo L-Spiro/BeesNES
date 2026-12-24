@@ -297,6 +297,14 @@ namespace lsn {
 		inline constexpr uint32_t			Size() const { return _uSize; }
 
 		/**
+		 * Gets the read/write functions assigned to an address.
+		 *
+		 * \param _ui16Address The address whose functions to get.
+		 * \return Returns the accessor for the address.
+		 */
+		inline const LSN_ADDR_ACCESSOR &	GetAccessor( uint16_t _ui16Address ) const { return m_aaAccessors[_ui16Address&(_uSize-1)]; }
+
+		/**
 		 * Sets the read function for a given address.
 		 *
 		 * \param _ui16Address The address to assign the read function.

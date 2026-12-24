@@ -109,27 +109,51 @@ namespace lsn {
 			// PPU.
 			for ( uint32_t I = 0x0000; I < 0x0400; ++I ) {
 				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper024::ChrBankRead_0000_1FFF<0, 0, 0, 0x0000, 0x0000, ChrBankSize()>, this, uint16_t( I - 0x0000 ) );
+				if ( !m_prRom->vChrRom.size() ) {
+					_pbPpuBus->SetWriteFunc( uint16_t( I ), &CMapper024::ChrBankWrite_0000_1FFF<0, 0, 0, 0x0000, 0x0000, ChrBankSize()>, this, uint16_t( I - 0x0000 ) );
+				}
 			}
 			for ( uint32_t I = 0x0400; I < 0x0800; ++I ) {
 				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper024::ChrBankRead_0000_1FFF<1, 0, 1, 0x0400, 0x0000, ChrBankSize()>, this, uint16_t( I - 0x0400 ) );
+				if ( !m_prRom->vChrRom.size() ) {
+					_pbPpuBus->SetWriteFunc( uint16_t( I ), &CMapper024::ChrBankWrite_0000_1FFF<1, 0, 1, 0x0400, 0x0000, ChrBankSize()>, this, uint16_t( I - 0x0400 ) );
+				}
 			}
 			for ( uint32_t I = 0x0800; I < 0x0C00; ++I ) {
 				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper024::ChrBankRead_0000_1FFF<2, 1, 2, 0x0000, 0x0000, ChrBankSize()>, this, uint16_t( I - 0x0800 ) );
+				if ( !m_prRom->vChrRom.size() ) {
+					_pbPpuBus->SetWriteFunc( uint16_t( I ), &CMapper024::ChrBankWrite_0000_1FFF<2, 1, 2, 0x0000, 0x0000, ChrBankSize()>, this, uint16_t( I - 0x0800 ) );
+				}
 			}
 			for ( uint32_t I = 0x0C00; I < 0x1000; ++I ) {
 				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper024::ChrBankRead_0000_1FFF<3, 1, 3, 0x0400, 0x0000, ChrBankSize()>, this, uint16_t( I - 0x0C00 ) );
+				if ( !m_prRom->vChrRom.size() ) {
+					_pbPpuBus->SetWriteFunc( uint16_t( I ), &CMapper024::ChrBankWrite_0000_1FFF<3, 1, 3, 0x0400, 0x0000, ChrBankSize()>, this, uint16_t( I - 0x0C00 ) );
+				}
 			}
 			for ( uint32_t I = 0x1000; I < 0x1400; ++I ) {
 				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper024::ChrBankRead_0000_1FFF<4, 2, 3, 0x0000, 0x0000, ChrBankSize()>, this, uint16_t( I - 0x1000 ) );
+				if ( !m_prRom->vChrRom.size() ) {
+					_pbPpuBus->SetWriteFunc( uint16_t( I ), &CMapper024::ChrBankWrite_0000_1FFF<4, 2, 3, 0x0000, 0x0000, ChrBankSize()>, this, uint16_t( I - 0x1000 ) );
+				}
 			}
 			for ( uint32_t I = 0x1400; I < 0x1800; ++I ) {
 				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper024::ChrBankRead_0000_1FFF<5, 2, 3, 0x0400, 0x0400, ChrBankSize()>, this, uint16_t( I - 0x1400 ) );
+				if ( !m_prRom->vChrRom.size() ) {
+					_pbPpuBus->SetWriteFunc( uint16_t( I ), &CMapper024::ChrBankWrite_0000_1FFF<5, 2, 3, 0x0400, 0x0400, ChrBankSize()>, this, uint16_t( I - 0x1400 ) );
+				}
 			}
 			for ( uint32_t I = 0x1800; I < 0x1C00; ++I ) {
 				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper024::ChrBankRead_0000_1FFF<6, 3, 4, 0x0000, 0x0000, ChrBankSize()>, this, uint16_t( I - 0x1800 ) );
+				if ( !m_prRom->vChrRom.size() ) {
+					_pbPpuBus->SetWriteFunc( uint16_t( I ), &CMapper024::ChrBankWrite_0000_1FFF<6, 3, 4, 0x0000, 0x0000, ChrBankSize()>, this, uint16_t( I - 0x1800 ) );
+				}
 			}
 			for ( uint32_t I = 0x1C00; I < 0x2000; ++I ) {
 				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper024::ChrBankRead_0000_1FFF<7, 3, 4, 0x0400, 0x0400, ChrBankSize()>, this, uint16_t( I - 0x1C00 ) );
+				if ( !m_prRom->vChrRom.size() ) {
+					_pbPpuBus->SetWriteFunc( uint16_t( I ), &CMapper024::ChrBankWrite_0000_1FFF<7, 3, 4, 0x0400, 0x0400, ChrBankSize()>, this, uint16_t( I - 0x1C00 ) );
+				}
 			}
 
 
@@ -479,18 +503,54 @@ namespace lsn {
 
 			switch ( pmThis->m_ui8B003 & 0b00000011 ) {
 				case 0 : {
-					_ui8Ret = pmThis->m_prRom->vChrRom.data()[size_t(_ui16Parm1)+(size_t(pmThis->m_ui8ChrBanks[_uReg0])*_uSize)];
+					_ui8Ret = pmThis->m_pui8ChrData[size_t(_ui16Parm1)+(size_t(pmThis->m_ui8ChrBanks[_uReg0])*_uSize)];
 					break;
 				}
 				case 1 : {
-					_ui8Ret = pmThis->m_prRom->vChrRom.data()[size_t(_ui16Parm1+_uMode1Offset)+(size_t(pmThis->m_ui8ChrBanks[_uReg1])*_uSize)];
+					_ui8Ret = pmThis->m_pui8ChrData[size_t(_ui16Parm1+_uMode1Offset)+(size_t(pmThis->m_ui8ChrBanks[_uReg1])*_uSize)];
 					break;
 				}
 				default : {
-					_ui8Ret = pmThis->m_prRom->vChrRom.data()[size_t(_ui16Parm1+_uMode2Offset)+(size_t(pmThis->m_ui8ChrBanks[_uReg2])*_uSize)];
+					_ui8Ret = pmThis->m_pui8ChrData[size_t(_ui16Parm1+_uMode2Offset)+(size_t(pmThis->m_ui8ChrBanks[_uReg2])*_uSize)];
 					break;
 				}
 			}
+		}
+
+		/**
+		 * Writes to CHR RAM using m_ui8ChrBanks[_uReg] to select a bank among _uSize-sized banks, accounting for banking style (mode).  The write
+		 *	counterpart of ChrBankRead_0000_1FFF(), used when there is no CHR ROM.
+		 *
+		 * \param _pvParm0 A data value assigned to this address.
+		 * \param _ui16Parm1 A 16-bit parameter assigned to this address.  Typically this will be the address to write to _pui8Data.
+		 * \param _pui8Data The buffer to which to write.
+		 * \param _ui8Val The value to write.
+		 * \tparam _uReg0 The register index for Mode 0.
+		 * \tparam _uReg1 The register index for Mode 1.
+		 * \tparam _uReg2 The register index for Mode 2/3.
+		 * \tparam _uMode1Offset An offset to apply in Mode 1.
+		 * \tparam _uMode2Offset An offset to apply in Mode 2/3.
+		 * \tparam _uSize The bank size.
+		 */
+		template <unsigned _uReg0, unsigned _uReg1, unsigned _uReg2, unsigned _uMode1Offset, unsigned _uMode2Offset, unsigned _uSize>
+		static void LSN_FASTCALL						ChrBankWrite_0000_1FFF( void * _pvParm0, uint16_t _ui16Parm1, uint8_t * /*_pui8Data*/, uint8_t _ui8Val ) {
+			CMapper024 * pmThis = reinterpret_cast<CMapper024 *>(_pvParm0);
+			size_t sIdx;
+			switch ( pmThis->m_ui8B003 & 0b00000011 ) {
+				case 0 : {
+					sIdx = size_t(_ui16Parm1)+(size_t(pmThis->m_ui8ChrBanks[_uReg0])*_uSize);
+					break;
+				}
+				case 1 : {
+					sIdx = size_t(_ui16Parm1+_uMode1Offset)+(size_t(pmThis->m_ui8ChrBanks[_uReg1])*_uSize);
+					break;
+				}
+				default : {
+					sIdx = size_t(_ui16Parm1+_uMode2Offset)+(size_t(pmThis->m_ui8ChrBanks[_uReg2])*_uSize);
+					break;
+				}
+			}
+			pmThis->m_pui8ChrData[sIdx%pmThis->m_sChrDataSize] = _ui8Val;
 		}
 
 		/**

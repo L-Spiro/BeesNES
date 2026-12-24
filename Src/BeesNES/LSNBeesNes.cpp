@@ -751,6 +751,7 @@ namespace lsn {
 	 * \param _fFilter The new filter to be applied after the next Swap().
 	 */
 	void CBeesNes::SetCurFilter( CFilterBase::LSN_FILTERS _fFilter ) {
+		if ( size_t( _fFilter ) >= CFilterBase::LSN_F_TOTAL ) { return; }
 		if ( m_oOptions.fFilter != _fFilter || !m_bHaveSetFilter ) {
 
 			CFilterBase * pfbPrev = m_pfbFilterTable[m_oOptions.fFilter][GetCurPpuRegion()];
@@ -2673,6 +2674,7 @@ namespace lsn {
 
 		auto fFilter = m_oOptions.fFilter;
 		if ( !_sFile.Read( fFilter ) ) { return false; }
+		if ( size_t( fFilter ) >= CFilterBase::LSN_F_TOTAL ) { fFilter = m_oOptions.fFilter; }
 		SetCurFilter( fFilter );
 
 #ifdef LSN_WINDOWS

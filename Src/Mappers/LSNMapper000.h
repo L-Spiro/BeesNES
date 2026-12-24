@@ -42,6 +42,9 @@ namespace lsn {
 			CMapperBase::InitWithRom( _rRom, _pcbCpuBase, _ppbPpuBase, _piInter, _pbPpuBus );
 			const int32_t i32Size = m_prRom->i32SaveRamSize ? m_prRom->i32SaveRamSize : m_prRom->i32WorkRamSize;
 			m_sPgmRamSize = std::min<size_t>( size_t( std::max<int32_t>( i32Size, 0 ) ), sizeof( m_ui8PgmRam ) );
+			if ( m_sPgmRamSize && m_prRom->i32SaveRamSize ) {
+				LoadBatteryRam( m_ui8PgmRam, m_sPgmRamSize );
+			}
 		}
 
 		/**
@@ -58,9 +61,6 @@ namespace lsn {
 			}
 
 			if ( m_sPgmRamSize ) {
-				if ( m_prRom->i32SaveRamSize ) {
-					LoadBatteryRam( m_ui8PgmRam, m_sPgmRamSize );
-				}
 				for ( uint32_t I = 0x6000; I < 0x8000; ++I ) {
 					_pbCpuBus->SetReadFunc( uint16_t( I ), &Mapper000PgmRamRead, this, uint16_t( (I - 0x6000) % m_sPgmRamSize ) );
 					_pbCpuBus->SetWriteFunc( uint16_t( I ), &Mapper000PgmRamWrite, this, uint16_t( (I - 0x6000) % m_sPgmRamSize ) );

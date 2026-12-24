@@ -130,7 +130,7 @@ namespace lsn {
 		 * \return Returns the translated physical CHR ROM bank index.
 		 */
 		inline uint8_t									GetChrRomBank( uint8_t _ui8RawMmc3Bank ) const {
-			size_t stBanks = m_prRom->vChrRom.size() / ChrBankSize();
+			size_t stBanks = m_sChrDataSize / ChrBankSize();
 			if LSN_LIKELY( stBanks ) {
 				return uint8_t( (_ui8RawMmc3Bank & 0b00111111) % stBanks );
 			}
@@ -220,7 +220,7 @@ namespace lsn {
 				_ui8Ret = pmThis->m_ui8ChrRam[pmThis->GetChrRamBank( ui8RawMmc3Bank ) * ChrBankSize() + _ui16Parm1];
 			}
 			else {
-				_ui8Ret = pmThis->m_prRom->vChrRom.data()[pmThis->GetChrRomBank( ui8RawMmc3Bank ) * ChrBankSize() + _ui16Parm1];
+				_ui8Ret = pmThis->m_pui8ChrData[pmThis->GetChrRomBank( ui8RawMmc3Bank ) * ChrBankSize() + _ui16Parm1];
 			}
 		}
 
@@ -239,7 +239,7 @@ namespace lsn {
 				_ui8Ret = pmThis->m_ui8ChrRam[pmThis->GetChrRamBank( ui8RawMmc3Bank ) * ChrBankSize() + _ui16Parm1];
 			}
 			else {
-				_ui8Ret = pmThis->m_prRom->vChrRom.data()[pmThis->GetChrRomBank( ui8RawMmc3Bank ) * ChrBankSize() + _ui16Parm1];
+				_ui8Ret = pmThis->m_pui8ChrData[pmThis->GetChrRomBank( ui8RawMmc3Bank ) * ChrBankSize() + _ui16Parm1];
 			}
 		}
 
@@ -258,7 +258,7 @@ namespace lsn {
 				_ui8Ret = pmThis->m_ui8ChrRam[pmThis->GetChrRamBank( ui8RawMmc3Bank ) * ChrBankSize() + _ui16Parm1];
 			}
 			else {
-				_ui8Ret = pmThis->m_prRom->vChrRom.data()[pmThis->GetChrRomBank( ui8RawMmc3Bank ) * ChrBankSize() + _ui16Parm1];
+				_ui8Ret = pmThis->m_pui8ChrData[pmThis->GetChrRomBank( ui8RawMmc3Bank ) * ChrBankSize() + _ui16Parm1];
 			}
 		}
 
@@ -277,7 +277,7 @@ namespace lsn {
 				_ui8Ret = pmThis->m_ui8ChrRam[pmThis->GetChrRamBank( ui8RawMmc3Bank ) * ChrBankSize() + _ui16Parm1];
 			}
 			else {
-				_ui8Ret = pmThis->m_prRom->vChrRom.data()[pmThis->GetChrRomBank( ui8RawMmc3Bank ) * ChrBankSize() + _ui16Parm1];
+				_ui8Ret = pmThis->m_pui8ChrData[pmThis->GetChrRomBank( ui8RawMmc3Bank ) * ChrBankSize() + _ui16Parm1];
 			}
 		}
 
@@ -296,7 +296,7 @@ namespace lsn {
 				_ui8Ret = pmThis->m_ui8ChrRam[pmThis->GetChrRamBank( ui8RawMmc3Bank ) * ChrBankSize() + _ui16Parm1];
 			}
 			else {
-				_ui8Ret = pmThis->m_prRom->vChrRom.data()[pmThis->GetChrRomBank( ui8RawMmc3Bank ) * ChrBankSize() + _ui16Parm1];
+				_ui8Ret = pmThis->m_pui8ChrData[pmThis->GetChrRomBank( ui8RawMmc3Bank ) * ChrBankSize() + _ui16Parm1];
 			}
 		}
 
@@ -315,7 +315,7 @@ namespace lsn {
 				_ui8Ret = pmThis->m_ui8ChrRam[pmThis->GetChrRamBank( ui8RawMmc3Bank ) * ChrBankSize() + _ui16Parm1];
 			}
 			else {
-				_ui8Ret = pmThis->m_prRom->vChrRom.data()[pmThis->GetChrRomBank( ui8RawMmc3Bank ) * ChrBankSize() + _ui16Parm1];
+				_ui8Ret = pmThis->m_pui8ChrData[pmThis->GetChrRomBank( ui8RawMmc3Bank ) * ChrBankSize() + _ui16Parm1];
 			}
 		}
 
@@ -334,7 +334,7 @@ namespace lsn {
 				_ui8Ret = pmThis->m_ui8ChrRam[pmThis->GetChrRamBank( ui8RawMmc3Bank ) * ChrBankSize() + _ui16Parm1];
 			}
 			else {
-				_ui8Ret = pmThis->m_prRom->vChrRom.data()[pmThis->GetChrRomBank( ui8RawMmc3Bank ) * ChrBankSize() + _ui16Parm1];
+				_ui8Ret = pmThis->m_pui8ChrData[pmThis->GetChrRomBank( ui8RawMmc3Bank ) * ChrBankSize() + _ui16Parm1];
 			}
 		}
 
@@ -353,7 +353,7 @@ namespace lsn {
 				_ui8Ret = pmThis->m_ui8ChrRam[pmThis->GetChrRamBank( ui8RawMmc3Bank ) * ChrBankSize() + _ui16Parm1];
 			}
 			else {
-				_ui8Ret = pmThis->m_prRom->vChrRom.data()[pmThis->GetChrRomBank( ui8RawMmc3Bank ) * ChrBankSize() + _ui16Parm1];
+				_ui8Ret = pmThis->m_pui8ChrData[pmThis->GetChrRomBank( ui8RawMmc3Bank ) * ChrBankSize() + _ui16Parm1];
 			}
 		}
 
