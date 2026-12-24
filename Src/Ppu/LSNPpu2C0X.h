@@ -769,6 +769,8 @@ namespace lsn {
 				m_ui8OamLatch = ReadOam( m_ui8OamAddr );	// Sprite's Y.  Hopefully.
 			}
 			else {
+				m_ui8OamAddrPreEval = m_ui8OamAddr;
+				m_ui16OamEvalX = m_ui16CurX;
 				m_ui8SpriteN = m_ui8OamAddr >> 2;
 				m_ui8SpriteM = m_ui8OamAddr & 0b11;
 
@@ -1529,7 +1531,8 @@ namespace lsn {
 #ifndef LSN_INT_OAM_DECAY
 		float											m_fOamDecayFactor;								/**< The primary OAM decay rate. */
 #endif	// #ifndef LSN_INT_OAM_DECAY
-		uint32_t										m_ui32OamCorruptRows;							/**< One bit per 8-byte OAM row waiting to be overwritten with row 0 (OAM corruption from turning rendering off mid-scanline). */
+		uint32_t										m_ui32OamCorruptRows;							/**< One bit per 8-byte OAM row waiting to be overwritten with the row selected by OAMADDR (OAM corruption from turning rendering off mid-scanline). */
+		uint16_t										m_ui16OamEvalX = 0;								/**< The dot of the last sprite-evaluation step (the dot on which m_ui8OamAddrPreEval was recorded). */
 		uint16_t										m_ui16CurX;										/**< The current dot.  Value updated at the start of every PPU tick. */
 		uint16_t										m_ui16CurY;										/**< The current scanline.  Value updated at the start of every PPU tick. */
 		uint16_t										m_ui16ShiftPatternLo;							/**< The 16-bit shifter for the pattern low bits. */
@@ -1555,6 +1558,9 @@ namespace lsn {
 		uint8_t											m_ui8OamLatch;									/**< Holds temporary OAM data. */
 		uint8_t											m_ui8OamBuffer;									/**< The OAM buffer as $2004 sees it:  m_ui8OamLatch as it was at the end of the previous dot. */
 		uint8_t											m_ui8Oam2Addr;									/**< The secondary OAM address used by the secondary OAM clear, sprite evaluation, and sprite fetches. */
+		uint8_t											m_ui8OamAddrPreEval = 0;						/**< OAMADDR before the last sprite-evaluation step. */
+		uint8_t											m_ui8OamCorruptAddr = 0;						/**< The OAM address whose row is copied over the corrupted rows, as OAM saw it when rendering was turned off. */
+		uint8_t											m_ui8OamCorruptLive = 0;						/**< OAMADDR when rendering was turned off.  If OAMADDR is changed after that, the new address is the source row. */
 		uint8_t											m_ui8Oam2SpriteCpyCnt;							/**< When copying in-range sprites from OAM to OAM2, this counts down to ensure the desired number of bytes are copied. */
 
 		uint8_t											m_ui8SpriteN;									/**< The N index during sprite evaluation and the sprite Y during fetches. */
@@ -2095,16 +2101,18 @@ namespace lsn {
 
 		/**
 		 * Records which OAM row gets corrupted because rendering was turned off on a rendering scanline.  The row is the secondary-OAM
-		 *	address at that moment: during the secondary-OAM clear (dots 1-64) it advances every 2 dots, during sprite evaluation (dots
-		 *	65-256) it is the write address rounded up to a multiple of 4, and during sprite fetches (dots 257-320) it advances on the first
-		 *	3 dots of each 8-dot slot.  The next time the PPU renders on a rendering scanline, that row is overwritten with OAM row 0 (see
-		 *	OamCorruptionApply()).  m_ui16CurX must be the last dot that ran with rendering on.
+		 *	address at that moment: during the secondary-OAM clear (dots 1-64) it advances after each write (every even dot), during sprite
+		 *	evaluation (dots 65-256) it is the write address rounded up to a multiple of 4, and during sprite fetches (dots 257-320) it
+		 *	advances on the first 3 dots of each 8-dot slot.  The next time the PPU renders on a rendering scanline, that row is overwritten
+		 *	with the OAM row selected by OAMADDR (see OamCorruptionApply()).  m_ui16CurX must be the last dot that ran with rendering on.
+		 *	OAM sees the change 1 dot before the rest of the PPU does, so if sprite evaluation advanced OAMADDR on that dot, the address
+		 *	from before that step is the one OAM was using.
 		 */
 		inline void										OamCorruptionSeed() {
 			uint32_t ui32Dot = m_ui16CurX;
 			uint32_t ui32Row;
 			if ( ui32Dot <= 64 ) {
-				ui32Row = ui32Dot >> 1;
+				ui32Row = ui32Dot ? ((ui32Dot - 1) >> 1) : 0;
 			}
 			else if ( ui32Dot <= 256 ) {
 				ui32Row = (m_ui8Oam2Addr + 3U) & ~3U;
@@ -2116,18 +2124,25 @@ namespace lsn {
 			}
 			else { return; }
 			m_ui32OamCorruptRows |= 1U << (ui32Row & 0x1F);
+			m_ui8OamCorruptLive = m_ui8OamAddr;
+			m_ui8OamCorruptAddr = (m_ui16OamEvalX == m_ui16CurX && m_ui16CurX >= 65 && m_ui16CurX <= 256) ? m_ui8OamAddrPreEval : m_ui8OamAddr;
 		}
 
 		/**
-		 * Applies any pending OAM-row corruption: each marked row is overwritten with OAM row 0 (OAM bytes 0-7).
+		 * Applies any pending OAM-row corruption: each marked row is overwritten with the row selected by the OAM address (address & $F8).
+		 *	The address is the one OAM saw when rendering was turned off, unless OAMADDR has been changed since then.  A row is 9 bytes: 8
+		 *	bytes of primary OAM and 1 byte of secondary OAM.
 		 */
 		inline void										OamCorruptionApply() {
 			if LSN_UNLIKELY( m_ui32OamCorruptRows ) {
-				for ( uint32_t I = 1; I < 32; ++I ) {
-					if ( m_ui32OamCorruptRows & (1U << I) ) {
+				const uint8_t ui8Addr = (m_ui8OamAddr == m_ui8OamCorruptLive) ? m_ui8OamCorruptAddr : m_ui8OamAddr;
+				const uint32_t ui32Src = uint32_t( ui8Addr >> 3 );
+				for ( uint32_t I = 0; I < 32; ++I ) {
+					if ( (m_ui32OamCorruptRows & (1U << I)) && I != ui32Src ) {
 						for ( size_t J = 0; J < 8; ++J ) {
-							WriteOam( I * 8 + J, ReadOam<false>( J ) );
+							WriteOam( I * 8 + J, ReadOam<false>( ui32Src * 8 + J ) );
 						}
+						m_soSecondaryOam.ui8Bytes[I] = m_soSecondaryOam.ui8Bytes[ui32Src];
 					}
 				}
 				m_ui32OamCorruptRows = 0;
