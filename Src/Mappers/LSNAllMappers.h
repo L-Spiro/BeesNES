@@ -43,6 +43,8 @@
 
 #include "../Mappers/LSNMapper040.h"
 #include "../Mappers/LSNMapper041.h"
+#include "../Mappers/LSNMapper042.h"
+#include "../Mappers/LSNMapper043.h"
 
 #include "../Mappers/LSNMapper046.h"
 

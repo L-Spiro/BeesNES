@@ -597,6 +597,12 @@
     <ClInclude Include="Src\Mappers\LSNMapper040.h">
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Mappers\LSNMapper042.h">
+      <Filter>Header Files\Mappers</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Mappers\LSNMapper043.h">
+      <Filter>Header Files\Mappers</Filter>
+    </ClInclude>
     <ClInclude Include="Src\Mappers\LSNMapper132.h">
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>

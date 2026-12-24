@@ -647,6 +647,8 @@
 		B87E5A3261A0E4602F14A13A /* LSNWindowsKeyboard.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNWindowsKeyboard.h; sourceTree = "<group>"; };
 		B8ADEEDAD66BB2A44D2AB718 /* LSNHotkeyManager.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNHotkeyManager.h; sourceTree = "<group>"; };
 		DD3DC483406953EAA0872B6A /* LSNMapper040.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper040.h; sourceTree = "<group>"; };
+		5401F4BEC40BF6799A2003CA /* LSNMapper042.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper042.h; sourceTree = "<group>"; };
+		F5F571289F8E1B93523FB681 /* LSNMapper043.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper043.h; sourceTree = "<group>"; };
 		B9290231D6EC56DD724AE1BB /* LSNMapper038.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper038.h; sourceTree = "<group>"; };
 		B9B01409DFA6D131A1857919 /* LSNSystemBase.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNSystemBase.cpp; sourceTree = "<group>"; };
 		BA33CE59BCFF78B2F38CCD5F /* LSNMapper118.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper118.h; sourceTree = "<group>"; };
@@ -850,6 +852,8 @@
 				693FC245AC7B599224D807C0 /* LSNMapper037.h */,
 				B9290231D6EC56DD724AE1BB /* LSNMapper038.h */,
 				DD3DC483406953EAA0872B6A /* LSNMapper040.h */,
+				5401F4BEC40BF6799A2003CA /* LSNMapper042.h */,
+				F5F571289F8E1B93523FB681 /* LSNMapper043.h */,
 				D7269112EB637DD35694963A /* LSNMapper041.h */,
 				154E272418802B419E05187C /* LSNMapper046.h */,
 				9208FB47B7CD85C3D6801733 /* LSNMapper056.h */,
