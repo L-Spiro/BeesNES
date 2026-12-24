@@ -26,7 +26,7 @@ namespace lsn {
 		}
 		virtual ~CMapper000() {
 			if ( m_prRom->i32SaveRamSize ) {
-				SaveBatteryRam( m_ui8PgmRam, sizeof( m_ui8PgmRam ) );
+				SaveBatteryRam( m_ui8PgmRam, m_sPgmRamSize );
 			}
 		}
 
@@ -40,6 +40,8 @@ namespace lsn {
 		 */
 		virtual void									InitWithRom( LSN_ROM &_rRom, CCpuBase * _pcbCpuBase, CPpuBase * _ppbPpuBase, CInterruptable * _piInter, CBussable * _pbPpuBus ) {
 			CMapperBase::InitWithRom( _rRom, _pcbCpuBase, _ppbPpuBase, _piInter, _pbPpuBus );
+			const int32_t i32Size = m_prRom->i32SaveRamSize ? m_prRom->i32SaveRamSize : m_prRom->i32WorkRamSize;
+			m_sPgmRamSize = std::min<size_t>( size_t( std::max<int32_t>( i32Size, 0 ) ), sizeof( m_ui8PgmRam ) );
 		}
 
 		/**
@@ -55,11 +57,13 @@ namespace lsn {
 				_pbCpuBus->SetWriteFunc( uint16_t( I ), &CCpuBus::NoWrite, nullptr, uint16_t( I ) );
 			}
 
-			if ( m_prRom->i32SaveRamSize ) {
-				LoadBatteryRam( m_ui8PgmRam, sizeof( m_ui8PgmRam ) );
+			if ( m_sPgmRamSize ) {
+				if ( m_prRom->i32SaveRamSize ) {
+					LoadBatteryRam( m_ui8PgmRam, m_sPgmRamSize );
+				}
 				for ( uint32_t I = 0x6000; I < 0x8000; ++I ) {
-					_pbCpuBus->SetReadFunc( uint16_t( I ), &Mapper000PgmRamRead, this, uint16_t( (I - 0x6000) % m_prRom->i32SaveRamSize ) );
-					_pbCpuBus->SetWriteFunc( uint16_t( I ), &Mapper000PgmRamWrite, this, uint16_t( (I - 0x6000) % m_prRom->i32SaveRamSize ) );
+					_pbCpuBus->SetReadFunc( uint16_t( I ), &Mapper000PgmRamRead, this, uint16_t( (I - 0x6000) % m_sPgmRamSize ) );
+					_pbCpuBus->SetWriteFunc( uint16_t( I ), &Mapper000PgmRamWrite, this, uint16_t( (I - 0x6000) % m_sPgmRamSize ) );
 				}
 			}
 		}
@@ -69,7 +73,7 @@ namespace lsn {
 		 **/
 		virtual void									Reset() override {
 			if ( m_prRom->i32SaveRamSize ) {
-				SaveBatteryRam( m_ui8PgmRam, sizeof( m_ui8PgmRam ) );
+				SaveBatteryRam( m_ui8PgmRam, m_sPgmRamSize );
 			}
 		}
 
@@ -77,7 +81,9 @@ namespace lsn {
 	protected :
 		// == Members.
 		/** The rarely used work RAM. */
-		uint8_t											m_ui8PgmRam[4*1024];
+		uint8_t											m_ui8PgmRam[8*1024] = {};
+		/** The size of the PRG RAM mapped at $6000-$7FFF. */
+		size_t											m_sPgmRamSize = 0;
 
 
 		// == Functions.

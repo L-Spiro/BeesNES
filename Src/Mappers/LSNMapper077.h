@@ -64,7 +64,7 @@ namespace lsn {
 			for ( uint32_t I = 0x0800; I < LSN_PPU_PALETTE_MEMORY; ++I ) {
 				uint16_t ui16Final = uint16_t( I );
 				if ( ui16Final >= 0x3000 ) {
-					ui16Final = ((ui16Final - 0x3000) & 0x7FF) + 0x3000;
+					ui16Final = uint16_t( ui16Final - 0x1000 );
 				}
 				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper077::ChrRamRead, this, uint16_t( ui16Final - 0x0800 ) );
 				_pbPpuBus->SetWriteFunc( uint16_t( I ), &CMapper077::ChrRamWrite, this, uint16_t( ui16Final - 0x0800 ) );

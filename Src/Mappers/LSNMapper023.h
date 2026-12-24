@@ -64,15 +64,17 @@ namespace lsn {
 					if ( m_prRom->i32SaveRamSize ) {
 						m_vWram.resize( 0x8000 - 0x6000 );
 					}
-					return;
+					break;
 				}
 				case 4 : {
 					m_vWram.resize( 0x8000 - 0x6000 );
-					return;
+					break;
 				}
 			}
 			
-			LoadBatteryRam( m_vWram.data(), m_vWram.size() );
+			if ( m_vWram.size() ) {
+				LoadBatteryRam( m_vWram.data(), m_vWram.size() );
+			}
 		}
 
 		/**

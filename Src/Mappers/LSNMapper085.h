@@ -79,6 +79,14 @@ namespace lsn {
 			SetPgmBank<3, PgmBankSize()>( -1 );
 			for ( uint16_t I = 0; I < 8; ++I ) {
 				SetChrBank<ChrBankSize()>( I, 0 );
+				m_ui8ChrRamBanks[I] = 0;
+			}
+			m_vChrRam.clear();
+			if ( !m_prRom->vChrRom.size() ) {
+				size_t sSize = size_t( std::max( 0, m_prRom->i32ChrRamSize ) ) + size_t( std::max( 0, m_prRom->i32SaveChrRamSize ) );
+				sSize = std::max<size_t>( sSize, 8 * 1024 );
+				sSize = (sSize + ChrBankSize() - 1) / ChrBankSize() * ChrBankSize();
+				m_vChrRam.resize( sSize );
 			}
 			LoadBatteryRam( m_ui8Wram, sizeof( m_ui8Wram ) );
 		}
@@ -127,6 +135,12 @@ namespace lsn {
 						case 6 : { _pbPpuBus->SetReadFunc( uint16_t( I ), &CMapperBase::ChrBankRead<6, ChrBankSize()>, this, uint16_t( I & 0x3FF ) ); break; }
 						case 7 : { _pbPpuBus->SetReadFunc( uint16_t( I ), &CMapperBase::ChrBankRead<7, ChrBankSize()>, this, uint16_t( I & 0x3FF ) ); break; }
 					}
+				}
+			}
+			else {
+				for ( uint32_t I = 0x0000; I < 0x2000; ++I ) {
+					_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper085::ReadChrRam, this, uint16_t( I ) );
+					_pbPpuBus->SetWriteFunc( uint16_t( I ), &CMapper085::WriteChrRam, this, uint16_t( I ) );
 				}
 			}
 			// RAM.
@@ -180,7 +194,9 @@ namespace lsn {
 		// == Members.
 		CAudioVrc7										m_aAudio;										/**< The FM synthesizer. */
 		CVrcIrq											m_viIrq;										/**< The VRC IRQ counter. */
+		std::vector<uint8_t>							m_vChrRam;										/**< The CHR RAM (when there is no CHR ROM). */
 		uint8_t											m_ui8Wram[8*1024] = {};							/**< The 8 KiB PRG RAM. */
+		uint8_t											m_ui8ChrRamBanks[8] = {};						/**< The 1 KiB CHR banks, applied to CHR RAM. */
 		uint16_t										m_ui16SelectMask = 0x0018;						/**< The address line(s) that select the second register of each pair: A3 (VRC7b), A4 (VRC7a), or either. */
 		uint8_t											m_ui8Control = 0;								/**< $E000: bit 7 = PRG RAM enable, bit 6 = mute expansion audio, bits 1-0 = mirroring. */
 
@@ -214,6 +230,43 @@ namespace lsn {
 			if ( pmThis->m_ui8Control & 0b10000000 ) {
 				pmThis->m_ui8Wram[_ui16Parm1] = _ui8Val;
 			}
+		}
+
+		/**
+		 * Gets the offset into CHR RAM of a PPU address ($0000-$1FFF), using the 1 KiB CHR banks.
+		 *
+		 * \param _ui16Addr The PPU address.
+		 * \return Returns the offset into m_vChrRam.
+		 */
+		inline size_t									ChrRamOffset( uint16_t _ui16Addr ) const {
+			const size_t sBanks = m_vChrRam.size() / ChrBankSize();
+			return (size_t( m_ui8ChrRamBanks[(_ui16Addr>>10)&7] ) % sBanks) * ChrBankSize() + (_ui16Addr & 0x3FF);
+		}
+
+		/**
+		 * Reads CHR RAM ($0000-$1FFF).
+		 *
+		 * \param _pvParm0 A data value assigned to this address.
+		 * \param _ui16Parm1 A 16-bit parameter assigned to this address.  Typically this will be the address to read from _pui8Data.
+		 * \param _pui8Data The buffer from which to read.
+		 * \param _ui8Ret The read value.
+		 */
+		static void LSN_FASTCALL						ReadChrRam( void * _pvParm0, uint16_t _ui16Parm1, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
+			CMapper085 * pmThis = reinterpret_cast<CMapper085 *>(_pvParm0);
+			_ui8Ret = pmThis->m_vChrRam[pmThis->ChrRamOffset( _ui16Parm1 )];
+		}
+
+		/**
+		 * Writes CHR RAM ($0000-$1FFF).
+		 *
+		 * \param _pvParm0 A data value assigned to this address.
+		 * \param _ui16Parm1 A 16-bit parameter assigned to this address.  Typically this will be the address to write to _pui8Data.
+		 * \param _pui8Data The buffer to which to write.
+		 * \param _ui8Val The value to write.
+		 */
+		static void LSN_FASTCALL						WriteChrRam( void * _pvParm0, uint16_t _ui16Parm1, uint8_t * /*_pui8Data*/, uint8_t _ui8Val ) {
+			CMapper085 * pmThis = reinterpret_cast<CMapper085 *>(_pvParm0);
+			pmThis->m_vChrRam[pmThis->ChrRamOffset( _ui16Parm1 )] = _ui8Val;
 		}
 
 		/**
@@ -258,6 +311,7 @@ namespace lsn {
 				case 0xD000 : {
 					const uint16_t ui16Bank = uint16_t( (((_ui16Parm1 >> 12) - 0xA) << 1) | (bSecond ? 1 : 0) );
 					pmThis->SetChrBank<ChrBankSize()>( ui16Bank, _ui8Val );
+					pmThis->m_ui8ChrRamBanks[ui16Bank] = _ui8Val;
 					break;
 				}
 				case 0xE000 : {
