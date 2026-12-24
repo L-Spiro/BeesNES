@@ -538,6 +538,8 @@
 		887FB1D115552642B73CF7E4 /* LSNMapper071.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper071.h; sourceTree = "<group>"; };
 		88965E1D78676AC76201B2AC /* LSNMapper157.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper157.h; sourceTree = "<group>"; };
 		1D4F912C5F06D559968C3A06 /* LSNMapper016.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper016.h; sourceTree = "<group>"; };
+		81FFA8258F4F3FE6FF968C97 /* LSNMapper006.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper006.h; sourceTree = "<group>"; };
+		1187D437A9C4DB3EB206BCB4 /* LSNMapper017.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper017.h; sourceTree = "<group>"; };
 		D2C356EE205C82DD1833A8C3 /* LSNMapper153.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper153.h; sourceTree = "<group>"; };
 		2F8847BEA4F3426E6F3E9A31 /* LSNMapper159.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper159.h; sourceTree = "<group>"; };
 		1C0EDE1BA5C32F2B9001659A /* LSNI2cEeprom24C0X.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNI2cEeprom24C0X.h; sourceTree = "<group>"; };
@@ -839,6 +841,7 @@
 				6C2D5AFDF1EA1507B9B82F51 /* LSNMapper002.h */,
 				3F26AFE7DF34E5651D2921D6 /* LSNMapper003.h */,
 				C380258F33C65E17166F8713 /* LSNMapper004.h */,
+				81FFA8258F4F3FE6FF968C97 /* LSNMapper006.h */,
 				B42E630AF5AB58F663FC60DA /* LSNMapper007.h */,
 				EA56648DD0001631EE292ED0 /* LSNMapper009.h */,
 				A3DB624327B485D9680020A4 /* LSNMapper010.h */,
@@ -904,6 +907,7 @@
 				06124AE86F0110D112CCFE74 /* LSNMapper154.h */,
 				88965E1D78676AC76201B2AC /* LSNMapper157.h */,
 				1D4F912C5F06D559968C3A06 /* LSNMapper016.h */,
+				1187D437A9C4DB3EB206BCB4 /* LSNMapper017.h */,
 				D2C356EE205C82DD1833A8C3 /* LSNMapper153.h */,
 				2F8847BEA4F3426E6F3E9A31 /* LSNMapper159.h */,
 				675F85898BB4572780B7FA86 /* LSNMapper172.h */,

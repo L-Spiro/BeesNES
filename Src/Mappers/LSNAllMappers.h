@@ -17,6 +17,7 @@
 #include "../Mappers/LSNMapper003.h"
 #include "../Mappers/LSNMapper004.h"	// Needs IRQ support.
 
+#include "../Mappers/LSNMapper006.h"
 #include "../Mappers/LSNMapper007.h"
 
 #include "../Mappers/LSNMapper009.h"
@@ -26,6 +27,7 @@
 #include "../Mappers/LSNMapper013.h"
 
 #include "../Mappers/LSNMapper016.h"
+#include "../Mappers/LSNMapper017.h"
 
 #include "../Mappers/LSNMapper018.h"	// A few games (2?) do not load.
 #include "../Mappers/LSNMapper019.h"

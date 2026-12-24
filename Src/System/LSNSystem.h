@@ -364,6 +364,10 @@ namespace lsn {
 					m_pmbMapper = std::make_unique<CMapper004>();
 					break;
 				}
+				case 6 : {
+					m_pmbMapper = std::make_unique<CMapper006>();
+					break;
+				}
 				case 7 : {
 					m_pmbMapper = std::make_unique<CMapper007>();
 					break;
@@ -386,6 +390,10 @@ namespace lsn {
 				}
 				case 16 : {
 					m_pmbMapper = std::make_unique<CMapper016>();
+					break;
+				}
+				case 17 : {
+					m_pmbMapper = std::make_unique<CMapper017>();
 					break;
 				}
 				case 18 : {
@@ -1009,6 +1017,7 @@ namespace lsn {
 				const LSN_NES_HEADER * pnhHeader = reinterpret_cast<const LSN_NES_HEADER *>(_vRom.data());
 				m_rRom.riInfo.ui16Mapper = pnhHeader->GetMapper();
 				m_rRom.riInfo.ui16SubMapper = pnhHeader->GetSubMapper();
+				m_rRom.riInfo.bNes20 = pnhHeader->GetHeaderVersion() == LSN_ROM_HEADER_VERSION::LSN_RHV_INES_2;
 				m_rRom.riInfo.mmMirroring = pnhHeader->GetMirrorMode();
 				m_rRom.riInfo.pmConsoleRegion = pnhHeader->GetGameRegion();
 				m_rRom.i32ChrRamSize = pnhHeader->GetChrRomSize();
@@ -1017,9 +1026,11 @@ namespace lsn {
 				m_rRom.i32SaveRamSize = pnhHeader->GetSaveRamSize();
 				
 
+				m_rRom.vTrainerData.clear();
 				if ( pnhHeader->HasTrainer() ) {
 					if ( stDataSize < 512 ) { return false; }
 					// Load trainer.
+					m_rRom.vTrainerData.assign( pui8Data, pui8Data + 512 );
 					stDataSize -= 512;
 					pui8Data += 512;
 				}

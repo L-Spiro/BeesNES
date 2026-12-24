@@ -166,6 +166,7 @@ namespace lsn {
 			const LSN_NES_HEADER * pnhHeader = reinterpret_cast<const LSN_NES_HEADER *>(_vRom.data());
 			_rRom.riInfo.ui16Mapper = pnhHeader->GetMapper();
 			_rRom.riInfo.ui16SubMapper = pnhHeader->GetSubMapper();
+			_rRom.riInfo.bNes20 = pnhHeader->GetHeaderVersion() == LSN_ROM_HEADER_VERSION::LSN_RHV_INES_2;
 			_rRom.riInfo.mmMirroring = pnhHeader->GetMirrorMode();
 			_rRom.riInfo.pmConsoleRegion = pnhHeader->GetGameRegion();
 			_rRom.riInfo.ui32HeaderlessCrc = CCrc::GetCrc( pui8Data, stDataSize );
@@ -178,9 +179,11 @@ namespace lsn {
 			_rRom.i32SaveRamSize = pnhHeader->GetSaveRamSize();
 				
 
+			_rRom.vTrainerData.clear();
 			if ( pnhHeader->HasTrainer() ) {
 				if ( stDataSize < 512 ) { return false; }
 				// Load trainer.
+				_rRom.vTrainerData.assign( pui8Data, pui8Data + 512 );
 				stDataSize -= 512;
 				pui8Data += 512;
 			}
