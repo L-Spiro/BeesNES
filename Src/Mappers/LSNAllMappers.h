@@ -40,7 +40,7 @@
 #include "../Mappers/LSNMapper032.h"
 #include "../Mappers/LSNMapper033.h"
 #include "../Mappers/LSNMapper034.h"
-
+#include "../Mappers/LSNMapper035.h"
 #include "../Mappers/LSNMapper036.h"
 #include "../Mappers/LSNMapper037.h"
 #include "../Mappers/LSNMapper038.h"
@@ -77,6 +77,7 @@
 #include "../Mappers/LSNMapper087.h"
 #include "../Mappers/LSNMapper088.h"
 #include "../Mappers/LSNMapper089.h"
+#include "../Mappers/LSNMapper090.h"
 
 #include "../Mappers/LSNMapper092.h"
 #include "../Mappers/LSNMapper093.h"
@@ -128,6 +129,9 @@
 
 #include "../Mappers/LSNMapper206.h"
 
+#include "../Mappers/LSNMapper209.h"
+
+#include "../Mappers/LSNMapper211.h"
 #include "../Mappers/LSNMapper212.h"
 
 #include "../Mappers/LSNMapper225.h"
