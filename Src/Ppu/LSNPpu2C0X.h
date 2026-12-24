@@ -626,7 +626,7 @@ namespace lsn {
 		 * \return Returns true if background or sprite rendering is enabled for secondary OAM.
 		 */
 		inline bool										Oam2Rendering() const {
-			const LSN_PPUMASK & pmMask = m_dvPpuMaskDelay.template ValueWithDelay<3>();
+			const LSN_PPUMASK & pmMask = m_dvPpuMaskDelay.template ValueWithDelay<2>();
 			return (pmMask.s.ui8ShowBackground | pmMask.s.ui8ShowSprites) != 0;
 		}
 
@@ -1224,6 +1224,12 @@ namespace lsn {
 			CPpu2C0X * ppPpu = reinterpret_cast<CPpu2C0X *>(_pvParm0);
 			ppPpu->SetIoBus( _ui8Val );
 			if ( !ppPpu->m_bAddresLatch ) {
+				if constexpr ( _tRegCode == LSN_PM_NTSC_M || _tRegCode == LSN_PM_NTSC_J ) {
+					const uint8_t ui8StaleFineX = ppPpu->m_pbBus->GetFloat() & 0x7;
+					if ( ui8StaleFineX != ppPpu->m_ui8FineScrollX && ppPpu->m_prLastPixel.ui64Cycle + 1 == ppPpu->m_ui64Cycle ) {
+						ppPpu->RedoLastPixel( ui8StaleFineX );
+					}
+				}
 				ppPpu->m_ui8FineScrollX = _ui8Val & 0x7;
 				ppPpu->m_paPpuAddrT.s.ui16CourseX = _ui8Val >> 3;
 				ppPpu->GlitchyVUpdate( ppPpu->m_ui8IoBusLatch >> 3, 0x001F );
@@ -1485,8 +1491,29 @@ namespace lsn {
 			};
 		};
 
+		/** The last rendered pixel, kept so that a CPU write's stale data bus can be applied to it (see RedoLastPixel()). */
+		struct LSN_LAST_PIXEL {
+			uint64_t									ui64Cycle = ~0ULL;								/**< The PPU cycle on which the pixel was rendered. */
+			uint16_t									ui16ThisX = 0;									/**< The dot. */
+			uint16_t									ui16ThisY = 0;									/**< The scanline. */
+			uint16_t									ui16X = 0;										/**< The render-target X. */
+			uint16_t									ui16Y = 0;										/**< The render-target Y. */
+			uint16_t									ui16ShiftPatternLo = 0;							/**< The background pattern shifter (low plane) as the pixel saw it. */
+			uint16_t									ui16ShiftPatternHi = 0;							/**< The background pattern shifter (high plane) as the pixel saw it. */
+			uint16_t									ui16ShiftAttribLo = 0;							/**< The background attribute shifter (low bit) as the pixel saw it. */
+			uint16_t									ui16ShiftAttribHi = 0;							/**< The background attribute shifter (high bit) as the pixel saw it. */
+			uint8_t										ui8BackgroundPixel = 0;							/**< The background pixel. */
+			uint8_t										ui8BackgroundPalette = 0;						/**< The background palette. */
+			uint8_t										ui8ForegroundPixel = 0;							/**< The sprite pixel. */
+			uint8_t										ui8ForegroundPalette = 0;						/**< The sprite palette. */
+			uint8_t										ui8ForegroundPriority = 0;						/**< The sprite priority. */
+			bool										bBg = false;									/**< The background was shown at this pixel. */
+			bool										bSprite0 = false;								/**< The sprite pixel came from sprite 0. */
+		};
+
 
 		// == Members.
+		LSN_LAST_PIXEL									m_prLastPixel;									/**< The last rendered pixel. */
 #ifdef LSN_INT_OAM_DECAY
 		uint64_t										m_ui64OamDecay[32];								/**< The OAM decay timers, one for each 8-byte DRAM row. */
 		uint64_t										m_ui64OamDecayTime;								/**< The number of PPU cycles it takes for OAM to decay. */
@@ -2266,7 +2293,183 @@ namespace lsn {
 		}
 
 		/**
-		 * Renders a pixel based on the current state of the PPU.
+		 * Combines a background and a sprite pixel: priority, sprite 0 hit, the palette read, and PPUMASK's greyscale and emphasis.
+		 *
+		 * \param _ui8BackgroundPixel The 2-bit background pixel.
+		 * \param _ui8BackgroundPalette The background palette.
+		 * \param _ui8ForegroundPixel The 2-bit sprite pixel.
+		 * \param _ui8ForegroundPalette The sprite palette (4-7).
+		 * \param _ui8ForegroundPriority 1 if the sprite is in front of the background.
+		 * \param _bIsRenderingSprite0 True if the sprite pixel comes from sprite 0.
+		 * \param _ui16X The X coordinate of the pixel.
+		 * \return Returns the 9-bit output index.
+		 */
+		inline uint16_t									ComposePixel( uint8_t _ui8BackgroundPixel, uint8_t _ui8BackgroundPalette, uint8_t _ui8ForegroundPixel, uint8_t _ui8ForegroundPalette, uint8_t _ui8ForegroundPriority, bool _bIsRenderingSprite0, uint16_t _ui16X ) {
+			uint16_t ui16Val;
+			// Handle priority.
+			uint8_t ui8FinalPixel = 0;
+			uint8_t ui8FinalPalette = 0;
+
+			if ( _ui8BackgroundPixel && !_ui8ForegroundPixel ) {
+				ui8FinalPixel = _ui8BackgroundPixel;
+				ui8FinalPalette = _ui8BackgroundPalette;
+			}
+			else if ( !_ui8BackgroundPixel && _ui8ForegroundPixel ) {
+				ui8FinalPixel = _ui8ForegroundPixel;
+				ui8FinalPalette = _ui8ForegroundPalette;
+			}
+			else if ( _ui8BackgroundPixel && _ui8ForegroundPixel ) {
+				if ( _ui8ForegroundPriority ) {
+					ui8FinalPixel = _ui8ForegroundPixel;
+					ui8FinalPalette = _ui8ForegroundPalette;
+				}
+				else {
+					ui8FinalPixel = _ui8BackgroundPixel;
+					ui8FinalPalette = _ui8BackgroundPalette;
+				}
+
+
+				// Since we already made the "_ui8BackgroundPixel && _ui8ForegroundPixel" check, handle sprite-0 here too.
+				// If sprite 0 was in the secondary OAM last scanline, m_bSprite0IsInSecondaryThisLine is set for this scanline.
+				if ( m_bSprite0IsInSecondaryThisLine && _bIsRenderingSprite0 ) {
+					// _bIsRenderingSprite0 automatically means that sprites are enabled and that this pixel was not 0.
+
+					/* Sprite 0 hit does not happen:
+					 *	If background or sprite rendering is disabled in PPUMASK ($2001)
+					 *	At x=0 to x=7 if the left-side clipping window is enabled (if bit 2 or bit 1 of PPUMASK is 0).
+					 *	At x=255, for an obscure reason related to the pixel pipeline.
+					 *	At any pixel where the background or sprite pixel is transparent (2-bit color index from the CHR pattern is %00).
+					 *	If sprite 0 hit has already occurred this frame. Bit 6 of PPUSTATUS ($2002) is cleared to 0 at dot 1 of the pre-render line. This means only the first sprite 0 hit in a frame can be detected. */
+
+					//	If background or sprite rendering is disabled in PPUMASK ($2001)
+					//	At any pixel where the background or sprite pixel is transparent (2-bit color index from the CHR pattern is %00).
+					// These are handled by `else if ( _ui8BackgroundPixel && _ui8ForegroundPixel ) {` above.
+					//	If sprite 0 hit has already occurred this frame. Bit 6 of PPUSTATUS ($2002) is cleared to 0 at dot 1 of the pre-render line. This means only the first sprite 0 hit in a frame can be detected.
+					// This is handled elsewhere.  I think.  TODO: Check it.
+
+					// At x=0 to x=7 if the left-side clipping window is enabled (if bit 2 or bit 1 of PPUMASK is 0).
+					if ( ((_ui16X >= 8) || (m_dvPpuMaskDelay.template ValueWithDelay<2>().s.ui8LeftBackground | m_dvPpuMaskDelay.template ValueWithDelay<2>().s.ui8LeftSprites)) &&
+						// At x=255, for an obscure reason related to the pixel pipeline.
+						_ui16X != 255 ) {
+						m_psStatusPending.s.ui8Sprite0Hit = 1;
+					}
+				}
+			}
+
+			if ( !m_bRendering && (m_paPpuAddrV.ui16Addr & 0x3FFF) < LSN_PPU_PALETTE_MEMORY ) {
+				ui16Val = ReadPalette( LSN_PPU_PALETTE_MEMORY );
+			}
+			else {
+				ui16Val = Read( LSN_PPU_PALETTE_MEMORY + (ui8FinalPalette << 2) | ui8FinalPixel ) & 0x3F;
+			}
+			//ui16Val = ReadPalette( (ui8FinalPalette << 2) | ui8FinalPixel );
+			ui16Val = ApplyMask( ui16Val );
+			return ui16Val;
+		}
+
+		/**
+		 * Stores an output pixel in the dot buffer and the render target.
+		 *
+		 * \param _ui16ThisX The dot.
+		 * \param _ui16ThisY The scanline.
+		 * \param _ui16X The render-target X.
+		 * \param _ui16Y The render-target Y.
+		 * \param _ui16Val The 9-bit output index.
+		 */
+		inline void										OutputPixel( uint16_t _ui16ThisX, uint16_t _ui16ThisY, uint16_t _ui16X, uint16_t _ui16Y, uint16_t _ui16Val ) {
+		m_pui16Dots[size_t( _ui16ThisY )*_tDotWidth+_ui16ThisX] = (_ui16X < _tBorderW || _ui16X >= (_tRenderW - _tBorderW)) ? uint16_t( 0x0F ) : _ui16Val;
+		if ( !m_pui8RenderTarget ) { return; }
+			
+#ifdef LSN_SHOW_PIXEL
+		{
+			uint8_t * pui8RenderPixel = &m_pui8RenderTarget[_ui16Y*m_stRenderTargetStride+_ui16X*3];
+			pui8RenderPixel[0] = _ui16Val;
+			pui8RenderPixel[1] = _ui16Val;
+			pui8RenderPixel[2] = _ui16Val;
+		}
+#else
+
+		
+		if ( _ui16X < _tBorderW || _ui16X >= (_tRenderW - _tBorderW) ) {				// Horizontal black border on PAL.
+			if ( m_pofOutFormat == LSN_POF_6BIT_PALETTE ) {
+				uint8_t * pui8RenderPixel = &m_pui8RenderTarget[_ui16Y*m_stRenderTargetStride+_ui16X];
+				pui8RenderPixel[0] = 0x0F;
+			}
+			else if ( m_pofOutFormat == LSN_POF_9BIT_PALETTE ) {
+				uint16_t * pui16RenderPixel = reinterpret_cast<uint16_t *>(&m_pui8RenderTarget[_ui16Y*m_stRenderTargetStride+_ui16X*sizeof(uint16_t)]);
+				pui16RenderPixel[0] = 0x0F;
+			}
+			else if ( m_pofOutFormat == LSN_POF_RGB32 ) {
+				uint8_t * pui8RenderPixel = &m_pui8RenderTarget[_ui16Y*m_stRenderTargetStride+_ui16X*4];
+				// Above pixel processing done because Sprite 0 can be hit even inside these borders.
+				pui8RenderPixel[0] = 0;
+				pui8RenderPixel[1] = 0;
+				pui8RenderPixel[2] = 0;
+				pui8RenderPixel[3] = 0xFF;
+			}
+			else {
+				uint8_t * pui8RenderPixel = &m_pui8RenderTarget[_ui16Y*m_stRenderTargetStride+_ui16X*3];
+				// Above pixel processing done because Sprite 0 can be hit even inside these borders.
+				pui8RenderPixel[0] = 0;
+				pui8RenderPixel[1] = 0;
+				pui8RenderPixel[2] = 0;
+			}
+		}
+		else {
+			if ( m_pofOutFormat == LSN_POF_6BIT_PALETTE ) {
+				uint8_t * pui8RenderPixel = &m_pui8RenderTarget[_ui16Y*m_stRenderTargetStride+_ui16X];
+				pui8RenderPixel[0] = uint8_t( _ui16Val ) & 0b111111;
+			}
+			else if ( m_pofOutFormat == LSN_POF_9BIT_PALETTE ) {
+				uint16_t * pui16RenderPixel = reinterpret_cast<uint16_t *>(&m_pui8RenderTarget[_ui16Y*m_stRenderTargetStride+_ui16X*sizeof(uint16_t)]);
+				pui16RenderPixel[0] = _ui16Val;
+			}
+			else if ( m_pofOutFormat == LSN_POF_RGB32 ) {
+				uint8_t * pui8RenderPixel = &m_pui8RenderTarget[_ui16Y*m_stRenderTargetStride+_ui16X*4];
+				pui8RenderPixel[0] = m_pPalette.uVals[_ui16Val].ui8Rgb[0];
+				pui8RenderPixel[1] = m_pPalette.uVals[_ui16Val].ui8Rgb[1];
+				pui8RenderPixel[2] = m_pPalette.uVals[_ui16Val].ui8Rgb[2];
+				pui8RenderPixel[3] = 0xFF;
+			}
+			else {
+				uint8_t * pui8RenderPixel = &m_pui8RenderTarget[_ui16Y*m_stRenderTargetStride+_ui16X*3];
+				pui8RenderPixel[0] = m_pPalette.uVals[_ui16Val].ui8Rgb[0];
+				pui8RenderPixel[1] = m_pPalette.uVals[_ui16Val].ui8Rgb[1];
+				pui8RenderPixel[2] = m_pPalette.uVals[_ui16Val].ui8Rgb[2];
+			}
+		}
+#endif	// #ifdef LSN_SHOW_PIXEL
+		
+		}
+
+		/**
+		 * Redoes the last background pixel with a different fine X.  A CPU write drives the stale data bus (the last value read) for the
+		 *	first part of the cycle, and the fine X latch passes it straight through, so the dot that runs between the write cycle's PHI1
+		 *	and the real data sees the stale value's fine X.
+		 *
+		 * \param _ui8FineX The fine X that the last dot saw.
+		 */
+		inline void										RedoLastPixel( uint8_t _ui8FineX ) {
+			uint8_t ui8BackgroundPixel = 0;
+			uint8_t ui8BackgroundPalette = 0;
+			if ( m_prLastPixel.bBg ) {
+				const uint16_t ui16Bit = 0x8000 >> _ui8FineX;
+				ui8BackgroundPixel = (((m_prLastPixel.ui16ShiftPatternHi & ui16Bit) > 0) << 1) |
+					((m_prLastPixel.ui16ShiftPatternLo & ui16Bit) > 0);
+				ui8BackgroundPalette = (((m_prLastPixel.ui16ShiftAttribHi & ui16Bit) > 0) << 1) |
+					((m_prLastPixel.ui16ShiftAttribLo & ui16Bit) > 0);
+			}
+			if ( ui8BackgroundPixel == m_prLastPixel.ui8BackgroundPixel && ui8BackgroundPalette == m_prLastPixel.ui8BackgroundPalette ) { return; }
+			m_prLastPixel.ui8BackgroundPixel = ui8BackgroundPixel;
+			m_prLastPixel.ui8BackgroundPalette = ui8BackgroundPalette;
+			m_psStatusPending.s.ui8Sprite0Hit = 0;
+			const uint16_t ui16Val = ComposePixel( ui8BackgroundPixel, ui8BackgroundPalette, m_prLastPixel.ui8ForegroundPixel, m_prLastPixel.ui8ForegroundPalette,
+				m_prLastPixel.ui8ForegroundPriority, m_prLastPixel.bSprite0, m_prLastPixel.ui16X );
+			OutputPixel( m_prLastPixel.ui16ThisX, m_prLastPixel.ui16ThisY, m_prLastPixel.ui16X, m_prLastPixel.ui16Y, ui16Val );
+		}
+
+		/**
+		 * Renders a pixel based on the current state of the PPU.  The display bits of PPUMASK are taken 1 dot after the write.
 		 *
 		 * \tparam _bFirstDot True for dot 1 of scanline 0, where every sprite is drawn if the dot before it was skipped (odd frames).
 		 */
@@ -2279,9 +2482,11 @@ namespace lsn {
 				uint16_t ui16Val = 0x0F;
 				if ( (m_bFlipOutput && ui16Y >= _tRender) || (!m_bFlipOutput && ui16Y < _tPreRender) ) {}													// Black pre-render scanline on PAL.
 				else {
+					const LSN_PPUMASK & pmOut = m_dvPpuMaskDelay.template ValueWithDelay<2>();
+					const bool bBg = pmOut.s.ui8ShowBackground && (pmOut.s.ui8LeftBackground || ui16X >= 8);
 					uint8_t ui8BackgroundPixel = 0;
 					uint8_t ui8BackgroundPalette = 0;
-					if ( m_bShowBg && (m_dvPpuMaskDelay.template ValueWithDelay<2>().s.ui8LeftBackground || ui16X >= 8) ) {
+					if ( bBg ) {
 						const uint16_t ui16Bit = 0x8000 >> m_ui8FineScrollX;
 						ui8BackgroundPixel = (((m_ui16ShiftPatternHi & ui16Bit) > 0) << 1) |
 							((m_ui16ShiftPatternLo & ui16Bit) > 0);
@@ -2293,7 +2498,7 @@ namespace lsn {
 					uint8_t ui8ForegroundPalette = 0;
 					uint8_t ui8ForegroundPriority = 0;
 					bool bIsRenderingSprite0 = false;
-					if ( m_bShowSprites && (m_dvPpuMaskDelay.template ValueWithDelay<2>().s.ui8LeftSprites || ui16X >= 8) &&
+					if ( pmOut.s.ui8ShowSprites && (pmOut.s.ui8LeftSprites || ui16X >= 8) &&
 						((m_asActiveSprites.ui64ShiftLo | m_asActiveSprites.ui64ShiftHi) & 0x8080808080808080ULL) ) {
 						const bool bAll = _bFirstDot && m_bSkipDot;
 						for ( uint8_t I = 0; I < 8; ++I ) {
@@ -2311,134 +2516,32 @@ namespace lsn {
 						}
 					}
 
-					// Handle priority.
-					uint8_t ui8FinalPixel = 0;
-					uint8_t ui8FinalPalette = 0;
-
-					if ( ui8BackgroundPixel && !ui8ForegroundPixel ) {
-						ui8FinalPixel = ui8BackgroundPixel;
-						ui8FinalPalette = ui8BackgroundPalette;
+					if constexpr ( _tRegCode == LSN_PM_NTSC_M || _tRegCode == LSN_PM_NTSC_J ) {
+						m_prLastPixel.ui64Cycle = m_ui64Cycle;
+						m_prLastPixel.ui16ThisX = ui16ThisX;
+						m_prLastPixel.ui16ThisY = ui16ThisY;
+						m_prLastPixel.ui16X = ui16X;
+						m_prLastPixel.ui16Y = ui16Y;
+						m_prLastPixel.ui16ShiftPatternLo = m_ui16ShiftPatternLo;
+						m_prLastPixel.ui16ShiftPatternHi = m_ui16ShiftPatternHi;
+						m_prLastPixel.ui16ShiftAttribLo = m_ui16ShiftAttribLo;
+						m_prLastPixel.ui16ShiftAttribHi = m_ui16ShiftAttribHi;
+						m_prLastPixel.ui8BackgroundPixel = ui8BackgroundPixel;
+						m_prLastPixel.ui8BackgroundPalette = ui8BackgroundPalette;
+						m_prLastPixel.ui8ForegroundPixel = ui8ForegroundPixel;
+						m_prLastPixel.ui8ForegroundPalette = ui8ForegroundPalette;
+						m_prLastPixel.ui8ForegroundPriority = ui8ForegroundPriority;
+						m_prLastPixel.bBg = bBg;
+						m_prLastPixel.bSprite0 = bIsRenderingSprite0;
 					}
-					else if ( !ui8BackgroundPixel && ui8ForegroundPixel ) {
-						ui8FinalPixel = ui8ForegroundPixel;
-						ui8FinalPalette = ui8ForegroundPalette;
-					}
-					else if ( ui8BackgroundPixel && ui8ForegroundPixel ) {
-						if ( ui8ForegroundPriority ) {
-							ui8FinalPixel = ui8ForegroundPixel;
-							ui8FinalPalette = ui8ForegroundPalette;
-						}
-						else {
-							ui8FinalPixel = ui8BackgroundPixel;
-							ui8FinalPalette = ui8BackgroundPalette;
-						}
-
-
-						// Since we already made the "ui8BackgroundPixel && ui8ForegroundPixel" check, handle sprite-0 here too.
-						// If sprite 0 was in the secondary OAM last scanline, m_bSprite0IsInSecondaryThisLine is set for this scanline.
-						if ( m_bSprite0IsInSecondaryThisLine && bIsRenderingSprite0 ) {
-							// bIsRenderingSprite0 automatically means that sprites are enabled and that this pixel was not 0.
-
-							/* Sprite 0 hit does not happen:
-							 *	If background or sprite rendering is disabled in PPUMASK ($2001)
-							 *	At x=0 to x=7 if the left-side clipping window is enabled (if bit 2 or bit 1 of PPUMASK is 0).
-							 *	At x=255, for an obscure reason related to the pixel pipeline.
-							 *	At any pixel where the background or sprite pixel is transparent (2-bit color index from the CHR pattern is %00).
-							 *	If sprite 0 hit has already occurred this frame. Bit 6 of PPUSTATUS ($2002) is cleared to 0 at dot 1 of the pre-render line. This means only the first sprite 0 hit in a frame can be detected. */
-
-							//	If background or sprite rendering is disabled in PPUMASK ($2001)
-							//	At any pixel where the background or sprite pixel is transparent (2-bit color index from the CHR pattern is %00).
-							// These are handled by `else if ( ui8BackgroundPixel && ui8ForegroundPixel ) {` above.
-							//	If sprite 0 hit has already occurred this frame. Bit 6 of PPUSTATUS ($2002) is cleared to 0 at dot 1 of the pre-render line. This means only the first sprite 0 hit in a frame can be detected.
-							// This is handled elsewhere.  I think.  TODO: Check it.
-
-							// At x=0 to x=7 if the left-side clipping window is enabled (if bit 2 or bit 1 of PPUMASK is 0).
-							if ( ((ui16X >= 8) || (m_dvPpuMaskDelay.template ValueWithDelay<2>().s.ui8LeftBackground | m_dvPpuMaskDelay.template ValueWithDelay<2>().s.ui8LeftSprites)) &&
-								// At x=255, for an obscure reason related to the pixel pipeline.
-								ui16X != 255 ) {
-								m_psStatusPending.s.ui8Sprite0Hit = 1;
-							}
-						}
-					}
-
-					if ( !m_bRendering && (m_paPpuAddrV.ui16Addr & 0x3FFF) < LSN_PPU_PALETTE_MEMORY ) {
-						ui16Val = ReadPalette( LSN_PPU_PALETTE_MEMORY );
-					}
-					else {
-						ui16Val = Read( LSN_PPU_PALETTE_MEMORY + (ui8FinalPalette << 2) | ui8FinalPixel ) & 0x3F;
-					}
-					//ui16Val = ReadPalette( (ui8FinalPalette << 2) | ui8FinalPixel );
-					ui16Val = ApplyMask( ui16Val );
+					ui16Val = ComposePixel( ui8BackgroundPixel, ui8BackgroundPalette, ui8ForegroundPixel, ui8ForegroundPalette, ui8ForegroundPriority, bIsRenderingSprite0, ui16X );
 
 //#define LSN_SHOW_PIXEL
 #ifdef LSN_SHOW_PIXEL
 					ui16Val = ui8BackgroundPalette * (255 / 4);// + ui8BackgroundPixel * 10;	// TMP
 #endif	// #ifdef LSN_SHOW_PIXEL
 				}
-				m_pui16Dots[size_t( ui16ThisY )*_tDotWidth+ui16ThisX] = (ui16X < _tBorderW || ui16X >= (_tRenderW - _tBorderW)) ? uint16_t( 0x0F ) : ui16Val;
-				if ( !m_pui8RenderTarget ) { return; }
-					
-#ifdef LSN_SHOW_PIXEL
-				{
-					uint8_t * pui8RenderPixel = &m_pui8RenderTarget[ui16Y*m_stRenderTargetStride+ui16X*3];
-					pui8RenderPixel[0] = ui16Val;
-					pui8RenderPixel[1] = ui16Val;
-					pui8RenderPixel[2] = ui16Val;
-				}
-#else
-
-				
-				if ( ui16X < _tBorderW || ui16X >= (_tRenderW - _tBorderW) ) {				// Horizontal black border on PAL.
-					if ( m_pofOutFormat == LSN_POF_6BIT_PALETTE ) {
-						uint8_t * pui8RenderPixel = &m_pui8RenderTarget[ui16Y*m_stRenderTargetStride+ui16X];
-						pui8RenderPixel[0] = 0x0F;
-					}
-					else if ( m_pofOutFormat == LSN_POF_9BIT_PALETTE ) {
-						uint16_t * pui16RenderPixel = reinterpret_cast<uint16_t *>(&m_pui8RenderTarget[ui16Y*m_stRenderTargetStride+ui16X*sizeof(uint16_t)]);
-						pui16RenderPixel[0] = 0x0F;
-					}
-					else if ( m_pofOutFormat == LSN_POF_RGB32 ) {
-						uint8_t * pui8RenderPixel = &m_pui8RenderTarget[ui16Y*m_stRenderTargetStride+ui16X*4];
-						// Above pixel processing done because Sprite 0 can be hit even inside these borders.
-						pui8RenderPixel[0] = 0;
-						pui8RenderPixel[1] = 0;
-						pui8RenderPixel[2] = 0;
-						pui8RenderPixel[3] = 0xFF;
-					}
-					else {
-						uint8_t * pui8RenderPixel = &m_pui8RenderTarget[ui16Y*m_stRenderTargetStride+ui16X*3];
-						// Above pixel processing done because Sprite 0 can be hit even inside these borders.
-						pui8RenderPixel[0] = 0;
-						pui8RenderPixel[1] = 0;
-						pui8RenderPixel[2] = 0;
-					}
-				}
-				else {
-					if ( m_pofOutFormat == LSN_POF_6BIT_PALETTE ) {
-						uint8_t * pui8RenderPixel = &m_pui8RenderTarget[ui16Y*m_stRenderTargetStride+ui16X];
-						pui8RenderPixel[0] = uint8_t( ui16Val ) & 0b111111;
-					}
-					else if ( m_pofOutFormat == LSN_POF_9BIT_PALETTE ) {
-						uint16_t * pui16RenderPixel = reinterpret_cast<uint16_t *>(&m_pui8RenderTarget[ui16Y*m_stRenderTargetStride+ui16X*sizeof(uint16_t)]);
-						pui16RenderPixel[0] = ui16Val;
-					}
-					else if ( m_pofOutFormat == LSN_POF_RGB32 ) {
-						uint8_t * pui8RenderPixel = &m_pui8RenderTarget[ui16Y*m_stRenderTargetStride+ui16X*4];
-						pui8RenderPixel[0] = m_pPalette.uVals[ui16Val].ui8Rgb[0];
-						pui8RenderPixel[1] = m_pPalette.uVals[ui16Val].ui8Rgb[1];
-						pui8RenderPixel[2] = m_pPalette.uVals[ui16Val].ui8Rgb[2];
-						pui8RenderPixel[3] = 0xFF;
-					}
-					else {
-						uint8_t * pui8RenderPixel = &m_pui8RenderTarget[ui16Y*m_stRenderTargetStride+ui16X*3];
-						pui8RenderPixel[0] = m_pPalette.uVals[ui16Val].ui8Rgb[0];
-						pui8RenderPixel[1] = m_pPalette.uVals[ui16Val].ui8Rgb[1];
-						pui8RenderPixel[2] = m_pPalette.uVals[ui16Val].ui8Rgb[2];
-					}
-				}
-#endif	// #ifdef LSN_SHOW_PIXEL
-				
-				//ppuRead(0x3F00 + (palette << 2) + pixel) & 0x3F
+				OutputPixel( ui16ThisX, ui16ThisY, ui16X, ui16Y, ui16Val );
 			}
 		}
 
