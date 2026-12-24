@@ -77,6 +77,8 @@
 
 #include "../Mappers/LSNMapper083.h"
 
+#include "../Mappers/LSNMapper085.h"
+
 #include "../Mappers/LSNMapper087.h"
 #include "../Mappers/LSNMapper088.h"
 #include "../Mappers/LSNMapper089.h"

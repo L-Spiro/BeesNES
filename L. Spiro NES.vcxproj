@@ -2006,6 +2006,7 @@ xcopy "$(ProjectDir)Cheats" "$(SolutionDir)$(Platform)\$(Configuration)\Cheats" 
     <ClInclude Include="Src\Mappers\LSNAudio5b.h" />
     <ClInclude Include="Src\Mappers\LSNAudioNamco163.h" />
     <ClInclude Include="Src\Mappers\LSNAudioVrc6.h" />
+    <ClInclude Include="Src\Mappers\LSNAudioVrc7.h" />
     <ClInclude Include="Src\Mappers\LSNMapper000.h" />
     <ClInclude Include="Src\Mappers\LSNMapper001.h" />
     <ClInclude Include="Src\Mappers\LSNMapper002.h" />
@@ -2056,6 +2057,7 @@ xcopy "$(ProjectDir)Cheats" "$(SolutionDir)$(Platform)\$(Configuration)\Cheats" 
     <ClInclude Include="Src\Mappers\LSNMapper080.h" />
     <ClInclude Include="Src\Mappers\LSNMapper081.h" />
     <ClInclude Include="Src\Mappers\LSNMapper083.h" />
+    <ClInclude Include="Src\Mappers\LSNMapper085.h" />
     <ClInclude Include="Src\Mappers\LSNMapper087.h" />
     <ClInclude Include="Src\Mappers\LSNMapper088.h" />
     <ClInclude Include="Src\Mappers\LSNMapper089.h" />
