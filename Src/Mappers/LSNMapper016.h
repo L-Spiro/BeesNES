@@ -13,6 +13,7 @@
 #include "../EEPROM/LSNI2cEeprom24C0X.h"
 #include "LSNMapperBase.h"
 
+#include <filesystem>
 #include <memory>
 #include <random>
 
@@ -81,6 +82,20 @@ namespace lsn {
 				}
 				m_peEeprom->ClearDirty();
 			}
+			m_bBattery2Loaded = false;
+			if ( m_peEeprom2 ) {
+				std::vector<uint8_t> & vData = m_peEeprom2->Data();
+				std::fill( vData.begin(), vData.end(), uint8_t( 0xFF ) );
+				std::vector<uint8_t> vTmp;
+				const std::filesystem::path pPath = Eeprom2Path();
+				if ( !pPath.empty() && std::filesystem::exists( pPath ) && CStdFile::LoadToMemory( pPath.native().c_str(), vTmp ) ) {
+					std::memcpy( vData.data(), vTmp.data(), std::min( vTmp.size(), vData.size() ) );
+					m_bBattery2Loaded = true;
+				}
+				m_peEeprom2->ClearDirty();
+			}
+			m_bScl2 = false;
+			m_bSda = false;
 			if ( m_vWram.size() ) {
 				m_bBatteryLoaded = LoadBatteryRam( m_vWram.data(), m_vWram.size() );
 				if ( !m_bBatteryLoaded ) {
@@ -135,7 +150,7 @@ namespace lsn {
 					_pbCpuBus->SetWriteFunc( uint16_t( I ), &CMapper016::WriteWram_6000_7FFF, this, uint16_t( I - 0x6000 ) );
 				}
 			}
-			else if ( m_peEeprom ) {
+			else if ( m_peEeprom || m_peEeprom2 ) {
 				for ( uint32_t I = 0x6000; I < 0x8000; ++I ) {
 					_pbCpuBus->SetReadFunc( uint16_t( I ), &CMapper016::ReadEeprom_6000_7FFF, this, 0 );
 				}
@@ -187,7 +202,8 @@ namespace lsn {
 
 	protected :
 		// == Members.
-		std::unique_ptr<CI2cEeprom24C0X>				m_peEeprom;										/**< The serial EEPROM, if any. */
+		std::unique_ptr<CI2cEeprom24C0X>				m_peEeprom;										/**< The serial EEPROM, if any (clocked by $800D bit 5). */
+		std::unique_ptr<CI2cEeprom24C0X>				m_peEeprom2;									/**< The second serial EEPROM, if any (clocked by bit 3 of $x0-$x3; mapper 157's cartridge X24C01). */
 		std::vector<uint8_t>							m_vWram;										/**< The 8 KiB battery-backed WRAM (mapper 153). */
 		uint16_t										m_ui16Counter = 0;								/**< The IRQ counter. */
 		uint16_t										m_ui16Latch = 0;								/**< The IRQ latch (LZ93D50). */
@@ -201,6 +217,9 @@ namespace lsn {
 		bool											m_bDirectIrq = true;							/**< $xB/$xC write the IRQ counter directly (FCG-1/2). */
 		bool											m_bOuterPgm = false;							/**< Bit 0 of $x0-$x3 selects a 256 KiB outer PGM bank (mapper 153). */
 		bool											m_bBatteryLoaded = false;						/**< A battery file was loaded. */
+		bool											m_bBattery2Loaded = false;						/**< A battery file was loaded for the second EEPROM. */
+		bool											m_bScl2 = false;								/**< The second EEPROM's SCL level. */
+		bool											m_bSda = false;									/**< The SDA level last written to $xD (shared by both EEPROMs). */
 
 
 		// == Functions.
@@ -209,6 +228,7 @@ namespace lsn {
 		 */
 		virtual void									Configure() {
 			m_peEeprom.reset();
+			m_peEeprom2.reset();
 			m_vWram.clear();
 			m_bFcgRegs = m_bLzRegs = m_bLatchedIrq = m_bDirectIrq = true;
 			m_bOuterPgm = false;
@@ -258,12 +278,32 @@ namespace lsn {
 		}
 
 		/**
-		 * Saves the EEPROM (if it has been loaded or written) or the WRAM to the battery file.
+		 * Gets the path to the second EEPROM's battery file.
+		 *
+		 * \return Returns the battery-file path with the extension ".24c01.bat", or an empty path if there is no battery path.
+		 */
+		std::filesystem::path							Eeprom2Path() const {
+			std::filesystem::path pPath = BatteryBackedPath();
+			if ( pPath.empty() ) { return pPath; }
+			return pPath.replace_extension( ".24c01.bat" );
+		}
+
+		/**
+		 * Saves the EEPROMs (each if it has been loaded or written) or the WRAM to their battery files.
 		 */
 		void											SaveBattery() {
 			if ( m_peEeprom && (m_bBatteryLoaded || m_peEeprom->Dirty()) ) {
 				std::vector<uint8_t> & vData = m_peEeprom->Data();
 				SaveBatteryRam( vData.data(), vData.size() );
+			}
+			if ( m_peEeprom2 && (m_bBattery2Loaded || m_peEeprom2->Dirty()) ) {
+				const std::filesystem::path pPath = Eeprom2Path();
+				if ( !pPath.empty() ) {
+					std::error_code ecError;
+					std::filesystem::create_directories( std::filesystem::path( pPath ).remove_filename(), ecError );
+					std::vector<uint8_t> & vData = m_peEeprom2->Data();
+					CStdFile::WriteToFile( pPath.native().c_str(), vData.data(), vData.size() );
+				}
 			}
 			if ( m_vWram.size() ) {
 				SaveBatteryRam( m_vWram.data(), m_vWram.size() );
@@ -305,6 +345,10 @@ namespace lsn {
 				case 0x6 : {}
 				case 0x7 : {
 					pmThis->m_ui8ChrRegs[_ui16Parm1] = _ui8Val;
+					if ( pmThis->m_peEeprom2 && _ui16Parm1 < 4 ) {
+						pmThis->m_bScl2 = (_ui8Val & 0b00001000) != 0;
+						pmThis->m_peEeprom2->Write( pmThis->m_bScl2, pmThis->m_bSda );
+					}
 					if ( pmThis->m_bOuterPgm ) {
 						pmThis->UpdatePgm();
 					}
@@ -362,8 +406,12 @@ namespace lsn {
 					break;
 				}
 				case 0xD : {
+					pmThis->m_bSda = (_ui8Val & 0b01000000) != 0;
 					if ( pmThis->m_peEeprom ) {
-						pmThis->m_peEeprom->Write( (_ui8Val & 0b00100000) != 0, (_ui8Val & 0b01000000) != 0 );
+						pmThis->m_peEeprom->Write( (_ui8Val & 0b00100000) != 0, pmThis->m_bSda );
+					}
+					if ( pmThis->m_peEeprom2 ) {
+						pmThis->m_peEeprom2->Write( pmThis->m_bScl2, pmThis->m_bSda );
 					}
 					if ( pmThis->m_vWram.size() ) {
 						pmThis->m_bWramEnabled = (_ui8Val & 0b00100000) != 0;
@@ -375,7 +423,7 @@ namespace lsn {
 		}
 
 		/**
-		 * Reads the EEPROM's data line ($6000-$7FFF, bit 4; the other bits are open bus).
+		 * Reads the EEPROMs' data line ($6000-$7FFF, bit 4, the AND of the EEPROM outputs; the other bits are open bus).
 		 *
 		 * \param _pvParm0 A data value assigned to this address.
 		 * \param _ui16Parm1 A 16-bit parameter assigned to this address.  Typically this will be the address to read from _pui8Data.
@@ -384,7 +432,10 @@ namespace lsn {
 		 */
 		static void LSN_FASTCALL						ReadEeprom_6000_7FFF( void * _pvParm0, uint16_t /*_ui16Parm1*/, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
 			CMapper016 * pmThis = reinterpret_cast<CMapper016 *>(_pvParm0);
-			_ui8Ret = uint8_t( (_ui8Ret & ~0b00010000) | (pmThis->m_peEeprom->Read() << 4) );
+			uint8_t ui8Sda = 1;
+			if ( pmThis->m_peEeprom ) { ui8Sda &= pmThis->m_peEeprom->Read(); }
+			if ( pmThis->m_peEeprom2 ) { ui8Sda &= pmThis->m_peEeprom2->Read(); }
+			_ui8Ret = uint8_t( (_ui8Ret & ~0b00010000) | (ui8Sda << 4) );
 		}
 
 		/**

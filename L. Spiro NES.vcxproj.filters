@@ -1146,9 +1146,6 @@
     <ClInclude Include="Src\Mappers\LSNAudio5b.h">
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
-    <ClInclude Include="Src\EEPROM\LSNI2cEeprom157.h">
-      <Filter>Header Files\EEPROM</Filter>
-    </ClInclude>
     <ClInclude Include="Src\EEPROM\LSNI2cEeprom24C0X.h">
       <Filter>Header Files\EEPROM</Filter>
     </ClInclude>

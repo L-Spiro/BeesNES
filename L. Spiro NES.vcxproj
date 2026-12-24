@@ -1866,7 +1866,6 @@ xcopy "$(ProjectDir)Cheats" "$(SolutionDir)$(Platform)\$(Configuration)\Cheats" 
     <ClInclude Include="Src\Display\LSNDisplayClient.h" />
     <ClInclude Include="Src\Display\LSNDisplayHost.h" />
     <ClInclude Include="Src\Display\LSNScreenshot.h" />
-    <ClInclude Include="Src\EEPROM\LSNI2cEeprom157.h" />
     <ClInclude Include="Src\EEPROM\LSNI2cEeprom24C0X.h" />
     <ClInclude Include="Src\Event\LSNEvent.h" />
     <ClInclude Include="Src\File\LSNFileBase.h" />
