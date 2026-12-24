@@ -56,6 +56,7 @@
 
 #include "../Mappers/LSNMapper061.h"
 
+#include "../Mappers/LSNMapper064.h"
 #include "../Mappers/LSNMapper065.h"
 #include "../Mappers/LSNMapper066.h"
 #include "../Mappers/LSNMapper067.h"
