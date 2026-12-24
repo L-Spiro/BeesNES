@@ -537,6 +537,11 @@
 		8879991FA779D3C68CA60910 /* LSNAudioBase.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNAudioBase.cpp; sourceTree = "<group>"; };
 		887FB1D115552642B73CF7E4 /* LSNMapper071.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper071.h; sourceTree = "<group>"; };
 		88965E1D78676AC76201B2AC /* LSNMapper157.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper157.h; sourceTree = "<group>"; };
+		1D4F912C5F06D559968C3A06 /* LSNMapper016.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper016.h; sourceTree = "<group>"; };
+		D2C356EE205C82DD1833A8C3 /* LSNMapper153.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper153.h; sourceTree = "<group>"; };
+		2F8847BEA4F3426E6F3E9A31 /* LSNMapper159.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper159.h; sourceTree = "<group>"; };
+		C221F4BCB8DF774DE8C54FAF /* LSNI2cEeprom157.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNI2cEeprom157.h; sourceTree = "<group>"; };
+		1C0EDE1BA5C32F2B9001659A /* LSNI2cEeprom24C0X.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNI2cEeprom24C0X.h; sourceTree = "<group>"; };
 		88B1B73E12036AC0A3A84749 /* LSNAudioBase.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNAudioBase.h; sourceTree = "<group>"; };
 		89370D8E4C3F7E3A100A1658 /* LSNVulkanNtscCrtFullFilter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNVulkanNtscCrtFullFilter.cpp; sourceTree = "<group>"; };
 		89441EC6214531EB631E7049 /* LSNCheatEntry.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNCheatEntry.h; sourceTree = "<group>"; };
@@ -899,6 +904,9 @@
 				71578DD98C4C7816F95BB84E /* LSNMapper152.h */,
 				06124AE86F0110D112CCFE74 /* LSNMapper154.h */,
 				88965E1D78676AC76201B2AC /* LSNMapper157.h */,
+				1D4F912C5F06D559968C3A06 /* LSNMapper016.h */,
+				D2C356EE205C82DD1833A8C3 /* LSNMapper153.h */,
+				2F8847BEA4F3426E6F3E9A31 /* LSNMapper159.h */,
 				675F85898BB4572780B7FA86 /* LSNMapper172.h */,
 				2D4C981E862A57B68E18D389 /* LSNMapper173.h */,
 				D3D1C10476CD2AEDBAFA214F /* LSNMapper184.h */,
@@ -975,6 +983,15 @@
 				87F675AC8213E785AA9870C6 /* Src */,
 			);
 			path = ExpressionEvaluator;
+			sourceTree = "<group>";
+		};
+		2055C82A15C94FEC38C768C8 /* EEPROM */ = {
+			isa = PBXGroup;
+			children = (
+				C221F4BCB8DF774DE8C54FAF /* LSNI2cEeprom157.h */,
+				1C0EDE1BA5C32F2B9001659A /* LSNI2cEeprom24C0X.h */,
+			);
+			path = EEPROM;
 			sourceTree = "<group>";
 		};
 		35C7505904F2C45CD371A31E /* Event */ = {
@@ -1291,6 +1308,7 @@
 				B91525282BA3395ABF8F4D69 /* Crc */,
 				0179D6C59BB0175F42351202 /* Database */,
 				E28559375D190C24AFA48173 /* Display */,
+				2055C82A15C94FEC38C768C8 /* EEPROM */,
 				35C7505904F2C45CD371A31E /* Event */,
 				A8FF8D0A5E8A98B28625A1E6 /* File */,
 				FB06650E63D6924E267CB8CD /* Filters */,

@@ -1128,6 +1128,15 @@
     <ClInclude Include="Src\Mappers\LSNMapper157.h">
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Mappers\LSNMapper016.h">
+      <Filter>Header Files\Mappers</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Mappers\LSNMapper153.h">
+      <Filter>Header Files\Mappers</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Mappers\LSNMapper159.h">
+      <Filter>Header Files\Mappers</Filter>
+    </ClInclude>
     <ClInclude Include="Src\Mappers\LSNMapper185.h">
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
@@ -1138,6 +1147,9 @@
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
     <ClInclude Include="Src\EEPROM\LSNI2cEeprom157.h">
+      <Filter>Header Files\EEPROM</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\EEPROM\LSNI2cEeprom24C0X.h">
       <Filter>Header Files\EEPROM</Filter>
     </ClInclude>
     <ClInclude Include="Src\Utilities\LSNScopedNoSubnormals.h">
