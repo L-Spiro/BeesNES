@@ -108,51 +108,51 @@ namespace lsn {
 			}
 			// PPU.
 			for ( uint32_t I = 0x0000; I < 0x0400; ++I ) {
-				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper024::ChrBankRead_0000_1FFF<0, 0, 0, 0x0000, 0x0000, ChrBankSize()>, this, uint16_t( I - 0x0000 ) );
+				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper024::ChrBankRead_0000_1FFF<0, 0, 0, 0x0000, 0x0000, false, ChrBankSize()>, this, uint16_t( I - 0x0000 ) );
 				if ( !m_prRom->vChrRom.size() ) {
-					_pbPpuBus->SetWriteFunc( uint16_t( I ), &CMapper024::ChrBankWrite_0000_1FFF<0, 0, 0, 0x0000, 0x0000, ChrBankSize()>, this, uint16_t( I - 0x0000 ) );
+					_pbPpuBus->SetWriteFunc( uint16_t( I ), &CMapper024::ChrBankWrite_0000_1FFF<0, 0, 0, 0x0000, 0x0000, false, ChrBankSize()>, this, uint16_t( I - 0x0000 ) );
 				}
 			}
 			for ( uint32_t I = 0x0400; I < 0x0800; ++I ) {
-				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper024::ChrBankRead_0000_1FFF<1, 0, 1, 0x0400, 0x0000, ChrBankSize()>, this, uint16_t( I - 0x0400 ) );
+				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper024::ChrBankRead_0000_1FFF<1, 0, 1, 0x0400, 0x0000, false, ChrBankSize()>, this, uint16_t( I - 0x0400 ) );
 				if ( !m_prRom->vChrRom.size() ) {
-					_pbPpuBus->SetWriteFunc( uint16_t( I ), &CMapper024::ChrBankWrite_0000_1FFF<1, 0, 1, 0x0400, 0x0000, ChrBankSize()>, this, uint16_t( I - 0x0400 ) );
+					_pbPpuBus->SetWriteFunc( uint16_t( I ), &CMapper024::ChrBankWrite_0000_1FFF<1, 0, 1, 0x0400, 0x0000, false, ChrBankSize()>, this, uint16_t( I - 0x0400 ) );
 				}
 			}
 			for ( uint32_t I = 0x0800; I < 0x0C00; ++I ) {
-				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper024::ChrBankRead_0000_1FFF<2, 1, 2, 0x0000, 0x0000, ChrBankSize()>, this, uint16_t( I - 0x0800 ) );
+				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper024::ChrBankRead_0000_1FFF<2, 1, 2, 0x0000, 0x0000, false, ChrBankSize()>, this, uint16_t( I - 0x0800 ) );
 				if ( !m_prRom->vChrRom.size() ) {
-					_pbPpuBus->SetWriteFunc( uint16_t( I ), &CMapper024::ChrBankWrite_0000_1FFF<2, 1, 2, 0x0000, 0x0000, ChrBankSize()>, this, uint16_t( I - 0x0800 ) );
+					_pbPpuBus->SetWriteFunc( uint16_t( I ), &CMapper024::ChrBankWrite_0000_1FFF<2, 1, 2, 0x0000, 0x0000, false, ChrBankSize()>, this, uint16_t( I - 0x0800 ) );
 				}
 			}
 			for ( uint32_t I = 0x0C00; I < 0x1000; ++I ) {
-				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper024::ChrBankRead_0000_1FFF<3, 1, 3, 0x0400, 0x0000, ChrBankSize()>, this, uint16_t( I - 0x0C00 ) );
+				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper024::ChrBankRead_0000_1FFF<3, 1, 3, 0x0400, 0x0000, false, ChrBankSize()>, this, uint16_t( I - 0x0C00 ) );
 				if ( !m_prRom->vChrRom.size() ) {
-					_pbPpuBus->SetWriteFunc( uint16_t( I ), &CMapper024::ChrBankWrite_0000_1FFF<3, 1, 3, 0x0400, 0x0000, ChrBankSize()>, this, uint16_t( I - 0x0C00 ) );
+					_pbPpuBus->SetWriteFunc( uint16_t( I ), &CMapper024::ChrBankWrite_0000_1FFF<3, 1, 3, 0x0400, 0x0000, false, ChrBankSize()>, this, uint16_t( I - 0x0C00 ) );
 				}
 			}
 			for ( uint32_t I = 0x1000; I < 0x1400; ++I ) {
-				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper024::ChrBankRead_0000_1FFF<4, 2, 3, 0x0000, 0x0000, ChrBankSize()>, this, uint16_t( I - 0x1000 ) );
+				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper024::ChrBankRead_0000_1FFF<4, 2, 4, 0x0000, 0x0000, true, ChrBankSize()>, this, uint16_t( I - 0x1000 ) );
 				if ( !m_prRom->vChrRom.size() ) {
-					_pbPpuBus->SetWriteFunc( uint16_t( I ), &CMapper024::ChrBankWrite_0000_1FFF<4, 2, 3, 0x0000, 0x0000, ChrBankSize()>, this, uint16_t( I - 0x1000 ) );
+					_pbPpuBus->SetWriteFunc( uint16_t( I ), &CMapper024::ChrBankWrite_0000_1FFF<4, 2, 4, 0x0000, 0x0000, true, ChrBankSize()>, this, uint16_t( I - 0x1000 ) );
 				}
 			}
 			for ( uint32_t I = 0x1400; I < 0x1800; ++I ) {
-				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper024::ChrBankRead_0000_1FFF<5, 2, 3, 0x0400, 0x0400, ChrBankSize()>, this, uint16_t( I - 0x1400 ) );
+				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper024::ChrBankRead_0000_1FFF<5, 2, 4, 0x0400, 0x0400, true, ChrBankSize()>, this, uint16_t( I - 0x1400 ) );
 				if ( !m_prRom->vChrRom.size() ) {
-					_pbPpuBus->SetWriteFunc( uint16_t( I ), &CMapper024::ChrBankWrite_0000_1FFF<5, 2, 3, 0x0400, 0x0400, ChrBankSize()>, this, uint16_t( I - 0x1400 ) );
+					_pbPpuBus->SetWriteFunc( uint16_t( I ), &CMapper024::ChrBankWrite_0000_1FFF<5, 2, 4, 0x0400, 0x0400, true, ChrBankSize()>, this, uint16_t( I - 0x1400 ) );
 				}
 			}
 			for ( uint32_t I = 0x1800; I < 0x1C00; ++I ) {
-				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper024::ChrBankRead_0000_1FFF<6, 3, 4, 0x0000, 0x0000, ChrBankSize()>, this, uint16_t( I - 0x1800 ) );
+				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper024::ChrBankRead_0000_1FFF<6, 3, 5, 0x0000, 0x0000, true, ChrBankSize()>, this, uint16_t( I - 0x1800 ) );
 				if ( !m_prRom->vChrRom.size() ) {
-					_pbPpuBus->SetWriteFunc( uint16_t( I ), &CMapper024::ChrBankWrite_0000_1FFF<6, 3, 4, 0x0000, 0x0000, ChrBankSize()>, this, uint16_t( I - 0x1800 ) );
+					_pbPpuBus->SetWriteFunc( uint16_t( I ), &CMapper024::ChrBankWrite_0000_1FFF<6, 3, 5, 0x0000, 0x0000, true, ChrBankSize()>, this, uint16_t( I - 0x1800 ) );
 				}
 			}
 			for ( uint32_t I = 0x1C00; I < 0x2000; ++I ) {
-				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper024::ChrBankRead_0000_1FFF<7, 3, 4, 0x0400, 0x0400, ChrBankSize()>, this, uint16_t( I - 0x1C00 ) );
+				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper024::ChrBankRead_0000_1FFF<7, 3, 5, 0x0400, 0x0400, true, ChrBankSize()>, this, uint16_t( I - 0x1C00 ) );
 				if ( !m_prRom->vChrRom.size() ) {
-					_pbPpuBus->SetWriteFunc( uint16_t( I ), &CMapper024::ChrBankWrite_0000_1FFF<7, 3, 4, 0x0400, 0x0400, ChrBankSize()>, this, uint16_t( I - 0x1C00 ) );
+					_pbPpuBus->SetWriteFunc( uint16_t( I ), &CMapper024::ChrBankWrite_0000_1FFF<7, 3, 5, 0x0400, 0x0400, true, ChrBankSize()>, this, uint16_t( I - 0x1C00 ) );
 				}
 			}
 
@@ -495,26 +495,13 @@ namespace lsn {
 		 * \tparam _uReg1 The register index for Mode 1.
 		 * \tparam _uReg2 The register index for Mode 2/3.
 		 * \tparam _uMode2Offset An offset to apply in Mode 2/3.
+		 * \tparam _bMode2Wide True if this window is part of a 2 KiB bank in Mode 2/3.
 		 * \tparam _uSize The bank size.
 		 */
-		template <unsigned _uReg0, unsigned _uReg1, unsigned _uReg2, unsigned _uMode1Offset, unsigned _uMode2Offset, unsigned _uSize>
+		template <unsigned _uReg0, unsigned _uReg1, unsigned _uReg2, unsigned _uMode1Offset, unsigned _uMode2Offset, bool _bMode2Wide, unsigned _uSize>
 		static void LSN_FASTCALL						ChrBankRead_0000_1FFF( void * _pvParm0, uint16_t _ui16Parm1, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
 			CMapper024 * pmThis = reinterpret_cast<CMapper024 *>(_pvParm0);
-
-			switch ( pmThis->m_ui8B003 & 0b00000011 ) {
-				case 0 : {
-					_ui8Ret = pmThis->m_pui8ChrData[size_t(_ui16Parm1)+(size_t(pmThis->m_ui8ChrBanks[_uReg0])*_uSize)];
-					break;
-				}
-				case 1 : {
-					_ui8Ret = pmThis->m_pui8ChrData[size_t(_ui16Parm1+_uMode1Offset)+(size_t(pmThis->m_ui8ChrBanks[_uReg1])*_uSize)];
-					break;
-				}
-				default : {
-					_ui8Ret = pmThis->m_pui8ChrData[size_t(_ui16Parm1+_uMode2Offset)+(size_t(pmThis->m_ui8ChrBanks[_uReg2])*_uSize)];
-					break;
-				}
-			}
+			_ui8Ret = pmThis->m_pui8ChrData[pmThis->ChrIndex<_uReg0, _uReg1, _uReg2, _uMode1Offset, _uMode2Offset, _bMode2Wide, _uSize>( _ui16Parm1 )];
 		}
 
 		/**
@@ -530,27 +517,58 @@ namespace lsn {
 		 * \tparam _uReg2 The register index for Mode 2/3.
 		 * \tparam _uMode1Offset An offset to apply in Mode 1.
 		 * \tparam _uMode2Offset An offset to apply in Mode 2/3.
+		 * \tparam _bMode2Wide True if this window is part of a 2 KiB bank in Mode 2/3.
 		 * \tparam _uSize The bank size.
 		 */
-		template <unsigned _uReg0, unsigned _uReg1, unsigned _uReg2, unsigned _uMode1Offset, unsigned _uMode2Offset, unsigned _uSize>
+		template <unsigned _uReg0, unsigned _uReg1, unsigned _uReg2, unsigned _uMode1Offset, unsigned _uMode2Offset, bool _bMode2Wide, unsigned _uSize>
 		static void LSN_FASTCALL						ChrBankWrite_0000_1FFF( void * _pvParm0, uint16_t _ui16Parm1, uint8_t * /*_pui8Data*/, uint8_t _ui8Val ) {
 			CMapper024 * pmThis = reinterpret_cast<CMapper024 *>(_pvParm0);
-			size_t sIdx;
-			switch ( pmThis->m_ui8B003 & 0b00000011 ) {
+			pmThis->m_pui8ChrData[pmThis->ChrIndex<_uReg0, _uReg1, _uReg2, _uMode1Offset, _uMode2Offset, _bMode2Wide, _uSize>( _ui16Parm1 )%pmThis->m_sChrDataSize] = _ui8Val;
+		}
+
+		/**
+		 * Gets the CHR data index for a pattern-table access, accounting for banking style (mode).  In 2 KiB banks, $B003 bit 5 set passes PPU A10
+		 *	through in place of the register's LSB; clear uses the register as-is for both halves.
+		 *
+		 * \param _ui16Parm1 The offset within the 1 KiB window.
+		 * \return Returns the index into m_pui8ChrData.
+		 * \tparam _uReg0 The register index for Mode 0.
+		 * \tparam _uReg1 The register index for Mode 1.
+		 * \tparam _uReg2 The register index for Mode 2/3.
+		 * \tparam _uMode1Offset 0x0400 if this window is the upper half of a 2 KiB bank in Mode 1, else 0.
+		 * \tparam _uMode2Offset 0x0400 if this window is the upper half of a 2 KiB bank in Mode 2/3, else 0.
+		 * \tparam _bMode2Wide True if this window is part of a 2 KiB bank in Mode 2/3.
+		 * \tparam _uSize The bank size.
+		 */
+		template <unsigned _uReg0, unsigned _uReg1, unsigned _uReg2, unsigned _uMode1Offset, unsigned _uMode2Offset, bool _bMode2Wide, unsigned _uSize>
+		inline size_t									ChrIndex( uint16_t _ui16Parm1 ) const {
+			size_t sBank;
+			switch ( m_ui8B003 & 0b00000011 ) {
 				case 0 : {
-					sIdx = size_t(_ui16Parm1)+(size_t(pmThis->m_ui8ChrBanks[_uReg0])*_uSize);
+					sBank = m_ui8ChrBanks[_uReg0];
 					break;
 				}
 				case 1 : {
-					sIdx = size_t(_ui16Parm1+_uMode1Offset)+(size_t(pmThis->m_ui8ChrBanks[_uReg1])*_uSize);
+					sBank = Bank2k( m_ui8ChrBanks[_uReg1], _uMode1Offset >> 10 );
 					break;
 				}
 				default : {
-					sIdx = size_t(_ui16Parm1+_uMode2Offset)+(size_t(pmThis->m_ui8ChrBanks[_uReg2])*_uSize);
+					sBank = _bMode2Wide ? Bank2k( m_ui8ChrBanks[_uReg2], _uMode2Offset >> 10 ) : m_ui8ChrBanks[_uReg2];
 					break;
 				}
 			}
-			pmThis->m_pui8ChrData[sIdx%pmThis->m_sChrDataSize] = _ui8Val;
+			return size_t( _ui16Parm1 ) + sBank * _uSize;
+		}
+
+		/**
+		 * Gets the 1 KiB bank for one half of a 2 KiB bank.
+		 *
+		 * \param _ui8Reg The register value.
+		 * \param _uHalf 0 for the lower half, 1 for the upper half.
+		 * \return Returns (_ui8Reg & ~1) | _uHalf if $B003 bit 5 is set, otherwise _ui8Reg.
+		 */
+		inline size_t									Bank2k( uint8_t _ui8Reg, unsigned _uHalf ) const {
+			return (m_ui8B003 & 0b00100000) ? (size_t( _ui8Reg & 0xFE ) | _uHalf) : size_t( _ui8Reg );
 		}
 
 		/**

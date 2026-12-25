@@ -105,7 +105,7 @@ namespace lsn {
 			// ================
 			// PPU.
 			for ( uint32_t I = 0x0000; I < 0x2000; ++I ) {
-				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper185::ReadChrRom, this, uint16_t( I % m_prRom->vChrRom.size() ) );
+				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper185::ReadChrRom, this, uint16_t( I % m_sChrDataSize ) );
 			}
 
 
@@ -179,7 +179,7 @@ namespace lsn {
 		static void LSN_FASTCALL						ReadChrRom( void * _pvParm0, uint16_t _ui16Parm1, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
 			CMapper185 * pmThis = reinterpret_cast<CMapper185 *>(_pvParm0);
 			if ( (pmThis->m_ui8Chip & 0b11) == pmThis->m_ui8ChrMagic ) {
-				_ui8Ret = pmThis->m_prRom->vChrRom[_ui16Parm1];
+				_ui8Ret = pmThis->m_pui8ChrData[_ui16Parm1];
 			}
 			else {
 				if ( !_ui16Parm1 ) {

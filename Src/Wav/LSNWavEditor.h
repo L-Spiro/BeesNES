@@ -505,7 +505,7 @@ namespace lsn {
 			try {
 				if ( !_wsBatPath.size() ) {
 					_wsBatPath = m_oOutput.wsFolder;
-					while ( _wsBatPath.size() && _wsBatPath[_wsBatPath.size()-1] == L'\\' || _wsBatPath[_wsBatPath.size()-1] == L'/' ) {
+					while ( _wsBatPath.size() && (_wsBatPath.back() == L'\\' || _wsBatPath.back() == L'/') ) {
 						_wsBatPath.pop_back();
 					}
 					_wsBatPath = std::filesystem::path( _wsBatPath ).filename().generic_wstring();

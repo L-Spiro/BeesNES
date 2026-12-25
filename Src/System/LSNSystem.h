@@ -325,6 +325,8 @@ namespace lsn {
 			m_pmbMapper.reset();
 			m_cCpu.SetMapper( nullptr );
 			m_rRom = std::move( _rRom );
+			MirrorToMinimum( m_rRom.vPrgRom, 32 * 1024 );
+			MirrorToMinimum( m_rRom.vChrRom, 8 * 1024 );
 
 			//m_bBus.DGB_FillMemoryUi32( 0xFFFFFF00 );
 			m_bBus.DGB_Randomize();

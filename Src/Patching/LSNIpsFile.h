@@ -165,8 +165,7 @@ namespace lsn {
 			uint8_t ui8Trunc[3];
 			if ( m_psbStream->ReadUi8( ui8Trunc[0] ) && m_psbStream->ReadUi8( ui8Trunc[1] ) && m_psbStream->ReadUi8( ui8Trunc[2] ) ) {
 				uint32_t ui32TruncSize = (static_cast<uint32_t>(ui8Trunc[0]) << 16) | (static_cast<uint32_t>(ui8Trunc[1]) << 8) | ui8Trunc[2];
-				// Moving the pointer past the current end of the stream should trigger an expansion/truncation in the stream handler.
-				_psbTargetStream->MovePointerToOrExtendFileSize( ui32TruncSize );
+				if ( !_psbTargetStream->SetSize( ui32TruncSize ) ) { return false; }
 			}
 
 			return true;

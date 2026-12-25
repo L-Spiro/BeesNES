@@ -456,6 +456,15 @@ namespace lsn {
 		 * \return Returns true if the image was loaded, false otherwise.
 		 */
 		static bool										LoadNes( const std::vector<uint8_t> &_vRom, LSN_ROM &_rRom );
+
+		/**
+		 * Repeats the contents of a non-empty ROM buffer until it is at least a given size, as the unconnected address lines of a smaller chip
+		 *	would.  This keeps mappers from reading past the end of PRG/CHR ROM images smaller than one bank.
+		 *
+		 * \param _vRom The ROM buffer to extend.
+		 * \param _sMinSize The minimum size.
+		 */
+		static void										MirrorToMinimum( std::vector<uint8_t> &_vRom, size_t _sMinSize );
 	};
 
 }	// namespace lsn

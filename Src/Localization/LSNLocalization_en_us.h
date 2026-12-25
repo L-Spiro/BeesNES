@@ -24,8 +24,7 @@
 #define LSN_PERFORMING_ONE_TIME_CONVERSION_OF_XML_DATABASE__PLEASE_WAIT_	Performing One-Time Conversion of XML Database. Please Wait.
 
 #define LSN_OPTIONS_TXT														Options
-//#define LSN_ALL_SUPPORTED_FILES___NES____ZIP____NES___ZIP_					All Supported Files (*.nes, *.zip)\0*.nes;*.zip\0
-#define LSN_ALL_SUPPORTED_FILES___NES____ZIP____NES___ZIP_					All Supported Files (*.nes, *.nsf, *.zip)\0*.nes;0*.nsf;*.zip\0
+#define LSN_ALL_SUPPORTED_FILES___NES____ZIP____NES___ZIP_					All Supported Files (*.nes, *.zip)\0*.nes;*.zip\0
 #define LSN_NES_FILES____NES____NES_										NES Files (*.nes)\0*.nes\0
 #define LSN_ZIP_FILES____ZIP____ZIP_										ZIP Files (*.zip)\0*.zip\0
 #define LSN_NSF_FILES____NSF____NSF_										NSF Files (*.nsf)\0*.nsf\0
@@ -1403,6 +1402,7 @@
 
 // General.
 #define LSN_ERROR															Error
+#define LSN_NSF_NOT_SUPPORTED												NSF files are not supported.
 #define LSN_INTERNAL_ERROR													Internal error.
 #define LSN_OUT_OF_MEMORY													Out of memory.
 #define LSN_FAILED_TO_CREATE_DIRECTORIES									Failed to create directories.

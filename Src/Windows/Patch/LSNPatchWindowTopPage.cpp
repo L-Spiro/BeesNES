@@ -434,7 +434,7 @@ namespace lsn {
 															PatchFile( &sPatch, m_vPatchRomFile, pPath, pfPatched );
 														}
 														catch ( ... ) {
-															bMemoryError = false;
+															bMemoryError = true;
 														}
 													}
 												}
@@ -1081,6 +1081,8 @@ namespace lsn {
 					break;
 				}
 			}
+			lsw::CBase::MessageBoxError( Wnd(), LSN_LSTR( LSN_INVALID_FILE_FORMAT ) );
+			return;
 		} while ( false );
 
 		_pfPatchedInfo.ui32Crc = CCrc::GetCrc( vRomCopy.data(), vRomCopy.size() );

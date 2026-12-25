@@ -181,7 +181,7 @@ namespace lsn {
 		static void LSN_FASTCALL						Read_PGM_8000_9FFF( void * _pvParm0, uint16_t _ui16Parm1, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
 			CMapper037 * pmThis = reinterpret_cast<CMapper037 *>(_pvParm0);
 			uint8_t ui8Mmc3Bank = (pmThis->m_ui8Reg0 & 0b01000000) ? pmThis->m_ui8PgmBanks[2] : pmThis->m_ui8PgmBanks[0];
-			_ui8Ret = pmThis->m_prRom->vPrgRom.data()[pmThis->GetEffectivePgmBank( ui8Mmc3Bank )*PgmBankSize()+_ui16Parm1];
+			_ui8Ret = pmThis->m_prRom->vPrgRom.data()[(size_t( pmThis->GetEffectivePgmBank( ui8Mmc3Bank ) )*PgmBankSize()+_ui16Parm1)%pmThis->m_prRom->vPrgRom.size()];
 		}
 
 		/**
@@ -195,7 +195,7 @@ namespace lsn {
 		static void LSN_FASTCALL						Read_PGM_A000_BFFF( void * _pvParm0, uint16_t _ui16Parm1, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
 			CMapper037 * pmThis = reinterpret_cast<CMapper037 *>(_pvParm0);
 			uint8_t ui8Mmc3Bank = pmThis->m_ui8PgmBanks[1];
-			_ui8Ret = pmThis->m_prRom->vPrgRom.data()[pmThis->GetEffectivePgmBank( ui8Mmc3Bank )*PgmBankSize()+_ui16Parm1];
+			_ui8Ret = pmThis->m_prRom->vPrgRom.data()[(size_t( pmThis->GetEffectivePgmBank( ui8Mmc3Bank ) )*PgmBankSize()+_ui16Parm1)%pmThis->m_prRom->vPrgRom.size()];
 		}
 
 		/**
@@ -209,7 +209,7 @@ namespace lsn {
 		static void LSN_FASTCALL						Read_PGM_C000_DFFF( void * _pvParm0, uint16_t _ui16Parm1, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
 			CMapper037 * pmThis = reinterpret_cast<CMapper037 *>(_pvParm0);
 			uint8_t ui8Mmc3Bank = (pmThis->m_ui8Reg0 & 0b01000000) ? pmThis->m_ui8PgmBanks[0] : pmThis->m_ui8PgmBanks[2];
-			_ui8Ret = pmThis->m_prRom->vPrgRom.data()[pmThis->GetEffectivePgmBank( ui8Mmc3Bank )*PgmBankSize()+_ui16Parm1];
+			_ui8Ret = pmThis->m_prRom->vPrgRom.data()[(size_t( pmThis->GetEffectivePgmBank( ui8Mmc3Bank ) )*PgmBankSize()+_ui16Parm1)%pmThis->m_prRom->vPrgRom.size()];
 		}
 
 		/**
@@ -223,7 +223,7 @@ namespace lsn {
 		static void LSN_FASTCALL						Read_PGM_E000_FFFF( void * _pvParm0, uint16_t _ui16Parm1, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
 			CMapper037 * pmThis = reinterpret_cast<CMapper037 *>(_pvParm0);
 			uint8_t ui8Mmc3Bank = pmThis->GetPgmBank<PgmBankSize()>( -1 );
-			_ui8Ret = pmThis->m_prRom->vPrgRom.data()[pmThis->GetEffectivePgmBank( ui8Mmc3Bank )*PgmBankSize()+_ui16Parm1];
+			_ui8Ret = pmThis->m_prRom->vPrgRom.data()[(size_t( pmThis->GetEffectivePgmBank( ui8Mmc3Bank ) )*PgmBankSize()+_ui16Parm1)%pmThis->m_prRom->vPrgRom.size()];
 		}
 
 
@@ -241,7 +241,7 @@ namespace lsn {
 		static void LSN_FASTCALL						Read_CHR_0000_03FF( void * _pvParm0, uint16_t _ui16Parm1, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
 			CMapper037 * pmThis = reinterpret_cast<CMapper037 *>(_pvParm0);
 			uint8_t ui8Mmc3Bank = (pmThis->m_ui8Reg0 & 0b10000000) ? pmThis->m_ui8ChrBanks[4] : pmThis->m_ui8ChrBanks[0];
-			_ui8Ret = pmThis->m_prRom->vChrRom.data()[pmThis->GetEffectiveChrBank( ui8Mmc3Bank )*ChrBankSize()+_ui16Parm1];
+			_ui8Ret = pmThis->m_prRom->vChrRom.data()[(size_t( pmThis->GetEffectiveChrBank( ui8Mmc3Bank ) )*ChrBankSize()+_ui16Parm1)%pmThis->m_prRom->vChrRom.size()];
 		}
 
 		/**
@@ -255,7 +255,7 @@ namespace lsn {
 		static void LSN_FASTCALL						Read_CHR_0400_07FF( void * _pvParm0, uint16_t _ui16Parm1, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
 			CMapper037 * pmThis = reinterpret_cast<CMapper037 *>(_pvParm0);
 			uint8_t ui8Mmc3Bank = (pmThis->m_ui8Reg0 & 0b10000000) ? pmThis->m_ui8ChrBanks[5] : pmThis->m_ui8ChrBanks[1];
-			_ui8Ret = pmThis->m_prRom->vChrRom.data()[pmThis->GetEffectiveChrBank( ui8Mmc3Bank )*ChrBankSize()+_ui16Parm1];
+			_ui8Ret = pmThis->m_prRom->vChrRom.data()[(size_t( pmThis->GetEffectiveChrBank( ui8Mmc3Bank ) )*ChrBankSize()+_ui16Parm1)%pmThis->m_prRom->vChrRom.size()];
 		}
 
 		/**
@@ -269,7 +269,7 @@ namespace lsn {
 		static void LSN_FASTCALL						Read_CHR_0800_0BFF( void * _pvParm0, uint16_t _ui16Parm1, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
 			CMapper037 * pmThis = reinterpret_cast<CMapper037 *>(_pvParm0);
 			uint8_t ui8Mmc3Bank = (pmThis->m_ui8Reg0 & 0b10000000) ? pmThis->m_ui8ChrBanks[6] : pmThis->m_ui8ChrBanks[2];
-			_ui8Ret = pmThis->m_prRom->vChrRom.data()[pmThis->GetEffectiveChrBank( ui8Mmc3Bank )*ChrBankSize()+_ui16Parm1];
+			_ui8Ret = pmThis->m_prRom->vChrRom.data()[(size_t( pmThis->GetEffectiveChrBank( ui8Mmc3Bank ) )*ChrBankSize()+_ui16Parm1)%pmThis->m_prRom->vChrRom.size()];
 		}
 
 		/**
@@ -283,7 +283,7 @@ namespace lsn {
 		static void LSN_FASTCALL						Read_CHR_0C00_0FFF( void * _pvParm0, uint16_t _ui16Parm1, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
 			CMapper037 * pmThis = reinterpret_cast<CMapper037 *>(_pvParm0);
 			uint8_t ui8Mmc3Bank = (pmThis->m_ui8Reg0 & 0b10000000) ? pmThis->m_ui8ChrBanks[7] : pmThis->m_ui8ChrBanks[3];
-			_ui8Ret = pmThis->m_prRom->vChrRom.data()[pmThis->GetEffectiveChrBank( ui8Mmc3Bank )*ChrBankSize()+_ui16Parm1];
+			_ui8Ret = pmThis->m_prRom->vChrRom.data()[(size_t( pmThis->GetEffectiveChrBank( ui8Mmc3Bank ) )*ChrBankSize()+_ui16Parm1)%pmThis->m_prRom->vChrRom.size()];
 		}
 
 		/**
@@ -297,7 +297,7 @@ namespace lsn {
 		static void LSN_FASTCALL						Read_CHR_1000_13FF( void * _pvParm0, uint16_t _ui16Parm1, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
 			CMapper037 * pmThis = reinterpret_cast<CMapper037 *>(_pvParm0);
 			uint8_t ui8Mmc3Bank = (pmThis->m_ui8Reg0 & 0b10000000) ? pmThis->m_ui8ChrBanks[0] : pmThis->m_ui8ChrBanks[4];
-			_ui8Ret = pmThis->m_prRom->vChrRom.data()[pmThis->GetEffectiveChrBank( ui8Mmc3Bank )*ChrBankSize()+_ui16Parm1];
+			_ui8Ret = pmThis->m_prRom->vChrRom.data()[(size_t( pmThis->GetEffectiveChrBank( ui8Mmc3Bank ) )*ChrBankSize()+_ui16Parm1)%pmThis->m_prRom->vChrRom.size()];
 		}
 
 		/**
@@ -311,7 +311,7 @@ namespace lsn {
 		static void LSN_FASTCALL						Read_CHR_1400_17FF( void * _pvParm0, uint16_t _ui16Parm1, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
 			CMapper037 * pmThis = reinterpret_cast<CMapper037 *>(_pvParm0);
 			uint8_t ui8Mmc3Bank = (pmThis->m_ui8Reg0 & 0b10000000) ? pmThis->m_ui8ChrBanks[1] : pmThis->m_ui8ChrBanks[5];
-			_ui8Ret = pmThis->m_prRom->vChrRom.data()[pmThis->GetEffectiveChrBank( ui8Mmc3Bank )*ChrBankSize()+_ui16Parm1];
+			_ui8Ret = pmThis->m_prRom->vChrRom.data()[(size_t( pmThis->GetEffectiveChrBank( ui8Mmc3Bank ) )*ChrBankSize()+_ui16Parm1)%pmThis->m_prRom->vChrRom.size()];
 		}
 
 		/**
@@ -325,7 +325,7 @@ namespace lsn {
 		static void LSN_FASTCALL						Read_CHR_1800_1BFF( void * _pvParm0, uint16_t _ui16Parm1, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
 			CMapper037 * pmThis = reinterpret_cast<CMapper037 *>(_pvParm0);
 			uint8_t ui8Mmc3Bank = (pmThis->m_ui8Reg0 & 0b10000000) ? pmThis->m_ui8ChrBanks[2] : pmThis->m_ui8ChrBanks[6];
-			_ui8Ret = pmThis->m_prRom->vChrRom.data()[pmThis->GetEffectiveChrBank( ui8Mmc3Bank )*ChrBankSize()+_ui16Parm1];
+			_ui8Ret = pmThis->m_prRom->vChrRom.data()[(size_t( pmThis->GetEffectiveChrBank( ui8Mmc3Bank ) )*ChrBankSize()+_ui16Parm1)%pmThis->m_prRom->vChrRom.size()];
 		}
 
 		/**
@@ -339,7 +339,7 @@ namespace lsn {
 		static void LSN_FASTCALL						Read_CHR_1C00_1FFF( void * _pvParm0, uint16_t _ui16Parm1, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
 			CMapper037 * pmThis = reinterpret_cast<CMapper037 *>(_pvParm0);
 			uint8_t ui8Mmc3Bank = (pmThis->m_ui8Reg0 & 0b10000000) ? pmThis->m_ui8ChrBanks[3] : pmThis->m_ui8ChrBanks[7];
-			_ui8Ret = pmThis->m_prRom->vChrRom.data()[pmThis->GetEffectiveChrBank( ui8Mmc3Bank )*ChrBankSize()+_ui16Parm1];
+			_ui8Ret = pmThis->m_prRom->vChrRom.data()[(size_t( pmThis->GetEffectiveChrBank( ui8Mmc3Bank ) )*ChrBankSize()+_ui16Parm1)%pmThis->m_prRom->vChrRom.size()];
 		}
 	};
 

@@ -170,7 +170,7 @@ namespace lsn {
 		 */
 		static void LSN_FASTCALL						ChrBank1Read_1000( void * _pvParm0, uint16_t _ui16Parm1, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
 			CMapper075 * pmThis = reinterpret_cast<CMapper075 *>(_pvParm0);
-			_ui8Ret = pmThis->m_prRom->vChrRom.data()[pmThis->m_ui8ChrBank1*0x1000+_ui16Parm1];
+			_ui8Ret = pmThis->m_pui8ChrData[pmThis->m_ui8ChrBank1*0x1000+_ui16Parm1];
 		}
 
 		/**
@@ -244,8 +244,8 @@ namespace lsn {
 			pmThis->m_ui8ChrBank = (pmThis->m_ui8ChrBank & 0b01111) | ((_ui8Val & 0b00010) << 3);
 			pmThis->m_ui8ChrBank1 = (pmThis->m_ui8ChrBank1 & 0b01111) | ((_ui8Val & 0b00100) << 2);
 
-			pmThis->m_ui8ChrBank = (pmThis->m_ui8ChrBank) % (pmThis->m_prRom->vChrRom.size() / 0x1000);
-			pmThis->m_ui8ChrBank1 = (pmThis->m_ui8ChrBank1) % (pmThis->m_prRom->vChrRom.size() / 0x1000);
+			pmThis->m_ui8ChrBank = (pmThis->m_ui8ChrBank) % (pmThis->m_sChrDataSize / 0x1000);
+			pmThis->m_ui8ChrBank1 = (pmThis->m_ui8ChrBank1) % (pmThis->m_sChrDataSize / 0x1000);
 		}
 
 		/**
@@ -259,7 +259,7 @@ namespace lsn {
 		static void LSN_FASTCALL						SelectBankE000_EFFF( void * _pvParm0, uint16_t /*_ui16Parm1*/, uint8_t * /*_pui8Data*/, uint8_t _ui8Val ) {
 			CMapper075 * pmThis = reinterpret_cast<CMapper075 *>(_pvParm0);
 			pmThis->m_ui8ChrBank = (pmThis->m_ui8ChrBank & 0b10000) | (_ui8Val & 0b01111);
-			pmThis->m_ui8ChrBank = (pmThis->m_ui8ChrBank) % (pmThis->m_prRom->vChrRom.size() / 0x1000);
+			pmThis->m_ui8ChrBank = (pmThis->m_ui8ChrBank) % (pmThis->m_sChrDataSize / 0x1000);
 		}
 
 		/**
@@ -273,7 +273,7 @@ namespace lsn {
 		static void LSN_FASTCALL						SelectBankF000_FFFF( void * _pvParm0, uint16_t /*_ui16Parm1*/, uint8_t * /*_pui8Data*/, uint8_t _ui8Val ) {
 			CMapper075 * pmThis = reinterpret_cast<CMapper075 *>(_pvParm0);
 			pmThis->m_ui8ChrBank1 = (pmThis->m_ui8ChrBank1 & 0b10000) | (_ui8Val & 0b01111);
-			pmThis->m_ui8ChrBank1 = (pmThis->m_ui8ChrBank1) % (pmThis->m_prRom->vChrRom.size() / 0x1000);
+			pmThis->m_ui8ChrBank1 = (pmThis->m_ui8ChrBank1) % (pmThis->m_sChrDataSize / 0x1000);
 		}
 	};
 

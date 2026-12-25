@@ -100,6 +100,22 @@ namespace lsn {
 	}
 
 	/**
+	 * Repeats the contents of a non-empty ROM buffer until it is at least a given size, as the unconnected address lines of a smaller chip
+	 *	would.  This keeps mappers from reading past the end of PRG/CHR ROM images smaller than one bank.
+	 *
+	 * \param _vRom The ROM buffer to extend.
+	 * \param _sMinSize The minimum size.
+	 */
+	void CSystemBase::MirrorToMinimum( std::vector<uint8_t> &_vRom, size_t _sMinSize ) {
+		const size_t sSize = _vRom.size();
+		if ( !sSize || sSize >= _sMinSize ) { return; }
+		_vRom.resize( _sMinSize );
+		for ( size_t I = sSize; I < _sMinSize; ++I ) {
+			_vRom[I] = _vRom[I%sSize];
+		}
+	}
+
+	/**
 	 * Loads a ROM image in .NES format.
 	 *
 	 * \param _vRom The ROM image to load.

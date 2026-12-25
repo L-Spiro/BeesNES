@@ -161,7 +161,32 @@ namespace lsn {
 	 * \param _bExamineZipFiles If true, embedded ZIP files will also be extracted and recursively traversed.
 	 * \return Returns true if the file names were successfully added to the given array.  A return of false will typically indicate that the file is not opened or that it is not a valid .ZIP file.
 	 */
-	bool CZipFile::ExtractToMemory( const std::u16string &_u16PathTo, const std::u16string &_u16PathAfter, std::vector<std::u16string> &_vResult, std::vector<std::vector<uint8_t>> &_vDataResult, const char16_t * _pcExt, uint32_t * _pui32FailedLoads, bool _bExamineZipFiles ) const{
+	bool CZipFile::ExtractToMemory( const std::u16string &_u16PathTo, const std::u16string &_u16PathAfter, std::vector<std::u16string> &_vResult, std::vector<std::vector<uint8_t>> &_vDataResult, const char16_t * _pcExt, uint32_t * _pui32FailedLoads, bool _bExamineZipFiles ) const {
+		return ExtractToMemoryAtDepth( _u16PathTo, _u16PathAfter, _vResult, _vDataResult, _pcExt, _pui32FailedLoads, _bExamineZipFiles, 0 );
+	}
+
+	// == Functions.
+	/**
+	 * Performs post-loading operations after a successful loading of the file.  m_pfFile will be valid when this is called.  Override to perform additional loading operations on m_pfFile.
+	 */
+	void CZipFile::PostLoad() {
+		::mz_zip_reader_init_cfile( &m_zaArchive, m_pfFile, m_ui64Size, 0 );
+	}
+
+	/**
+	 * Extracts all files of a given extension to buffers, descending into embedded ZIP files no deeper than LSN_MAX_NESTED_ZIP_DEPTH.
+	 *
+	 * \param _u16PathTo The path to this ZIP file.
+	 * \param _u16PathAfter A postfix to append to the path.
+	 * \param _vResult The location where to store the file names.
+	 * \param _vDataResult Holds the extracted files.
+	 * \param _pcExt The extension of files to add to _vResult.
+	 * \param _pui32FailedLoads If not nullptr, incremented for each file that fails to extract.
+	 * \param _bExamineZipFiles If true, embedded ZIP files will also be extracted and recursively traversed.
+	 * \param _ui32Depth The nesting depth of this ZIP file (0 for the outermost).
+	 * \return Returns true if the file names were successfully added to the given array.  A return of false will typically indicate that the file is not opened or that it is not a valid .ZIP file.
+	 */
+	bool CZipFile::ExtractToMemoryAtDepth( const std::u16string &_u16PathTo, const std::u16string &_u16PathAfter, std::vector<std::u16string> &_vResult, std::vector<std::vector<uint8_t>> &_vDataResult, const char16_t * _pcExt, uint32_t * _pui32FailedLoads, bool _bExamineZipFiles, uint32_t _ui32Depth ) const {
 		auto sExt = CUtilities::ToLower( std::u16string( _pcExt ) );
 		if ( sExt.size() && sExt[0] == u'.' ) { sExt.erase( sExt.begin() ); }
 		if ( m_pfFile != nullptr || m_zaArchive.m_archive_size != 0 ) {
@@ -189,7 +214,7 @@ namespace lsn {
 				}
 			}
 
-			if ( _bExamineZipFiles ) {
+			if ( _bExamineZipFiles && _ui32Depth < LSN_MAX_NESTED_ZIP_DEPTH ) {
 				std::vector<std::u16string> vZips;
 				if ( !GatherArchiveFiles( vZips, u".zip" ) ) {
 					return false;
@@ -197,12 +222,18 @@ namespace lsn {
 				for ( size_t I = 0; I < vZips.size(); ++I ) {
 					CZipFile zfTmp;
 					std::vector<uint8_t> vTmp;
-					if ( !ExtractToMemory( vZips[I], vTmp ) ) {
+					try {
+						if ( !ExtractToMemory( vZips[I], vTmp ) ) {
+							if ( _pui32FailedLoads ) { (*_pui32FailedLoads)++; }
+							continue;
+						}
+					}
+					catch ( ... ) {
 						if ( _pui32FailedLoads ) { (*_pui32FailedLoads)++; }
 						continue;
 					}
 					if ( !zfTmp.OpenMemory( vTmp.data(), vTmp.size() ) ) { continue; }
-					if ( !zfTmp.ExtractToMemory( /*aFullPath +*/ vZips[I] + u"{", u"}", _vResult, _vDataResult, _pcExt, _pui32FailedLoads, true ) ) {
+					if ( !zfTmp.ExtractToMemoryAtDepth( /*aFullPath +*/ vZips[I] + u"{", u"}", _vResult, _vDataResult, _pcExt, _pui32FailedLoads, true, _ui32Depth + 1 ) ) {
 						return false;
 					}
 				}
@@ -210,14 +241,6 @@ namespace lsn {
 			return true;
 		}
 		return false;
-	}
-
-	// == Functions.
-	/**
-	 * Performs post-loading operations after a successful loading of the file.  m_pfFile will be valid when this is called.  Override to perform additional loading operations on m_pfFile.
-	 */
-	void CZipFile::PostLoad() {
-		::mz_zip_reader_init_cfile( &m_zaArchive, m_pfFile, m_ui64Size, 0 );
 	}
 
 }	// namespace lsn

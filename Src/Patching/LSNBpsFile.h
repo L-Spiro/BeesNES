@@ -10,6 +10,7 @@
 #pragma once
 
 #include "../LSNLSpiroNes.h"
+#include "../Crc/LSNCrc.h"
 #include "../Utilities/LSNStreamBase.h"
 #include "../Utilities/LSNUtilities.h"
 
@@ -49,21 +50,21 @@ namespace lsn {
 		 */
 		bool													ApplyPatch( const CStreamBase * _psbSourceStream, CStreamBase * _psbTargetStream ) {
 			if ( !_psbSourceStream || !_psbTargetStream || !m_psbStream ) { return false; }
-
-			//if ( !VerifyHeader() ) { return false; }
+			if ( !PatchCrcIsValid() ) { return false; }
 
 			uint64_t ui64SourceSize, ui64TargetSize, ui64MetadataSize;
 			if ( !DecodeVlv( ui64SourceSize ) ) { return false; }
 			if ( !DecodeVlv( ui64TargetSize ) ) { return false; }
 			if ( !DecodeVlv( ui64MetadataSize ) ) { return false; }
+			if ( ui64TargetSize > LSN_MAX_TARGET_SIZE ) { return false; }
+			if ( ui64MetadataSize > m_psbStream->Remaining() ) { return false; }
 
-			_psbTargetStream->SetSize( ui64TargetSize );
+			const uint64_t ui64SourceStreamSize = uint64_t( _psbSourceStream->Pos() ) + _psbSourceStream->Remaining();
+			if ( !_psbTargetStream->SetSize( size_t( ui64TargetSize ) ) ) { return false; }
 			_psbTargetStream->MovePointerTo( 0 );
 
-			// Skip metadata.
 			m_psbStream->MovePointerBy( static_cast<int64_t>(ui64MetadataSize) );
 
-			uint64_t ui64SourceOffset = 0;
 			uint64_t ui64TargetOffset = 0;
 			int64_t i64SourceRelativeOffset = 0;
 			int64_t i64TargetRelativeOffset = 0;
@@ -74,61 +75,72 @@ namespace lsn {
 
 				uint64_t ui64CommandType = ui64Command & 3;
 				uint64_t ui64Length = (ui64Command >> 2) + 1;
+				if ( ui64Length > ui64TargetSize - ui64TargetOffset ) { return false; }
 
 				switch ( ui64CommandType ) {
-					case 0 : {	// SourceRead
-						std::vector<uint8_t> vBuffer( ui64Length );
-						_psbSourceStream->MovePointerTo( ui64SourceOffset );
-						for ( uint64_t I = 0; I < ui64Length; ++I ) {
-							if ( !_psbSourceStream->ReadUi8( vBuffer[I] ) ) { throw std::runtime_error( "CBpsFile::ApplyPatch: Unexpected EOF in source stream." ); }
+					case 0 : {
+						if ( ui64TargetOffset > ui64SourceStreamSize || ui64Length > ui64SourceStreamSize - ui64TargetOffset ) {
+							throw std::runtime_error( "CBpsFile::ApplyPatch: Unexpected EOF in source stream." );
+						}
+						std::vector<uint8_t> vBuffer( static_cast<size_t>(ui64Length) );
+						_psbSourceStream->MovePointerTo( ui64TargetOffset );
+						if ( _psbSourceStream->Read( vBuffer.data(), vBuffer.size() ) != vBuffer.size() ) {
+							throw std::runtime_error( "CBpsFile::ApplyPatch: Unexpected EOF in source stream." );
 						}
 						_psbTargetStream->MovePointerTo( ui64TargetOffset );
-						if ( _psbTargetStream->Write( vBuffer.data(), ui64Length ) != ui64Length ) { return false; }
-						
-						ui64SourceOffset += ui64Length;
+						if ( _psbTargetStream->Write( vBuffer.data(), vBuffer.size() ) != vBuffer.size() ) { return false; }
+
 						ui64TargetOffset += ui64Length;
 						break;
 					}
-					case 1 : {	// TargetRead
-						std::vector<uint8_t> vBuffer( ui64Length );
-						for ( uint64_t I = 0; I < ui64Length; ++I ) {
-							if ( !m_psbStream->ReadUi8( vBuffer[I] ) ) { throw std::runtime_error( "CBpsFile::ApplyPatch: Unexpected EOF in patch stream." ); }
+					case 1 : {
+						if ( ui64Length > m_psbStream->Remaining() ) {
+							throw std::runtime_error( "CBpsFile::ApplyPatch: Unexpected EOF in patch stream." );
+						}
+						std::vector<uint8_t> vBuffer( static_cast<size_t>(ui64Length) );
+						if ( m_psbStream->Read( vBuffer.data(), vBuffer.size() ) != vBuffer.size() ) {
+							throw std::runtime_error( "CBpsFile::ApplyPatch: Unexpected EOF in patch stream." );
 						}
 						_psbTargetStream->MovePointerTo( ui64TargetOffset );
-						if ( _psbTargetStream->Write( vBuffer.data(), ui64Length ) != ui64Length ) { return false; }
-						
+						if ( _psbTargetStream->Write( vBuffer.data(), vBuffer.size() ) != vBuffer.size() ) { return false; }
+
 						ui64TargetOffset += ui64Length;
 						break;
 					}
-					case 2 : {	// SourceCopy
+					case 2 : {
 						int64_t i64Offset;
 						if ( !DecodeOffset( i64Offset ) ) { return false; }
 						i64SourceRelativeOffset += i64Offset;
+						if ( i64SourceRelativeOffset < 0 || uint64_t( i64SourceRelativeOffset ) > ui64SourceStreamSize ||
+							ui64Length > ui64SourceStreamSize - uint64_t( i64SourceRelativeOffset ) ) {
+							throw std::runtime_error( "CBpsFile::ApplyPatch: Unexpected EOF in source stream (copy)." );
+						}
 
-						std::vector<uint8_t> vBuffer( ui64Length );
+						std::vector<uint8_t> vBuffer( static_cast<size_t>(ui64Length) );
 						_psbSourceStream->MovePointerTo( static_cast<uint64_t>(i64SourceRelativeOffset) );
-						for ( uint64_t I = 0; I < ui64Length; ++I ) {
-							if ( !_psbSourceStream->ReadUi8( vBuffer[I] ) ) { throw std::runtime_error( "CBpsFile::ApplyPatch: Unexpected EOF in source stream (copy)." ); }
+						if ( _psbSourceStream->Read( vBuffer.data(), vBuffer.size() ) != vBuffer.size() ) {
+							throw std::runtime_error( "CBpsFile::ApplyPatch: Unexpected EOF in source stream (copy)." );
 						}
 						_psbTargetStream->MovePointerTo( ui64TargetOffset );
-						if ( _psbTargetStream->Write( vBuffer.data(), ui64Length ) != ui64Length ) { return false; }
-						
-						i64SourceRelativeOffset += ui64Length;
+						if ( _psbTargetStream->Write( vBuffer.data(), vBuffer.size() ) != vBuffer.size() ) { return false; }
+
+						i64SourceRelativeOffset += int64_t( ui64Length );
 						ui64TargetOffset += ui64Length;
 						break;
 					}
-					case 3 : {	// TargetCopy
+					case 3 : {
 						int64_t i64Offset;
 						if ( !DecodeOffset( i64Offset ) ) { return false; }
 						i64TargetRelativeOffset += i64Offset;
+						if ( i64TargetRelativeOffset < 0 || uint64_t( i64TargetRelativeOffset ) >= ui64TargetOffset ) {
+							throw std::runtime_error( "CBpsFile::ApplyPatch: Invalid target copy offset." );
+						}
 
-						// TargetCopy can overlap with the current write pointer to create repeating patterns (RLE).
-						// Byte-by-byte processing is strictly required to read the bytes that were just written.
 						for ( uint64_t I = 0; I < ui64Length; ++I ) {
 							uint8_t ui8Byte;
 							_psbTargetStream->MovePointerTo( static_cast<uint64_t>(i64TargetRelativeOffset++) );
 							if ( !_psbTargetStream->ReadUi8( ui8Byte ) ) { throw std::runtime_error( "CBpsFile::ApplyPatch: Unexpected EOF in target stream (copy)." ); }
-							
+
 							_psbTargetStream->MovePointerTo( ui64TargetOffset++ );
 							if ( _psbTargetStream->Write( &ui8Byte, 1 ) != 1 ) { return false; }
 						}
@@ -137,8 +149,6 @@ namespace lsn {
 				}
 			}
 
-			// Note: The final 12 bytes of the BPS stream contain CRC32 hashes for Source, Target, and Patch.
-			// The stream pointer is perfectly positioned to read them if CRC validation is integrated later.
 			return true;
 		}
 
@@ -168,6 +178,7 @@ namespace lsn {
 
 	protected :
 		// == Members.
+		static constexpr uint64_t								LSN_MAX_TARGET_SIZE = 256ULL * 1024 * 1024;	/**< The largest target size accepted. */
 		const CStreamBase *										m_psbStream;						/**< The input stream. */
 
 
@@ -188,10 +199,29 @@ namespace lsn {
 				_ui64Value += (ui8Byte & 0x7F) * ui64Shift;
 				if ( ui8Byte & 0x80 ) { break; }
 				
+				if ( ui64Shift >= (1ULL << 56) ) { return false; }
 				ui64Shift <<= 7;
 				_ui64Value += ui64Shift;
 			}
 			return true;
+		}
+
+		/**
+		 * Checks the patch checksum (the last 4 bytes of the patch are the CRC32 of everything before them).  The stream position is preserved.
+		 *
+		 * \return Returns true if the patch is large enough to be a BPS file and its checksum matches.
+		 */
+		bool													PatchCrcIsValid() const {
+			const size_t sPos = m_psbStream->Pos();
+			const size_t sSize = sPos + m_psbStream->Remaining();
+			if ( sSize < 4 + 3 + 12 ) { return false; }
+			std::vector<uint8_t> vPatch( sSize );
+			m_psbStream->MovePointerTo( 0 );
+			const size_t sRead = m_psbStream->Read( vPatch.data(), vPatch.size() );
+			m_psbStream->MovePointerTo( sPos );
+			if ( sRead != vPatch.size() ) { return false; }
+			const uint32_t ui32Stored = uint32_t( vPatch[sSize-4] ) | (uint32_t( vPatch[sSize-3] ) << 8) | (uint32_t( vPatch[sSize-2] ) << 16) | (uint32_t( vPatch[sSize-1] ) << 24);
+			return CCrc::GetCrc( vPatch.data(), sSize - 4 ) == ui32Stored;
 		}
 
 		/**
