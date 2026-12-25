@@ -436,6 +436,10 @@ namespace lsn {
 					m_pmbMapper = std::make_unique<CMapper028>();
 					break;
 				}
+				case 29 : {
+					m_pmbMapper = std::make_unique<CMapper029>();
+					break;
+				}
 				case 32 : {
 					m_pmbMapper = std::make_unique<CMapper032>();
 					break;
@@ -692,6 +696,10 @@ namespace lsn {
 					m_pmbMapper = std::make_unique<CMapper173>();
 					break;
 				}
+				case 180 : {
+					m_pmbMapper = std::make_unique<CMapper180>();
+					break;
+				}
 				case 183 : {
 					m_pmbMapper = std::make_unique<CMapper183>();
 					break;
@@ -726,6 +734,10 @@ namespace lsn {
 				}
 				case 212 : {
 					m_pmbMapper = std::make_unique<CMapper212>();
+					break;
+				}
+				case 218 : {
+					m_pmbMapper = std::make_unique<CMapper218>();
 					break;
 				}
 				case 225 : {
@@ -1072,6 +1084,7 @@ namespace lsn {
 				m_rRom.riInfo.ui16SubMapper = pnhHeader->GetSubMapper();
 				m_rRom.riInfo.bNes20 = pnhHeader->GetHeaderVersion() == LSN_ROM_HEADER_VERSION::LSN_RHV_INES_2;
 				m_rRom.riInfo.mmMirroring = pnhHeader->GetMirrorMode();
+				m_rRom.riInfo.bHeaderMirrorBit = (pnhHeader->ui8Byte6 & 0x01) != 0;
 				m_rRom.riInfo.pmConsoleRegion = pnhHeader->GetGameRegion();
 				m_rRom.i32ChrRamSize = pnhHeader->GetChrRomSize();
 				m_rRom.i32SaveChrRamSize = pnhHeader->GetSaveChrRamSize();
