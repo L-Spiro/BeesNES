@@ -134,9 +134,11 @@
 #include "../Mappers/LSNMapper158.h"
 
 #include "../Mappers/LSNMapper159.h"
+#include "../Mappers/LSNMapper165.h"
 
 #include "../Mappers/LSNMapper172.h"	// TODO: Venice Beach Volley (Super Mega release) title screen is jank.
 #include "../Mappers/LSNMapper173.h"	// TODO: CHR is bad.
+#include "../Mappers/LSNMapper176.h"
 
 #include "../Mappers/LSNMapper180.h"
 #include "../Mappers/LSNMapper183.h"

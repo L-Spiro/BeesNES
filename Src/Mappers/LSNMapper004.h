@@ -25,7 +25,9 @@ namespace lsn {
 		CMapper004() {
 		}
 		virtual ~CMapper004() {
-			SaveBatteryRam( m_ui8PrgRam, sizeof( m_ui8PrgRam ) );
+			if ( !m_bSubclassBattery ) {
+				SaveBatteryRam( m_ui8PrgRam, sizeof( m_ui8PrgRam ) );
+			}
 		}
 
 
@@ -194,7 +196,9 @@ namespace lsn {
 		 * Called to inform the mapper of a reset.
 		 **/
 		virtual void									Reset() override {
-			SaveBatteryRam( m_ui8PrgRam, sizeof( m_ui8PrgRam ) );
+			if ( !m_bSubclassBattery ) {
+				SaveBatteryRam( m_ui8PrgRam, sizeof( m_ui8PrgRam ) );
+			}
 			CMapperBase::Reset();
 
 			m_ui8IrqLatch = 0;
@@ -216,6 +220,8 @@ namespace lsn {
 		// == Members.
 		/** PRG RAM, up to 8 kilobytes. Optional. */
 		uint8_t											m_ui8PrgRam[8*1024];
+		/** A subclass saves its own battery-backed RAM, so m_ui8PrgRam is not written to the battery file. */
+		bool											m_bSubclassBattery = false;
 		/** Register 1. */
 		uint8_t											m_ui8Reg0;
 		/** Register 2. */
