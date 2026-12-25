@@ -385,9 +385,16 @@ namespace ee {
 	std::string CExpEval::WStringToString( const wchar_t * _pwcIn, size_t _sLen ) {
 		std::string ssTemp;
 		size_t I = 0;
-		size_t sSize;
-		do {
-			uint32_t ui32This = NextUtf16Char( &_pwcIn[I], _sLen - I, &sSize );
+		while ( I < _sLen ) {
+			size_t sSize = 1;
+			uint32_t ui32This;
+			if constexpr ( sizeof( wchar_t ) == sizeof( uint16_t ) ) {
+				ui32This = NextUtf16Char( &_pwcIn[I], _sLen - I, &sSize );
+			}
+			else {
+				ui32This = static_cast<uint32_t>(_pwcIn[I]);
+			}
+			if ( sSize == 0 ) { sSize = 1; }
 			uint32_t ui32Len;
 			uint32_t ui32Converted = Utf32ToUtf8( ui32This, ui32Len );
 			for ( uint32_t J = 0; J < ui32Len; ++J ) {
@@ -395,7 +402,7 @@ namespace ee {
 				ui32Converted >>= 8;
 			}
 			I += sSize;
-		} while ( I < _sLen );
+		}
 		return ssTemp;
 	}
 

@@ -250,7 +250,7 @@ namespace lsn {
 		if ( (ui8Byte7 & 0x0C) == 0x08 ) { return LSN_ROM_HEADER_VERSION::LSN_RHV_INES_2; }	// Can't check the ROM size here.
 
 		// If byte 7 AND $0C = $04, archaic iNES.
-		if ( (ui8Byte7 & 0x0C) == 0x40 ) { return LSN_ROM_HEADER_VERSION::LSN_RHV_ARCHAIC_INES; }
+		if ( (ui8Byte7 & 0x0C) == 0x04 ) { return LSN_ROM_HEADER_VERSION::LSN_RHV_ARCHAIC_INES; }
 
 		// If byte 7 AND $0C = $00, and bytes 12-15 are all 0, then iNES.
 		if ( (ui8Byte7 & 0x0C) == 0x00 &&

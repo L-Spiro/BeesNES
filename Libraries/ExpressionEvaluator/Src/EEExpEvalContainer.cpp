@@ -360,15 +360,11 @@ namespace ee {
 		std::wstring wsString;
 		switch ( _rResult.ncType ) {
 			case ee::EE_NC_SIGNED : {
-				wchar_t szFormat[32];
-				std::swprintf( szFormat, std::size( szFormat ), L"%I64d", _rResult.u.i64Val );
-				wsString = szFormat;
+				wsString = std::to_wstring( _rResult.u.i64Val );
 				break;
 			}
 			case ee::EE_NC_UNSIGNED : {
-				wchar_t szFormat[32];
-				std::swprintf( szFormat, std::size( szFormat ), L"%I64u", _rResult.u.ui64Val );
-				wsString = szFormat;
+				wsString = std::to_wstring( _rResult.u.ui64Val );
 				break;
 			}
 			case ee::EE_NC_FLOATING : {

@@ -192,7 +192,6 @@ namespace lsn {
 		typedef bool (LSN_STDCALL *										PfStartConditionFunc)( uint64_t, float, LSN_CONDITIONS_DATA & );
 		typedef bool (LSN_STDCALL *										PfEndConditionFunc)( uint64_t, uint64_t, float, LSN_CONDITIONS_DATA & );
 		
-#pragma pack( push, 1 )
 		/** Chunk. */
 		struct LSN_CHUNK {
 			union {
@@ -207,6 +206,7 @@ namespace lsn {
 			std::vector<uint8_t>										vData;
 		};
 
+#pragma pack( push, 1 )
 		/** Chunk header. */
 		struct LSN_CHUNK_HEADER {
 			union {
