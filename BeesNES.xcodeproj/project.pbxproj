@@ -261,6 +261,7 @@
 		11C60467E28F27852B9BE025 /* LSNVector4.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNVector4.h; sourceTree = "<group>"; };
 		11FCFDFDF55045F6D169664A /* LSNMapper212.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper212.h; sourceTree = "<group>"; };
 		32535CD958E257C906CABAC2 /* LSNMapper218.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper218.h; sourceTree = "<group>"; };
+		CBDDC2FB9CB1171A44D1EF78 /* LSNMapper224.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper224.h; sourceTree = "<group>"; };
 		129DFA6FB600E81E808CBC1E /* LSNPortableStrings.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNPortableStrings.cpp; sourceTree = "<group>"; };
 		12D8FF97FDEBA677A3899618 /* LSNWavFile.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNWavFile.cpp; sourceTree = "<group>"; };
 		12ED5450EE0BD4CCB61A0B1F /* LSNVulkanDescriptorSetLayout.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNVulkanDescriptorSetLayout.h; sourceTree = "<group>"; };
@@ -273,6 +274,8 @@
 		154E272418802B419E05187C /* LSNMapper046.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper046.h; sourceTree = "<group>"; };
 		09E10C0F0E1E16824F010C49 /* LSNMapper047.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper047.h; sourceTree = "<group>"; };
 		D095CAC3A076D13D2A2A8834 /* LSNMapper048.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper048.h; sourceTree = "<group>"; };
+		06B70D28C6772F5C19CAD154 /* LSNMapper049.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper049.h; sourceTree = "<group>"; };
+		A9B3D9BE95F9810686DBF443 /* LSNMapper052.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper052.h; sourceTree = "<group>"; };
 		1574D0560315B21879E5C772 /* LSNWavEditor.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNWavEditor.cpp; sourceTree = "<group>"; };
 		15827ED384135CC7AB76D613 /* LSNApuUnit.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNApuUnit.h; sourceTree = "<group>"; };
 		193465BAEB3DE46352B9DB0B /* LSNVulkanFence.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNVulkanFence.cpp; sourceTree = "<group>"; };
@@ -451,6 +454,7 @@
 		547A9085E64DC07D6345B973 /* LSNPpuSignalTables.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNPpuSignalTables.cpp; sourceTree = "<group>"; };
 		2E200115595CFE9BAE502C70 /* LSNPpuSignalTables.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNPpuSignalTables.h; sourceTree = "<group>"; };
 		64DD395B84F15DE7FB0B4E90 /* LSNMapper203.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper203.h; sourceTree = "<group>"; };
+		0B2EE2BADB9C8A232715E888 /* LSNMapper205.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper205.h; sourceTree = "<group>"; };
 		6549693178F782538772B0E0 /* LSNBiQuadFilterChain.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNBiQuadFilterChain.h; sourceTree = "<group>"; };
 		6633C703BC81071818A80933 /* LSNCreateCycleTableDendy.inl */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = LSNCreateCycleTableDendy.inl; sourceTree = "<group>"; };
 		66D7A1286919687DFE19E43D /* LSNMapper094.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper094.h; sourceTree = "<group>"; };
@@ -632,6 +636,7 @@
 		A25D20428710BD9082C83131 /* LSNPortablePatchModel.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNPortablePatchModel.cpp; sourceTree = "<group>"; };
 		A28351B3100053E32A9D8F6E /* LSNDx9NtscCrtFullFilter.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNDx9NtscCrtFullFilter.h; sourceTree = "<group>"; };
 		A2BFCA301361E4BF94761A89 /* LSNMapper133.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper133.h; sourceTree = "<group>"; };
+		C405FC26A9B959CA3CD75F45 /* LSNMapper134.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper134.h; sourceTree = "<group>"; };
 		A3A492B4EE91978579621330 /* LSNSystem.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNSystem.cpp; sourceTree = "<group>"; };
 		A3DB624327B485D9680020A4 /* LSNMapper010.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper010.h; sourceTree = "<group>"; };
 		A6BB366B0B359A5B1702C2C7 /* LSNPalLSpiroFilter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNPalLSpiroFilter.cpp; sourceTree = "<group>"; };
@@ -684,6 +689,8 @@
 		DD3DC483406953EAA0872B6A /* LSNMapper040.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper040.h; sourceTree = "<group>"; };
 		5401F4BEC40BF6799A2003CA /* LSNMapper042.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper042.h; sourceTree = "<group>"; };
 		F5F571289F8E1B93523FB681 /* LSNMapper043.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper043.h; sourceTree = "<group>"; };
+		D7EB1105500437A58B869B31 /* LSNMapper044.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper044.h; sourceTree = "<group>"; };
+		1618F91E11EEF4509B96EA9A /* LSNMapper045.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper045.h; sourceTree = "<group>"; };
 		B9290231D6EC56DD724AE1BB /* LSNMapper038.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper038.h; sourceTree = "<group>"; };
 		B9B01409DFA6D131A1857919 /* LSNSystemBase.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNSystemBase.cpp; sourceTree = "<group>"; };
 		BA33CE59BCFF78B2F38CCD5F /* LSNMapper118.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper118.h; sourceTree = "<group>"; };
@@ -707,8 +714,10 @@
 		C1B3E2AFE4D10906E7F67891 /* LSNMapper070.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper070.h; sourceTree = "<group>"; };
 		C1F7466B9D9744114EDED527 /* LSNVulkanFence.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNVulkanFence.h; sourceTree = "<group>"; };
 		C334CF0FBCD2FFF43021CA7F /* LSNMapper119.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper119.h; sourceTree = "<group>"; };
+		4880502C44CDDC5651F4EDE7 /* LSNMapper126.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper126.h; sourceTree = "<group>"; };
 		C34E00707FEC58F506A82CCA /* LSNBleedPostProcess.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNBleedPostProcess.cpp; sourceTree = "<group>"; };
 		C380258F33C65E17166F8713 /* LSNMapper004.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper004.h; sourceTree = "<group>"; };
+		963652156BED228E67AF072F /* LSNMapper004Multicart.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper004Multicart.h; sourceTree = "<group>"; };
 		C3A434087C17F6BECC1FA5B3 /* LSNOpenAlContext.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNOpenAlContext.cpp; sourceTree = "<group>"; };
 		C4EFEB7FE783E4959A6AC41D /* LSNMapper206.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper206.h; sourceTree = "<group>"; };
 		A023CA9D39EA630F2B4C5CFC /* LSNMapper207.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper207.h; sourceTree = "<group>"; };
@@ -873,6 +882,7 @@
 				6C2D5AFDF1EA1507B9B82F51 /* LSNMapper002.h */,
 				3F26AFE7DF34E5651D2921D6 /* LSNMapper003.h */,
 				C380258F33C65E17166F8713 /* LSNMapper004.h */,
+				963652156BED228E67AF072F /* LSNMapper004Multicart.h */,
 				81FFA8258F4F3FE6FF968C97 /* LSNMapper006.h */,
 				B42E630AF5AB58F663FC60DA /* LSNMapper007.h */,
 				EA56648DD0001631EE292ED0 /* LSNMapper009.h */,
@@ -896,10 +906,14 @@
 				DD3DC483406953EAA0872B6A /* LSNMapper040.h */,
 				5401F4BEC40BF6799A2003CA /* LSNMapper042.h */,
 				F5F571289F8E1B93523FB681 /* LSNMapper043.h */,
+				D7EB1105500437A58B869B31 /* LSNMapper044.h */,
+				1618F91E11EEF4509B96EA9A /* LSNMapper045.h */,
 				D7269112EB637DD35694963A /* LSNMapper041.h */,
 				154E272418802B419E05187C /* LSNMapper046.h */,
 				09E10C0F0E1E16824F010C49 /* LSNMapper047.h */,
 				D095CAC3A076D13D2A2A8834 /* LSNMapper048.h */,
+				06B70D28C6772F5C19CAD154 /* LSNMapper049.h */,
+				A9B3D9BE95F9810686DBF443 /* LSNMapper052.h */,
 				9208FB47B7CD85C3D6801733 /* LSNMapper056.h */,
 				53AE1FE08FA809C3BA92CD18 /* LSNMapper061.h */,
 				1F8A22B5025EE0078829BD2D /* LSNMapper064.h */,
@@ -944,8 +958,10 @@
 				D68FE738D1AB0073D9E5F540 /* LSNMapper116.h */,
 				BA33CE59BCFF78B2F38CCD5F /* LSNMapper118.h */,
 				C334CF0FBCD2FFF43021CA7F /* LSNMapper119.h */,
+				4880502C44CDDC5651F4EDE7 /* LSNMapper126.h */,
 				281E75BDC9F277362962E91C /* LSNMapper132.h */,
 				A2BFCA301361E4BF94761A89 /* LSNMapper133.h */,
+				C405FC26A9B959CA3CD75F45 /* LSNMapper134.h */,
 				7540B3CCD247E9E1F2C2358D /* LSNMapper136.h */,
 				748A41CBAE4EB4E3FB8056A5 /* LSNMapper140.h */,
 				287ED98DE4D0F4C8C42DAA37 /* LSNMapper142.h */,
@@ -969,6 +985,7 @@
 				D04E719B6F477EC67C8F48BC /* LSNMapper185.h */,
 				97B5C7C1DA7828578FEEF389 /* LSNMapper201.h */,
 				64DD395B84F15DE7FB0B4E90 /* LSNMapper203.h */,
+				0B2EE2BADB9C8A232715E888 /* LSNMapper205.h */,
 				C4EFEB7FE783E4959A6AC41D /* LSNMapper206.h */,
 				A023CA9D39EA630F2B4C5CFC /* LSNMapper207.h */,
 				4E915D4C3B4FD90CF2C4295A /* LSNMapper209.h */,
@@ -976,6 +993,7 @@
 				7CF4195B22B4BB0D641FD7AE /* LSNMapper211.h */,
 				11FCFDFDF55045F6D169664A /* LSNMapper212.h */,
 				32535CD958E257C906CABAC2 /* LSNMapper218.h */,
+				CBDDC2FB9CB1171A44D1EF78 /* LSNMapper224.h */,
 				F6F2F207586DCF7EB6B2FDD3 /* LSNMapper225.h */,
 				CC995DBD1ACB5FC565A068D1 /* LSNMapper226.h */,
 				0696D0BAA31495285593131F /* LSNMapper228.h */,

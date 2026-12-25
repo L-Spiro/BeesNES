@@ -51,10 +51,14 @@
 #include "../Mappers/LSNMapper041.h"
 #include "../Mappers/LSNMapper042.h"
 #include "../Mappers/LSNMapper043.h"
+#include "../Mappers/LSNMapper044.h"
+#include "../Mappers/LSNMapper045.h"
 
 #include "../Mappers/LSNMapper046.h"
 #include "../Mappers/LSNMapper047.h"
 #include "../Mappers/LSNMapper048.h"
+#include "../Mappers/LSNMapper049.h"
+#include "../Mappers/LSNMapper052.h"
 
 #include "../Mappers/LSNMapper056.h"
 
@@ -114,9 +118,11 @@
 
 #include "../Mappers/LSNMapper118.h"
 #include "../Mappers/LSNMapper119.h"
+#include "../Mappers/LSNMapper126.h"
 
 #include "../Mappers/LSNMapper132.h"
 #include "../Mappers/LSNMapper133.h"
+#include "../Mappers/LSNMapper134.h"
 
 #include "../Mappers/LSNMapper140.h"
 
@@ -148,6 +154,7 @@
 #include "../Mappers/LSNMapper201.h"
 
 #include "../Mappers/LSNMapper203.h"
+#include "../Mappers/LSNMapper205.h"
 
 #include "../Mappers/LSNMapper206.h"
 #include "../Mappers/LSNMapper207.h"
@@ -158,6 +165,7 @@
 #include "../Mappers/LSNMapper211.h"
 #include "../Mappers/LSNMapper212.h"
 #include "../Mappers/LSNMapper218.h"
+#include "../Mappers/LSNMapper224.h"
 
 #include "../Mappers/LSNMapper225.h"
 #include "../Mappers/LSNMapper226.h"
