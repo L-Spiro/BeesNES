@@ -573,6 +573,9 @@
     <ClInclude Include="Src\Mappers\LSNMapper113.h">
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Mappers\LSNMapper116.h">
+      <Filter>Header Files\Mappers</Filter>
+    </ClInclude>
     <ClInclude Include="Src\Filters\nes_ntsc\nes_ntsc.h">
       <Filter>Header Files\Filters\nes_ntsc</Filter>
     </ClInclude>

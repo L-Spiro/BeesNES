@@ -635,6 +635,7 @@
 		AF0C1620340E56B72115A524 /* LSNBiQuadFilter.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNBiQuadFilter.h; sourceTree = "<group>"; };
 		AF4BBAAAFB380A891FC315CE /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
 		AF7A5ECBCFFDD24A5D938698 /* LSNMapper113.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper113.h; sourceTree = "<group>"; };
+		D68FE738D1AB0073D9E5F540 /* LSNMapper116.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper116.h; sourceTree = "<group>"; };
 		AFA1F7D7B8ED398EFAFD18AD /* LSNVulkanTextureUploader.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNVulkanTextureUploader.h; sourceTree = "<group>"; };
 		B00630376631995F456377BB /* EEPreProcLexer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EEPreProcLexer.cpp; sourceTree = "<group>"; };
 		B0C3275920C8F544176FBA78 /* LSNVideoOptionsFields.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNVideoOptionsFields.cpp; sourceTree = "<group>"; };
@@ -910,6 +911,7 @@
 				9CF0354FBB3770FB9093E957 /* LSNMapper107.h */,
 				05C90ABCCE8B27A02524BA89 /* LSNMapper112.h */,
 				AF7A5ECBCFFDD24A5D938698 /* LSNMapper113.h */,
+				D68FE738D1AB0073D9E5F540 /* LSNMapper116.h */,
 				BA33CE59BCFF78B2F38CCD5F /* LSNMapper118.h */,
 				C334CF0FBCD2FFF43021CA7F /* LSNMapper119.h */,
 				281E75BDC9F277362962E91C /* LSNMapper132.h */,

@@ -621,6 +621,10 @@ namespace lsn {
 					m_pmbMapper = std::make_unique<CMapper113>();
 					break;
 				}
+				case 116 : {
+					m_pmbMapper = std::make_unique<CMapper116>();
+					break;
+				}
 				case 118 : {
 					m_pmbMapper = std::make_unique<CMapper118>();
 					break;

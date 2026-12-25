@@ -100,6 +100,7 @@
 
 #include "../Mappers/LSNMapper112.h"
 #include "../Mappers/LSNMapper113.h"
+#include "../Mappers/LSNMapper116.h"
 
 #include "../Mappers/LSNMapper118.h"
 #include "../Mappers/LSNMapper119.h"
