@@ -105,14 +105,6 @@ namespace lsn {
 			}
 		}
 
-		/**
-		 * Called to inform the mapper of a reset.
-		 */
-		virtual void									Reset() override {
-			CMapper004::Reset();
-			std::memset( m_ui8RawChr, 0, sizeof( m_ui8RawChr ) );
-		}
-
 
 	protected :
 		// == Members.
