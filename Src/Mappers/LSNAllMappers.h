@@ -177,3 +177,4 @@
 #include "../Mappers/LSNMapper340.h"
 
 #include "../Mappers/LSNMapper550.h"	// Untested.  Can't find a ROM.
+#include "../Mappers/LSNMapper552.h"
