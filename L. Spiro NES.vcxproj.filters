@@ -474,6 +474,9 @@
     <ClInclude Include="Src\Mappers\LSNMapperBase.h">
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Mappers\LSNFlashSst39.h">
+      <Filter>Header Files\Mappers</Filter>
+    </ClInclude>
     <ClInclude Include="Src\Mappers\LSNMapper001.h">
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
@@ -531,6 +534,9 @@
     <ClInclude Include="Src\Mappers\LSNMapper097.h">
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Mappers\LSNMapper099.h">
+      <Filter>Header Files\Mappers</Filter>
+    </ClInclude>
     <ClInclude Include="Src\Mappers\LSNMapper077.h">
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
@@ -544,6 +550,9 @@
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
     <ClInclude Include="Src\Mappers\LSNMapper081.h">
+      <Filter>Header Files\Mappers</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Mappers\LSNMapper082.h">
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
     <ClInclude Include="Src\Mappers\LSNMapper083.h">
@@ -1068,6 +1077,9 @@
     <ClInclude Include="Src\Mappers\LSNMapper029.h">
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Mappers\LSNMapper030.h">
+      <Filter>Header Files\Mappers</Filter>
+    </ClInclude>
     <ClInclude Include="Src\Windows\Patch\LSNPatchWindowBottomPage.h">
       <Filter>Header Files\Windows\Patch</Filter>
     </ClInclude>
@@ -1524,6 +1536,9 @@
     <ClInclude Include="Src\Mappers\LSNMapper107.h">
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Mappers\LSNMapper111.h">
+      <Filter>Header Files\Mappers</Filter>
+    </ClInclude>
     <ClInclude Include="Src\Mappers\LSNMapper226.h">
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
@@ -1561,6 +1576,9 @@
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
     <ClInclude Include="Src\Mappers\LSNMapper047.h">
+      <Filter>Header Files\Mappers</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Mappers\LSNMapper048.h">
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
     <ClInclude Include="Src\Mappers\LSNMapper144.h">
