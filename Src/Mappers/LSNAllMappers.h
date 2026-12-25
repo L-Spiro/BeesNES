@@ -94,6 +94,7 @@
 #include "../Mappers/LSNMapper101.h"
 
 #include "../Mappers/LSNMapper105.h"
+#include "../Mappers/LSNMapper106.h"
 
 #include "../Mappers/LSNMapper107.h"
 

@@ -1434,6 +1434,9 @@
     <ClInclude Include="Src\Mappers\LSNMapper105.h">
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Mappers\LSNMapper106.h">
+      <Filter>Header Files\Mappers</Filter>
+    </ClInclude>
     <ClInclude Include="Src\Mappers\LSNMapper140.h">
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
