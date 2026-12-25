@@ -2106,6 +2106,8 @@ xcopy "$(ProjectDir)Cheats" "$(SolutionDir)$(Platform)\$(Configuration)\Cheats" 
     <ClInclude Include="Src\Mappers\LSNMapper232.h" />
     <ClInclude Include="Src\Mappers\LSNMapper234.h" />
     <ClInclude Include="Src\Mappers\LSNMapper240.h" />
+    <ClInclude Include="Src\Mappers\LSNMapper252.h" />
+    <ClInclude Include="Src\Mappers\LSNMapper253.h" />
     <ClInclude Include="Src\Mappers\LSNMapper271.h" />
     <ClInclude Include="Src\Mappers\LSNMapper340.h" />
     <ClInclude Include="Src\Mappers\LSNMapper550.h" />

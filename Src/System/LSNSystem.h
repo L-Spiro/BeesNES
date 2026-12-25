@@ -322,6 +322,7 @@ namespace lsn {
 		 * \return Returns true if the image was loaded, false otherwise.
 		 */
 		virtual bool									LoadRom( LSN_ROM &_rRom ) override {
+			m_aApu.SetMapper( nullptr );
 			m_pmbMapper.reset();
 			m_cCpu.SetMapper( nullptr );
 			m_rRom = std::move( _rRom );
@@ -755,6 +756,14 @@ namespace lsn {
 					m_pmbMapper = std::make_unique<CMapper240>();
 					break;
 				}
+				case 252 : {
+					m_pmbMapper = std::make_unique<CMapper252>();
+					break;
+				}
+				case 253 : {
+					m_pmbMapper = std::make_unique<CMapper253>();
+					break;
+				}
 				case 255 : {
 					m_pmbMapper = std::make_unique<CMapper225>();	// Not an error.  255 is a duplicate of 225.
 					break;
@@ -820,6 +829,7 @@ namespace lsn {
 			bool bRes = true;
 			if ( m_pmbMapper.get() ) {
 				bRes = m_pmbMapper->SaveBatteryBacked();
+				m_aApu.SetMapper( nullptr );
 				m_pmbMapper.reset();
 				m_cCpu.SetMapper( nullptr );
 			}

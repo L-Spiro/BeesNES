@@ -154,6 +154,9 @@
 
 #include "../Mappers/LSNMapper240.h"
 
+#include "../Mappers/LSNMapper252.h"
+#include "../Mappers/LSNMapper253.h"
+
 #include "../Mappers/LSNMapper271.h"
 
 #include "../Mappers/LSNMapper340.h"
