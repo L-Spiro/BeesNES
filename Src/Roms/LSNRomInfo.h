@@ -37,6 +37,7 @@ namespace lsn {
 		uint16_t							ui16PcbClass;									/**< The PCB class. */
 		bool								bNes20 = false;									/**< The header is NES 2.0 (so ui16SubMapper and the RAM sizes are meaningful). */
 		bool								bHeaderMirrorBit = false;						/**< Bit 0 of header byte 6, which remains meaningful when bit 3 (four-screen) is set. */
+		bool								bBattery = false;								/**< The header's battery bit is set. */
 		bool								bBusConficts = true;							/**< Support bus conflicts (when available)? */
 		bool								bMapperSupported;								/**< If true, the necessary mapper is supported. */
 

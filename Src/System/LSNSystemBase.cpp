@@ -185,6 +185,7 @@ namespace lsn {
 			_rRom.riInfo.bNes20 = pnhHeader->GetHeaderVersion() == LSN_ROM_HEADER_VERSION::LSN_RHV_INES_2;
 			_rRom.riInfo.mmMirroring = pnhHeader->GetMirrorMode();
 			_rRom.riInfo.bHeaderMirrorBit = (pnhHeader->ui8Byte6 & 0x01) != 0;
+			_rRom.riInfo.bBattery = pnhHeader->HasBattery();
 			_rRom.riInfo.pmConsoleRegion = pnhHeader->GetGameRegion();
 			_rRom.riInfo.ui32HeaderlessCrc = CCrc::GetCrc( pui8Data, stDataSize );
 			_rRom.riInfo.mhMd5 = CMd5::Compute( _vRom.data(), _vRom.size() );
