@@ -902,7 +902,11 @@ namespace lsn {
 			// RBI Baseball 3 (U)
 			{ .ui32Crc = 0x5F30FCD8, .ui16Mapper = 206 },
 			// Ring King (U)
-			{ .ui32Crc = 0x4EBE8A31, .ui16Mapper = 206 },			
+			{ .ui32Crc = 0x4EBE8A31, .ui16Mapper = 206 },
+
+			// SD Keiji - Blader (Japan)
+			//{ .ui32Crc = 0x40BC248E, .ui16Mapper = 82 },
+
 			// Sky Kid (Japan) (En)
 			{ .ui32Crc = 0x90FAA618, .ui16Mapper = 206, .ui16SubMapper = 1 },
 			// Super Chinese (Japan)
