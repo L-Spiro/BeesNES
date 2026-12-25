@@ -714,6 +714,7 @@
 		D207129B4C1C79972A7DCDF7 /* LSNTextureAddressing.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNTextureAddressing.h; sourceTree = "<group>"; };
 		D37633908C14F727CC591B96 /* LSONJson.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSONJson.cpp; sourceTree = "<group>"; };
 		D3B076E664A1BB097DF0C8DC /* LSNDirectInputDevice8.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNDirectInputDevice8.h; sourceTree = "<group>"; };
+		19AC3923BD30D014FB5645B8 /* LSNMapper183.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper183.h; sourceTree = "<group>"; };
 		D3D1C10476CD2AEDBAFA214F /* LSNMapper184.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper184.h; sourceTree = "<group>"; };
 		D42E74F198E188268EE4DA90 /* LSNFeatureSet.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNFeatureSet.cpp; sourceTree = "<group>"; };
 		D481A10916F868E0EF44B6FD /* LSNMacCheatsWindow.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = LSNMacCheatsWindow.mm; sourceTree = "<group>"; };
@@ -930,6 +931,7 @@
 				2F8847BEA4F3426E6F3E9A31 /* LSNMapper159.h */,
 				675F85898BB4572780B7FA86 /* LSNMapper172.h */,
 				2D4C981E862A57B68E18D389 /* LSNMapper173.h */,
+				19AC3923BD30D014FB5645B8 /* LSNMapper183.h */,
 				D3D1C10476CD2AEDBAFA214F /* LSNMapper184.h */,
 				D04E719B6F477EC67C8F48BC /* LSNMapper185.h */,
 				97B5C7C1DA7828578FEEF389 /* LSNMapper201.h */,
