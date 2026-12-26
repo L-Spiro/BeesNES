@@ -8,9 +8,9 @@
 
 #include "LSNBeesNes.h"
 #include "../Cheats/LSNCheatManager.h"
-#include "../MhsX/LSNMhsXExports.h"
 #include "../File/LSNStdFile.h"
 #include "../Filters/LSNGpuFilterBase.h"
+#include "../MhsX/LSNMhsXExports.h"
 #include "../Options/LSNVideoOptionsFields.h"
 #include "../Peripherals/LSNStdController.h"
 #include "../Utilities/LSNLargeVector.h"

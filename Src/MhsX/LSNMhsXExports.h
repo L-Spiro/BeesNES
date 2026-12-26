@@ -8,6 +8,7 @@
  *
  * The exports run on threads that MHS X creates, so they take the debug-access lock, which the emulation thread holds while it
  *	ticks and which is held while a ROM is loaded, closed, or reset.  Nothing that the exports touch changes while they hold it.
+ *	The emulation thread never holds the lock while it sleeps (including while paused), and it lets waiting exports go first.
  */
 
 
@@ -34,15 +35,22 @@ namespace lsn {
 	 */
 	class CMhsXExports {
 	public :
+		// == Enumerations.
+		/** Limits. */
+		enum LSN_LIMITS : uint32_t {
+			LSN_MAX_YIELDS									= 2000,			/**< The most times LSN_DEBUG_LOCK yields to waiting exports before taking the lock anyway. */
+		};
+
+
 		// == Types.
 		/** Holds the debug-access lock for the life of the object.  Used by everything that changes what the exports read. */
 		struct LSN_DEBUG_LOCK {
 			LSN_DEBUG_LOCK() {
+				for ( uint32_t I = 0; I < LSN_MAX_YIELDS && Waiters().load( std::memory_order_relaxed ); ++I ) { std::this_thread::yield(); }
 				Mutex().lock();
 			}
 			~LSN_DEBUG_LOCK() {
 				Mutex().unlock();
-				if LSN_UNLIKELY( Waiters().load( std::memory_order_relaxed ) ) { std::this_thread::yield(); }
 			}
 
 
@@ -94,14 +102,14 @@ namespace lsn {
 			return aui32Waiters;
 		}
 
-#ifdef LSN_USE_WINDOWS
+#ifdef LSN_WINDOWS
 		/**
 		 * Sets the emulator whose memory the exports access.  Call with nullptr before the emulator is destroyed.
 		 *
 		 * \param _pbnEmulator The emulator, or nullptr.
 		 */
 		static void										SetEmulator( CBeesNes * _pbnEmulator );
-#endif	// #ifdef LSN_USE_WINDOWS
+#endif	// #ifdef LSN_WINDOWS
 	};
 
 }	// namespace lsn

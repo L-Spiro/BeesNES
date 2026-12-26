@@ -958,6 +958,15 @@ namespace lsn {
 		virtual void									TogglePauseRom() override { m_bPaused = !m_bPaused; }
 
 		/**
+		 * Does what Tick() does while paused, without sleeping: keeps the real-time clock current so that resuming does not try to
+		 *	catch up on the time spent paused.  Lets the emulation thread sleep while paused without holding the debug-access lock.
+		 */
+		virtual void									PausedTick() override {
+			m_ui64TickCount++;
+			m_ui64LastRealTime = m_cClock.GetRealTick();
+		}
+
+		/**
 		 * Determines whether the ROM is paused or not.
 		 * 
 		 * \return Returns true if the ROM is paused.

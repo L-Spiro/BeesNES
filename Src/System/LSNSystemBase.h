@@ -125,6 +125,19 @@ namespace lsn {
 		virtual void									TemporaryUnpause() { --m_i32PauseCount; }
 
 		/**
+		 * Determines whether emulation is paused, either by the user or temporarily.
+		 *
+		 * \return Returns true if Tick() would not advance the emulation.
+		 */
+		inline bool										IsPaused() const { return m_bPaused || m_i32PauseCount; }
+
+		/**
+		 * Does what Tick() does while paused, without sleeping: keeps the real-time clock current so that resuming does not try to
+		 *	catch up on the time spent paused.  Lets the emulation thread sleep while paused without holding the debug-access lock.
+		 */
+		virtual void									PausedTick() {}
+
+		/**
 		 * Determines whether the ROM is paused or not.
 		 * 
 		 * \return Returns true if the ROM is paused.

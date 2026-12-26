@@ -10,12 +10,13 @@
  *	ticks and which is held while a ROM is loaded, closed, or reset.  Nothing that the exports touch changes while they hold it.
  */
 
-#ifdef LSN_USE_WINDOWS
+#include "LSNMhsXExports.h"
+
+#ifdef LSN_WINDOWS
 
 #define MHSX_EMU_IMPLEMENTATION
-#include "LSNMhsXExports.h"
-#include "MhsXEmulatorApi.h"
 #include "../BeesNES/LSNBeesNes.h"
+#include "MhsXEmulatorApi.h"
 
 #include <algorithm>
 #include <cstring>
@@ -334,4 +335,4 @@ MHSX_EMU_API uint32_t MHSX_EMU_CALL GetEmulatedMemoryRegionFlags( uint32_t _ui32
 	return 0;
 }
 
-#endif	// #ifdef LSN_USE_WINDOWS
+#endif	// #ifdef LSN_WINDOWS

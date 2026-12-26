@@ -3094,6 +3094,18 @@ namespace lsn {
 		CCheatManager & cmCheats = _pmwWindow->m_bnEmulator.CheatManager();
 		while ( _pmwWindow->m_aiThreadState != LSN_TS_STOP ) {
 			std::chrono::steady_clock::time_point aStart;
+			CSystemBase * psbSystem = _pmwWindow->m_bnEmulator.GetSystem();
+			if LSN_UNLIKELY( psbSystem->IsPaused() ) {
+				{
+					CMhsXExports::LSN_DEBUG_LOCK dlLock;
+					if LSN_UNLIKELY( cmCheats.SyncPending() ) {
+						cmCheats.ProcessPendingSync();
+					}
+					psbSystem->PausedTick();
+				}
+				std::this_thread::sleep_for( std::chrono::milliseconds( 16 ) );
+				continue;
+			}
 			{
 				CMhsXExports::LSN_DEBUG_LOCK dlLock;
 				// Cheat trampolines can only be changed between ticks on this thread.
@@ -3101,7 +3113,7 @@ namespace lsn {
 					cmCheats.ProcessPendingSync();
 				}
 				aStart = std::chrono::steady_clock::now();
-				_pmwWindow->m_bnEmulator.GetSystem()->Tick();
+				psbSystem->Tick();
 			}
 			if LSN_LIKELY( std::chrono::steady_clock::now() - aStart < LSN_SLICE ) {
 				if LSN_LIKELY( hTimer ) {
