@@ -1059,6 +1059,33 @@ namespace lsn {
 		virtual size_t									OamSize() const override { return _cPpu::OamSize(); }
 
 		/**
+		 * Gets the system's 6502-family CPU.
+		 *
+		 * \return Returns the CPU.
+		 */
+		virtual CCpu6502 *								Cpu6502() override {
+			if constexpr ( std::is_base_of_v<CCpu6502, _cCpu> ) { return &m_cCpu; }
+			else { return nullptr; }
+		}
+
+		/**
+		 * Gets the display name of the system's CPU.
+		 *
+		 * \return Returns a static UTF-8 string.
+		 */
+		virtual const char *							CpuName() const override {
+			switch ( _cApu::ApuType() ) {
+				case LSN_AT_NTSC_M : {}							LSN_FALLTHROUGH
+				case LSN_AT_NTSC_J : { return "Ricoh 2A03"; }
+				case LSN_AT_PAL : { return "Ricoh 2A07"; }
+				case LSN_AT_DENDY : { return "UMC UA6527P"; }
+				case LSN_AT_PALM : { return "6502 (PAL-M Famiclone)"; }
+				case LSN_AT_PALN : { return "6502 (PAL-N Famiclone)"; }
+				default : { return "6502"; }
+			}
+		}
+
+		/**
 		 * Sets the audio options.
 		 * 
 		 * \param _aoOptions The options to set.

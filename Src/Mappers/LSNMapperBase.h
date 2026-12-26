@@ -462,6 +462,163 @@ namespace lsn {
 			}
 		}
 
+		/**
+		 * Gets the CHR RAM of a cartridge without CHR ROM, for a debugger.  Mappers that keep their CHR RAM somewhere other than the CHR
+		 *	data of this base class return their own.
+		 *
+		 * \param _sSize Receives the size of the CHR RAM in bytes.
+		 * \return Returns the CHR RAM, or nullptr before InitWithRom().
+		 */
+		virtual uint8_t *								DebugChrRam( size_t &_sSize ) {
+			_sSize = m_sChrDataSize;
+			return m_pui8ChrData;
+		}
+
+		/**
+		 * Finds the PRG-ROM byte read by one of the mapper's own CPU-bus read functions (for those that are not standard functions of this
+		 *	base class), without reading it.
+		 *
+		 * \param _pfRead The read function, whose first parameter is this mapper.
+		 * \param _ui16Parm1 The read function's second parameter.
+		 * \param _sOffset Receives the offset into the PRG ROM.
+		 * \return Returns true if the mapper knows _pfRead and the byte is in the PRG ROM.
+		 */
+		virtual bool									DebugResolvePrgRead( CCpuBus::PfReadFunc /*_pfRead*/, uint16_t /*_ui16Parm1*/, size_t &/*_sOffset*/ ) const { return false; }
+
+		/**
+		 * Finds the CHR byte read by one of the mapper's own PPU-bus read functions (for those that are not standard functions of this
+		 *	base class), without reading it.  The offset is into the CHR ROM, or into DebugChrRam() if there is no CHR ROM.
+		 *
+		 * \param _pfRead The read function, whose first parameter is this mapper.
+		 * \param _ui16Parm1 The read function's second parameter.
+		 * \param _sOffset Receives the offset.
+		 * \return Returns true if the mapper knows _pfRead.
+		 */
+		virtual bool									DebugResolveChrRead( CPpuBus::PfReadFunc /*_pfRead*/, uint16_t /*_ui16Parm1*/, size_t &/*_sOffset*/ ) const { return false; }
+
+		/**
+		 * Gets a value that changes whenever the banking state that DebugPrgOffset(), DebugChrOffset(), DebugNametableAddress(),
+		 *	DebugResolvePrgRead(), and DebugResolveChrRead() depend on changes.
+		 *
+		 * \return Returns a hash of the banking state.
+		 */
+		virtual uint64_t								DebugBankHash() const {
+			uint64_t ui64Hash = 0xCBF29CE484222325ULL;
+			auto fMix = [&]( uint64_t _ui64Val ) {
+				ui64Hash ^= _ui64Val;
+				ui64Hash *= 0x100000001B3ULL;
+			};
+			for ( size_t I = 0; I < std::size( m_ui8PgmBanks ); ++I ) { fMix( m_ui8PgmBanks[I] ); }
+			for ( size_t I = 0; I < std::size( m_ui8ChrBanks ); ++I ) { fMix( m_ui8ChrBanks[I] ); }
+			fMix( uint64_t( m_stFixedOffset ) );
+			fMix( uint64_t( m_mmMirror ) );
+			fMix( uint64_t( reinterpret_cast<uintptr_t>(m_pui8ChrData) ) );
+			fMix( uint64_t( m_sChrDataSize ) );
+			return ui64Hash;
+		}
+
+		/**
+		 * Finds the PRG-ROM byte that a CPU-bus read function of this base class reads, without reading it.
+		 *
+		 * \param _pfRead The read function.
+		 * \param _pvParm0 The read function's first parameter.
+		 * \param _ui16Parm1 The read function's second parameter.
+		 * \param _sOffset Receives the offset into the PRG ROM.
+		 * \return Returns true if _pfRead is one of the standard PRG-ROM read functions and the offset is inside the PRG ROM.
+		 */
+		static bool										DebugPrgOffset( CCpuBus::PfReadFunc _pfRead, void * _pvParm0, uint16_t _ui16Parm1, size_t &_sOffset ) {
+			if ( !_pfRead || !_pvParm0 ) { return false; }
+			const CMapperBase * pmThis = reinterpret_cast<const CMapperBase *>(_pvParm0);
+			bool bFound = false;
+			size_t sOffset = 0;
+			if ( _pfRead == &StdMapperCpuRead ) {
+				sOffset = _ui16Parm1;
+				bFound = true;
+			}
+			else if ( _pfRead == &PgmBankRead_Fixed ) {
+				sOffset = size_t( _ui16Parm1 ) + pmThis->m_stFixedOffset;
+				bFound = true;
+			}
+			else if ( _pfRead == &PgmBankRead_8000 ) {
+				sOffset = size_t( _ui16Parm1 ) + size_t( pmThis->m_ui8PgmBanks[0] ) * 0x8000;
+				bFound = true;
+			}
+			else if ( _pfRead == &PgmBankRead_4000 ) {
+				sOffset = size_t( _ui16Parm1 ) + size_t( pmThis->m_ui8PgmBanks[0] ) * 0x4000;
+				bFound = true;
+			}
+			else if ( _pfRead == &PgmBankRead_2000 ) {
+				sOffset = size_t( _ui16Parm1 ) + size_t( pmThis->m_ui8PgmBanks[0] ) * 0x2000;
+				bFound = true;
+			}
+			else {
+				bFound = PrgOffsetForSize<0x1000>( _pfRead, pmThis, _ui16Parm1, sOffset, std::make_integer_sequence<unsigned, 8>() ) ||
+					PrgOffsetForSize<0x2000>( _pfRead, pmThis, _ui16Parm1, sOffset, std::make_integer_sequence<unsigned, 8>() ) ||
+					PrgOffsetForSize<0x4000>( _pfRead, pmThis, _ui16Parm1, sOffset, std::make_integer_sequence<unsigned, 8>() ) ||
+					PrgOffsetForSize<0x8000>( _pfRead, pmThis, _ui16Parm1, sOffset, std::make_integer_sequence<unsigned, 8>() );
+			}
+			if ( !bFound || !pmThis->m_prRom || sOffset >= pmThis->m_prRom->vPrgRom.size() ) { return false; }
+			_sOffset = sOffset;
+			return true;
+		}
+
+		/**
+		 * Finds the CHR byte (in ChrData()) that a PPU-bus read function of this base class reads, without reading it.
+		 *
+		 * \param _pfRead The read function.
+		 * \param _pvParm0 The read function's first parameter.
+		 * \param _ui16Parm1 The read function's second parameter.
+		 * \param _sOffset Receives the offset into ChrData().
+		 * \return Returns true if _pfRead is one of the standard CHR read functions and the offset is inside the CHR data.
+		 */
+		static bool										DebugChrOffset( CPpuBus::PfReadFunc _pfRead, void * _pvParm0, uint16_t _ui16Parm1, size_t &_sOffset ) {
+			if ( !_pfRead || !_pvParm0 ) { return false; }
+			const CMapperBase * pmThis = reinterpret_cast<const CMapperBase *>(_pvParm0);
+			bool bFound = false;
+			size_t sOffset = 0;
+			if ( _pfRead == &DefaultChrRamRead ) {
+				sOffset = _ui16Parm1;
+				bFound = true;
+			}
+			else if ( _pfRead == &ChrBankRead_2000 ) {
+				sOffset = size_t( _ui16Parm1 ) + size_t( pmThis->m_ui8ChrBanks[0] ) * 0x2000;
+				bFound = true;
+			}
+			else if ( _pfRead == &ChrBankRead_1000 ) {
+				sOffset = size_t( _ui16Parm1 ) + size_t( pmThis->m_ui8ChrBanks[0] ) * 0x1000;
+				bFound = true;
+			}
+			else if ( _pfRead == &ChrBankRead_0800 ) {
+				sOffset = size_t( _ui16Parm1 ) + size_t( pmThis->m_ui8ChrBanks[0] ) * 0x0800;
+				bFound = true;
+			}
+			else {
+				bFound = ChrOffsetForSize<0x0400>( _pfRead, pmThis, _ui16Parm1, sOffset, std::make_integer_sequence<unsigned, 8>() ) ||
+					ChrOffsetForSize<0x0800>( _pfRead, pmThis, _ui16Parm1, sOffset, std::make_integer_sequence<unsigned, 8>() ) ||
+					ChrOffsetForSize<0x1000>( _pfRead, pmThis, _ui16Parm1, sOffset, std::make_integer_sequence<unsigned, 8>() ) ||
+					ChrOffsetForSize<0x2000>( _pfRead, pmThis, _ui16Parm1, sOffset, std::make_integer_sequence<unsigned, 8>() );
+			}
+			if ( !bFound || !pmThis->m_pui8ChrData || sOffset >= pmThis->m_sChrDataSize ) { return false; }
+			_sOffset = sOffset;
+			return true;
+		}
+
+		/**
+		 * Finds the PPU-bus RAM address that a nametable read function of this base class reads, without reading it.
+		 *
+		 * \param _pfRead The read function.
+		 * \param _pvParm0 The read function's first parameter.
+		 * \param _ui16Parm1 The read function's second parameter.
+		 * \param _ui16Address Receives the address in the PPU bus's RAM ($2000-$2FFF).
+		 * \return Returns true if _pfRead is Read_ControllableMirror().
+		 */
+		static bool										DebugNametableAddress( CPpuBus::PfReadFunc _pfRead, void * _pvParm0, uint16_t _ui16Parm1, uint16_t &_ui16Address ) {
+			if ( _pfRead != &Read_ControllableMirror || !_pvParm0 ) { return false; }
+			const CMapperBase * pmThis = reinterpret_cast<const CMapperBase *>(_pvParm0);
+			_ui16Address = MirrorAddress( _ui16Parm1, pmThis->m_mmMirror );
+			return true;
+		}
+
 
 	protected :
 		// == Members.
@@ -633,6 +790,42 @@ namespace lsn {
 		template <unsigned _uSize, unsigned ... _uRegs>
 		static void										ChrWriteForReadSize( CPpuBus::PfReadFunc _pfRead, CPpuBus::PfWriteFunc &_pfRet, std::integer_sequence<unsigned, _uRegs...> ) {
 			((_pfRead == &ChrBankRead<_uRegs, _uSize> ? (_pfRet = &ChrBankWrite<_uRegs, _uSize>, 0) : 0), ...);
+		}
+
+		/**
+		 * Finds the PRG-ROM offset read by a PgmBankRead() function among the registers of one bank size.
+		 *
+		 * \param _pfRead The read function.
+		 * \param _pmThis The mapper.
+		 * \param _ui16Parm1 The read function's second parameter.
+		 * \param _sOffset Receives the offset if _pfRead is found.
+		 * \return Returns true if _pfRead is a PgmBankRead() function of the bank size.
+		 * \tparam _uSize The bank size.
+		 * \tparam _uRegs The register indices.
+		 */
+		template <unsigned _uSize, unsigned ... _uRegs>
+		static bool										PrgOffsetForSize( CCpuBus::PfReadFunc _pfRead, const CMapperBase * _pmThis, uint16_t _ui16Parm1, size_t &_sOffset, std::integer_sequence<unsigned, _uRegs...> ) {
+			bool bFound = false;
+			((!bFound && _pfRead == &PgmBankRead<_uRegs, _uSize> ? (_sOffset = size_t( _ui16Parm1 ) + size_t( _pmThis->m_ui8PgmBanks[_uRegs] ) * _uSize, bFound = true) : false), ...);
+			return bFound;
+		}
+
+		/**
+		 * Finds the CHR offset read by a ChrBankRead() function among the registers of one bank size.
+		 *
+		 * \param _pfRead The read function.
+		 * \param _pmThis The mapper.
+		 * \param _ui16Parm1 The read function's second parameter.
+		 * \param _sOffset Receives the offset if _pfRead is found.
+		 * \return Returns true if _pfRead is a ChrBankRead() function of the bank size.
+		 * \tparam _uSize The bank size.
+		 * \tparam _uRegs The register indices.
+		 */
+		template <unsigned _uSize, unsigned ... _uRegs>
+		static bool										ChrOffsetForSize( CPpuBus::PfReadFunc _pfRead, const CMapperBase * _pmThis, uint16_t _ui16Parm1, size_t &_sOffset, std::integer_sequence<unsigned, _uRegs...> ) {
+			bool bFound = false;
+			((!bFound && _pfRead == &ChrBankRead<_uRegs, _uSize> ? (_sOffset = size_t( _ui16Parm1 ) + size_t( _pmThis->m_ui8ChrBanks[_uRegs] ) * _uSize, bFound = true) : false), ...);
+			return bFound;
 		}
 
 		/**

@@ -119,6 +119,17 @@ namespace lsn {
 			LSN_V_IRQ_BRK									= 0xFFFE,																		/**< The address of execution during an IRQ or BRK interrupt. */
 		};
 
+		/** The registers a debugger can read and write. */
+		enum LSN_DEBUG_REGISTERS : uint8_t {
+			LSN_DR_A,																														/**< The accumulator. */
+			LSN_DR_X,																														/**< Index register X. */
+			LSN_DR_Y,																														/**< Index register Y. */
+			LSN_DR_S,																														/**< The stack pointer. */
+			LSN_DR_P,																														/**< The processor status. */
+			LSN_DR_PC,																														/**< The program counter. */
+			LSN_DR_TOTAL,
+		};
+
 
 		// == Types.
 		/** The processor registers. */
@@ -336,6 +347,63 @@ namespace lsn {
 		 */
 		void												SetMapper( CMapperBase * _pmbMapper ) {
 			m_pmbMapper = _pmbMapper;
+		}
+
+		/**
+		 * Reads an architectural register for a debugger.  PC and S include the changes that are pending for the next cycle.
+		 *
+		 * \param _drRegister The register.
+		 * \param _ui64Value Receives the value.
+		 * \return Returns true if _drRegister is valid.
+		 */
+		bool												DebugReadRegister( LSN_DEBUG_REGISTERS _drRegister, uint64_t &_ui64Value ) const {
+			const LSN_FULL_STATE & fsState = m_fsStateBackup.bCopiedState ? m_fsStateBackup : m_fsState;
+			switch ( _drRegister ) {
+				case LSN_DR_A : { _ui64Value = fsState.rRegs.ui8A; return true; }
+				case LSN_DR_X : { _ui64Value = fsState.rRegs.ui8X; return true; }
+				case LSN_DR_Y : { _ui64Value = fsState.rRegs.ui8Y; return true; }
+				case LSN_DR_S : { _ui64Value = uint8_t( fsState.rRegs.ui8S + fsState.ui8SModify ); return true; }
+				case LSN_DR_P : { _ui64Value = fsState.rRegs.ui8Status; return true; }
+				case LSN_DR_PC : {
+					_ui64Value = fsState.bAllowWritingToPc ? uint16_t( fsState.rRegs.ui16Pc + fsState.ui16PcModify ) : fsState.rRegs.ui16Pc;
+					return true;
+				}
+				default : { return false; }
+			}
+		}
+
+		/**
+		 * Writes an architectural register for a debugger.  Changes to PC and S that are pending for the next cycle are discarded.
+		 *
+		 * \param _drRegister The register.
+		 * \param _ui64Value The value, which must fit in the register.
+		 * \return Returns true if the register was written.
+		 */
+		bool												DebugWriteRegister( LSN_DEBUG_REGISTERS _drRegister, uint64_t _ui64Value ) {
+			const uint64_t ui64Max = (_drRegister == LSN_DR_PC) ? 0xFFFFULL : 0xFFULL;
+			if ( _drRegister >= LSN_DR_TOTAL || _ui64Value > ui64Max ) { return false; }
+			LSN_FULL_STATE * pfsStates[2] = { &m_fsState, m_fsStateBackup.bCopiedState ? &m_fsStateBackup : nullptr };
+			for ( auto pfsState : pfsStates ) {
+				if ( !pfsState ) { continue; }
+				switch ( _drRegister ) {
+					case LSN_DR_A : { (*pfsState).rRegs.ui8A = uint8_t( _ui64Value ); break; }
+					case LSN_DR_X : { (*pfsState).rRegs.ui8X = uint8_t( _ui64Value ); break; }
+					case LSN_DR_Y : { (*pfsState).rRegs.ui8Y = uint8_t( _ui64Value ); break; }
+					case LSN_DR_S : {
+						(*pfsState).rRegs.ui8S = uint8_t( _ui64Value );
+						(*pfsState).ui8SModify = 0;
+						break;
+					}
+					case LSN_DR_P : { (*pfsState).rRegs.ui8Status = uint8_t( _ui64Value ); break; }
+					case LSN_DR_PC : {
+						(*pfsState).rRegs.ui16Pc = uint16_t( _ui64Value );
+						(*pfsState).ui16PcModify = 0;
+						break;
+					}
+					default : { break; }
+				}
+			}
+			return true;
 		}
 
 

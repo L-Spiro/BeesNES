@@ -215,6 +215,61 @@ namespace lsn {
 			}
 		}
 
+		/**
+		 * Finds the PRG-ROM byte read by Read_PGM_8000_9FFF() or Read_PGM_C000_DFFF(), without reading it.
+		 *
+		 * \param _pfRead The read function.
+		 * \param _ui16Parm1 The read function's second parameter.
+		 * \param _sOffset Receives the offset into the PRG ROM.
+		 * \return Returns true if _pfRead is one of the functions and the byte is in the PRG ROM.
+		 */
+		virtual bool									DebugResolvePrgRead( CCpuBus::PfReadFunc _pfRead, uint16_t _ui16Parm1, size_t &_sOffset ) const override {
+			if ( !m_prRom ) { return false; }
+			const bool bSwap = (m_ui8Reg0 & 0b01000000) != 0;
+			size_t sBank;
+			if ( _pfRead == &CMapper004::Read_PGM_8000_9FFF ) { sBank = m_ui8PgmBanks[bSwap ? 2 : 0]; }
+			else if ( _pfRead == &CMapper004::Read_PGM_C000_DFFF ) { sBank = m_ui8PgmBanks[bSwap ? 0 : 2]; }
+			else { return false; }
+			const size_t sOffset = sBank * PgmBankSize() + _ui16Parm1;
+			if ( sOffset >= m_prRom->vPrgRom.size() ) { return false; }
+			_sOffset = sOffset;
+			return true;
+		}
+
+		/**
+		 * Finds the CHR-ROM byte read by one of the Read_CHR_xxxx_xxxx() functions, without reading it.
+		 *
+		 * \param _pfRead The read function.
+		 * \param _ui16Parm1 The read function's second parameter.
+		 * \param _sOffset Receives the offset into the CHR ROM.
+		 * \return Returns true if _pfRead is one of the functions and the byte is in the CHR ROM.
+		 */
+		virtual bool									DebugResolveChrRead( CPpuBus::PfReadFunc _pfRead, uint16_t _ui16Parm1, size_t &_sOffset ) const override {
+			if ( !m_prRom ) { return false; }
+			static const CPpuBus::PfReadFunc pfReads[8] = {
+				&CMapper004::Read_CHR_0000_03FF, &CMapper004::Read_CHR_0400_07FF, &CMapper004::Read_CHR_0800_0BFF, &CMapper004::Read_CHR_0C00_0FFF,
+				&CMapper004::Read_CHR_1000_13FF, &CMapper004::Read_CHR_1400_17FF, &CMapper004::Read_CHR_1800_1BFF, &CMapper004::Read_CHR_1C00_1FFF,
+			};
+			for ( size_t I = 0; I < std::size( pfReads ); ++I ) {
+				if ( _pfRead != pfReads[I] ) { continue; }
+				const size_t sSlot = (m_ui8Reg0 & 0b10000000) ? (I ^ 4) : I;
+				const size_t sOffset = size_t( m_ui8ChrBanks[sSlot] ) * ChrBankSize() + _ui16Parm1;
+				if ( sOffset >= m_prRom->vChrRom.size() ) { return false; }
+				_sOffset = sOffset;
+				return true;
+			}
+			return false;
+		}
+
+		/**
+		 * Gets a value that changes whenever the banking state changes.
+		 *
+		 * \return Returns a hash of the banking state.
+		 */
+		virtual uint64_t								DebugBankHash() const override {
+			return CMapperBase::DebugBankHash() ^ (uint64_t( m_ui8Reg0 ) * 0x9E3779B97F4A7C15ULL);
+		}
+
 
 	protected :
 		// == Members.

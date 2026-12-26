@@ -23,6 +23,8 @@
 
 namespace lsn {
 
+	class CCpu6502;
+
 	class CApuBase;
 
 	/**
@@ -461,6 +463,27 @@ namespace lsn {
 		 * \return Returns the size of the primary OAM in bytes, or 0 if the system has none.
 		 */
 		virtual size_t									OamSize() const { return 0; }
+
+		/**
+		 * Gets the mapper of the loaded cartridge.
+		 *
+		 * \return Returns the mapper, or nullptr if no cartridge is loaded.
+		 */
+		inline CMapperBase *							Mapper() { return m_pmbMapper.get(); }
+
+		/**
+		 * Gets the system's 6502-family CPU.
+		 *
+		 * \return Returns the CPU, or nullptr if the system has none.
+		 */
+		virtual CCpu6502 *								Cpu6502() { return nullptr; }
+
+		/**
+		 * Gets the display name of the system's CPU.
+		 *
+		 * \return Returns a static UTF-8 string, or nullptr if unknown.
+		 */
+		virtual const char *							CpuName() const { return nullptr; }
 
 
 	protected :

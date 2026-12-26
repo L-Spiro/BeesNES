@@ -4,7 +4,8 @@
  * Written by: Shawn (L. Spiro) Wilcoxen
  *
  * Description: Lets MHS X attach to BeesNES as a debugger.  On Windows, BeesNES exports the functions of the MHS X emulator interface
- *	(see MhsXEmulatorApi.h), which MHS X calls inside this process to view and edit the emulated memory.
+ *	(see MhsXEmulatorApi.h), which MHS X calls inside this process to view and edit the emulated memory, inspect the mappings of the
+ *	busses, perform real bus accesses, and read and write the CPU's registers.
  *
  * The exports run on threads that MHS X creates, so they take the debug-access lock, which the emulation thread holds while it
  *	ticks and which is held while a ROM is loaded, closed, or reset.  Nothing that the exports touch changes while they hold it.

@@ -107,6 +107,17 @@ namespace lsn {
 			}
 		}
 
+		/**
+		 * Gets the CHR RAM, for a debugger.
+		 *
+		 * \param _sSize Receives the size of the CHR RAM in bytes.
+		 * \return Returns the CHR RAM.
+		 */
+		virtual uint8_t *								DebugChrRam( size_t &_sSize ) override {
+			_sSize = sizeof( m_ui8ChrRam );
+			return m_ui8ChrRam;
+		}
+
 
 	protected :
 		// == Members.

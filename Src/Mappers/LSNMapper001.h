@@ -224,6 +224,80 @@ namespace lsn {
 			SaveBatteryRam( m_ui8PgmRam, sizeof( m_ui8PgmRam ) );
 		}
 
+		/**
+		 * Gets the CHR RAM, for a debugger.
+		 *
+		 * \param _sSize Receives the size of the CHR RAM in bytes.
+		 * \return Returns the CHR RAM.
+		 */
+		virtual uint8_t *								DebugChrRam( size_t &_sSize ) override {
+			_sSize = m_vChrRam.size();
+			return m_vChrRam.data();
+		}
+
+		/**
+		 * Finds the PRG-ROM byte read by Read_PGM_8000_FFFF(), without reading it.
+		 *
+		 * \param _pfRead The read function.
+		 * \param _ui16Parm1 The read function's second parameter.
+		 * \param _sOffset Receives the offset into the PRG ROM.
+		 * \return Returns true if _pfRead is Read_PGM_8000_FFFF() and the byte is in the PRG ROM.
+		 */
+		virtual bool									DebugResolvePrgRead( CCpuBus::PfReadFunc _pfRead, uint16_t _ui16Parm1, size_t &_sOffset ) const override {
+			if ( _pfRead != &CMapper001::Read_PGM_8000_FFFF || !m_prRom ) { return false; }
+			size_t sOffset;
+			if ( !In32kMode_PGM() ) {
+				if ( _ui16Parm1 >= (0xC000 - 0x8000) ) { sOffset = size_t( m_prPgmBank.ui8PgmBank[1] ) * PgmBankSize() + (_ui16Parm1 & 0x3FFF); }
+				else { sOffset = size_t( m_prPgmBank.ui8PgmBank[0] ) * PgmBankSize() + _ui16Parm1; }
+			}
+			else { sOffset = size_t( m_prPgmBank.ui8PgmBank[0] >> 1 ) * (PgmBankSize() * 2) + _ui16Parm1; }
+			if ( sOffset >= m_prRom->vPrgRom.size() ) { return false; }
+			_sOffset = sOffset;
+			return true;
+		}
+
+		/**
+		 * Finds the CHR byte read by Read_CHR_0000_1FFF(), without reading it.
+		 *
+		 * \param _pfRead The read function.
+		 * \param _ui16Parm1 The read function's second parameter.
+		 * \param _sOffset Receives the offset into the CHR data (a copy of the CHR ROM, or the CHR RAM).
+		 * \return Returns true if _pfRead is Read_CHR_0000_1FFF() and the byte is in the CHR data.
+		 */
+		virtual bool									DebugResolveChrRead( CPpuBus::PfReadFunc _pfRead, uint16_t _ui16Parm1, size_t &_sOffset ) const override {
+			if ( _pfRead != &CMapper001::Read_CHR_0000_1FFF ) { return false; }
+			size_t sOffset;
+			if ( !In8kMode_CHR() ) {
+				if ( _ui16Parm1 & (1 << 12) ) { sOffset = size_t( m_crChrBanks[1].ui8ChrBank ) * ChrBankSize() + (_ui16Parm1 & 0x0FFF); }
+				else { sOffset = size_t( m_crChrBanks[0].ui8ChrBank ) * ChrBankSize() + _ui16Parm1; }
+			}
+			else { sOffset = size_t( m_crChrBanks[0].ui8ChrBank >> 1 ) * (ChrBankSize() * 2) + _ui16Parm1; }
+			if ( sOffset >= m_vChrRam.size() ) { return false; }
+			_sOffset = sOffset;
+			return true;
+		}
+
+		/**
+		 * Gets a value that changes whenever the banking state changes.
+		 *
+		 * \return Returns a hash of the banking state.
+		 */
+		virtual uint64_t								DebugBankHash() const override {
+			uint64_t ui64Hash = CMapperBase::DebugBankHash();
+			auto fMix = [&]( uint64_t _ui64Val ) {
+				ui64Hash ^= _ui64Val;
+				ui64Hash *= 0x100000001B3ULL;
+			};
+			fMix( m_ui8Control );
+			fMix( m_prPgmBank.ui8PgmBank[0] );
+			fMix( m_prPgmBank.ui8PgmBank[1] );
+			for ( size_t I = 0; I < std::size( m_crChrBanks ); ++I ) {
+				fMix( m_crChrBanks[I].ui8ChrBank );
+				fMix( m_crChrBanks[I].ui8PgmRomBank );
+			}
+			return ui64Hash;
+		}
+
 
 	protected :
 		// == Types.

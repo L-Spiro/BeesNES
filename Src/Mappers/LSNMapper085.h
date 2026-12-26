@@ -189,6 +189,18 @@ namespace lsn {
 			return m_aAudio.Sample() + _fApuSample;
 		}
 
+		/**
+		 * Gets the CHR RAM, for a debugger.
+		 *
+		 * \param _sSize Receives the size of the CHR RAM in bytes.
+		 * \return Returns the CHR RAM.
+		 */
+		virtual uint8_t *								DebugChrRam( size_t &_sSize ) override {
+			if ( m_vChrRam.empty() ) { return CMapperBase::DebugChrRam( _sSize ); }
+			_sSize = m_vChrRam.size();
+			return m_vChrRam.data();
+		}
+
 
 	protected :
 		// == Members.
