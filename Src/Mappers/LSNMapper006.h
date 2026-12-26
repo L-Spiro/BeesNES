@@ -94,6 +94,8 @@ namespace lsn {
 			}
 			_pbCpuBus->SetReadFunc( 0xFFFC, &CMapper006::ReadResetVector<false>, this, uint16_t( 0xFFFC & 0x1FFF ) );
 			_pbCpuBus->SetReadFunc( 0xFFFD, &CMapper006::ReadResetVector<true>, this, uint16_t( 0xFFFD & 0x1FFF ) );
+			_pbCpuBus->SetDebugReadFunc( 0xFFFC, &CMapper006::DebugReadResetVector<false>, this, uint16_t( 0xFFFC & 0x1FFF ) );
+			_pbCpuBus->SetDebugReadFunc( 0xFFFD, &CMapper006::DebugReadResetVector<true>, this, uint16_t( 0xFFFD & 0x1FFF ) );
 			// PPU.
 			for ( uint32_t I = 0x0000; I < 0x2000; ++I ) {
 				_pbPpuBus->SetReadFunc( uint16_t( I ), &CMapper006::ReadChr, this, uint16_t( I ) );
@@ -482,6 +484,25 @@ namespace lsn {
 			else {
 				pmThis->m_vPgm[pmThis->m_ui32PgmOffsets[_uWindow] + _ui16Parm1] = _ui8Val;
 			}
+		}
+
+		/**
+		 * Debug read of the reset vector:  the value ReadResetVector() would return, without advancing the boot sequence.
+		 *
+		 * \param _pvParm0 A data value assigned to this address.
+		 * \param _ui16Parm1 A 16-bit parameter assigned to this address.  Typically this will be the address to read from _pui8Data.
+		 * \param _pui8Data The buffer from which to read.
+		 * \param _ui8Ret The read value.
+		 * \tparam _bHi True for $FFFD, false for $FFFC.
+		 */
+		template <bool _bHi>
+		static void LSN_FASTCALL						DebugReadResetVector( void * _pvParm0, uint16_t _ui16Parm1, uint8_t * _pui8Data, uint8_t &_ui8Ret ) {
+			const CMapper006 * pmThis = reinterpret_cast<const CMapper006 *>(_pvParm0);
+			if ( pmThis->m_ui8Boot == 1 ) {
+				_ui8Ret = _bHi ? uint8_t( pmThis->m_ui16BootAddr >> 8 ) : uint8_t( pmThis->m_ui16BootAddr );
+				return;
+			}
+			ReadPgm<3>( _pvParm0, _ui16Parm1, _pui8Data, _ui8Ret );
 		}
 
 		/**

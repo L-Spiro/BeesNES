@@ -100,8 +100,10 @@ namespace lsn {
 			// ================
 			for ( uint32_t I = 0x5000; I < 0x6000; ++I ) {
 				_pbCpuBus->SetReadFunc( uint16_t( I ), &CMapper111::ReadRegister, this, 0 );
+				_pbCpuBus->SetDebugReadFunc( uint16_t( I ), &CCpuBus::NoRead, this, 0 );
 				_pbCpuBus->SetWriteFunc( uint16_t( I ), &CMapper111::WriteRegister, this, 0 );
 				_pbCpuBus->SetReadFunc( uint16_t( I + 0x2000 ), &CMapper111::ReadRegister, this, 0 );
+				_pbCpuBus->SetDebugReadFunc( uint16_t( I + 0x2000 ), &CCpuBus::NoRead, this, 0 );
 				_pbCpuBus->SetWriteFunc( uint16_t( I + 0x2000 ), &CMapper111::WriteRegister, this, 0 );
 			}
 

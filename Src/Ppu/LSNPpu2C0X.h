@@ -357,35 +357,45 @@ namespace lsn {
 			for ( uint32_t I = LSN_PPU_START; I < LSN_APU_START; I += LSN_PPU ) {
 				// 0x2000: PPUCTRL.
 				m_pbBus->SetReadFunc( uint16_t( I + 0x00 ), PpuNoRead, this, LSN_PPU_START );
+				m_pbBus->SetDebugReadFunc( uint16_t( I + 0x00 ), DebugPpuNoRead, this, LSN_PPU_START );
 				m_pbBus->SetWriteFunc( uint16_t( I + 0x00 ), Write2000, this, 0 );
 
 				// 0x2001: PPUMASK.
 				m_pbBus->SetReadFunc( uint16_t( I + 0x01 ), PpuNoRead, this, LSN_PPU_START + 0x01 );
+				m_pbBus->SetDebugReadFunc( uint16_t( I + 0x01 ), DebugPpuNoRead, this, LSN_PPU_START + 0x01 );
 				m_pbBus->SetWriteFunc( uint16_t( I + 0x01 ), Write2001, this, uint16_t( I ) );
 
 				// 0x2002: PPUSTATUS.
 				m_pbBus->SetReadFunc( uint16_t( I + 0x02 ), Read2002, this, 0 );
+				m_pbBus->SetDebugReadFunc( uint16_t( I + 0x02 ), DebugRead2002, this, 0 );
 				m_pbBus->SetWriteFunc( uint16_t( I + 0x02 ), Write2002, this, 0 );
 
 				// 0x2003: OAMADDR.
 				m_pbBus->SetReadFunc( uint16_t( I + 0x03 ), PpuNoRead, this, LSN_PPU_START + 0x03 );
+				m_pbBus->SetDebugReadFunc( uint16_t( I + 0x03 ), DebugPpuNoRead, this, LSN_PPU_START + 0x03 );
 				m_pbBus->SetWriteFunc( uint16_t( I + 0x03 ), Write2003, this, 0 );
 
 				// 0x2004: OAMDATA.
 				m_pbBus->SetReadFunc( uint16_t( I + 0x04 ), Read2004, this, 0 );
+				m_pbBus->SetDebugReadFunc( uint16_t( I + 0x04 ), DebugRead2004, this, 0 );
 				m_pbBus->SetWriteFunc( uint16_t( I + 0x04 ), Write2004, this, 0 );
+				m_pbBus->SetDebugWriteFunc( uint16_t( I + 0x04 ), DebugWrite2004, this, 0 );
 
 				// 0x2005: PPUSCROLL.
 				m_pbBus->SetReadFunc( uint16_t( I + 0x05 ), PpuNoRead, this, LSN_PPU_START + 0x05 );
+				m_pbBus->SetDebugReadFunc( uint16_t( I + 0x05 ), DebugPpuNoRead, this, LSN_PPU_START + 0x05 );
 				m_pbBus->SetWriteFunc( uint16_t( I + 0x05 ), Write2005, this, 0 );
 
 				// 0x2006: PPUADDR.
 				m_pbBus->SetReadFunc( uint16_t( I + 0x06 ), PpuNoRead, this, LSN_PPU_START + 0x06 );
+				m_pbBus->SetDebugReadFunc( uint16_t( I + 0x06 ), DebugPpuNoRead, this, LSN_PPU_START + 0x06 );
 				m_pbBus->SetWriteFunc( uint16_t( I + 0x06 ), Write2006, this, 0 );
 
 				// 0x2007: PPUDATA.
 				m_pbBus->SetReadFunc( uint16_t( I + 0x07 ), Read2007, this, 0 );
+				m_pbBus->SetDebugReadFunc( uint16_t( I + 0x07 ), DebugRead2007, this, 0 );
 				m_pbBus->SetWriteFunc( uint16_t( I + 0x07 ), Write2007, this, 0 );
+				m_pbBus->SetDebugWriteFunc( uint16_t( I + 0x07 ), DebugWrite2007, this, 0 );
 			}
 		}
 
@@ -1359,6 +1369,109 @@ namespace lsn {
 		}
 
 		/**
+		 * Debug read of a write-only PPU register:  the I/O bus, without storing its decay.
+		 *
+		 * \param _pvParm0 A data value assigned to this address.
+		 * \param _ui16Parm1 A 16-bit parameter assigned to this address.  Typically this will be the address to read from _pui8Data.  It is not constant because sometimes reads do modify status registers etc.
+		 * \param _pui8Data The buffer from which to read.
+		 * \param _ui8Ret The read value.
+		 */
+		static void LSN_FASTCALL						DebugPpuNoRead( void * _pvParm0, uint16_t /*_ui16Parm1*/, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
+			const CPpu2C0X * ppPpu = reinterpret_cast<const CPpu2C0X *>(_pvParm0);
+			_ui8Ret = ppPpu->PeekIoBus();
+		}
+
+		/**
+		 * Debug read of $2002:  the status bits and the I/O bus, without clearing vblank, the NMI, or the write toggle.
+		 *
+		 * \param _pvParm0 A data value assigned to this address.
+		 * \param _ui16Parm1 A 16-bit parameter assigned to this address.  Typically this will be the address to read from _pui8Data.  It is not constant because sometimes reads do modify status registers etc.
+		 * \param _pui8Data The buffer from which to read.
+		 * \param _ui8Ret The read value.
+		 */
+		static void LSN_FASTCALL						DebugRead2002( void * _pvParm0, uint16_t /*_ui16Parm1*/, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
+			const CPpu2C0X * ppPpu = reinterpret_cast<const CPpu2C0X *>(_pvParm0);
+			_ui8Ret = uint8_t( (ppPpu->m_psPpuStatus.ui8Reg & 0xE0) | (ppPpu->PeekIoBus() & 0x1F) );
+		}
+
+		/**
+		 * Debug read of $2004:  the OAM byte at OAMADDR (or the OAM buffer while rendering), without refreshing the I/O bus or OAM decay.
+		 *
+		 * \param _pvParm0 A data value assigned to this address.
+		 * \param _ui16Parm1 A 16-bit parameter assigned to this address.  Typically this will be the address to read from _pui8Data.  It is not constant because sometimes reads do modify status registers etc.
+		 * \param _pui8Data The buffer from which to read.
+		 * \param _ui8Ret The read value.
+		 */
+		static void LSN_FASTCALL						DebugRead2004( void * _pvParm0, uint16_t /*_ui16Parm1*/, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
+			const CPpu2C0X * ppPpu = reinterpret_cast<const CPpu2C0X *>(_pvParm0);
+			const uint16_t ui16Scan = ppPpu->m_ui16CurY;
+			if ( ppPpu->m_bRendering && (ui16Scan < (_tPreRender + _tRender) || ui16Scan == (_tDotHeight - 1)) ) {
+				_ui8Ret = ppPpu->m_ui8OamBuffer;
+			}
+			else {
+				_ui8Ret = ppPpu->m_oOam.ui8Bytes[ppPpu->m_ui8OamAddr];
+			}
+		}
+
+		/**
+		 * Debug read of $2007:  the value a read would return (the read buffer, or palette RAM with I/O bus bits 7-6), without refilling the
+		 *	buffer, advancing the VRAM address, or notifying the PPU bus's address watcher.
+		 *
+		 * \param _pvParm0 A data value assigned to this address.
+		 * \param _ui16Parm1 A 16-bit parameter assigned to this address.  Typically this will be the address to read from _pui8Data.  It is not constant because sometimes reads do modify status registers etc.
+		 * \param _pui8Data The buffer from which to read.
+		 * \param _ui8Ret The read value.
+		 */
+		static void LSN_FASTCALL						DebugRead2007( void * _pvParm0, uint16_t /*_ui16Parm1*/, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
+			const CPpu2C0X * ppPpu = reinterpret_cast<const CPpu2C0X *>(_pvParm0);
+			const uint16_t ui16Addr = ppPpu->m_paPpuAddrV.ui16Addr & (LSN_PPU_MEM_FULL_SIZE - 1);
+			if ( ui16Addr >= LSN_PPU_PALETTE_MEMORY ) {
+				uint16_t ui16Mirrored = uint16_t( ((ui16Addr - LSN_PPU_PALETTE_MEMORY) & (LSN_PPU_PALETTE_MEMORY_SIZE - 1)) );
+				if ( (ui16Mirrored & 0x03) == 0x00 ) {
+					ui16Mirrored = ui16Mirrored & ~0x0010;
+				}
+				uint8_t ui8Pal = ppPpu->m_ui8PaletteRam[ui16Mirrored] & (ppPpu->m_dvPpuMaskDelay.MostRecentValue().s.ui8Greyscale ? 0x30 : 0x3F);
+				_ui8Ret = uint8_t( (ppPpu->PeekIoBus() & 0xC0) | ui8Pal );
+			}
+			else {
+				_ui8Ret = ppPpu->m_ui8DataBuffer;
+			}
+		}
+
+		/**
+		 * Debug write of $2004:  stores to OAM at OAMADDR without incrementing OAMADDR or refreshing the I/O bus.
+		 *
+		 * \param _pvParm0 A data value assigned to this address.
+		 * \param _ui16Parm1 A 16-bit parameter assigned to this address.  Typically this will be the address to write to _pui8Data.
+		 * \param _pui8Data The buffer to which to write.
+		 * \param _ui8Val The value to write.
+		 */
+		static void LSN_FASTCALL						DebugWrite2004( void * _pvParm0, uint16_t /*_ui16Parm1*/, uint8_t * /*_pui8Data*/, uint8_t _ui8Val ) {
+			CPpu2C0X * ppPpu = reinterpret_cast<CPpu2C0X *>(_pvParm0);
+			ppPpu->m_oOam.ui8Bytes[ppPpu->m_ui8OamAddr] = _ui8Val;
+		}
+
+		/**
+		 * Debug write of $2007:  stores to VRAM (through the PPU bus's debug accessors) or palette RAM at the VRAM address, without advancing
+		 *	the address, refreshing the I/O bus, or notifying the address watcher.
+		 *
+		 * \param _pvParm0 A data value assigned to this address.
+		 * \param _ui16Parm1 A 16-bit parameter assigned to this address.  Typically this will be the address to write to _pui8Data.
+		 * \param _pui8Data The buffer to which to write.
+		 * \param _ui8Val The value to write.
+		 */
+		static void LSN_FASTCALL						DebugWrite2007( void * _pvParm0, uint16_t /*_ui16Parm1*/, uint8_t * /*_pui8Data*/, uint8_t _ui8Val ) {
+			CPpu2C0X * ppPpu = reinterpret_cast<CPpu2C0X *>(_pvParm0);
+			const uint16_t ui16Addr = ppPpu->m_paPpuAddrV.ui16Addr & (LSN_PPU_MEM_FULL_SIZE - 1);
+			if ( ui16Addr >= LSN_PPU_PALETTE_MEMORY ) {
+				ppPpu->WritePalette( ui16Addr, _ui8Val );
+			}
+			else {
+				ppPpu->m_bBus.DebugWrite( ui16Addr, _ui8Val );
+			}
+		}
+
+		/**
 		 * A function usable for addresses that can't be written on the PPU.
 		 *
 		 * \param _pvParm0 A data value assigned to this address.
@@ -2028,6 +2141,19 @@ namespace lsn {
 				}
 			}
 			return m_ui8IoBusLatch;
+		}
+
+		/**
+		 * Gets the I/O bus value with decay applied, without storing the decay (see IoBus()).
+		 *
+		 * \return Returns the current I/O bus value.
+		 */
+		inline uint8_t									PeekIoBus() const {
+			uint8_t ui8Latch = m_ui8IoBusLatch;
+			for ( size_t I = 0; I < 8; ++I ) {
+				if ( m_ui64Cycle >= m_ui64IoBusDecay[I] ) { ui8Latch &= ~uint8_t( 1 << I ); }
+			}
+			return ui8Latch;
 		}
 
 		/**

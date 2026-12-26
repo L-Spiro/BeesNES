@@ -682,6 +682,7 @@ namespace lsn {
 			m_pbBus->SetWriteFunc( 0x4013, Write4013, this, 0 );
 
 			m_pbBus->SetReadFunc( 0x4015, Read4015, this, 0 );
+			m_pbBus->SetDebugReadFunc( 0x4015, DebugRead4015, this, 0 );
 			m_pbBus->SetWriteFunc( 0x4015, Write4015, this, 0 );
 			m_pbBus->SetWriteFunc( 0x4017, Write4017, this, 0 );
 		}
@@ -1812,6 +1813,40 @@ namespace lsn {
 			paApu->m_ui8Registers[0x13] = _ui8Val;
 			paApu->m_dDmc.Write4013( _ui8Val );
 			paApu->m_bRegModified = true;
+		}
+
+		/**
+		 * Debug read of $4015:  the status bits a read would return, without clearing the frame IRQ flag or acknowledging the IRQ.
+		 *
+		 * \param _pvParm0 A data value assigned to this address.
+		 * \param _ui16Parm1 A 16-bit parameter assigned to this address.  Typically this will be the address to read from _pui8Data.  It is not constant because sometimes reads do modify status registers etc.
+		 * \param _pui8Data The buffer from which to read.
+		 * \param _ui8Ret The read value.
+		 */
+		static void LSN_FASTCALL						DebugRead4015( void * _pvParm0, uint16_t /*_ui16Parm1*/, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
+			CThisApu * paApu = reinterpret_cast<CThisApu *>(_pvParm0);
+			_ui8Ret = _ui8Ret & 0b00100000;
+			if ( paApu->m_pPulse1.GetLengthCounter() != 0 ) {
+				_ui8Ret |= 0b0001;
+			}
+			if ( paApu->m_pPulse2.GetLengthCounter() != 0 ) {
+				_ui8Ret |= 0b0010;
+			}
+			if ( paApu->m_tTriangle.GetLengthCounter() != 0 ) {
+				_ui8Ret |= 0b0100;
+			}
+			if ( paApu->m_nNoise.GetLengthCounter() != 0 ) {
+				_ui8Ret |= 0b1000;
+			}
+			if ( paApu->m_dDmc.IsActive() ) {
+				_ui8Ret |= 0b00010000;
+			}
+			if ( paApu->m_bFrameIrqFlag || paApu->m_pcbCpu->GetCycleCount() < paApu->m_ui64FrameIrqClearCycle ) {
+				_ui8Ret |= 0b01000000;
+			}
+			if ( paApu->m_dDmc.IsIrqAsserted( paApu->m_pcbCpu ) ) {
+				_ui8Ret |= 0b10000000;
+			}
 		}
 
 		/**

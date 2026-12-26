@@ -99,8 +99,10 @@ namespace lsn {
 
 		// Controller ports.
 		m_pbBus->SetReadFunc( 0x4016, CCpu6502::Read4016, this, 0 );
+		m_pbBus->SetDebugReadFunc( 0x4016, CCpu6502::DebugRead4016_4017, this, 0 );
 		m_pbBus->SetWriteFunc( 0x4016, CCpu6502::Write4016, this, 0 );
 		m_pbBus->SetReadFunc( 0x4017, CCpu6502::Read4017, this, 0 );
+		m_pbBus->SetDebugReadFunc( 0x4017, CCpu6502::DebugRead4016_4017, this, 1 );
 		m_pbBus->SetFloatMask( 0x4015, 0x00 );
 	}
 

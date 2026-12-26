@@ -236,6 +236,7 @@ namespace lsn {
 				m_anAudio.SetRam( &m_vWram[8*1024] );
 				for ( uint32_t I = 0x4800; I < 0x5000; ++I ) {
 					_pbCpuBus->SetReadFunc( uint16_t( I ), &CMapper019::InternalRamRead, this, 0 );
+					_pbCpuBus->SetDebugReadFunc( uint16_t( I ), &CMapper019::DebugInternalRamRead, this, 0 );
 					_pbCpuBus->SetWriteFunc( uint16_t( I ), &CMapper019::InternalRamWrite, this, 0 );
 				}
 			}
@@ -394,6 +395,19 @@ namespace lsn {
 		static void LSN_FASTCALL						InternalRamRead( void * _pvParm0, uint16_t /*_ui16Parm1*/, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
 			CMapper019 * pmThis = reinterpret_cast<CMapper019 *>(_pvParm0);
 			pmThis->m_anAudio.Read4800( _ui8Ret );
+		}
+
+		/**
+		 * Debug read of the internal sound RAM ($4800-$4FFF), without auto-incrementing the address.
+		 *
+		 * \param _pvParm0 A data value assigned to this address.
+		 * \param _ui16Parm1 A 16-bit parameter assigned to this address.  Typically this will be the address to read from _pui8Data.  It is not constant because sometimes reads do modify status registers etc.
+		 * \param _pui8Data The buffer from which to read.
+		 * \param _ui8Ret The read value.
+		 */
+		static void LSN_FASTCALL						DebugInternalRamRead( void * _pvParm0, uint16_t /*_ui16Parm1*/, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
+			const CMapper019 * pmThis = reinterpret_cast<const CMapper019 *>(_pvParm0);
+			pmThis->m_anAudio.Peek4800( _ui8Ret );
 		}
 
 		/**

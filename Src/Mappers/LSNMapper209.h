@@ -130,6 +130,10 @@ namespace lsn {
 				_pbPpuBus->SetReadFunc( uint16_t( I + 0x1000 ), &CMapper209::ReadChrLatch<0>, this, uint16_t( I + 0x1000 ) );
 				_pbPpuBus->SetReadFunc( uint16_t( I + 0x10 ), &CMapper209::ReadChrLatch<1>, this, uint16_t( I + 0x10 ) );
 				_pbPpuBus->SetReadFunc( uint16_t( I + 0x1010 ), &CMapper209::ReadChrLatch<1>, this, uint16_t( I + 0x1010 ) );
+				_pbPpuBus->SetDebugReadFunc( uint16_t( I ), &CMapper209::ReadChr, this, uint16_t( I ) );
+				_pbPpuBus->SetDebugReadFunc( uint16_t( I + 0x1000 ), &CMapper209::ReadChr, this, uint16_t( I + 0x1000 ) );
+				_pbPpuBus->SetDebugReadFunc( uint16_t( I + 0x10 ), &CMapper209::ReadChr, this, uint16_t( I + 0x10 ) );
+				_pbPpuBus->SetDebugReadFunc( uint16_t( I + 0x1010 ), &CMapper209::ReadChr, this, uint16_t( I + 0x1010 ) );
 			}
 			// RAM.
 			for ( uint32_t I = 0x6000; I < 0x8000; ++I ) {

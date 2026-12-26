@@ -90,10 +90,12 @@ namespace lsn {
 			// Outer: $FF80-$FF9F
 			for ( uint32_t I = 0xFF80; I <= 0xFF9F; ++I ) {
 				_pbCpuBus->SetReadFunc( uint16_t( I ), &CMapper234::ReadFF80_FF9F, this, uint16_t( I - 0x8000 ) );
+				_pbCpuBus->SetDebugReadFunc( uint16_t( I ), &CMapper234::Read8000_FFFF, this, uint16_t( I - 0x8000 ) );
 			}
 			// Inner: $FFE8-$FFF7
 			for ( uint32_t I = 0xFFE8; I <= 0xFFF7; ++I ) {
 				_pbCpuBus->SetReadFunc( uint16_t( I ), &CMapper234::ReadFFE8_FFF7, this, uint16_t( I - 0x8000 ) );
+				_pbCpuBus->SetDebugReadFunc( uint16_t( I ), &CMapper234::Read8000_FFFF, this, uint16_t( I - 0x8000 ) );
 			}
 
 

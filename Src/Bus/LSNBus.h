@@ -247,6 +247,42 @@ namespace lsn {
 		}
 
 		/**
+		 * Performs a debug read of a given address.  The address's debug accessor is used, which reads the same value as Read() without
+		 *	side effects:  no registers are acknowledged or advanced, no mapper state changes, and the floating and internal busses are left
+		 *	unchanged.  Trampolines (cheats, MMC2/MMC4 latches) are not applied to debug accessors.
+		 *
+		 * \param _ui16Addr The address to read.
+		 * \return Returns the value at the address.
+		 */
+		inline uint8_t						DebugRead( uint16_t _ui16Addr ) {
+			uint8_t ui8Ret = m_ui8LastRead;
+			uint16_t ui16Addr = _ui16Addr & (_uSize - 1);
+			if constexpr ( _uSize == 0x10000 ) {
+				if LSN_UNLIKELY( !m_ui8OpenBusMask[ui16Addr] ) { ui8Ret = m_ui8InternalBus; }
+			}
+			const LSN_ADDR_ACCESSOR & aaAcc = m_aaDebugAccessors[ui16Addr];
+			aaAcc.pfReader( aaAcc.pvReaderParm0,
+				aaAcc.ui16ReaderParm1,
+				m_ui8Ram, ui8Ret );
+			return ui8Ret;
+		}
+
+		/**
+		 * Performs a debug write of a given address.  The address's debug accessor is used, which performs the write's intended effect
+		 *	without incidental side effects (for example, a debug write to $2007 stores to VRAM without advancing the VRAM address).  The
+		 *	floating and internal busses are left unchanged.
+		 *
+		 * \param _ui16Addr The address to write.
+		 * \param _ui8Val The value to write.
+		 */
+		inline void							DebugWrite( uint16_t _ui16Addr, uint8_t _ui8Val ) {
+			const LSN_ADDR_ACCESSOR & aaAcc = m_aaDebugAccessors[_ui16Addr & (_uSize - 1)];
+			aaAcc.pfWriter( aaAcc.pvWriterParm0,
+				aaAcc.ui16WriterParm1,
+				m_ui8Ram, _ui8Val );
+		}
+
+		/**
 		 * Special-case function to set the floating value on the bus.  Only used by JAM instructions or in very rare specialized cases.
 		 *
 		 * \param _ui8Val The value to write.
@@ -305,7 +341,16 @@ namespace lsn {
 		inline const LSN_ADDR_ACCESSOR &	GetAccessor( uint16_t _ui16Address ) const { return m_aaAccessors[_ui16Address&(_uSize-1)]; }
 
 		/**
-		 * Sets the read function for a given address.
+		 * Gets the debug read/write functions assigned to an address.
+		 *
+		 * \param _ui16Address The address whose debug functions to get.
+		 * \return Returns the debug accessor for the address.
+		 */
+		inline const LSN_ADDR_ACCESSOR &	GetDebugAccessor( uint16_t _ui16Address ) const { return m_aaDebugAccessors[_ui16Address&(_uSize-1)]; }
+
+		/**
+		 * Sets the read function for a given address.  The same function is also assigned as the address's debug read function; if the
+		 *	function has side effects, follow this with SetDebugReadFunc() to assign a side-effect-free equivalent.
 		 *
 		 * \param _ui16Address The address to assign the read function.
 		 * \param _pfReadFunc The function to assign to the address.
@@ -317,11 +362,13 @@ namespace lsn {
 				m_aaAccessors[_ui16Address].pfReader = _pfReadFunc;
 				m_aaAccessors[_ui16Address].pvReaderParm0 = _pvParm0;
 				m_aaAccessors[_ui16Address].ui16ReaderParm1 = _ui16Parm1;
+				SetDebugReadFunc( _ui16Address, _pfReadFunc, _pvParm0, _ui16Parm1 );
 			}
 		}
 
 		/**
-		 * Sets the write function for a given address.
+		 * Sets the write function for a given address.  The same function is also assigned as the address's debug write function; if the
+		 *	function has side effects, follow this with SetDebugWriteFunc() to assign a side-effect-free equivalent.
 		 *
 		 * \param _ui16Address The address to assign the write function.
 		 * \param _pfWriteFunc The function to assign to the address.
@@ -333,11 +380,46 @@ namespace lsn {
 				m_aaAccessors[_ui16Address].pfWriter = _pfWriteFunc;
 				m_aaAccessors[_ui16Address].pvWriterParm0 = _pvParm0;
 				m_aaAccessors[_ui16Address].ui16WriterParm1 = _ui16Parm1;
+				SetDebugWriteFunc( _ui16Address, _pfWriteFunc, _pvParm0, _ui16Parm1 );
 			}
 		}
 
 		/**
-		 * Inserts a read trampoline function for a given address.  The read function's _pvParm0 value will be a pointer to the trampoline.  reinterpret_cast<LSN_TRAMPOLINE *>(_pvParm0)->pvReaderParm0 holds the "_pvParm0" value passed here.
+		 * Sets only the debug read function for a given address (see DebugRead()).  Call after SetReadFunc() when the read function has side
+		 *	effects, passing a function that returns the same value without them.
+		 *
+		 * \param _ui16Address The address to assign the debug read function.
+		 * \param _pfReadFunc The function to assign to the address.
+		 * \param _pvParm0 A data value assigned to the address.
+		 * \param _ui16Parm1 A 16-bit parameter assigned to the address.
+		 */
+		void								SetDebugReadFunc( uint16_t _ui16Address, PfReadFunc _pfReadFunc, void * _pvParm0, uint16_t _ui16Parm1 ) {
+			if ( _ui16Address < Size() ) {
+				m_aaDebugAccessors[_ui16Address].pfReader = _pfReadFunc;
+				m_aaDebugAccessors[_ui16Address].pvReaderParm0 = _pvParm0;
+				m_aaDebugAccessors[_ui16Address].ui16ReaderParm1 = _ui16Parm1;
+			}
+		}
+
+		/**
+		 * Sets only the debug write function for a given address (see DebugWrite()).  Call after SetWriteFunc() when the write function has
+		 *	incidental side effects, passing a function that performs the write without them.
+		 *
+		 * \param _ui16Address The address to assign the debug write function.
+		 * \param _pfWriteFunc The function to assign to the address.
+		 * \param _pvParm0 A data value assigned to the address.
+		 * \param _ui16Parm1 A 16-bit parameter assigned to the address.
+		 */
+		void								SetDebugWriteFunc( uint16_t _ui16Address, PfWriteFunc _pfWriteFunc, void * _pvParm0, uint16_t _ui16Parm1 ) {
+			if ( _ui16Address < Size() ) {
+				m_aaDebugAccessors[_ui16Address].pfWriter = _pfWriteFunc;
+				m_aaDebugAccessors[_ui16Address].pvWriterParm0 = _pvParm0;
+				m_aaDebugAccessors[_ui16Address].ui16WriterParm1 = _ui16Parm1;
+			}
+		}
+
+		/**
+		 * Inserts a read trampoline function for a given address.  The debug read function is not changed.  The read function's _pvParm0 value will be a pointer to the trampoline.  reinterpret_cast<LSN_TRAMPOLINE *>(_pvParm0)->pvReaderParm0 holds the "_pvParm0" value passed here.
 		 *
 		 * \param _ui16Address The address to assign the read function.
 		 * \param _pfReadFunc The function to assign to the address.
@@ -358,7 +440,7 @@ namespace lsn {
 		}
 
 		/**
-		 * Inserts a write trampoline function for a given address.  The write function's _pvParm0 value will be a pointer to the trampoline.  reinterpret_cast<LSN_TRAMPOLINE *>(_pvParm0)->pvWriterParm0 holds the "_pvParm0" value passed here.
+		 * Inserts a write trampoline function for a given address.  The debug write function is not changed.  The write function's _pvParm0 value will be a pointer to the trampoline.  reinterpret_cast<LSN_TRAMPOLINE *>(_pvParm0)->pvWriterParm0 holds the "_pvParm0" value passed here.
 		 *
 		 * \param _ui16Address The address to assign the write function.
 		 * \param _pfWriteFunc The function to assign to the address.
@@ -561,6 +643,7 @@ namespace lsn {
 		uint8_t								m_ui8OpenBusMask[_uSize];		/**< The open-bus update mask.  Usually 0xFF to update all bits, but $4015 is set to 0x00 to update no floating-bus bits (its open bits come from the internal bus instead). */
 		uint8_t								m_ui8Ram[_uSize];				/**< Memory of _uSize bytes. */
 		LSN_ADDR_ACCESSOR					m_aaAccessors[_uSize];			/**< Access functions. */
+		LSN_ADDR_ACCESSOR					m_aaDebugAccessors[_uSize];		/**< Side-effect-free access functions (see DebugRead() and DebugWrite()). */
 		PfAddressWatchFunc					m_pfAddressWatcher = nullptr;	/**< Told about every address put on the bus (see NotifyAddress()). */
 		void *								m_pvAddressWatcherParm0 = nullptr;	/**< The address watcher's first parameter. */
 		uint8_t								m_ui8LastRead;					/**< The floating value. */

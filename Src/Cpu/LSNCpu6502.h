@@ -710,6 +710,21 @@ namespace lsn {
 			}
 		}
 
+		/**
+		 * Debug read of $4016/$4017:  the value the port returned on its last read, without polling or shifting the controller.
+		 *
+		 * \param _pvParm0 A data value assigned to this address.
+		 * \param _ui16Parm1 The port (0 = $4016, 1 = $4017).
+		 * \param _pui8Data The buffer from which to read.
+		 * \param _ui8Ret The read value.
+		 */
+		static void LSN_FASTCALL							DebugRead4016_4017( void * _pvParm0, uint16_t _ui16Parm1, uint8_t * /*_pui8Data*/, uint8_t &_ui8Ret ) {
+			const CCpu6502 * pcThis = reinterpret_cast<const CCpu6502 *>(_pvParm0);
+			if LSN_LIKELY( pcThis->m_pipPoller ) {
+				_ui8Ret = (_ui8Ret & 0b11100000) | pcThis->m_ui8PortReadValue[_ui16Parm1 & 1];
+			}
+		}
+
 
 		// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
 		// CYCLES

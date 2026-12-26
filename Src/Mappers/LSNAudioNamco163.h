@@ -123,6 +123,17 @@ namespace lsn {
 		}
 
 		/**
+		 * Reads from the Namco 163 data port ($4800-$4FFF) without auto-incrementing the address (for debug reads).
+		 *
+		 * \param _ui8Ret The read value.
+		 */
+		inline void										Peek4800( uint8_t &_ui8Ret ) const {
+			if ( m_pui8Ram ) {
+				_ui8Ret = m_pui8Ram[m_ui8Addr];
+			}
+		}
+
+		/**
 		 * Reads from the Namco 163 data port ($4800-$4FFF).
 		 *
 		 * \param _ui8Ret The read value.
