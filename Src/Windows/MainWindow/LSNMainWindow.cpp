@@ -23,6 +23,7 @@
 #include "../../File/LSNZipFile.h"
 #include "../../Input/LSNDirectInput8.h"
 #include "../../Localization/LSNLocalization.h"
+#include "../../MhsX/LSNMhsXExports.h"
 #include "../../Utilities/LSNScopedNoSubnormals.h"
 #include "../../Utilities/LSNUtilities.h"
 #include "../Audio/LSNAudioOptionsWindowLayout.h"
@@ -197,8 +198,10 @@ namespace lsn {
 		LockControllers();
 		m_bnEmulator.UpdatePeripherals( m_pdi8cControllers );
 		UnlockControllers();
+		CMhsXExports::SetEmulator( &m_bnEmulator );
 	}
 	CMainWindow::~CMainWindow() {
+		CMhsXExports::SetEmulator( nullptr );
 		StopThread();
 		DestroyControllers();
 		m_bnEmulator.SaveSettings();
@@ -2711,7 +2714,10 @@ namespace lsn {
 
 			ResolveCheatsFromOtherRom();
 
-			m_bnEmulator.GetSystem()->ResetState( false );
+			{
+				CMhsXExports::LSN_DEBUG_LOCK dlLock;
+				m_bnEmulator.GetSystem()->ResetState( false );
+			}
 			m_cClock.SetStartingTick();
 			StartThread();
 			m_u16sLastRom = _s16Path;
@@ -3087,12 +3093,16 @@ namespace lsn {
 
 		CCheatManager & cmCheats = _pmwWindow->m_bnEmulator.CheatManager();
 		while ( _pmwWindow->m_aiThreadState != LSN_TS_STOP ) {
-			// Cheat trampolines can only be changed between ticks on this thread.
-			if LSN_UNLIKELY( cmCheats.SyncPending() ) {
-				cmCheats.ProcessPendingSync();
+			std::chrono::steady_clock::time_point aStart;
+			{
+				CMhsXExports::LSN_DEBUG_LOCK dlLock;
+				// Cheat trampolines can only be changed between ticks on this thread.
+				if LSN_UNLIKELY( cmCheats.SyncPending() ) {
+					cmCheats.ProcessPendingSync();
+				}
+				aStart = std::chrono::steady_clock::now();
+				_pmwWindow->m_bnEmulator.GetSystem()->Tick();
 			}
-			const auto aStart = std::chrono::steady_clock::now();
-			_pmwWindow->m_bnEmulator.GetSystem()->Tick();
 			if LSN_LIKELY( std::chrono::steady_clock::now() - aStart < LSN_SLICE ) {
 				if LSN_LIKELY( hTimer ) {
 					if LSN_LIKELY( ::SetWaitableTimer( hTimer, &liDue, 0, NULL, NULL, FALSE ) ) {

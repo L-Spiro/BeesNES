@@ -19,6 +19,12 @@
     <Filter Include="Source Files\Bus">
       <UniqueIdentifier>{85529bc7-f14e-49a3-a9b5-608953bc0e07}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\MhsX">
+      <UniqueIdentifier>{cfb3a25c-3184-4303-9ad0-630bf0f7e90c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\MhsX">
+      <UniqueIdentifier>{16fc4cae-14f4-4293-a4ca-ffba8bfa5736}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Header Files\Cpu">
       <UniqueIdentifier>{21a22fe0-a888-4bd4-b3e5-a9783b497e04}</UniqueIdentifier>
     </Filter>
@@ -347,6 +353,12 @@
     </ClInclude>
     <ClInclude Include="Src\Bus\LSNBus.h">
       <Filter>Header Files\Bus</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\MhsX\LSNMhsXExports.h">
+      <Filter>Header Files\MhsX</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\MhsX\MhsXEmulatorApi.h">
+      <Filter>Header Files\MhsX</Filter>
     </ClInclude>
     <ClInclude Include="Src\Roms\LSNNesHeader.h">
       <Filter>Header Files\Roms</Filter>
@@ -1690,6 +1702,9 @@
     </ClCompile>
     <ClCompile Include="Src\Bus\LSNBus.cpp">
       <Filter>Source Files\Bus</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\MhsX\LSNMhsXExports.cpp">
+      <Filter>Source Files\MhsX</Filter>
     </ClCompile>
     <ClCompile Include="Src\MiniZ\miniz.c">
       <Filter>Source Files\MiniZ</Filter>

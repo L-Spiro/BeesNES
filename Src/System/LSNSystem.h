@@ -1029,6 +1029,27 @@ namespace lsn {
 		virtual const CPpuBase *						GetPpuBase() const override { return &m_pPpu; }
 
 		/**
+		 * Gets the PPU bus of the system.
+		 *
+		 * \return Returns a pointer to the PPU bus.
+		 */
+		virtual CPpuBus *								PpuBus() override { return &m_pPpu.GetPpuBus(); }
+
+		/**
+		 * Gets the primary OAM of the system's PPU.
+		 *
+		 * \return Returns a pointer to the bytes of the primary OAM.
+		 */
+		virtual uint8_t *								Oam() override { return m_pPpu.OamBytes(); }
+
+		/**
+		 * Gets the size of the primary OAM of the system's PPU.
+		 *
+		 * \return Returns the size of the primary OAM in bytes.
+		 */
+		virtual size_t									OamSize() const override { return _cPpu::OamSize(); }
+
+		/**
 		 * Sets the audio options.
 		 * 
 		 * \param _aoOptions The options to set.

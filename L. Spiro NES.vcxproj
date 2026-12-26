@@ -1854,6 +1854,8 @@ xcopy "$(ProjectDir)Cheats" "$(SolutionDir)$(Platform)\$(Configuration)\Cheats" 
     <ClInclude Include="Src\Audio\OpenAL\LSNOpenAlSource.h" />
     <ClInclude Include="Src\BeesNES\LSNBeesNes.h" />
     <ClInclude Include="Src\Bus\LSNBus.h" />
+    <ClInclude Include="Src\MhsX\LSNMhsXExports.h" />
+    <ClInclude Include="Src\MhsX\MhsXEmulatorApi.h" />
     <ClInclude Include="Src\Cheats\LSNCheatConverter.h" />
     <ClInclude Include="Src\Cheats\LSNCheatEntry.h" />
     <ClInclude Include="Src\Cheats\LSNCheatManager.h" />
@@ -2285,6 +2287,7 @@ xcopy "$(ProjectDir)Cheats" "$(SolutionDir)$(Platform)\$(Configuration)\Cheats" 
     <ClCompile Include="Src\Audio\OpenAL\LSNOpenAlSource.cpp" />
     <ClCompile Include="Src\BeesNES\LSNBeesNes.cpp" />
     <ClCompile Include="Src\Bus\LSNBus.cpp" />
+    <ClCompile Include="Src\MhsX\LSNMhsXExports.cpp" />
     <ClCompile Include="Src\Cheats\LSNCheatConverter.cpp" />
     <ClCompile Include="Src\Cheats\LSNCheatManager.cpp" />
     <ClCompile Include="Src\ColorSpace\LSNColorSpace.cpp" />

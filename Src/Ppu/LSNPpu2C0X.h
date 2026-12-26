@@ -553,6 +553,20 @@ namespace lsn {
 		inline CPpuBus &								GetPpuBus() { return m_bBus; }
 
 		/**
+		 * Gets the bytes of the primary OAM.
+		 *
+		 * \return Returns a pointer to the bytes of the primary OAM.
+		 */
+		inline uint8_t *								OamBytes() { return m_oOam.ui8Bytes; }
+
+		/**
+		 * Gets the size of the primary OAM.
+		 *
+		 * \return Returns the size of the primary OAM in bytes.
+		 */
+		static constexpr size_t							OamSize() { return sizeof( LSN_OAM::ui8Bytes ); }
+
+		/**
 		 * Gets the display width in pixels.  Used to create render targets.
 		 *
 		 * \return Returns the pixel width of the display area.

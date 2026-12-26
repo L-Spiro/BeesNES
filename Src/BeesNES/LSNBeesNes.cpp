@@ -8,6 +8,7 @@
 
 #include "LSNBeesNes.h"
 #include "../Cheats/LSNCheatManager.h"
+#include "../MhsX/LSNMhsXExports.h"
 #include "../File/LSNStdFile.h"
 #include "../Filters/LSNGpuFilterBase.h"
 #include "../Options/LSNVideoOptionsFields.h"
@@ -1341,6 +1342,7 @@ namespace lsn {
 	 * \return Returns true if the ROM was loaded successfully.
 	 */
 	bool CBeesNes::LoadRom( const std::vector<uint8_t> &_vRom, const std::u16string &_s16Path, LSN_PPU_METRICS _pmRegion ) {
+		CMhsXExports::LSN_DEBUG_LOCK dlLock;
 		CloseRom();
 		LSN_ROM rTmp;
 		if ( m_u16PerGameSettings.size() ) {
@@ -1396,6 +1398,7 @@ namespace lsn {
 	 * Closes the current ROM.
 	 **/
 	void CBeesNes::CloseRom() {
+		CMhsXExports::LSN_DEBUG_LOCK dlLock;
 		// The cheat trampolines call the mapper's read functions; take them off the bus before the mapper goes away.
 		m_cmCheatManager.RemoveFromBus();
 		m_cmCheatManager.SetRunningRom( 0, std::u16string() );
@@ -1456,6 +1459,7 @@ namespace lsn {
 	 * Resets the ROM.
 	 **/
 	void CBeesNes::ResetRom() {
+		CMhsXExports::LSN_DEBUG_LOCK dlLock;
 		if LSN_LIKELY( m_psbSystem ) {
 			m_psbSystem->ResetRom();
 		}
@@ -1465,6 +1469,7 @@ namespace lsn {
 	 * Resets the ROM.
 	 **/
 	void CBeesNes::PowerCycle() {
+		CMhsXExports::LSN_DEBUG_LOCK dlLock;
 		if LSN_LIKELY( m_psbSystem ) {
 			m_psbSystem->PowerCycle();
 		}

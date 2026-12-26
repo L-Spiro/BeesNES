@@ -428,6 +428,27 @@ namespace lsn {
 		 */
 		static inline CCpuBus *							CpuBus() { return &m_bBus; }
 
+		/**
+		 * Gets the PPU bus of the system.
+		 *
+		 * \return Returns a pointer to the PPU bus, or nullptr if the system has none.
+		 */
+		virtual CPpuBus *								PpuBus() { return nullptr; }
+
+		/**
+		 * Gets the primary OAM of the system's PPU.
+		 *
+		 * \return Returns a pointer to the bytes of the primary OAM, or nullptr if the system has none.
+		 */
+		virtual uint8_t *								Oam() { return nullptr; }
+
+		/**
+		 * Gets the size of the primary OAM of the system's PPU.
+		 *
+		 * \return Returns the size of the primary OAM in bytes, or 0 if the system has none.
+		 */
+		virtual size_t									OamSize() const { return 0; }
+
 
 	protected :
 		// == Members.
