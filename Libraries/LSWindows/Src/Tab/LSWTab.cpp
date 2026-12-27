@@ -902,11 +902,30 @@ namespace lsw {
 				}
 				break;
 			}
+			case WM_RBUTTONUP : {
+				::CallWindowProcW( reinterpret_cast<WNDPROC>(pOld), _hWnd, _uMsg, _wParam, pmwThis->ToNativePoint( _lParam ) );
+				const POINT pClient = { GET_X_LPARAM( _lParam ), GET_Y_LPARAM( _lParam ) };
+				const INT iTab = pmwThis->TabFromPoint( pClient );
+				POINT pScreen = pClient;
+				if ( iTab >= 0 && ::ClientToScreen( _hWnd, &pScreen ) ) {
+					pmwThis->ChildTabContextMenu( pmwThis, iTab, pScreen.x, pScreen.y );
+				}
+				return 0;
+			}
+			case WM_CONTEXTMENU : {
+				if ( reinterpret_cast<HWND>(_wParam) == _hWnd ) {
+					if ( GET_X_LPARAM( _lParam ) == -1 && GET_Y_LPARAM( _lParam ) == -1 ) {
+						const INT iTab = pmwThis->GetCurSel();
+						if ( iTab >= 0 ) { pmwThis->ChildTabContextMenu( pmwThis, iTab, -1, -1 ); }
+					}
+					return 0;
+				}
+				break;
+			}
 			case WM_LBUTTONDOWN : {}
 			case WM_LBUTTONUP : {}
 			case WM_LBUTTONDBLCLK : {}
 			case WM_RBUTTONDOWN : {}
-			case WM_RBUTTONUP : {}
 			case WM_RBUTTONDBLCLK : {}
 			case WM_MBUTTONDOWN : {}
 			case WM_MBUTTONUP : {
