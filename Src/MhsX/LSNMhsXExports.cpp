@@ -909,6 +909,37 @@ MHSX_EMU_API uint32_t MHSX_EMU_CALL ReadEmulatedRegister( uint32_t _ui32Processo
 }
 
 /**
+ * Describes the instruction the CPU is executing, most importantly its address (PC when its opcode was fetched), since PC itself is
+ *	reported as it is on the current cycle.
+ *
+ * \param _ui32ProcessorIdx The processor.
+ * \param _pisState Receives the description.  The caller sets ui32StructSize.
+ * \return Returns nonzero if _pisState was filled.
+ */
+MHSX_EMU_API uint32_t MHSX_EMU_CALL QueryEmulatedInstruction( uint32_t _ui32ProcessorIdx, MHSX_EMU_INSTRUCTION_STATE * _pisState ) {
+	if ( !_pisState || _pisState->ui32StructSize < sizeof( MHSX_EMU_INSTRUCTION_STATE ) ) { return 0; }
+	lsn::CMhsXExports::LSN_DEBUG_TRY_LOCK dtlLock;
+	if ( !dtlLock.bLocked ) { return 0; }
+	lsn::CCpu6502 * pcCpu = lsn::GetCpu( _ui32ProcessorIdx );
+	if ( !pcCpu ) { return 0; }
+	lsn::CCpu6502::LSN_DEBUG_INSTRUCTION diInstr;
+	pcCpu->DebugReadInstruction( diInstr );
+	uint64_t ui64Pc = 0;
+	if ( !pcCpu->DebugReadRegister( lsn::CCpu6502::LSN_DR_PC, ui64Pc ) ) { return 0; }
+	MHSX_EMU_INSTRUCTION_STATE isState = {};
+	isState.ui32StructSize = _pisState->ui32StructSize;
+	isState.ui64InstructionAddress = diInstr.ui16Address;
+	isState.ui64Cycles = diInstr.ui64Cycles;
+	if ( diInstr.bInterrupt ) { isState.ui32Flags |= MHSX_EIF_INTERRUPT; }
+	if ( diInstr.bReset ) { isState.ui32Flags |= MHSX_EIF_RESET; }
+	if ( diInstr.bJammed ) { isState.ui32Flags |= MHSX_EIF_HALTED; }
+	if ( diInstr.bStalled ) { isState.ui32Flags |= MHSX_EIF_STALLED; }
+	if ( !diInstr.bJammed && ui64Pc != diInstr.ui16Address ) { isState.ui32Flags |= MHSX_EIF_MID_INSTRUCTION; }
+	std::memcpy( _pisState, &isState, sizeof( isState ) );
+	return 1;
+}
+
+/**
  * Writes a register of the CPU: A, X, Y, SP (or S), P, or PC (names are not case-sensitive).  The value must fit in the register (8 bits,
  *	or 16 bits for PC).
  *

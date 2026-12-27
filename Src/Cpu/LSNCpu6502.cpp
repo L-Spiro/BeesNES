@@ -1355,11 +1355,16 @@ namespace lsn {
 		lsn::DebugA( "Read PC\tStore as OpCode." );
 #endif	// #ifdef LSN_CYCLES_DOC
 
+		(*_pcCpu).m_fsState.ui16InstrPc = (*_pcCpu).m_fsState.rRegs.ui16Pc;
+		(*_pcCpu).m_fsState.ui64InstrStartCycle = (*_pcCpu).m_ui64CycleCount;
+		(*_pcCpu).m_fsState.bInstrIsReset = (*_pcCpu).m_bIsReset;
+		(*_pcCpu).m_fsState.bInstrIsInterrupt = false;
 #ifdef LSN_CPU_VERIFY
 		(*_pcCpu).m_fsState.ui16PcModify = 1;
 #else
 		if LSN_UNLIKELY( (*_pcCpu).m_bHandleNmi || (*_pcCpu).m_bHandleIrq || (*_pcCpu).m_bIsReset ) {
 			ui8Op = 0;
+			(*_pcCpu).m_fsState.bInstrIsInterrupt = true;
 			(*_pcCpu).m_fsState.bPushB = false;
 			(*_pcCpu).m_fsState.ui16PcModify = 0;
 			(*_pcCpu).m_fsState.bAllowWritingToPc = false;

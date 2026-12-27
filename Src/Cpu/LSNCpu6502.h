@@ -132,6 +132,17 @@ namespace lsn {
 
 
 		// == Types.
+		/** What a debugger needs to know about the instruction being executed (see DebugReadInstruction()). */
+		struct LSN_DEBUG_INSTRUCTION {
+			uint64_t										ui64Cycles = 0;																		/**< The number of cycles of the instruction that have been performed, counting the cycle that fetched its opcode. */
+			uint16_t										ui16Address = 0;																	/**< The address of the instruction: PC when its opcode was fetched.  For an interrupt sequence, the address of the instruction that runs when the interrupt returns. */
+			uint8_t											ui8OpCode = 0;																		/**< The opcode (0 for an interrupt sequence). */
+			bool											bInterrupt = false;																	/**< The CPU is performing an interrupt sequence (NMI, IRQ, or reset). */
+			bool											bReset = false;																		/**< The interrupt sequence is a reset (ui16Address is then meaningless). */
+			bool											bJammed = false;																	/**< The CPU executed a JAM instruction and is stopped. */
+			bool											bStalled = false;																	/**< The CPU is held by DMA. */
+		};
+
 		/** The processor registers. */
 		struct LSN_REGISTERS {
 			uint8_t											ui8A;																			/**< A     Accumulator. */
@@ -182,6 +193,10 @@ namespace lsn {
 			std::memset( &m_fsState.rRegs, 0, sizeof( m_fsState.rRegs ) );
 			m_fsState.rRegs.ui8S = 0x0;
 			m_ui64CycleCount = 0ULL;
+			m_fsState.ui64InstrStartCycle = 0ULL;
+			m_fsState.ui16InstrPc = 0;
+			m_fsState.bInstrIsInterrupt = false;
+			m_fsState.bInstrIsReset = false;
 			m_fsState.ui8Operand = 0;
 			m_ui64PortReadCycle[0] = m_ui64PortReadCycle[1] = ~0ULL;
 			m_ui8PortReadValue[0] = m_ui8PortReadValue[1] = 0;
@@ -373,6 +388,23 @@ namespace lsn {
 		}
 
 		/**
+		 * Gets the address of the instruction being executed (PC when its opcode was fetched), which ReadRegister( LSN_DR_PC ) does not give
+		 *	once the instruction has moved PC.
+		 *
+		 * \param _diInstruction Receives the information.
+		 */
+		void												DebugReadInstruction( LSN_DEBUG_INSTRUCTION &_diInstruction ) const {
+			const LSN_FULL_STATE & fsState = m_fsStateBackup.bCopiedState ? m_fsStateBackup : m_fsState;
+			_diInstruction.ui16Address = fsState.ui16InstrPc;
+			_diInstruction.ui8OpCode = uint8_t( fsState.ui16OpCode );
+			_diInstruction.ui64Cycles = (m_ui64CycleCount >= fsState.ui64InstrStartCycle) ? (m_ui64CycleCount - fsState.ui64InstrStartCycle) : 0ULL;
+			_diInstruction.bInterrupt = fsState.bInstrIsInterrupt;
+			_diInstruction.bReset = fsState.bInstrIsInterrupt && fsState.bInstrIsReset;
+			_diInstruction.bJammed = !fsState.bInstrIsInterrupt && m_iInstructionSet[uint8_t( fsState.ui16OpCode )].iInstruction == LSN_I_JAM;
+			_diInstruction.bStalled = m_bRdyLow || m_fsStateBackup.bCopiedState || m_pfTickFunc == &CCpu6502::Tick_Dma<false> || m_pfTickFunc == &CCpu6502::Tick_Dma<true>;
+		}
+
+		/**
 		 * Writes an architectural register for a debugger.  Changes to PC and S that are pending for the next cycle are discarded.
 		 *
 		 * \param _drRegister The register.
@@ -433,6 +465,10 @@ namespace lsn {
 				uint16_t									ui16Target;																			/**< When an address needs to be updated with L and H separately. */
 			};
 			uint16_t										ui16OpCode = 0;																		/**< The current opcode. */
+			uint64_t										ui64InstrStartCycle = 0;															/**< The cycle on which the opcode of the current instruction was fetched. */
+			uint16_t										ui16InstrPc = 0;																	/**< PC when the opcode of the current instruction was fetched (the address of the instruction). */
+			bool											bInstrIsInterrupt = false;															/**< The current instruction is an interrupt sequence (NMI, IRQ, or reset) rather than an instruction fetched from ui16InstrPc. */
+			bool											bInstrIsReset = false;																/**< The current interrupt sequence is a reset. */
 			uint16_t										ui16PcModify = 0;																	/**< The amount by which to modify PC during the next Phi1. */
 			uint8_t											ui8Operand;																			/**< The operand. */
 			uint8_t											ui8SModify = 0;																		/**< The amount by which to modify S during the next Phi1. */
