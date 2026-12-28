@@ -1233,6 +1233,12 @@
     <ClInclude Include="Src\Mappers\LSNMapper195.h">
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Mappers\LSNMapper198.h">
+      <Filter>Header Files\Mappers</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Mappers\LSNMapper199.h">
+      <Filter>Header Files\Mappers</Filter>
+    </ClInclude>
     <ClInclude Include="Src\Apu\LSNApuBase.h">
       <Filter>Header Files\Apu</Filter>
     </ClInclude>
@@ -1648,6 +1654,12 @@
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
     <ClInclude Include="Src\Mappers\LSNMapper240.h">
+      <Filter>Header Files\Mappers</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Mappers\LSNMapper245.h">
+      <Filter>Header Files\Mappers</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Mappers\LSNMapper249.h">
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
     <ClInclude Include="Src\Mappers\LSNMapper252.h">
