@@ -491,7 +491,7 @@ namespace lsn {
 		{ LSN_LSTR( LSN_STR_DM_CXA1464AS_JP ),			"cxa1464as_jp",				{ 98.0f, 243.0f, 0.0f },				{ 0.78f, 0.31f, 1.0f } },								// Trinitron ~1993-1995.
 		{ LSN_LSTR( LSN_STR_DM_CXA1465AS_US ),			"cxa1465as_us",				{ 114.0f, 255.0f, 0.0f },				{ 0.78f, 0.31f, 1.0f } },								// Trinitron ~1993-1995.
 		{ LSN_LSTR( LSN_STR_DM_CXA1870S_JP ),			"cxa1870s_jp",				{ 96.0f, 240.0f, 0.0f },				{ 0.80f, 0.30f, 1.0f } },								// Trinitron ~1996.
-		{ LSN_LSTR( LSN_STR_DM_CXA1870S_US ),			"cxa1870s_us",				{ 105.0f, 252.0f, 0.0f },				{ 0.80f, 0.30f, 1.0f } },								// Trinitron ~1996.
+		{ LSN_LSTR( LSN_STR_DM_CXA1870S_US ),			"cxa1870s_us",				{ 112.0f, 252.0f, 0.0f },				{ 0.80f, 0.30f, 1.0f } },								// Trinitron ~1996.
 		{ LSN_LSTR( LSN_STR_DM_CXA2025AS_JP ),			"cxa2025as_jp",				{ 95.0f, 240.0f, 0.0f },				{ 0.78f, 0.30f, 1.0f } },								// Trinitron ~1997.
 		{ LSN_LSTR( LSN_STR_DM_CXA2025AS_US ),			"cxa2025as_us",				{ 112.0f, 252.0f, 0.0f },				{ 0.83f, 0.30f, 1.0f } },								// Trinitron ~1997.
 		{ LSN_LSTR( LSN_STR_DM_CXA2060BS_JP ),			"cxa2060bs_jp",				{ 95.0f, 236.0f, 0.0f },				{ 0.78f, 0.33f, 1.0f } },								// Trinitron PVM ~1998.
