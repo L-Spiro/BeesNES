@@ -684,6 +684,10 @@ namespace lsn {
 					m_pmbMapper = std::make_unique<CMapper113>();
 					break;
 				}
+				case 114 : {
+					m_pmbMapper = std::make_unique<CMapper114>();
+					break;
+				}
 				case 115 : {
 					m_pmbMapper = std::make_unique<CMapper115>();
 					break;
@@ -784,6 +788,10 @@ namespace lsn {
 					m_pmbMapper = std::make_unique<CMapper180>();
 					break;
 				}
+				case 182 : {
+					m_pmbMapper = std::make_unique<CMapper114>();
+					break;
+				}
 				case 183 : {
 					m_pmbMapper = std::make_unique<CMapper183>();
 					break;
@@ -860,8 +868,16 @@ namespace lsn {
 					m_pmbMapper = std::make_unique<CMapper212>();
 					break;
 				}
+				case 215 : {
+					m_pmbMapper = std::make_unique<CMapper215>();
+					break;
+				}
 				case 218 : {
 					m_pmbMapper = std::make_unique<CMapper218>();
+					break;
+				}
+				case 219 : {
+					m_pmbMapper = std::make_unique<CMapper219>();
 					break;
 				}
 				case 224 : {
@@ -902,6 +918,10 @@ namespace lsn {
 				}
 				case 249 : {
 					m_pmbMapper = std::make_unique<CMapper249>();
+					break;
+				}
+				case 250 : {
+					m_pmbMapper = std::make_unique<CMapper250>();
 					break;
 				}
 				case 252 : {

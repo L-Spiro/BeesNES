@@ -190,6 +190,31 @@ namespace lsn {
 		}
 
 		/**
+		 * Writes an MMC3 register by its index (0-7 = $8000, $8001, $A000, $A001, $C000, $C001, $E000, $E001).  Used by boards that
+		 *	scramble the MMC3's addresses or data.
+		 *
+		 * \param _uReg The MMC3 register index.
+		 * \param _ui8Val The value to write.
+		 */
+		void											Mmc3Write( unsigned _uReg, uint8_t _ui8Val ) {
+			switch ( _uReg & 0x07 ) {
+				case 0 : { SelectBank8000_9FFE_Multi( this, 0, nullptr, _ui8Val ); break; }
+				case 1 : { SelectBank8001_9FFF_Multi( this, 0, nullptr, _ui8Val ); break; }
+				case 2 : {
+					if ( m_prRom->riInfo.mmMirroring != LSN_MM_4_SCREENS ) {
+						CMapper004::SelectBankA000_BFFE( static_cast<CMapper004 *>(this), 0, nullptr, _ui8Val );
+					}
+					break;
+				}
+				case 3 : { CMapper004::SelectBankA001_BFFF( static_cast<CMapper004 *>(this), 0, nullptr, _ui8Val ); break; }
+				case 4 : { CMapper004::Write_C000_DFFE( static_cast<CMapper004 *>(this), 0, nullptr, _ui8Val ); break; }
+				case 5 : { CMapper004::Write_C001_DFFF( static_cast<CMapper004 *>(this), 0, nullptr, _ui8Val ); break; }
+				case 6 : { CMapper004::Write_E000_FFFE( static_cast<CMapper004 *>(this), 0, nullptr, _ui8Val ); break; }
+				case 7 : { CMapper004::Write_E001_FFFF( static_cast<CMapper004 *>(this), 0, nullptr, _ui8Val ); break; }
+			}
+		}
+
+		/**
 		 * Recomputes the cached PGM and CHR offsets.  Call after any register that affects banking changes.
 		 */
 		void											UpdateBanks() {
