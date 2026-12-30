@@ -1122,6 +1122,9 @@
     <ClInclude Include="Src\Mappers\LSNMapper234.h">
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Mappers\LSNMapper238.h">
+      <Filter>Header Files\Mappers</Filter>
+    </ClInclude>
     <ClInclude Include="Src\Utilities\LSNRingBuffer.h">
       <Filter>Header Files\Utilities</Filter>
     </ClInclude>
@@ -1303,6 +1306,9 @@
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
     <ClInclude Include="Src\Mappers\LSNMapper207.h">
+      <Filter>Header Files\Mappers</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Mappers\LSNMapper208.h">
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
     <ClInclude Include="Src\Mappers\LSNMapper209.h">
@@ -1687,6 +1693,9 @@
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
     <ClInclude Include="Src\Mappers\LSNMapper253.h">
+      <Filter>Header Files\Mappers</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Mappers\LSNMapper254.h">
       <Filter>Header Files\Mappers</Filter>
     </ClInclude>
     <ClInclude Include="Src\Mappers\LSNMapper271.h">
