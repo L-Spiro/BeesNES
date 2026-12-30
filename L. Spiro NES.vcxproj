@@ -2020,6 +2020,7 @@ xcopy "$(ProjectDir)Cheats" "$(SolutionDir)$(Platform)\$(Configuration)\Cheats" 
     <ClInclude Include="Src\Mappers\LSNMapper009.h" />
     <ClInclude Include="Src\Mappers\LSNMapper010.h" />
     <ClInclude Include="Src\Mappers\LSNMapper011.h" />
+    <ClInclude Include="Src\Mappers\LSNMapper012.h" />
     <ClInclude Include="Src\Mappers\LSNMapper013.h" />
     <ClInclude Include="Src\Mappers\LSNMapper016.h" />
     <ClInclude Include="Src\Mappers\LSNMapper017.h" />
@@ -2096,6 +2097,7 @@ xcopy "$(ProjectDir)Cheats" "$(SolutionDir)$(Platform)\$(Configuration)\Cheats" 
     <ClInclude Include="Src\Mappers\LSNMapper118.h" />
     <ClInclude Include="Src\Mappers\LSNMapper119.h" />
     <ClInclude Include="Src\Mappers\LSNMapper121.h" />
+    <ClInclude Include="Src\Mappers\LSNMapper123.h" />
     <ClInclude Include="Src\Mappers\LSNMapper126.h" />
     <ClInclude Include="Src\Mappers\LSNMapper132.h" />
     <ClInclude Include="Src\Mappers\LSNMapper133.h" />
@@ -2120,10 +2122,13 @@ xcopy "$(ProjectDir)Cheats" "$(SolutionDir)$(Platform)\$(Configuration)\Cheats" 
     <ClInclude Include="Src\Mappers\LSNMapper184.h" />
     <ClInclude Include="Src\Mappers\LSNMapper185.h" />
     <ClInclude Include="Src\Mappers\LSNMapper187.h" />
+    <ClInclude Include="Src\Mappers\LSNMapper189.h" />
     <ClInclude Include="Src\Mappers\LSNMapper191.h" />
     <ClInclude Include="Src\Mappers\LSNMapper192.h" />
     <ClInclude Include="Src\Mappers\LSNMapper194.h" />
     <ClInclude Include="Src\Mappers\LSNMapper195.h" />
+    <ClInclude Include="Src\Mappers\LSNMapper196.h" />
+    <ClInclude Include="Src\Mappers\LSNMapper197.h" />
     <ClInclude Include="Src\Mappers\LSNMapper198.h" />
     <ClInclude Include="Src\Mappers\LSNMapper199.h" />
     <ClInclude Include="Src\Mappers\LSNMapper201.h" />
