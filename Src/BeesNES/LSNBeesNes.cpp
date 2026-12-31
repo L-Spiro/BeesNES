@@ -1368,6 +1368,7 @@ namespace lsn {
 			rTmp.wsSaveFolder = (std::filesystem::path( m_wsFolder ) / L"GameSettings" / L"").wstring();
 			rTmp.u16SaveFilePrefix = CUtilities::PerRomSettingsPath( rTmp.wsSaveFolder, rTmp.riInfo.ui32Crc, rTmp.riInfo.s16RomName );
 			if ( !m_pDataFolder.empty() ) { rTmp.wsBatteryFolder = (SavesFolder() / L"").wstring(); }
+			rTmp.bNoBatteryFiles = m_bLoadRomWithoutBatteryFiles;
 			m_u16PerGameSettings = rTmp.u16SaveFilePrefix;
 			if ( rTmp.u16SaveFilePrefix.size() ) {
 				std::filesystem::path pPath( rTmp.u16SaveFilePrefix );
@@ -1387,6 +1388,15 @@ namespace lsn {
 				//m_psbSystem->ResetState( false );
 				m_trTemperatureReader.StartThread();
 				AddPath( _s16Path );
+				try {
+					if ( &_vRom != &m_vRomImage ) { m_vRomImage = _vRom; }
+					m_u16RomPath = _s16Path;
+				}
+				catch ( ... ) {
+					m_vRomImage.clear();
+					m_u16RomPath.clear();
+				}
+				m_pmRomRegion = _pmRegion;
 				return true;
 			}
 			m_cmCheatManager.SetRunningRom( 0, std::u16string() );
@@ -1640,6 +1650,10 @@ namespace lsn {
 		if ( _imMovie.Frames().size() && _imMovie.CommandDelay() == 0 ) { ui8First = _imMovie.Frames()[0].ui8Commands; }
 		const bool bRestart = _imoOptions.bFromPowerOn || (ui8First & (CInputMovie::LSN_C_POWER | CInputMovie::LSN_C_RESET));
 		if ( _imoOptions.bFromPowerOn || (ui8First & CInputMovie::LSN_C_POWER) ) {
+			if ( !ReloadRomWithoutBatteryFiles() ) {
+				_wsError = LSN_LSTR( LSN_IM_E_RELOAD );
+				return false;
+			}
 			PowerCycle();
 			SetCpuRam( m_rpInputMovieRam, m_vInputMovieRam );
 		}
@@ -1651,6 +1665,33 @@ namespace lsn {
 
 		if ( _imoOptions.bRecordVideo && !m_veExporter.IsActive() ) {
 			if ( !StartVideoExport( _wsError, true ) ) { return true; }
+		}
+		return true;
+	}
+
+	/**
+	 * Loads the current ROM again from its file image without loading or saving its battery-backed save, so that the cartridge starts
+	 *	blank, as emulators clear it before playing an input-playback file.  The save file on disk is left as it was, and it is not
+	 *	written again until a ROM is loaded normally.
+	 *
+	 * \return Returns true if the ROM was loaded again.
+	 **/
+	bool CBeesNes::ReloadRomWithoutBatteryFiles() {
+		if ( m_vRomImage.empty() ) { return false; }
+		std::vector<uint8_t> vRom;
+		std::u16string u16Path;
+		try {
+			vRom = m_vRomImage;
+			u16Path = m_u16RomPath;
+		}
+		catch ( ... ) { return false; }
+		m_bLoadRomWithoutBatteryFiles = true;
+		const bool bRet = LoadRom( vRom, u16Path, m_pmRomRegion );
+		m_bLoadRomWithoutBatteryFiles = false;
+		if ( !bRet || !m_psbSystem ) { return false; }
+		{
+			CMhsXExports::LSN_DEBUG_LOCK dlLock;
+			m_psbSystem->ResetState( false );
 		}
 		return true;
 	}

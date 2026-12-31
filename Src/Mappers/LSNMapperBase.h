@@ -365,10 +365,11 @@ namespace lsn {
 		/**
 		 * Gets the battery-backed path.
 		 * 
-		 * \return REturns the path to the battery-backed file or an emptry string if m_prRom is nullptr.
+		 * \return REturns the path to the battery-backed file or an emptry string if m_prRom is nullptr or its battery files are disabled
+		 *	(LSN_ROM::bNoBatteryFiles).
 		 **/
 		virtual std::filesystem::path					BatteryBackedPath() const {
-			if ( !m_prRom ) { return std::filesystem::path(); }
+			if ( !m_prRom || m_prRom->bNoBatteryFiles ) { return std::filesystem::path(); }
 			std::filesystem::path pPath( m_prRom->u16SaveFilePrefix );
 			if ( !m_prRom->wsBatteryFolder.empty() && !pPath.empty() ) {
 				std::filesystem::path pName = pPath.filename();
@@ -388,6 +389,7 @@ namespace lsn {
 		virtual bool									LoadBatteryRam( uint8_t * _pui8Buffer, size_t _sSize ) {
 			auto pBatteryPath = BatteryBackedPath();
 			std::memset( _pui8Buffer, 0, _sSize );
+			if ( pBatteryPath.empty() ) { return false; }
 			if ( std::filesystem::exists( pBatteryPath ) ) {
 				std::vector<uint8_t> vTmp;
 				if ( CStdFile::LoadToMemory( pBatteryPath.native().c_str(), vTmp ) ) {
@@ -410,6 +412,7 @@ namespace lsn {
 		virtual bool									SaveBatteryRam( uint8_t * _pui8Buffer, size_t _sSize ) {
 			if ( !_sSize ) { return true; }
 			auto pBatteryPath = BatteryBackedPath();
+			if ( pBatteryPath.empty() ) { return m_prRom && m_prRom->bNoBatteryFiles; }
 			if ( !std::filesystem::exists( pBatteryPath ) ) {
 				std::error_code ecError;
 				std::filesystem::create_directories( std::filesystem::path( pBatteryPath ).remove_filename(), ecError );

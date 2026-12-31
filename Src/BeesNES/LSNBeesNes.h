@@ -860,6 +860,15 @@ namespace lsn {
 		void									SetCpuRam( CInputMovie::LSN_RAM_PATTERN _rpPattern, const std::vector<uint8_t> &_vCustom );
 
 		/**
+		 * Loads the current ROM again from its file image without loading or saving its battery-backed save, so that the cartridge starts
+		 *	blank, as emulators clear it before playing an input-playback file.  The save file on disk is left as it was, and it is not
+		 *	written again until a ROM is loaded normally.
+		 *
+		 * \return Returns true if the ROM was loaded again.
+		 **/
+		bool									ReloadRomWithoutBatteryFiles();
+
+		/**
 		 * Gets the program options.
 		 *
 		 * \return Returns a constant reference to the program options.
@@ -1246,6 +1255,14 @@ namespace lsn {
 		CInputMovie::LSN_RAM_PATTERN			m_rpInputMovieRam = CInputMovie::LSN_RP_EMULATOR;
 		/** The custom RAM pattern of the movie being played. */
 		std::vector<uint8_t>					m_vInputMovieRam;
+		/** The file image of the loaded ROM, for ReloadRomWithoutBatteryFiles(). */
+		std::vector<uint8_t>					m_vRomImage;
+		/** The path of the loaded ROM. */
+		std::u16string							m_u16RomPath;
+		/** The region with which the loaded ROM was loaded. */
+		LSN_PPU_METRICS							m_pmRomRegion = LSN_PPU_METRICS::LSN_PM_UNKNOWN;
+		/** The next LoadRom() neither loads nor saves battery-backed saves. */
+		bool									m_bLoadRomWithoutBatteryFiles = false;
 		/** The video format of the current export (copied from the options when exporting starts). */
 		LSN_VIDEO_FORMAT						m_vfExportFormat = LSN_VF_H264;
 		/** When the current export starts. */

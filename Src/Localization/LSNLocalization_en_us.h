@@ -1124,6 +1124,7 @@
 #define LSN_IM_E_DEVICE														The movie uses something other than standard controllers in ports 1 and 2 (such as a Zapper or a Four Score), which is not supported.
 #define LSN_IM_E_FDS														Famicom Disk System movies are not supported.
 #define LSN_IM_E_FCM_VERSION												This FCM movie uses the first version of the format (FCE Ultra 0.98.11 and earlier), which is not supported.
+#define LSN_IM_E_RELOAD														The game could not be loaded again with a blank save for the input movie.
 #define LSN_IM_E_PATTERN													The custom RAM pattern must be 1 to 2048 hexadecimal bytes, such as 00 FF.
 #define LSN_IM_E_OFFSET														The input offset must be a whole number from -600 to 600.
 
