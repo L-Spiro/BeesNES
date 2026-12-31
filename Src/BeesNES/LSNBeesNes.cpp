@@ -1638,6 +1638,7 @@ namespace lsn {
 
 		uint8_t ui8First = 0;
 		if ( _imMovie.Frames().size() && _imMovie.CommandDelay() == 0 ) { ui8First = _imMovie.Frames()[0].ui8Commands; }
+		const bool bRestart = _imoOptions.bFromPowerOn || (ui8First & (CInputMovie::LSN_C_POWER | CInputMovie::LSN_C_RESET));
 		if ( _imoOptions.bFromPowerOn || (ui8First & CInputMovie::LSN_C_POWER) ) {
 			PowerCycle();
 			SetCpuRam( m_rpInputMovieRam, m_vInputMovieRam );
@@ -1646,7 +1647,7 @@ namespace lsn {
 			ResetRom();
 		}
 		m_abInputMovieEnded = false;
-		m_impMoviePlayer.Start( std::move( _imMovie ), m_psbSystem->GetVBlankCount(), _imoOptions.i32FrameOffset );
+		m_impMoviePlayer.Start( std::move( _imMovie ), m_psbSystem->GetVBlankCount(), _imoOptions.i32FrameOffset, bRestart );
 
 		if ( _imoOptions.bRecordVideo && !m_veExporter.IsActive() ) {
 			if ( !StartVideoExport( _wsError, true ) ) { return true; }
@@ -1693,6 +1694,7 @@ namespace lsn {
 		}
 		else if ( ui8Commands & CInputMovie::LSN_C_RESET ) {
 			ResetRom();
+			m_impMoviePlayer.WasReset();
 		}
 	}
 

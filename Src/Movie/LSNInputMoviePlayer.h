@@ -48,12 +48,14 @@ namespace lsn {
 		 * \param _imMovie The movie to play.  It is moved into the player.
 		 * \param _ui64VBlank The current vertical-blank count of the PPU.
 		 * \param _i32Offset The frames by which to delay (positive) or advance (negative) the input, on top of the format's own offset.
+		 * \param _bPoweredOn If true, the console has just been powered on and the format's power-on offset applies; otherwise row 0 is in
+		 *	effect from now until the next vertical blank.
 		 */
-		void													Start( CInputMovie &&_imMovie, uint64_t _ui64VBlank, int32_t _i32Offset ) {
+		void													Start( CInputMovie &&_imMovie, uint64_t _ui64VBlank, int32_t _i32Offset, bool _bPoweredOn ) {
 			m_imMovie = std::move( _imMovie );
 			m_i32Offset = m_imMovie.InputOffset() - _i32Offset;
 			m_ui64VBlank0 = _ui64VBlank;
-			m_i64Base = 0;
+			m_i64Base = _bPoweredOn ? 0 : -m_imMovie.InputOffset();
 			m_ui8Pending = 0;
 			m_abActive = true;
 		}
@@ -132,11 +134,20 @@ namespace lsn {
 		}
 
 		/**
-		 * Called after the console has been power-cycled for a command:  the row that the command started is in effect from power-on.
+		 * Called after the console has been power-cycled for a command:  the row that the command started becomes row 0 of a new power-on
+		 *	(the format's power-on offset applies from it).
 		 */
 		void													PoweredOn() {
 			m_ui64VBlank0 = 0;
-			m_i64Base = m_i64PendingRow - m_i32Offset;
+			m_i64Base = m_i64PendingRow;
+		}
+
+		/**
+		 * Called after the console has been reset for a command:  skips the rows that the emulator that made the movie spends without a
+		 *	vertical blank after a reset.
+		 */
+		void													WasReset() {
+			m_i64Base += m_imMovie.ResetRows();
 		}
 
 

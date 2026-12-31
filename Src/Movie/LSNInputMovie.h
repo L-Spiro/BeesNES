@@ -176,12 +176,37 @@ namespace lsn {
 		uint32_t												CommandDelay() const { return (m_fFormat == LSN_F_FM2 || m_fFormat == LSN_F_FCM) ? 0 : 1; }
 
 		/**
-		 * Gets the frame of the movie that is in effect from power-on until the first vertical blank, relative to frame 0.  Mesen reads the
-		 *	first row of input at the first vertical blank, so nothing is pressed before it.
+		 * Gets the row of the movie that is in effect from power-on until the first vertical blank (row N follows each Nth vertical blank).
+		 *	FCEUX runs 2 frames without a vertical blank after power-on, so its first vertical blank starts row 2; BizHawk's first frame
+		 *	ends at the first vertical blank (row 1 follows it); Mesen reads its first row at the first vertical blank (nothing is pressed
+		 *	before it).
 		 *
-		 * \return Returns the offset of the first frame.
+		 * \return Returns the row in effect from power-on until the first vertical blank.
 		 */
-		int32_t													InputOffset() const { return (m_fFormat == LSN_F_MMO) ? -1 : 0; }
+		int32_t													InputOffset() const {
+			switch ( m_fFormat ) {
+				case LSN_F_FM2 : {}
+				case LSN_F_FCM : { return 1; }
+				case LSN_F_MMO : { return -1; }
+				default : { return 0; }
+			}
+		}
+
+		/**
+		 * Gets the number of rows that pass between a Reset and the first vertical blank after it, beyond the 1 that passes in BeesNES (whose
+		 *	PPU keeps running through a reset).  FCEUX runs 2 frames without a vertical blank after a reset and BizHawk restarts the PPU's
+		 *	frame (1 frame without a vertical blank); Mesen also restarts it but reads rows only at vertical blanks.
+		 *
+		 * \return Returns the number of rows to skip after a Reset.
+		 */
+		int32_t													ResetRows() const {
+			switch ( m_fFormat ) {
+				case LSN_F_FM2 : {}
+				case LSN_F_FCM : { return 2; }
+				case LSN_F_BK2 : { return 1; }
+				default : { return 0; }
+			}
+		}
 
 		/**
 		 * Gets the name of a format.
