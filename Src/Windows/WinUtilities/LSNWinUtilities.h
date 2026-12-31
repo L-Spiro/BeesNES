@@ -64,6 +64,7 @@ namespace lsn {
 			LSN_ABWI_NONE										= 0,	// CAboutWindowLayout (the About dialog).
 			LSN_WFLI_NONE										= 0,	// CWavEditorFindLoopsWindowLayout (the Find Loop Points dialog).
 			LSN_CEWI_NONE										= 0,	// CCheatEditWindowLayout (the Add/Edit/Duplicate Cheat dialog).
+			LSN_IMWI_NONE										= 0,	// CInputMovieWindowLayout (the Play Input Movie dialog).
 			// CStdControllerPageLayout::LSN_STD_CONTROLLER_PAGE_IDS ====== //
 			LSN_SCPI_NONE										= 0,
 
@@ -796,6 +797,28 @@ namespace lsn {
 			LSN_ABWI_ICONS8,
 			LSN_ABWI_CREDITS_EDIT,
 			LSN_ABWI_OK,
+
+
+			// CInputMovieWindowLayout (the Play Input Movie dialog).
+			LSN_IMWI_DIALOG,
+			LSN_IMWI_MOVIE_GROUP,
+			LSN_IMWI_FILE_LABEL,
+			LSN_IMWI_FILE_EDIT,
+			LSN_IMWI_FILE_BUTTON,
+			LSN_IMWI_INFO_LABEL,
+			LSN_IMWI_PLAYBACK_GROUP,
+			LSN_IMWI_START_LABEL,
+			LSN_IMWI_START_COMBO,
+			LSN_IMWI_RAM_LABEL,
+			LSN_IMWI_RAM_COMBO,
+			LSN_IMWI_PATTERN_LABEL,
+			LSN_IMWI_PATTERN_EDIT,
+			LSN_IMWI_OFFSET_LABEL,
+			LSN_IMWI_OFFSET_EDIT,
+			LSN_IMWI_RECORD_CHECK,
+			LSN_IMWI_FIND,
+			LSN_IMWI_PLAY,
+			LSN_IMWI_CANCEL,
 
 
 			// CWavEditorFindLoopsWindowLayout (the Find Loop Points dialog).

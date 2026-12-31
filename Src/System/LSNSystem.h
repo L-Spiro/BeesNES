@@ -287,6 +287,19 @@ namespace lsn {
 		virtual uint64_t								GetPpuFrameCount() const override { return m_pPpu.FrameCount(); }
 
 		/**
+		 * Gets the number of vertical blanks that have started since power-on.  A row of an input-playback file starts with each.
+		 *
+		 * \return Returns the number of vertical blanks that have started since power-on.
+		 */
+		virtual uint64_t								GetVBlankCount() const override { return m_pPpu.VBlankCount(); }
+
+		/**
+		 * Makes the current Tick() return after the component that is running, so that the caller can act between ticks.  The time not
+		 *	run is run by the next Tick().
+		 */
+		virtual void									EndTickEarly() override { m_ui64MasterCounter = 0; }
+
+		/**
 		 * Gets the current PPU cycle.
 		 * 
 		 * \return Returns the current PPU cycle.

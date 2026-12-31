@@ -33,6 +33,7 @@
 #include "../Input/LSNInputWindowLayout.h"
 #include "../Layout/LSNLayoutManager.h"
 #include "../Patch/LSNPatchWindowLayout.h"
+#include "../InputMovie/LSNInputMovieWindowLayout.h"
 #include "../SelectRom/LSNSelectRomDialogLayout.h"
 #include "../VideoRecording/LSNVideoRecordingWindowLayout.h"
 #include "../WavEditor/LSNWavEditorWindowLayout.h"
@@ -851,6 +852,18 @@ namespace lsn {
 			}
 			case CMainWindowLayout::LSN_MWMI_TOOLS_OPEN_DATA_FOLDER : {
 				OpenOutputFolder( CBeesNes::LSN_OF_DATA );
+				break;
+			}
+			case CMainWindowLayout::LSN_MWMI_TOOLS_PLAY_INPUT_MOVIE : {
+				ShowPlayInputMovie();
+				break;
+			}
+			case CMainWindowLayout::LSN_MWMI_TOOLS_STOP_INPUT_MOVIE : {
+				StopInputMovie();
+				break;
+			}
+			case CMainWindowLayout::LSN_MWMI_TOOLS_BROWSE_TAS_MOVIES : {
+				::ShellExecuteW( Wnd(), L"open", CInputMovieWindowLayout::TasVideosUrl(), nullptr, nullptr, SW_SHOWNORMAL );
 				break;
 			}
 
@@ -1730,6 +1743,19 @@ namespace lsn {
 					break;
 				}
 
+				case CMainWindowLayout::LSN_MWMI_TOOLS_PLAY_INPUT_MOVIE : {
+					::EnableMenuItem(
+						_hMenu, uiId,
+						MF_BYCOMMAND | (m_bnEmulator.IsRomLoaded() ? MF_ENABLED : MF_GRAYED) );
+					break;
+				}
+				case CMainWindowLayout::LSN_MWMI_TOOLS_STOP_INPUT_MOVIE : {
+					::EnableMenuItem(
+						_hMenu, uiId,
+						MF_BYCOMMAND | (m_bnEmulator.IsPlayingInputMovie() ? MF_ENABLED : MF_GRAYED) );
+					break;
+				}
+
 				case CMainWindowLayout::LSN_MWMI_TOOLS_SCREENSHOT : {}							LSN_FALLTHROUGH
 				case CMainWindowLayout::LSN_MWMI_TOOLS_EXPORT_SIGNAL : {
 					try {
@@ -2151,6 +2177,7 @@ namespace lsn {
 	 * Informs the host that a frame has been rendered.  This typically causes a display update and a framebuffer swap.
 	 */
 	void CMainWindow::Swap() {
+		m_bnEmulator.InputMovieFrameEnd();
 		if ( m_bnEmulator.IsExportingVideo() ) {
 			// Waits for the previous frame to be rendered and exported (and for FFmpeg if it is behind).
 			if ( !m_bnEmulator.VideoExportFrameBoundary() ) {
@@ -2589,6 +2616,52 @@ namespace lsn {
 	void CMainWindow::ShowVideoRecordingSettings() {
 		CVideoRecordingWindowLayout::CreateVideoRecordingDialog( this, m_bnEmulator.Options().veoVideoExport, m_bnEmulator.ConsoleFrameRate(),
 			CBeesNes::DefaultMoviesFolder() );
+	}
+
+	/**
+	 * Shows the Play Input Movie dialog and starts playing the chosen movie (and recording a video of it if asked).  Any error is shown
+	 *	in a message box.
+	 **/
+	void CMainWindow::ShowPlayInputMovie() {
+		if ( !m_bnEmulator.IsRomLoaded() ) {
+			lsw::CBase::MessageBoxError( Wnd(), LSN_LSTR( LSN_IM_NO_ROM ), LSN_LSTR( LSN_IM_TITLE ) );
+			return;
+		}
+		CInputMovie imMovie;
+		if ( !CInputMovieWindowLayout::CreateInputMovieDialog( this, m_imoInputMovie, m_wsInputMoviePath, imMovie ) ) { return; }
+
+		bool bWasRunning = m_ptThread.get() != nullptr;
+		StopThread();
+		std::wstring wsError;
+		HCURSOR hOldCursor = ::SetCursor( ::LoadCursorW( NULL, IDC_WAIT ) );
+		bool bOk = m_bnEmulator.StartInputMovie( std::move( imMovie ), m_imoInputMovie, wsError );
+		::SetCursor( hOldCursor );
+		m_abVideoExportErrorPosted = false;
+		if ( !wsError.empty() ) {
+			lsw::CBase::MessageBoxError( Wnd(), wsError.c_str(), bOk ? LSN_LSTR( LSN_VE_TITLE ) : LSN_LSTR( LSN_IM_TITLE ) );
+		}
+		if ( bWasRunning || bOk ) { StartThread(); }
+	}
+
+	/**
+	 * Stops playing the input movie, and stops the video recording that was started with it.
+	 **/
+	void CMainWindow::StopInputMovie() {
+		bool bWasRunning = m_ptThread.get() != nullptr;
+		StopThread();
+		const bool bStopExport = m_bnEmulator.InputMovieOwnsExport();
+		m_bnEmulator.StopInputMovie();
+		if ( bStopExport ) {
+			std::wstring wsError;
+			HCURSOR hOldCursor = ::SetCursor( ::LoadCursorW( NULL, IDC_WAIT ) );
+			bool bOk = m_bnEmulator.StopVideoExport( wsError );
+			::SetCursor( hOldCursor );
+			m_abVideoExportErrorPosted = false;
+			if ( !bOk || !wsError.empty() ) {
+				lsw::CBase::MessageBoxError( Wnd(), wsError.c_str(), LSN_LSTR( LSN_VE_TITLE ) );
+			}
+		}
+		if ( bWasRunning ) { StartThread(); }
 	}
 
 	/**
@@ -3112,6 +3185,7 @@ namespace lsn {
 				if LSN_UNLIKELY( cmCheats.SyncPending() ) {
 					cmCheats.ProcessPendingSync();
 				}
+				_pmwWindow->m_bnEmulator.InputMovieTick();
 				aStart = std::chrono::steady_clock::now();
 				psbSystem->Tick();
 			}

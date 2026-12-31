@@ -12,6 +12,7 @@
 #include <X11/keysym.h>
 
 #include <algorithm>
+#include <cstdlib>
 #include <chrono>
 #include <cstdio>
 #include <cstring>
@@ -3680,6 +3681,295 @@ namespace lsn {
 		};
 		aRefresh( 0 );
 		dDlg.Create( _cContext.wParent, CPortableStrings::m_pcVrTitle, vrwLayout.iW, vrwLayout.iH );
+		dDlg.Run();
+		return bOk;
+	}
+
+
+	namespace {
+
+		/** The IDs of the controls of the Play Input Movie dialog. */
+		enum LSN_INPUT_MOVIE_IDS : int {
+			LSN_PIM_FILE											= 1,	/**< The file edit. */
+			LSN_PIM_BROWSE,												/**< The Browse button. */
+			LSN_PIM_INFO,												/**< The description of the movie. */
+			LSN_PIM_START,												/**< The Start combo box. */
+			LSN_PIM_RAM_LABEL,											/**< The RAM label. */
+			LSN_PIM_RAM,													/**< The RAM combo box. */
+			LSN_PIM_PATTERN_LABEL,										/**< The Pattern label. */
+			LSN_PIM_PATTERN,												/**< The Pattern edit. */
+			LSN_PIM_OFFSET,												/**< The Input Offset edit. */
+			LSN_PIM_RECORD,												/**< The Record check box. */
+			LSN_PIM_FIND,												/**< The TASVideos button. */
+			LSN_PIM_PLAY,												/**< The Play button. */
+			LSN_PIM_CANCEL,												/**< The Cancel button. */
+		};
+
+		/**
+		 * Converts a RAM pattern to text (hexadecimal bytes separated by spaces).
+		 *
+		 * \param _vPattern The pattern.
+		 * \return Returns the text.
+		 */
+		std::string												PatternText( const std::vector<uint8_t> &_vPattern ) {
+			std::string sRet;
+			char szBuffer[8];
+			for ( size_t I = 0; I < _vPattern.size(); ++I ) {
+				std::snprintf( szBuffer, sizeof( szBuffer ), I ? " %02X" : "%02X", _vPattern[I] );
+				sRet += szBuffer;
+			}
+			return sRet;
+		}
+
+		/**
+		 * Removes the white space (and any surrounding quotes) from the ends of text.
+		 *
+		 * \param _sText The text.
+		 * \return Returns the trimmed text.
+		 */
+		std::string												Trim( const std::string &_sText ) {
+			size_t sStart = 0, sEnd = _sText.size();
+			while ( sStart < sEnd && std::isspace( uint8_t( _sText[sStart] ) ) ) { ++sStart; }
+			while ( sEnd > sStart && std::isspace( uint8_t( _sText[sEnd - 1] ) ) ) { --sEnd; }
+			if ( sEnd - sStart >= 2 && _sText[sStart] == '"' && _sText[sEnd - 1] == '"' ) { ++sStart; --sEnd; }
+			return _sText.substr( sStart, sEnd - sStart );
+		}
+
+	}
+
+	/**
+	 * Gets the message for a movie that failed to load.
+	 *
+	 * \param _eError The error.
+	 * \return Returns the UTF-8 message.
+	 */
+	const char * CLinuxInputDialogs::InputMovieError( CInputMovie::LSN_ERRORS _eError ) {
+		switch ( _eError ) {
+			case CInputMovie::LSN_E_OPEN : { return CPortableStrings::m_pcImEOpen; }
+			case CInputMovie::LSN_E_UNKNOWN_FORMAT : { return CPortableStrings::m_pcImEUnknownFormat; }
+			case CInputMovie::LSN_E_BAD_FILE : { return CPortableStrings::m_pcImEBadFile; }
+			case CInputMovie::LSN_E_NO_FRAMES : { return CPortableStrings::m_pcImENoFrames; }
+			case CInputMovie::LSN_E_SAVESTATE : { return CPortableStrings::m_pcImESavestate; }
+			case CInputMovie::LSN_E_BINARY : { return CPortableStrings::m_pcImEBinary; }
+			case CInputMovie::LSN_E_CONSOLE : { return CPortableStrings::m_pcImEConsole; }
+			case CInputMovie::LSN_E_DEVICE : { return CPortableStrings::m_pcImEDevice; }
+			case CInputMovie::LSN_E_FDS : { return CPortableStrings::m_pcImEFds; }
+			case CInputMovie::LSN_E_FCM_VERSION : { return CPortableStrings::m_pcImEFcmVersion; }
+			default : { return ""; }
+		}
+	}
+
+	/**
+	 * Shows the Play Input Movie dialog:  chooses an input-playback file (FCEUX .fm2, FCE Ultra .fcm, BizHawk .bk2, or Mesen .mmo), shows what it is, and
+	 *	sets how it is played.
+	 *
+	 * \param _cContext The application context.
+	 * \param _imoOptions The playback options to edit.  They are changed only if Play is pressed.
+	 * \param _sPath The UTF-8 path of the movie.  It is changed only if Play is pressed.
+	 * \param _imMovie Receives the loaded movie if Play is pressed.
+	 * \return Returns true if Play was pressed.
+	 */
+	bool CLinuxInputDialogs::ShowPlayInputMovie( const LSN_CONTEXT &_cContext, LSN_INPUT_MOVIE_OPTIONS &_imoOptions, std::string &_sPath, CInputMovie &_imMovie ) {
+		constexpr int iM = CPortableInputLayouts::LSN_M;
+		constexpr int iTitle = CPortableInputLayouts::LSN_TITLE;
+		constexpr int iCtrl = CPortableInputLayouts::LSN_CTRL;
+		constexpr int iRow = CPortableInputLayouts::LSN_ROW;
+		constexpr int iLabelH = CPortableInputLayouts::LSN_LABEL;
+		constexpr int iW = 640;
+		constexpr int iLabelW = 150;
+		constexpr int iButtonW = 110;
+		constexpr int iInfoH = iLabelH * 8 + iM;
+		const int iGroupX = iM;
+		const int iGroupW = iW - iM * 2;
+		const int iLabelX = iGroupX + iM;
+		const int iCtrlX = iLabelX + iLabelW;
+		const int iCtrlW = iGroupX + iGroupW - iM - iCtrlX;
+		const CInputMovie::LSN_RAM_PATTERN rpPatterns[] = { CInputMovie::LSN_RP_FCEUX, CInputMovie::LSN_RP_FCEUX_INVERTED, CInputMovie::LSN_RP_ZEROS,
+			CInputMovie::LSN_RP_ONES, CInputMovie::LSN_RP_RANDOM, CInputMovie::LSN_RP_CUSTOM, CInputMovie::LSN_RP_EMULATOR };
+		const std::vector<std::string> vRamItems = { CPortableStrings::m_pcImRamFceux, CPortableStrings::m_pcImRamFceuxInverted, CPortableStrings::m_pcImRamZeros,
+			CPortableStrings::m_pcImRamOnes, CPortableStrings::m_pcImRamRandom, CPortableStrings::m_pcImRamCustom, CPortableStrings::m_pcImRamEmulator };
+		auto aRamIndex = [&]( CInputMovie::LSN_RAM_PATTERN _rpPattern ) {
+			for ( size_t I = 0; I < std::size( rpPatterns ); ++I ) {
+				if ( rpPatterns[I] == _rpPattern ) { return int( I ); }
+			}
+			return 0;
+		};
+
+		CLinuxDialog dDlg( _cContext.pdDisplay, (*_cContext.pfFont) );
+		CInputMovie imMovie;
+		std::string sLoaded;
+		CInputMovie::LSN_ERRORS eLoadError = CInputMovie::LSN_E_NO_FRAMES;
+		bool bOk = false;
+
+		int iY = iM;
+		const int iMovieH = iTitle + iRow + iInfoH + iM;
+		dDlg.Add( CLinuxDialog::LSN_T_GROUP, 0, { iGroupX, iY, iGroupW, iMovieH }, CPortableStrings::m_pcImMovie );
+		iY += iTitle;
+		dDlg.Add( CLinuxDialog::LSN_T_LABEL, 0, { iLabelX, iY + (iCtrl - iLabelH) / 2, iLabelW, iLabelH }, CPortableStrings::m_pcImFile );
+		auto & cFile = dDlg.Add( CLinuxDialog::LSN_T_EDIT, LSN_PIM_FILE, { iCtrlX, iY, iCtrlW - iButtonW - iM, iCtrl }, _sPath );
+		cFile.sMaxLen = 4096;
+		dDlg.Add( CLinuxDialog::LSN_T_BUTTON, LSN_PIM_BROWSE, { iCtrlX + iCtrlW - iButtonW, iY, iButtonW, iCtrl }, CPortableStrings::m_pcImBrowse );
+		iY += iRow;
+		auto & cInfo = dDlg.Add( CLinuxDialog::LSN_T_EDIT, LSN_PIM_INFO, { iLabelX, iY, iGroupW - iM * 2, iInfoH }, CPortableStrings::m_pcImInfoNone );
+		cInfo.bMultiLine = true;
+		cInfo.bReadOnly = true;
+		cInfo.sMaxLen = 8192;
+		iY = iM + iMovieH + iM;
+
+		const int iPlaybackH = iTitle + iRow * 5 + iM;
+		dDlg.Add( CLinuxDialog::LSN_T_GROUP, 0, { iGroupX, iY, iGroupW, iPlaybackH }, CPortableStrings::m_pcImPlayback );
+		iY += iTitle;
+		dDlg.Add( CLinuxDialog::LSN_T_LABEL, 0, { iLabelX, iY + (iCtrl - iLabelH) / 2, iLabelW, iLabelH }, CPortableStrings::m_pcImStart );
+		dDlg.Add( CLinuxDialog::LSN_T_COMBO, LSN_PIM_START, { iCtrlX, iY, iCtrlW, iCtrl }, "" );
+		iY += iRow;
+		dDlg.Add( CLinuxDialog::LSN_T_LABEL, LSN_PIM_RAM_LABEL, { iLabelX, iY + (iCtrl - iLabelH) / 2, iLabelW, iLabelH }, CPortableStrings::m_pcImRam );
+		dDlg.Add( CLinuxDialog::LSN_T_COMBO, LSN_PIM_RAM, { iCtrlX, iY, iCtrlW, iCtrl }, "" );
+		iY += iRow;
+		dDlg.Add( CLinuxDialog::LSN_T_LABEL, LSN_PIM_PATTERN_LABEL, { iLabelX, iY + (iCtrl - iLabelH) / 2, iLabelW, iLabelH }, CPortableStrings::m_pcImPattern );
+		auto & cPattern = dDlg.Add( CLinuxDialog::LSN_T_EDIT, LSN_PIM_PATTERN, { iCtrlX, iY, iCtrlW, iCtrl }, PatternText( _imoOptions.vCustomPattern ) );
+		cPattern.sCue = CPortableStrings::m_pcImPatternCue;
+		cPattern.sMaxLen = 8192;
+		iY += iRow;
+		dDlg.Add( CLinuxDialog::LSN_T_LABEL, 0, { iLabelX, iY + (iCtrl - iLabelH) / 2, iLabelW, iLabelH }, CPortableStrings::m_pcImOffset );
+		auto & cOffset = dDlg.Add( CLinuxDialog::LSN_T_EDIT, LSN_PIM_OFFSET, { iCtrlX, iY, iCtrlW, iCtrl }, _imoOptions.i32FrameOffset ? std::to_string( _imoOptions.i32FrameOffset ) : std::string() );
+		cOffset.sCue = CPortableStrings::m_pcImOffsetCue;
+		iY += iRow;
+		auto & cRecord = dDlg.Add( CLinuxDialog::LSN_T_CHECK, LSN_PIM_RECORD, { iLabelX, iY, iGroupW - iM * 2, iCtrl }, CPortableStrings::m_pcImRecord );
+		cRecord.bChecked = _imoOptions.bRecordVideo;
+		iY = iY + iRow + iM;
+
+		dDlg.Add( CLinuxDialog::LSN_T_BUTTON, LSN_PIM_FIND, { iM, iY, iButtonW, iCtrl }, CPortableStrings::m_pcImFindMovies );
+		dDlg.Add( CLinuxDialog::LSN_T_BUTTON, LSN_PIM_PLAY, { iW - (iButtonW + iM) * 2, iY, iButtonW, iCtrl }, CPortableStrings::m_pcImPlay );
+		dDlg.Add( CLinuxDialog::LSN_T_BUTTON, LSN_PIM_CANCEL, { iW - (iButtonW + iM), iY, iButtonW, iCtrl }, CPortableStrings::m_pcCancel );
+		dDlg.iDefault = LSN_PIM_PLAY;
+		dDlg.iCancel = LSN_PIM_CANCEL;
+		const int iH = iY + iCtrl + iM;
+
+		dDlg.SetItems( LSN_PIM_START, { CPortableStrings::m_pcImFromPowerOn, CPortableStrings::m_pcImFromCurrent }, _imoOptions.bFromPowerOn ? 0 : 1 );
+		dDlg.SetItems( LSN_PIM_RAM, vRamItems, aRamIndex( _imoOptions.rpRamPattern ) );
+
+		auto aUpdate = [&]() {
+			auto * pcStart = dDlg.Find( LSN_PIM_START );
+			auto * pcRam = dDlg.Find( LSN_PIM_RAM );
+			const bool bPowerOn = !pcStart || pcStart->iSel != 1;
+			const bool bCustom = bPowerOn && pcRam && pcRam->iSel >= 0 && size_t( pcRam->iSel ) < std::size( rpPatterns ) && rpPatterns[pcRam->iSel] == CInputMovie::LSN_RP_CUSTOM;
+			dDlg.SetEnabled( LSN_PIM_RAM_LABEL, bPowerOn );
+			dDlg.SetEnabled( LSN_PIM_RAM, bPowerOn );
+			dDlg.SetEnabled( LSN_PIM_PATTERN_LABEL, bCustom );
+			dDlg.SetEnabled( LSN_PIM_PATTERN, bCustom );
+			dDlg.Dirty();
+		};
+		const int iInfoTextW = iGroupW - iM * 2 - 12;
+		auto aSetInfo = [&]( const std::string &_sText ) {
+			std::string sWrapped;
+			for ( const auto & sLine : Wrap( (*_cContext.pfFont), _sText, iInfoTextW ) ) {
+				if ( sWrapped.size() ) { sWrapped += '\n'; }
+				sWrapped += sLine;
+			}
+			dDlg.SetText( LSN_PIM_INFO, sWrapped );
+		};
+		auto aLoad = [&]( const std::string &_sFile, bool _bApplyDefaults ) {
+			sLoaded = _sFile;
+			std::filesystem::path pPath( std::u8string( _sFile.begin(), _sFile.end() ) );
+			eLoadError = imMovie.LoadFromFile( pPath.u16string() );
+			if ( eLoadError != CInputMovie::LSN_E_NONE ) {
+				aSetInfo( InputMovieError( eLoadError ) );
+				return;
+			}
+			aSetInfo( imMovie.InfoText() );
+			if ( _bApplyDefaults ) {
+				if ( auto * pcRam = dDlg.Find( LSN_PIM_RAM ) ) { pcRam->iSel = aRamIndex( imMovie.RamPattern() ); }
+				if ( imMovie.RamPattern() == CInputMovie::LSN_RP_CUSTOM ) { dDlg.SetText( LSN_PIM_PATTERN, PatternText( imMovie.CustomRamPattern() ) ); }
+			}
+		};
+		auto aError = [&]( const char * _pcText, int _iFocus ) {
+			CLinuxDialog::MessageBox( _cContext.pdDisplay, dDlg.Wnd(), (*_cContext.pfFont), CPortableStrings::m_pcImTitle, _pcText, { CPortableStrings::m_pcOk },
+				_cContext.fAppIdle, _cContext.fOther );
+			if ( _iFocus ) { dDlg.SetFocus( _iFocus, true ); }
+		};
+		if ( _sPath.size() ) { aLoad( _sPath, false ); }
+
+		dDlg.fAppIdle = _cContext.fAppIdle;
+		dDlg.fOther = _cContext.fOther;
+		dDlg.fClose = [&]() { dDlg.End( 0 ); };
+		dDlg.fCommand = [&]( int _iId, CLinuxDialog::LSN_EVENT /*_eEvent*/ ) {
+			switch ( _iId ) {
+				case LSN_PIM_BROWSE : {
+					if ( !_cContext.fOpenFile ) { break; }
+					std::string sFolder;
+					if ( auto * pcFile = dDlg.Find( LSN_PIM_FILE ) ) {
+						std::string sCur = Trim( pcFile->sText );
+						if ( sCur.size() ) { sFolder = std::filesystem::path( sCur ).parent_path().string(); }
+					}
+					const std::string sFile = _cContext.fOpenFile( CPortableStrings::m_pcImTitle, CPortableStrings::m_pcImFileTypes,
+						"*.fm2 *.FM2 *.fcm *.FCM *.bk2 *.BK2 *.mmo *.MMO", sFolder );
+					if ( sFile.size() ) {
+						dDlg.SetText( LSN_PIM_FILE, sFile );
+						aLoad( sFile, true );
+					}
+					break;
+				}
+				case LSN_PIM_FIND : {
+					if ( std::system( "xdg-open https://tasvideos.org/Movies-NES >/dev/null 2>&1 &" ) != 0 ) {}
+					break;
+				}
+				case LSN_PIM_PLAY : {
+					auto * pcFile = dDlg.Find( LSN_PIM_FILE );
+					const std::string sFile = pcFile ? Trim( pcFile->sText ) : std::string();
+					if ( !sFile.size() ) {
+						aError( CPortableStrings::m_pcImENoFile, LSN_PIM_FILE );
+						break;
+					}
+					if ( sFile != sLoaded || eLoadError != CInputMovie::LSN_E_NONE ) { aLoad( sFile, false ); }
+					if ( eLoadError != CInputMovie::LSN_E_NONE ) {
+						aError( InputMovieError( eLoadError ), LSN_PIM_FILE );
+						break;
+					}
+					LSN_INPUT_MOVIE_OPTIONS imoNew = _imoOptions;
+					auto * pcStart = dDlg.Find( LSN_PIM_START );
+					auto * pcRam = dDlg.Find( LSN_PIM_RAM );
+					imoNew.bFromPowerOn = !pcStart || pcStart->iSel != 1;
+					imoNew.rpRamPattern = (pcRam && pcRam->iSel >= 0 && size_t( pcRam->iSel ) < std::size( rpPatterns )) ? rpPatterns[pcRam->iSel] : CInputMovie::LSN_RP_FCEUX;
+					std::vector<uint8_t> vPattern;
+					auto * pcPattern = dDlg.Find( LSN_PIM_PATTERN );
+					const bool bPatternOk = pcPattern && CInputMovie::ParseRamPattern( pcPattern->sText, vPattern );
+					if ( imoNew.bFromPowerOn && imoNew.rpRamPattern == CInputMovie::LSN_RP_CUSTOM && !bPatternOk ) {
+						aError( CPortableStrings::m_pcImEPattern, LSN_PIM_PATTERN );
+						break;
+					}
+					if ( bPatternOk ) { imoNew.vCustomPattern = vPattern; }
+					auto * pcOffset = dDlg.Find( LSN_PIM_OFFSET );
+					const std::string sOffset = pcOffset ? Trim( pcOffset->sText ) : std::string();
+					int32_t i32Offset = 0;
+					if ( sOffset.size() ) {
+						char * pcEnd = nullptr;
+						const long lVal = std::strtol( sOffset.c_str(), &pcEnd, 10 );
+						if ( !pcEnd || (*pcEnd) != '\0' || lVal < -600 || lVal > 600 ) {
+							aError( CPortableStrings::m_pcImEOffset, LSN_PIM_OFFSET );
+							break;
+						}
+						i32Offset = int32_t( lVal );
+					}
+					imoNew.i32FrameOffset = i32Offset;
+					auto * pcRecord = dDlg.Find( LSN_PIM_RECORD );
+					imoNew.bRecordVideo = pcRecord && pcRecord->bChecked;
+					_imoOptions = std::move( imoNew );
+					_sPath = sFile;
+					_imMovie = std::move( imMovie );
+					bOk = true;
+					dDlg.End( 1 );
+					break;
+				}
+				case LSN_PIM_CANCEL : {
+					dDlg.End( 0 );
+					break;
+				}
+				default : {}
+			}
+			aUpdate();
+		};
+		aUpdate();
+		dDlg.Create( _cContext.wParent, CPortableStrings::m_pcImTitle, iW, iH );
 		dDlg.Run();
 		return bOk;
 	}

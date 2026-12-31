@@ -481,6 +481,16 @@ namespace lsn {
 		virtual uint64_t								FrameCount() const { return m_ui64Frame; }
 
 		/**
+		 * Gets the number of vertical blanks that have started since the frame counter was last reset:  the frame count, plus 1 once the
+		 *	vertical blank of this frame has started.
+		 *
+		 * \return Returns the number of vertical blanks that have started.
+		 */
+		inline uint64_t									VBlankCount() const {
+			return m_ui64Frame + ((m_stCurCycle >= size_t( (_tPreRender + _tRender + _tPostRender) * _tDotWidth + 1 )) ? 1 : 0);
+		}
+
+		/**
 		 * Gets the PPU region.
 		 *
 		 * \return Returns the PPU region.

@@ -422,6 +422,17 @@ namespace lsn {
 		void									ShowVideoRecordingSettings();
 
 		/**
+		 * Shows the Play Input Movie dialog and starts playing the chosen movie (and recording a video of it if asked).  Any error is shown
+		 *	in a message box.
+		 **/
+		void									ShowPlayInputMovie();
+
+		/**
+		 * Stops playing the input movie, and stops the video recording that was started with it.
+		 **/
+		void									StopInputMovie();
+
+		/**
 		 * Applies the video options (filters, palettes, and host display) to the emulator.  Used by the Video Options dialog for live previews.
 		 **/
 		void									ApplyVideoOptions();
@@ -469,6 +480,10 @@ namespace lsn {
 		std::u16string							m_u16sLastRom;
 		/** The last ZIP file loaded. */
 		std::u16string							m_u16sLastZip;
+		/** The last input movie played. */
+		std::wstring							m_wsInputMoviePath;
+		/** How the last input movie was played. */
+		LSN_INPUT_MOVIE_OPTIONS					m_imoInputMovie;
 
 		/** Outside "is alive" atomic. */
 		std::atomic_bool *						m_pabIsAlive;

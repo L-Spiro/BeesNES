@@ -665,6 +665,26 @@ namespace lsn {
 			const std::string &_sDefaultFolder );
 
 		/**
+		 * Shows the Play Input Movie dialog:  chooses an input-playback file (FCEUX .fm2, FCE Ultra .fcm, BizHawk .bk2, or Mesen .mmo), shows what it is, and
+		 *	sets how it is played.
+		 *
+		 * \param _cContext The application context.
+		 * \param _imoOptions The playback options to edit.  They are changed only if Play is pressed.
+		 * \param _sPath The UTF-8 path of the movie.  It is changed only if Play is pressed.
+		 * \param _imMovie Receives the loaded movie if Play is pressed.
+		 * \return Returns true if Play was pressed.
+		 */
+		static bool												ShowPlayInputMovie( const LSN_CONTEXT &_cContext, LSN_INPUT_MOVIE_OPTIONS &_imoOptions, std::string &_sPath, CInputMovie &_imMovie );
+
+		/**
+		 * Gets the message for a movie that failed to load.
+		 *
+		 * \param _eError The error.
+		 * \return Returns the UTF-8 message.
+		 */
+		static const char *										InputMovieError( CInputMovie::LSN_ERRORS _eError );
+
+		/**
 		 * Shows the Cheats dialog.
 		 *
 		 * \param _cContext The application context.

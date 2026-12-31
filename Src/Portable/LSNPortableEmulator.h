@@ -640,6 +640,32 @@ namespace lsn {
 		 */
 		inline bool										VideoRecordingNeedsStop() const { return m_pbnEmu->IsExportingVideo() && m_abExportNeedsStop; }
 
+		/**
+		 * Starts playing an input-playback file (and recording a video of it if asked; the recording stops by itself when the movie ends).
+		 *	The emulation is stopped meanwhile.  Call on the UI thread.
+		 *
+		 * \param _imMovie The movie to play.  It is moved into the player.
+		 * \param _imoOptions How to play it.
+		 * \param _sError Receives a UTF-8 error message (on failure, or if only the recording failed to start).
+		 * \return Returns true if playback started.
+		 */
+		bool											StartInputMovie( CInputMovie &&_imMovie, const LSN_INPUT_MOVIE_OPTIONS &_imoOptions, std::string &_sError );
+
+		/**
+		 * Stops playing the input-playback file, and stops the video recording that was started with it.  The emulation is stopped
+		 *	meanwhile.  Call on the UI thread.
+		 *
+		 * \param _sError Receives a UTF-8 error message if the recording could not be finished.
+		 */
+		void											StopInputMovie( std::string &_sError );
+
+		/**
+		 * Determines whether an input-playback file is playing.
+		 *
+		 * \return Returns true if an input-playback file is playing.
+		 */
+		inline bool										IsPlayingInputMovie() const { return m_pbnEmu->IsPlayingInputMovie(); }
+
 
 		// == Members.
 		/** The number of software filters (LSN_F_INDEXED through LSN_F_DENDY_CRT_FULL). */

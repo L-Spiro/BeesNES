@@ -48,6 +48,7 @@
 #include "../Filters/LSNVulkanPaletteFilter.h"
 #include "../Filters/LSNVulkanPalLSpiroFilter.h"
 #endif	// #ifdef LSN_VULKAN1
+#include "../Movie/LSNInputMoviePlayer.h"
 #include "../Options/LSNOptions.h"
 #include "../Options/LSNVideoSettingsIo.h"
 #include "../Peripherals/LSNPeripheralBase.h"
@@ -586,7 +587,7 @@ namespace lsn {
 		 * \param _wsError Receives an error message on failure.
 		 * \return Returns true if exporting started.
 		 **/
-		bool									StartVideoExport( std::wstring &_wsError );
+		bool									StartVideoExport( std::wstring &_wsError, bool _bForInputMovie = false );
 
 		/**
 		 * Stops exporting a movie and waits for FFmpeg to finish the file.  Must be called while the emulation thread is stopped, from the
@@ -784,6 +785,79 @@ namespace lsn {
 		  * \return Returns the value to be returned from reading register $4017.
 		  **/
 		uint8_t									Read4017();
+
+		/**
+		 * Starts playing an input-playback file:  power-cycles the console and sets its RAM first if asked, and starts recording a video if
+		 *	asked (the recording stops by itself when the movie ends).  Must be called while the emulation thread is stopped, from the thread
+		 *	that calls Render().
+		 *
+		 * \param _imMovie The movie to play.  It is moved into the player.
+		 * \param _imoOptions How to play it.
+		 * \param _wsError Receives an error message on failure.
+		 * \return Returns true if playback started.  If only the recording failed to start, playback has still started.
+		 **/
+		bool									StartInputMovie( CInputMovie &&_imMovie, const LSN_INPUT_MOVIE_OPTIONS &_imoOptions, std::wstring &_wsError );
+
+		/**
+		 * Stops playing an input-playback file.  The controllers go back to the host's inputs.  A recording started with the movie is not
+		 *	stopped; call StopVideoExport() for that (InputMovieOwnsExport() tells whether it was started with the movie).
+		 **/
+		void									StopInputMovie();
+
+		/**
+		 * Determines whether an input-playback file is playing.
+		 *
+		 * \return Returns true if an input-playback file is playing.
+		 **/
+		inline bool								IsPlayingInputMovie() const { return m_impMoviePlayer.IsActive(); }
+
+		/**
+		 * Determines whether the current video recording was started with the input-playback file.
+		 *
+		 * \return Returns true if the current video recording was started with the input-playback file.
+		 **/
+		inline bool								InputMovieOwnsExport() const { return m_bInputMovieOwnsExport && m_veExporter.IsActive(); }
+
+		/**
+		 * Gets the movie being played (or last played).
+		 *
+		 * \return Returns the movie being played.
+		 **/
+		inline const CInputMovie &				InputMovie() const { return m_impMoviePlayer.Movie(); }
+
+		/**
+		 * Gets the row of the movie in effect (negative before the movie starts).
+		 *
+		 * \return Returns the row of the movie in effect.
+		 **/
+		inline int64_t							InputMovieRow() const { return m_psbSystem ? m_impMoviePlayer.Row( m_psbSystem->GetVBlankCount() ) : 0; }
+
+		/**
+		 * Gets and clears the flag that is set when a movie plays to its end.
+		 *
+		 * \return Returns true if a movie has played to its end since the last call.
+		 **/
+		inline bool								TakeInputMovieEnded() { return m_abInputMovieEnded.exchange( false ); }
+
+		/**
+		 * Called on the emulation thread by the display host at the end of each frame's picture (from its Swap()).  Ends playback at the
+		 *	end of the movie and asks the system to stop ticking if a Reset or Power command is due at the next vertical blank.
+		 **/
+		void									InputMovieFrameEnd();
+
+		/**
+		 * Called on the emulation thread before each Tick() of the system:  carries out a Reset or Power command found by
+		 *	InputMovieFrameEnd().
+		 **/
+		void									InputMovieTick();
+
+		/**
+		 * Sets the CPU's internal RAM to a pattern.
+		 *
+		 * \param _rpPattern The pattern.
+		 * \param _vCustom The bytes of CInputMovie::LSN_RP_CUSTOM.
+		 **/
+		void									SetCpuRam( CInputMovie::LSN_RAM_PATTERN _rpPattern, const std::vector<uint8_t> &_vCustom );
 
 		/**
 		 * Gets the program options.
@@ -1160,6 +1234,18 @@ namespace lsn {
 		std::atomic<bool>						m_abExportStarted = false;
 		/** Set once the end condition has been met; no more frames are exported and the export is to be stopped. */
 		std::atomic<bool>						m_abExportEndReached = false;
+		/** The PPU frame before which a recording started with an input-playback file ends (~0 until the movie ends). */
+		std::atomic<uint64_t>					m_aui64InputMovieExportEnd = ~0ULL;
+		/** Set when an input-playback file plays to its end. */
+		std::atomic<bool>						m_abInputMovieEnded = false;
+		/** The current recording was started with the input-playback file. */
+		bool									m_bInputMovieOwnsExport = false;
+		/** The input-playback player. */
+		CInputMoviePlayer						m_impMoviePlayer;
+		/** The RAM pattern of the movie being played (for its Power commands). */
+		CInputMovie::LSN_RAM_PATTERN			m_rpInputMovieRam = CInputMovie::LSN_RP_EMULATOR;
+		/** The custom RAM pattern of the movie being played. */
+		std::vector<uint8_t>					m_vInputMovieRam;
 		/** The video format of the current export (copied from the options when exporting starts). */
 		LSN_VIDEO_FORMAT						m_vfExportFormat = LSN_VF_H264;
 		/** When the current export starts. */

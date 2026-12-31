@@ -701,6 +701,7 @@ namespace lsn {
 	 *	on the emulation thread.
 	 */
 	void CPortableEmulator::Swap() {
+		m_pbnEmu->InputMovieFrameEnd();
 		if LSN_UNLIKELY( m_pbnEmu->IsExportingVideo() ) {
 			if ( !m_pbnEmu->VideoExportFrameBoundary() ) { m_abExportNeedsStop = true; }
 		}
@@ -812,6 +813,55 @@ namespace lsn {
 	}
 
 	/**
+	 * Starts playing an input-playback file (and recording a video of it if asked; the recording stops by itself when the movie ends).
+	 *	The emulation is stopped meanwhile.  Call on the UI thread.
+	 *
+	 * \param _imMovie The movie to play.  It is moved into the player.
+	 * \param _imoOptions How to play it.
+	 * \param _sError Receives a UTF-8 error message (on failure, or if only the recording failed to start).
+	 * \return Returns true if playback started.
+	 */
+	bool CPortableEmulator::StartInputMovie( CInputMovie &&_imMovie, const LSN_INPUT_MOVIE_OPTIONS &_imoOptions, std::string &_sError ) {
+		_sError.clear();
+		const bool bWasRunning = IsRunning();
+		Stop();
+		std::wstring wsError;
+		bool bRet;
+		{
+			std::lock_guard<std::mutex> lgLock( m_mRender );
+			bRet = m_pbnEmu->StartInputMovie( std::move( _imMovie ), _imoOptions, wsError );
+		}
+		m_abExportNeedsStop = false;
+		if ( bWasRunning || bRet ) { Start(); }
+		_sError = CFfmpegProcess::ToUtf8( wsError );
+		return bRet;
+	}
+
+	/**
+	 * Stops playing the input-playback file, and stops the video recording that was started with it.  The emulation is stopped
+	 *	meanwhile.  Call on the UI thread.
+	 *
+	 * \param _sError Receives a UTF-8 error message if the recording could not be finished.
+	 */
+	void CPortableEmulator::StopInputMovie( std::string &_sError ) {
+		_sError.clear();
+		const bool bWasRunning = IsRunning();
+		Stop();
+		const bool bStopExport = m_pbnEmu->InputMovieOwnsExport();
+		m_pbnEmu->StopInputMovie();
+		if ( bStopExport ) {
+			std::wstring wsError;
+			{
+				std::lock_guard<std::mutex> lgLock( m_mRender );
+				m_pbnEmu->StopVideoExport( wsError );
+			}
+			m_abExportNeedsStop = false;
+			_sError = CFfmpegProcess::ToUtf8( wsError );
+		}
+		if ( bWasRunning ) { Start(); }
+	}
+
+	/**
 	 * The emulation thread.
 	 */
 	void CPortableEmulator::EmuThread() {
@@ -844,6 +894,7 @@ namespace lsn {
 				m_pbnEmu->SetInBackground( bInBg );
 			}
 			if LSN_UNLIKELY( cmCheats.SyncPending() ) { cmCheats.ProcessPendingSync(); }
+			m_pbnEmu->InputMovieTick();
 			psbSystem->Tick();
 			if LSN_LIKELY( std::chrono::steady_clock::now() - aStart < LSN_SLICE ) {
 				std::this_thread::sleep_for( LSN_SLICE );

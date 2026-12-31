@@ -166,3 +166,4 @@ Tools/PPU Generator/LSNGenFuncsPalN.inl
 
 # macOS release builds (Tools/macOS/make-mac-release.sh).
 Build/macOS/
+/InputMovies

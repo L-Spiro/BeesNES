@@ -2189,6 +2189,8 @@ xcopy "$(ProjectDir)Cheats" "$(SolutionDir)$(Platform)\$(Configuration)\Cheats" 
     <ClInclude Include="Src\Options\LSNWavEditorWindowOptions.h" />
     <ClInclude Include="Src\Video\LSNFfmpegProcess.h" />
     <ClInclude Include="Src\Video\LSNVideoExporter.h" />
+    <ClInclude Include="Src\Movie\LSNInputMovie.h" />
+    <ClInclude Include="Src\Movie\LSNInputMoviePlayer.h" />
     <ClInclude Include="Src\Video\LSNVideoFormat.h" />
     <ClInclude Include="Src\Options\LSNWindowOptions.h" />
     <ClInclude Include="Src\OS\LSNFeatureSet.h" />
@@ -2255,6 +2257,8 @@ xcopy "$(ProjectDir)Cheats" "$(SolutionDir)$(Platform)\$(Configuration)\Cheats" 
     <ClInclude Include="Src\Windows\Cheats\LSNCheatsWindowLayout.h" />
     <ClInclude Include="Src\Windows\VideoRecording\LSNVideoRecordingWindow.h" />
     <ClInclude Include="Src\Windows\VideoRecording\LSNVideoRecordingWindowLayout.h" />
+    <ClInclude Include="Src\Windows\InputMovie\LSNInputMovieWindow.h" />
+    <ClInclude Include="Src\Windows\InputMovie\LSNInputMovieWindowLayout.h" />
     <ClInclude Include="Src\Windows\Graphics\LSNGraphicsOptionsWindowLayout.h" />
     <ClInclude Include="Src\Windows\Input\LSNControllerConfigurePage.h" />
     <ClInclude Include="Src\Windows\Input\LSNControllerSetupWindow.h" />
@@ -2471,6 +2475,7 @@ xcopy "$(ProjectDir)Cheats" "$(SolutionDir)$(Platform)\$(Configuration)\Cheats" 
     <ClCompile Include="Src\Utilities\LSNThreadPool.cpp" />
     <ClCompile Include="Src\Video\LSNFfmpegProcess.cpp" />
     <ClCompile Include="Src\Video\LSNVideoExporter.cpp" />
+    <ClCompile Include="Src\Movie\LSNInputMovie.cpp" />
     <ClCompile Include="Src\Video\LSNVideoFormat.cpp" />
     <ClCompile Include="Src\Wav\LSNWavEditor.cpp" />
     <ClCompile Include="Src\Wav\LSNWavFile.cpp" />
@@ -2493,6 +2498,8 @@ xcopy "$(ProjectDir)Cheats" "$(SolutionDir)$(Platform)\$(Configuration)\Cheats" 
     <ClCompile Include="Src\Windows\Cheats\LSNCheatsWindowLayout.cpp" />
     <ClCompile Include="Src\Windows\VideoRecording\LSNVideoRecordingWindow.cpp" />
     <ClCompile Include="Src\Windows\VideoRecording\LSNVideoRecordingWindowLayout.cpp" />
+    <ClCompile Include="Src\Windows\InputMovie\LSNInputMovieWindow.cpp" />
+    <ClCompile Include="Src\Windows\InputMovie\LSNInputMovieWindowLayout.cpp" />
     <ClCompile Include="Src\Windows\Graphics\LSNGraphicsOptionsWindowLayout.cpp" />
     <ClCompile Include="Src\Windows\Input\LSNControllerConfigurePage.cpp" />
     <ClCompile Include="Src\Windows\Input\LSNControllerSetupWindow.cpp" />

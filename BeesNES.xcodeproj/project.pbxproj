@@ -124,6 +124,7 @@
 		9D466A4547F5F45E98D2196B /* LSNAudioOptions.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F364C07FA5F3DE07066B3AAF /* LSNAudioOptions.cpp */; };
 		A034A82B38A3AA516562CFB5 /* LSNVulkanPipelineLayout.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7EF972B632E628257DE270AF /* LSNVulkanPipelineLayout.cpp */; };
 		A2CC6FFDD25ED19DE58C6662 /* LSNVideoExporter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F6098EDC839DCA02645A7255 /* LSNVideoExporter.cpp */; };
+		C788AAC1BED4E517945719B6 /* LSNInputMovie.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0598F305730681C9034C31E9 /* LSNInputMovie.cpp */; };
 		A2FB3678CB5E2C07440F25D8 /* LSNSystem.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A3A492B4EE91978579621330 /* LSNSystem.cpp */; };
 		A31D3B7770B2E8533A5F01C4 /* LSNOpenAlBuffer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E943DEBAD46FECC01290B559 /* LSNOpenAlBuffer.cpp */; };
 		A46352C0AEA78C5C49B1E267 /* LSNZipFile.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 735D973E323F079704616A7C /* LSNZipFile.cpp */; };
@@ -841,6 +842,9 @@
 		F4E669EFDB55EDBCA70F5A0C /* LSNMapper092.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper092.h; sourceTree = "<group>"; };
 		F5A4703C653B6BABC3E1474C /* LSNNesPalette.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNNesPalette.cpp; sourceTree = "<group>"; };
 		F6098EDC839DCA02645A7255 /* LSNVideoExporter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNVideoExporter.cpp; sourceTree = "<group>"; };
+		0598F305730681C9034C31E9 /* LSNInputMovie.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNInputMovie.cpp; sourceTree = "<group>"; };
+		24DD7660517B191E8676465D /* LSNInputMovie.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNInputMovie.h; sourceTree = "<group>"; };
+		F649F79D6DA3CDC2E2D09C2A /* LSNInputMoviePlayer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNInputMoviePlayer.h; sourceTree = "<group>"; };
 		F678F624D45C15ABD99EC7AE /* LSNVulkanNtscLSpiroFilter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNVulkanNtscLSpiroFilter.cpp; sourceTree = "<group>"; };
 		F695037E37FE769ADAAB4BE9 /* LSNVulkanDevice.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNVulkanDevice.cpp; sourceTree = "<group>"; };
 		F6F2F207586DCF7EB6B2FDD3 /* LSNMapper225.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper225.h; sourceTree = "<group>"; };
@@ -1072,6 +1076,16 @@
 				AC965825A3B3B863963D9EEB /* LSNVideoSettingsIo.h */,
 			);
 			path = Options;
+			sourceTree = "<group>";
+		};
+		A190F387F671173C7AFF2220 /* Movie */ = {
+			isa = PBXGroup;
+			children = (
+				0598F305730681C9034C31E9 /* LSNInputMovie.cpp */,
+				24DD7660517B191E8676465D /* LSNInputMovie.h */,
+				F649F79D6DA3CDC2E2D09C2A /* LSNInputMoviePlayer.h */,
+			);
+			path = Movie;
 			sourceTree = "<group>";
 		};
 		27FB119D44550CEB7F8E1FB7 /* Video */ = {
@@ -1449,6 +1463,7 @@
 				099EC2A2923A95814F8BBAB0 /* Mappers */,
 				42266CED67AEB0B841CF7E86 /* LibPng */,
 				54E4A5ECB1F24BD862226508 /* MiniZ */,
+				A190F387F671173C7AFF2220 /* Movie */,
 				1E6764F992CD8B38E2A71192 /* Options */,
 				EF226E11C49C1501679A3FB1 /* OS */,
 				F2179A217A49C57DE48E0398 /* Peripherals */,
@@ -2083,6 +2098,7 @@
 				C4B94E4E0345D98A4C415B42 /* LSNPortableVideoRecordingModel.cpp in Sources */,
 				41DE6A6745FEEBB4A36E1825 /* LSNExpression.cpp in Sources */,
 				A2CC6FFDD25ED19DE58C6662 /* LSNVideoExporter.cpp in Sources */,
+				C788AAC1BED4E517945719B6 /* LSNInputMovie.cpp in Sources */,
 				CC49FE55DB69F9587363F7B5 /* LSNFfmpegProcess.cpp in Sources */,
 				D775B7C42A5BFF00BE72525C /* LSNMacWavEditorWindow.mm in Sources */,
 				2B5D8CC047EE9B8552A5716A /* LSNPortableWavEditorModel.cpp in Sources */,

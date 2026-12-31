@@ -79,6 +79,18 @@ namespace lsn {
 		virtual void									SetFrame( uint64_t _ui64Frame ) { m_ui64Frame = _ui64Frame; }
 
 		/**
+		 * Sets the buttons an input-playback file holds for the peripheral.  While playback is active, a strobe loads these buttons instead
+		 *	of polling the host's inputs.  Called before each $4016 write.
+		 *
+		 * \param _bActive If true, input playback is active.
+		 * \param _ui8Buttons The buttons (LSN_INPUT_BITS).
+		 **/
+		virtual void									SetPlayback( bool _bActive, uint8_t _ui8Buttons ) {
+			m_bPlayback = _bActive;
+			m_ui8PlaybackButtons = _ui8Buttons;
+		}
+
+		/**
 		 * Applies controller configurations to the perpheral.
 		 * 
 		 * \param _ieConfig The configuration to apply.  [LSN_IS_INPUT_SETS] configurations, [LSN_B_TOTAL] buttons.
@@ -181,6 +193,10 @@ namespace lsn {
 		bool											m_bFamicomController2 = false;
 		/** The state of the microphone as of the last strobe (second controller of a Famicom only). */
 		bool											m_bMicrophone = false;
+		/** The buttons of the input-playback file. */
+		uint8_t											m_ui8PlaybackButtons = 0;
+		/** Input playback is active. */
+		bool											m_bPlayback = false;
 
 
 		// == Functions.

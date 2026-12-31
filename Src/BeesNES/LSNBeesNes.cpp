@@ -1399,6 +1399,7 @@ namespace lsn {
 	 **/
 	void CBeesNes::CloseRom() {
 		CMhsXExports::LSN_DEBUG_LOCK dlLock;
+		m_impMoviePlayer.Stop();
 		// The cheat trampolines call the mapper's read functions; take them off the bus before the mapper goes away.
 		m_cmCheatManager.RemoveFromBus();
 		m_cmCheatManager.SetRunningRom( 0, std::u16string() );
@@ -1578,6 +1579,11 @@ namespace lsn {
 			for ( auto & upThis : m_vPeripherals ) {
 				if ( upThis.get() ) { upThis->SetFrame( ui64Frame ); }
 			}
+			const bool bPlayback = m_impMoviePlayer.IsActive() && m_psbSystem;
+			const uint64_t ui64VBlank = bPlayback ? m_psbSystem->GetVBlankCount() : 0;
+			for ( size_t I = 0; I < m_vPeripherals.size(); ++I ) {
+				if ( m_vPeripherals[I].get() ) { m_vPeripherals[I]->SetPlayback( bPlayback, bPlayback ? m_impMoviePlayer.Buttons( ui64VBlank, I ) : 0 ); }
+			}
 		}
 		if LSN_LIKELY( m_vPeripherals.size() > 0 && m_vPeripherals[0].get() ) {
 			m_vPeripherals[0]->Write( _ui8Value, _bPoll );
@@ -1592,6 +1598,115 @@ namespace lsn {
 				if ( m_vPeripherals[I].get() ) { m_vPeripherals[I]->Write( _ui8Value, _bPoll ); }
 			}
 		}
+	}
+
+	/**
+	 * Starts playing an input-playback file:  power-cycles the console and sets its RAM first if asked, and starts recording a video if
+	 *	asked (the recording stops by itself when the movie ends).  Must be called while the emulation thread is stopped, from the thread
+	 *	that calls Render().
+	 *
+	 * \param _imMovie The movie to play.  It is moved into the player.
+	 * \param _imoOptions How to play it.
+	 * \param _wsError Receives an error message on failure.
+	 * \return Returns true if playback started.  If only the recording failed to start, playback has still started.
+	 **/
+	bool CBeesNes::StartInputMovie( CInputMovie &&_imMovie, const LSN_INPUT_MOVIE_OPTIONS &_imoOptions, std::wstring &_wsError ) {
+		_wsError.clear();
+		if ( !m_psbSystem || !m_psbSystem->IsRomLoaded() ) {
+			_wsError = LSN_LSTR( LSN_IM_NO_ROM );
+			return false;
+		}
+		StopInputMovie();
+		try {
+			m_vInputMovieRam = _imoOptions.vCustomPattern;
+		}
+		catch ( ... ) {
+			_wsError = LSN_LSTR( LSN_OUT_OF_MEMORY );
+			return false;
+		}
+		m_rpInputMovieRam = _imoOptions.rpRamPattern;
+		try {
+			if ( m_vPeripherals.size() < 2 ) { m_vPeripherals.resize( 2 ); }
+			for ( size_t I = 0; I < 2; ++I ) {
+				if ( !m_vPeripherals[I].get() ) { m_vPeripherals[I] = std::make_unique<CStdController>(); }
+			}
+		}
+		catch ( ... ) {
+			_wsError = LSN_LSTR( LSN_OUT_OF_MEMORY );
+			return false;
+		}
+
+		uint8_t ui8First = 0;
+		if ( _imMovie.Frames().size() && _imMovie.CommandDelay() == 0 ) { ui8First = _imMovie.Frames()[0].ui8Commands; }
+		if ( _imoOptions.bFromPowerOn || (ui8First & CInputMovie::LSN_C_POWER) ) {
+			PowerCycle();
+			SetCpuRam( m_rpInputMovieRam, m_vInputMovieRam );
+		}
+		else if ( ui8First & CInputMovie::LSN_C_RESET ) {
+			ResetRom();
+		}
+		m_abInputMovieEnded = false;
+		m_impMoviePlayer.Start( std::move( _imMovie ), m_psbSystem->GetVBlankCount(), _imoOptions.i32FrameOffset );
+
+		if ( _imoOptions.bRecordVideo && !m_veExporter.IsActive() ) {
+			if ( !StartVideoExport( _wsError, true ) ) { return true; }
+		}
+		return true;
+	}
+
+	/**
+	 * Stops playing an input-playback file.  The controllers go back to the host's inputs.  A recording started with the movie is not
+	 *	stopped; call StopVideoExport() for that (InputMovieOwnsExport() tells whether it was started with the movie).
+	 **/
+	void CBeesNes::StopInputMovie() {
+		m_impMoviePlayer.Stop();
+	}
+
+	/**
+	 * Called on the emulation thread by the display host at the end of each frame's picture (from its Swap()).  Ends playback at the
+	 *	end of the movie and asks the system to stop ticking if a Reset or Power command is due at the next vertical blank.
+	 **/
+	void CBeesNes::InputMovieFrameEnd() {
+		if ( !m_impMoviePlayer.IsActive() || !m_psbSystem ) { return; }
+		bool bEnded = false;
+		const uint8_t ui8Commands = m_impMoviePlayer.FrameEnd( m_psbSystem->GetVBlankCount(), bEnded );
+		if ( bEnded ) {
+			m_impMoviePlayer.Stop();
+			if ( m_bInputMovieOwnsExport ) { m_aui64InputMovieExportEnd = m_psbSystem->GetPpuFrameCount() + 1; }
+			m_abInputMovieEnded = true;
+			return;
+		}
+		if ( ui8Commands ) { m_psbSystem->EndTickEarly(); }
+	}
+
+	/**
+	 * Called on the emulation thread before each Tick() of the system:  carries out a Reset or Power command found by
+	 *	InputMovieFrameEnd().
+	 **/
+	void CBeesNes::InputMovieTick() {
+		if LSN_LIKELY( !m_impMoviePlayer.IsActive() ) { return; }
+		const uint8_t ui8Commands = m_impMoviePlayer.TakePending();
+		if ( ui8Commands & CInputMovie::LSN_C_POWER ) {
+			PowerCycle();
+			SetCpuRam( m_rpInputMovieRam, m_vInputMovieRam );
+			m_impMoviePlayer.PoweredOn();
+		}
+		else if ( ui8Commands & CInputMovie::LSN_C_RESET ) {
+			ResetRom();
+		}
+	}
+
+	/**
+	 * Sets the CPU's internal RAM to a pattern.
+	 *
+	 * \param _rpPattern The pattern.
+	 * \param _vCustom The bytes of CInputMovie::LSN_RP_CUSTOM.
+	 **/
+	void CBeesNes::SetCpuRam( CInputMovie::LSN_RAM_PATTERN _rpPattern, const std::vector<uint8_t> &_vCustom ) {
+		if ( _rpPattern == CInputMovie::LSN_RP_EMULATOR ) { return; }
+		uint8_t ui8Ram[LSN_INTERNAL_RAM];
+		CInputMovie::FillRam( ui8Ram, sizeof( ui8Ram ), _rpPattern, _vCustom );
+		CSystemBase::CpuBus()->CopyToMemory( ui8Ram, uint32_t( sizeof( ui8Ram ) ), 0 );
 	}
 
 	 /**
@@ -2109,7 +2224,7 @@ namespace lsn {
 	 * \param _wsError Receives an error message on failure.
 	 * \return Returns true if exporting started.
 	 **/
-	bool CBeesNes::StartVideoExport( std::wstring &_wsError ) {
+	bool CBeesNes::StartVideoExport( std::wstring &_wsError, bool _bForInputMovie ) {
 		_wsError.clear();
 		if ( m_veExporter.IsActive() ) { return true; }
 
@@ -2135,8 +2250,14 @@ namespace lsn {
 		}
 		m_ui64ExportSubmitted = 0;
 		m_bExportVideoStarted = false;
+		if ( _bForInputMovie ) {
+			m_scExportStart = LSN_VIDEO_EXPORT_OPTIONS::LSN_VSC_NONE;
+			m_ecExportEnd = LSN_VIDEO_EXPORT_OPTIONS::LSN_VEC_NONE;
+		}
 		m_abExportStarted = m_scExportStart == LSN_VIDEO_EXPORT_OPTIONS::LSN_VSC_NONE;
 		m_abExportEndReached = false;
+		m_aui64InputMovieExportEnd = ~0ULL;
+		m_bInputMovieOwnsExport = _bForInputMovie;
 
 		if ( !m_veExporter.Start( veoOptions, CVideoExporter::RegionFrameRate( m_pmSystem ), AudioOutputHz(),
 			ExportMoviePath, this, _wsError ) ) { return false; }
@@ -2322,6 +2443,10 @@ namespace lsn {
 	 **/
 	bool CBeesNes::ExportFrameWanted( uint64_t _ui64Frame ) {
 		if ( m_abExportEndReached ) { return false; }
+		if ( _ui64Frame >= m_aui64InputMovieExportEnd ) {
+			m_abExportEndReached = true;
+			return false;
+		}
 		if ( !m_bExportVideoStarted ) {
 			// The emulation thread decides when the start frame has been reached (it discards the audio until then).  A GPU capture
 			//	that arrives a frame late can belong to the frame before the start frame, so the frame number is checked too.

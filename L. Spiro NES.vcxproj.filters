@@ -337,6 +337,18 @@
     <Filter Include="Source Files\Windows\VideoRecording">
       <UniqueIdentifier>{bbcbcf51-2937-423c-95af-4c4ae20f3dd0}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\Movie">
+      <UniqueIdentifier>{0f08f5b7-e332-4d1c-ba84-88d31a8436f2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Movie">
+      <UniqueIdentifier>{a75845ed-e425-45ca-8344-6e33fdae362d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Windows\InputMovie">
+      <UniqueIdentifier>{e1bb7b7a-7fb1-488a-a3d7-5dbd9dc1d064}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Windows\InputMovie">
+      <UniqueIdentifier>{bfa74b80-6c76-4a08-9b0f-89d953617160}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Header Files\Video">
       <UniqueIdentifier>{94a27916-a589-40ac-94e6-87bb191e890e}</UniqueIdentifier>
     </Filter>
@@ -1737,6 +1749,18 @@
     <ClInclude Include="Src\Windows\Cheats\LSNCheatsWindowLayout.h">
       <Filter>Header Files\Windows\Cheats</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Movie\LSNInputMovie.h">
+      <Filter>Header Files\Movie</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Movie\LSNInputMoviePlayer.h">
+      <Filter>Header Files\Movie</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Windows\InputMovie\LSNInputMovieWindow.h">
+      <Filter>Header Files\Windows\InputMovie</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Windows\InputMovie\LSNInputMovieWindowLayout.h">
+      <Filter>Header Files\Windows\InputMovie</Filter>
+    </ClInclude>
     <ClInclude Include="Src\Windows\VideoRecording\LSNVideoRecordingWindow.h">
       <Filter>Header Files\Windows\VideoRecording</Filter>
     </ClInclude>
@@ -2446,6 +2470,15 @@
     </ClCompile>
     <ClCompile Include="Src\Windows\Cheats\LSNCheatsWindowLayout.cpp">
       <Filter>Source Files\Windows\Cheats</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Movie\LSNInputMovie.cpp">
+      <Filter>Source Files\Movie</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Windows\InputMovie\LSNInputMovieWindow.cpp">
+      <Filter>Source Files\Windows\InputMovie</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Windows\InputMovie\LSNInputMovieWindowLayout.cpp">
+      <Filter>Source Files\Windows\InputMovie</Filter>
     </ClCompile>
     <ClCompile Include="Src\Windows\VideoRecording\LSNVideoRecordingWindow.cpp">
       <Filter>Source Files\Windows\VideoRecording</Filter>

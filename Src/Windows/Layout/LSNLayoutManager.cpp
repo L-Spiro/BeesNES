@@ -16,6 +16,7 @@
 #include "../Cheats/LSNCheatEditWindow.h"
 #include "../Cheats/LSNCheatsWindow.h"
 #include "../Input/LSNControllerSetupWindow.h"
+#include "../InputMovie/LSNInputMovieWindow.h"
 #include "../Input/LSNInputConfigurePage.h"
 #include "../Input/LSNInputWindow.h"
 #include "../Input/LSNStdControllerPage.h"
@@ -133,6 +134,9 @@ namespace lsn {
 
 			case LSN_LT_VIDEO_RECORDING_DIALOG : {
 				return new CVideoRecordingWindow( _wlLayout, _pwParent,  _bCreateWidget, _hMenu, _ui64Data );
+			}
+			case LSN_LT_INPUT_MOVIE_DIALOG : {
+				return new CInputMovieWindow( _wlLayout, _pwParent,  _bCreateWidget, _hMenu, _ui64Data );
 			}
 
 			case LSN_LT_VIDEO_OPTIONS_DIALOG : {

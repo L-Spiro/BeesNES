@@ -182,6 +182,10 @@
 #define LSN_TOOLS_OPEN_SIGNALS_FOLDER										&Open Signals Folder
 #define LSN_TOOLS_OPEN_BEESNES_FOLDER										Open &BeesNES Folder
 #define LSN_TOOLS_RECORDING_SETTINGS										Recording S&ettings\u2026								// Recording Settings...
+#define LSN_TOOLS_INPUT_PLAYBACK											&Input Playback
+#define LSN_TOOLS_PLAY_INPUT_MOVIE											&Play Input Movie\u2026
+#define LSN_TOOLS_STOP_INPUT_MOVIE											&Stop Playback
+#define LSN_TOOLS_BROWSE_TAS_MOVIES											&Find Movies on TASVideos\u2026
 
 // Main menu.
 #define LSN_SELECT_ROM														Select ROM
@@ -1073,6 +1077,56 @@
 #define LSN_VE_FFMPEG_PATH_INVALID										FFmpeg could not be found at \u201C{}\u201D.  Check the FFmpeg path in the video recording settings.
 
 // Video recording settings.
+#define LSN_IM_TITLE														Play Input Movie
+#define LSN_IM_MOVIE														Movie
+#define LSN_IM_FILE_														File:
+#define LSN_IM_BROWSE														Browse\u2026
+#define LSN_IM_FIND_MOVIES													TASVideos\u2026
+#define LSN_IM_FILE_TYPES													Input Movies (*.fm2, *.fcm, *.bk2, *.mmo)\0*.fm2;*.fcm;*.bk2;*.mmo\0All Files (*.*)\0*.*\0\0
+#define LSN_IM_FILE_TYPES_PORTABLE											Input Movies (fm2, fcm, bk2, mmo)
+#define LSN_IM_INFO_NONE													Choose an FCEUX (.fm2), FCE Ultra (.fcm), BizHawk (.bk2), or Mesen (.mmo) movie.
+#define LSN_IM_INFO_FORMAT													Format:
+#define LSN_IM_INFO_LENGTH													Length:
+#define LSN_IM_INFO_FRAMES													{} frames ({})
+#define LSN_IM_INFO_ROM														ROM:
+#define LSN_IM_INFO_AUTHOR													Author:
+#define LSN_IM_INFO_EMULATOR												Made with:
+#define LSN_IM_INFO_RERECORDS												Rerecords:
+#define LSN_IM_INFO_REGION													Region:
+#define LSN_IM_INFO_RESETS													Resets/power cycles:
+#define LSN_IM_PLAYBACK														Playback
+#define LSN_IM_START_														Start:
+#define LSN_IM_FROM_POWER_ON												From power-on (power-cycles the console)
+#define LSN_IM_FROM_CURRENT													From the current frame
+#define LSN_IM_RAM_															RAM at power-on:
+#define LSN_IM_RAM_EMULATOR													As BeesNES powers it on
+#define LSN_IM_RAM_FCEUX													00 00 00 00 FF FF FF FF (FCEUX, BizHawk)
+#define LSN_IM_RAM_FCEUX_INVERTED											FF FF FF FF 00 00 00 00
+#define LSN_IM_RAM_ZEROS													All $00
+#define LSN_IM_RAM_ONES														All $FF
+#define LSN_IM_RAM_RANDOM													Random
+#define LSN_IM_RAM_CUSTOM													Custom pattern
+#define LSN_IM_PATTERN_														Pattern:
+#define LSN_IM_PATTERN_CUE													Hexadecimal bytes, such as 00 FF 00 FF
+#define LSN_IM_OFFSET_														Input offset:
+#define LSN_IM_OFFSET_CUE													0 (frames; positive delays the input)
+#define LSN_IM_RECORD														Record a video while playing (stops by itself when the movie ends)
+#define LSN_IM_PLAY															Play
+#define LSN_IM_NO_ROM														Load the game before playing an input movie.
+#define LSN_IM_E_NO_FILE													Choose a movie file.
+#define LSN_IM_E_OPEN														The movie file could not be read.
+#define LSN_IM_E_UNKNOWN_FORMAT												The file is not an FCEUX (.fm2), FCE Ultra (.fcm), BizHawk (.bk2), or Mesen (.mmo) movie.
+#define LSN_IM_E_BAD_FILE													The movie file is damaged or has no input log.
+#define LSN_IM_E_NO_FRAMES													The movie holds no input.
+#define LSN_IM_E_SAVESTATE													The movie starts from a save state (or saved battery RAM), which BeesNES cannot load.  Only movies that start from power-on can be played.
+#define LSN_IM_E_BINARY														Binary FM2 movies are not supported.  Save the movie as text in FCEUX first.
+#define LSN_IM_E_CONSOLE													The movie is not for the NES or Famicom.
+#define LSN_IM_E_DEVICE														The movie uses something other than standard controllers in ports 1 and 2 (such as a Zapper or a Four Score), which is not supported.
+#define LSN_IM_E_FDS														Famicom Disk System movies are not supported.
+#define LSN_IM_E_FCM_VERSION												This FCM movie uses the first version of the format (FCE Ultra 0.98.11 and earlier), which is not supported.
+#define LSN_IM_E_PATTERN													The custom RAM pattern must be 1 to 2048 hexadecimal bytes, such as 00 FF.
+#define LSN_IM_E_OFFSET														The input offset must be a whole number from -600 to 600.
+
 #define LSN_VR_TITLE													Video-Recording Settings
 #define LSN_VR_OUTPUT													Output
 #define LSN_VR_FOLDER_													Folder:

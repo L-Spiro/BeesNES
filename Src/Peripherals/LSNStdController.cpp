@@ -35,6 +35,11 @@ namespace lsn {
 		if ( m_bStrobe ) {
 			m_ui8Status = 0;
 			m_bMicrophone = false;
+			if ( m_bPlayback ) {
+				m_ui8Status = m_ui8PlaybackButtons;
+				if ( m_bFamicomController2 ) { m_ui8Status &= ~uint8_t( LSN_IB_START | LSN_IB_SELECT ); }
+				return;
+			}
 			if ( !m_bPoll ) { return; }
 
 			{

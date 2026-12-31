@@ -198,6 +198,11 @@ namespace lsn {
 			LSN_MWMI_SIGNAL_MENU,
 			LSN_MWMI_TOOLS_OPEN_SIGNALS_FOLDER,
 			LSN_MWMI_TOOLS_OPEN_DATA_FOLDER,
+			LSN_MWMI_TOOLS_INPUT_PLAYBACK,
+			LSN_MWMI_INPUT_PLAYBACK_MENU,
+			LSN_MWMI_TOOLS_PLAY_INPUT_MOVIE,
+			LSN_MWMI_TOOLS_STOP_INPUT_MOVIE,
+			LSN_MWMI_TOOLS_BROWSE_TAS_MOVIES,
 
 			LSN_MWMI_HELP_ABOUT,
 
@@ -291,6 +296,8 @@ namespace lsn {
 		static LSW_MENU_ITEM					m_miScreenshotMenu[];
 		/** PPU Signal sub-menu. */
 		static LSW_MENU_ITEM					m_miSignalMenu[];
+		/** Input Playback sub-menu. */
+		static LSW_MENU_ITEM					m_miInputPlaybackMenu[];
 
 		/** Menus. */
 		static LSW_MENU_LAYOUT					m_miMenus[];

@@ -846,6 +846,9 @@ namespace lsn {
 			LSN_C_OPEN_SCREENSHOTS_FOLDER,														/**< Tools > Screenshot > Open Screenshots Folder. */
 			LSN_C_OPEN_SIGNALS_FOLDER,															/**< Tools > PPU Signal > Open Signals Folder. */
 			LSN_C_OPEN_DATA_FOLDER,																/**< Tools > Open BeesNES Folder. */
+			LSN_C_PLAY_INPUT_MOVIE,																/**< Tools > Input Playback > Play Input Movie. */
+			LSN_C_STOP_INPUT_MOVIE,																/**< Tools > Input Playback > Stop Playback. */
+			LSN_C_FIND_MOVIES,																	/**< Tools > Input Playback > Find Movies on TASVideos. */
 			LSN_C_SIZE_BASE									= 100,								/**< Options > Video Size (+ the index into m_siSizes). */
 			LSN_C_FILTER_BASE								= 200,								/**< Options > Video Filter (+ the filter). */
 			LSN_C_RECENT_BASE								= 300,								/**< File > Open Recent (+ the index into the recent files). */
@@ -978,6 +981,10 @@ namespace lsn {
 		bool											m_bRunning = false;
 		/** Set while a recording that ended by itself is being stopped (the error message keeps the application updated). */
 		bool											m_bStoppingRecording = false;
+		/** How the last input movie was played. */
+		LSN_INPUT_MOVIE_OPTIONS							m_imoInputMovie;
+		/** The UTF-8 path of the last input movie played. */
+		std::string										m_sInputMoviePath;
 		/** Print the frame rate. */
 		bool											m_bShowFps = false;
 		/** When the frame rate was last printed. */
@@ -1270,6 +1277,14 @@ namespace lsn {
 					miSignal.vSub.push_back( miSep );
 					miSignal.vSub.push_back( aItem( CPortableStrings::m_pcOpenSignalsFolder, LSN_C_OPEN_SIGNALS_FOLDER ) );
 					vRet.push_back( miSignal );
+					LSN_MENU_ITEM miPlayback = aItem( CPortableStrings::m_pcImInputPlayback, 0 );
+					miPlayback.vSub.push_back( aItem( CPortableStrings::m_pcImPlayInputMovie, LSN_C_PLAY_INPUT_MOVIE ) );
+					miPlayback.vSub.back().bEnabled = m_ppeEmu->IsRomLoaded();
+					miPlayback.vSub.push_back( aItem( CPortableStrings::m_pcImStopPlayback, LSN_C_STOP_INPUT_MOVIE ) );
+					miPlayback.vSub.back().bEnabled = m_ppeEmu->IsPlayingInputMovie();
+					miPlayback.vSub.push_back( miSep );
+					miPlayback.vSub.push_back( aItem( CPortableStrings::m_pcImFindMoviesMenu, LSN_C_FIND_MOVIES ) );
+					vRet.push_back( miPlayback );
 					vRet.push_back( miSep );
 					vRet.push_back( aItem( CPortableStrings::m_pcOpenBeesNesFolder, LSN_C_OPEN_DATA_FOLDER ) );
 					break;
@@ -1417,6 +1432,20 @@ namespace lsn {
 					ShowVideoRecordingSettings();
 					break;
 				}
+				case LSN_C_PLAY_INPUT_MOVIE : {
+					ShowPlayInputMovie();
+					break;
+				}
+				case LSN_C_STOP_INPUT_MOVIE : {
+					std::string sError;
+					m_ppeEmu->StopInputMovie( sError );
+					if ( sError.size() ) { ShowError( CPortableStrings::m_pcVeTitle, sError ); }
+					break;
+				}
+				case LSN_C_FIND_MOVIES : {
+					OpenWith( "https://tasvideos.org/Movies-NES" );
+					break;
+				}
 				case LSN_C_SCREENSHOT : {
 					m_ppeEmu->TakeScreenshot();
 					break;
@@ -1557,8 +1586,17 @@ namespace lsn {
 				sFolder.assign( u8Folder.begin(), u8Folder.end() );
 			}
 			catch ( ... ) { return; }
+			OpenWith( sFolder );
+		}
+
+		/**
+		 * Opens a folder or web address with the desktop's default program (xdg-open).
+		 *
+		 * \param _sTarget The UTF-8 folder or web address.
+		 */
+		void											OpenWith( std::string _sTarget ) {
 			char szProgram[] = "xdg-open";
-			char * ppcArgs[] = { szProgram, sFolder.data(), nullptr };
+			char * ppcArgs[] = { szProgram, _sTarget.data(), nullptr };
 			pid_t pPid = 0;
 			if ( ::posix_spawnp( &pPid, szProgram, nullptr, nullptr, ppcArgs, environ ) != 0 ) { return; }
 			try {
@@ -1568,6 +1606,33 @@ namespace lsn {
 				} ).detach();
 			}
 			catch ( ... ) {}
+		}
+
+		/**
+		 * Shows the Play Input Movie dialog and starts playing the chosen movie (and recording a video of it if asked).  Any error is shown
+		 *	in a message box.
+		 */
+		void											ShowPlayInputMovie() {
+			if ( !m_ppeEmu->IsRomLoaded() ) {
+				ShowError( CPortableStrings::m_pcImTitle, CPortableStrings::m_pcImNoRom );
+				return;
+			}
+			CLinuxInputDialogs::LSN_CONTEXT cContext;
+			cContext.pdDisplay = m_lwWindow.Disp();
+			cContext.wParent = m_lwWindow.Wnd();
+			cContext.pfFont = &m_lwWindow.Font();
+			cContext.pcmManager = &m_cmControllers;
+			cContext.ptpPatterns = &m_ppeEmu->TurboPatterns();
+			cContext.fAppIdle = [this]() { Idle(); };
+			cContext.fOther = [this]( XEvent &_eOther ) { OtherEvent( _eOther ); };
+			cContext.fOpenFile = []( const std::string &_sTitle, const std::string &_sFilter, const std::string &_sPatterns, const std::string &_sFolder ) {
+				return AskForFile( _sTitle, _sFilter, _sPatterns, _sFolder, std::string(), false );
+			};
+			CInputMovie imMovie;
+			if ( !CLinuxInputDialogs::ShowPlayInputMovie( cContext, m_imoInputMovie, m_sInputMoviePath, imMovie ) ) { return; }
+			std::string sError;
+			const bool bOk = m_ppeEmu->StartInputMovie( std::move( imMovie ), m_imoInputMovie, sError );
+			if ( sError.size() ) { ShowError( bOk ? CPortableStrings::m_pcVeTitle : CPortableStrings::m_pcImTitle, sError ); }
 		}
 
 		/**

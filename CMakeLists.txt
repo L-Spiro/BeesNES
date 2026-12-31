@@ -157,6 +157,7 @@ set( LSN_CORE_SOURCES
 	Src/LibPng/pngwtran.c
 	Src/LibPng/pngwutil.c
 	Src/MiniZ/miniz.c
+	Src/Movie/LSNInputMovie.cpp
 	Src/OS/LSNFeatureSet.cpp
 	Src/Options/LSNVideoOptionsFields.cpp
 	Src/Options/LSNVideoSettingsIo.cpp

@@ -479,6 +479,49 @@ namespace lsn {
 		static const char * const							m_pcOpenBeesNesFolder;									/**< The localized text "Open BeesNES Folder". */
 		static const char * const							m_pcVeTitle;								/**< The localized text "Video Export". */
 		static const char * const							m_pcVrTitle;								/**< The localized text "Video-Recording Settings". */
+		static const char * const							m_pcImInputPlayback;							/**< The localized text "Input Playback". */
+		static const char * const							m_pcImPlayInputMovie;						/**< The localized text "Play Input Movie…". */
+		static const char * const							m_pcImStopPlayback;							/**< The localized text "Stop Playback". */
+		static const char * const							m_pcImFindMoviesMenu;						/**< The localized text "Find Movies on TASVideos…". */
+		static const char * const							m_pcImTitle;									/**< The localized text "Play Input Movie". */
+		static const char * const							m_pcImMovie;									/**< The localized text "Movie". */
+		static const char * const							m_pcImFile;									/**< The localized text "File:". */
+		static const char * const							m_pcImBrowse;								/**< The localized text "Browse…". */
+		static const char * const							m_pcImFindMovies;							/**< The localized text "TASVideos…". */
+		static const char * const							m_pcImFileTypes;								/**< The localized text "Input Movies (fm2, fcm, bk2, mmo)". */
+		static const char * const							m_pcImInfoNone;								/**< The localized text "Choose an FCEUX (.fm2), FCE Ultra (.fcm), BizHawk (.bk2), or Mesen (.mmo) movie.". */
+		static const char * const							m_pcImPlayback;								/**< The localized text "Playback". */
+		static const char * const							m_pcImStart;									/**< The localized text "Start:". */
+		static const char * const							m_pcImFromPowerOn;							/**< The localized text "From power-on (power-cycles the console)". */
+		static const char * const							m_pcImFromCurrent;							/**< The localized text "From the current frame". */
+		static const char * const							m_pcImRam;									/**< The localized text "RAM at power-on:". */
+		static const char * const							m_pcImRamEmulator;							/**< The localized text "As BeesNES powers it on". */
+		static const char * const							m_pcImRamFceux;								/**< The localized text "00 00 00 00 FF FF FF FF (FCEUX, BizHawk)". */
+		static const char * const							m_pcImRamFceuxInverted;						/**< The localized text "FF FF FF FF 00 00 00 00". */
+		static const char * const							m_pcImRamZeros;								/**< The localized text "All $00". */
+		static const char * const							m_pcImRamOnes;								/**< The localized text "All $FF". */
+		static const char * const							m_pcImRamRandom;								/**< The localized text "Random". */
+		static const char * const							m_pcImRamCustom;								/**< The localized text "Custom pattern". */
+		static const char * const							m_pcImPattern;								/**< The localized text "Pattern:". */
+		static const char * const							m_pcImPatternCue;							/**< The localized text "Hexadecimal bytes, such as 00 FF 00 FF". */
+		static const char * const							m_pcImOffset;								/**< The localized text "Input offset:". */
+		static const char * const							m_pcImOffsetCue;								/**< The localized text "0 (frames; positive delays the input)". */
+		static const char * const							m_pcImRecord;								/**< The localized text "Record a video while playing (stops by itself when the movie ends)". */
+		static const char * const							m_pcImPlay;									/**< The localized text "Play". */
+		static const char * const							m_pcImNoRom;									/**< The localized text "Load the game before playing an input movie.". */
+		static const char * const							m_pcImENoFile;								/**< The localized text "Choose a movie file.". */
+		static const char * const							m_pcImEOpen;									/**< The localized text "The movie file could not be read.". */
+		static const char * const							m_pcImEUnknownFormat;						/**< The localized text "The file is not a supported movie.". */
+		static const char * const							m_pcImEBadFile;								/**< The localized text "The movie file is damaged or has no input log.". */
+		static const char * const							m_pcImENoFrames;								/**< The localized text "The movie holds no input.". */
+		static const char * const							m_pcImESavestate;							/**< The localized text "The movie starts from a save state.". */
+		static const char * const							m_pcImEBinary;								/**< The localized text "Binary FM2 movies are not supported.". */
+		static const char * const							m_pcImEConsole;								/**< The localized text "The movie is not for the NES or Famicom.". */
+		static const char * const							m_pcImEDevice;								/**< The localized text "The movie uses unsupported devices.". */
+		static const char * const							m_pcImEFcmVersion;							/**< The localized text "This FCM movie uses the first version of the format…". */
+		static const char * const							m_pcImEFds;									/**< The localized text "Famicom Disk System movies are not supported.". */
+		static const char * const							m_pcImEPattern;								/**< The localized text "The custom RAM pattern is invalid.". */
+		static const char * const							m_pcImEOffset;								/**< The localized text "The input offset is invalid.". */
 		static const char * const							m_pcVrOutput;								/**< The localized text "Output". */
 		static const char * const							m_pcVrFolder;								/**< The localized text "Folder:". */
 		static const char * const							m_pcVrFfmpeg;								/**< The localized text "FFmpeg:". */
