@@ -1237,6 +1237,9 @@ namespace lsn {
 				lsw::CBase::MessageBoxError( Wnd(), LSN_LSTR( LSN_FAILED_TO_CREATE_DIRECTORIES ), LSN_LSTR( LSN_ERROR ) );
 				return;
 			}
+			if ( !m_pwewoOptions->wsLastCharacteristicsFolder.empty() && std::filesystem::is_directory( m_pwewoOptions->wsLastCharacteristicsFolder, ecErr ) ) {
+				wsFolder = m_pwewoOptions->wsLastCharacteristicsFolder;
+			}
 
 			OPENFILENAMEW ofnOpenFile = { sizeof( ofnOpenFile ) };
 			std::wstring wsFileName;
@@ -1253,6 +1256,7 @@ namespace lsn {
 
 			auto pPath = std::filesystem::path( ofnOpenFile.lpstrFile );
 			if ( !pPath.has_extension() ) { pPath += L".bwc"; }
+			m_pwewoOptions->wsLastCharacteristicsFolder = pPath.parent_path().wstring();
 
 			CStdFile sfFile;
 			if ( !sfFile.Create( pPath.generic_u16string().c_str() ) ) {
@@ -1303,6 +1307,10 @@ namespace lsn {
 #define LSN_FILE_OPEN_FORMAT				LSN_LSTR( LSN_WE_CHAR_FILES ) LSN_LSTR( LSN_ALL_FILES___________ ) L"\0"
 		try {
 			std::wstring wsFolder = CharacteristicsFolder();
+			std::error_code ecErr;
+			if ( !m_pwewoOptions->wsLastCharacteristicsFolder.empty() && std::filesystem::is_directory( m_pwewoOptions->wsLastCharacteristicsFolder, ecErr ) ) {
+				wsFolder = m_pwewoOptions->wsLastCharacteristicsFolder;
+			}
 			OPENFILENAMEW ofnOpenFile = { sizeof( ofnOpenFile ) };
 			std::wstring wsFileName;
 			wsFileName.resize( 0xFFFF + 2 );
@@ -1316,6 +1324,7 @@ namespace lsn {
 			if ( !::GetOpenFileNameW( &ofnOpenFile ) ) { return; }
 
 			auto pPath = std::filesystem::path( ofnOpenFile.lpstrFile );
+			m_pwewoOptions->wsLastCharacteristicsFolder = pPath.parent_path().wstring();
 			CStdFile sfFile;
 			if ( !sfFile.Open( pPath.generic_u16string().c_str() ) ) {
 				lsw::CBase::MessageBoxError( Wnd(), LSN_LSTR( LSN_FAILED_TO_OPEN_FILE ), LSN_LSTR( LSN_ERROR ) );

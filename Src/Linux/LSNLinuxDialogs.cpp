@@ -3766,10 +3766,11 @@ namespace lsn {
 	 * \param _cContext The application context.
 	 * \param _imoOptions The playback options to edit.  They are changed only if Play is pressed.
 	 * \param _sPath The UTF-8 path of the movie.  It is changed only if Play is pressed.
+	 * \param _sFolder The UTF-8 folder in which Browse starts.  It is changed whenever a movie is chosen.
 	 * \param _imMovie Receives the loaded movie if Play is pressed.
 	 * \return Returns true if Play was pressed.
 	 */
-	bool CLinuxInputDialogs::ShowPlayInputMovie( const LSN_CONTEXT &_cContext, LSN_INPUT_MOVIE_OPTIONS &_imoOptions, std::string &_sPath, CInputMovie &_imMovie ) {
+	bool CLinuxInputDialogs::ShowPlayInputMovie( const LSN_CONTEXT &_cContext, LSN_INPUT_MOVIE_OPTIONS &_imoOptions, std::string &_sPath, std::string &_sFolder, CInputMovie &_imMovie ) {
 		constexpr int iM = CPortableInputLayouts::LSN_M;
 		constexpr int iTitle = CPortableInputLayouts::LSN_TITLE;
 		constexpr int iCtrl = CPortableInputLayouts::LSN_CTRL;
@@ -3901,9 +3902,11 @@ namespace lsn {
 						std::string sCur = Trim( pcFile->sText );
 						if ( sCur.size() ) { sFolder = std::filesystem::path( sCur ).parent_path().string(); }
 					}
+					if ( sFolder.empty() ) { sFolder = _sFolder; }
 					const std::string sFile = _cContext.fOpenFile( CPortableStrings::m_pcImTitle, CPortableStrings::m_pcImFileTypes,
 						"*.fm2 *.FM2 *.fcm *.FCM *.bk2 *.BK2 *.mmo *.MMO", sFolder );
 					if ( sFile.size() ) {
+						_sFolder = std::filesystem::path( sFile ).parent_path().string();
 						dDlg.SetText( LSN_PIM_FILE, sFile );
 						aLoad( sFile, true );
 					}
@@ -3955,6 +3958,7 @@ namespace lsn {
 					imoNew.bRecordVideo = pcRecord && pcRecord->bChecked;
 					_imoOptions = std::move( imoNew );
 					_sPath = sFile;
+					_sFolder = std::filesystem::path( sFile ).parent_path().string();
 					_imMovie = std::move( imMovie );
 					bOk = true;
 					dDlg.End( 1 );

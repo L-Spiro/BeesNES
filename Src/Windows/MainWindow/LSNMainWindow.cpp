@@ -2628,7 +2628,7 @@ namespace lsn {
 			return;
 		}
 		CInputMovie imMovie;
-		if ( !CInputMovieWindowLayout::CreateInputMovieDialog( this, m_imoInputMovie, m_wsInputMoviePath, imMovie ) ) { return; }
+		if ( !CInputMovieWindowLayout::CreateInputMovieDialog( this, m_imoInputMovie, m_wsInputMoviePath, m_bnEmulator.Options().wsInputMovieFolder, imMovie ) ) { return; }
 
 		bool bWasRunning = m_ptThread.get() != nullptr;
 		StopThread();

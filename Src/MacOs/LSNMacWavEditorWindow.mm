@@ -1691,7 +1691,8 @@ static LSNWavEditorDialog * g_pwedOpen = nil;
 	NSString * psWav = Ns( sWav );
 	popPanel.title = [NSString stringWithFormat:@"%@:  %@", Loc( CPortableStrings::m_pcWeAddMetadata ), psWav.lastPathComponent];
 	popPanel.allowedFileTypes = @[ @"txt", @"TXT" ];
-	popPanel.directoryURL = [NSURL fileURLWithPath:psWav.stringByDeletingLastPathComponent];
+	const std::string sFolder = m_wemModel.MetadataFolder( sWav );
+	popPanel.directoryURL = sFolder.size() ? [NSURL fileURLWithPath:Ns( sFolder )] : [NSURL fileURLWithPath:psWav.stringByDeletingLastPathComponent];
 	if ( [popPanel runModal] != NSModalResponseOK || !popPanel.URL.path ) { return; }
 	if ( !m_wemModel.SetMetadata( Str( popPanel.URL.path ) ) ) {
 		ShowMessage( CPortableStrings::m_pcError, CPortableStrings::m_pcWeAddMetaFailed, true );
@@ -1753,7 +1754,8 @@ static LSNWavEditorDialog * g_pwedOpen = nil;
 	pspPanel.canCreateDirectories = YES;
 	std::error_code ecErr;
 	std::filesystem::create_directories( m_wemModel.CharacteristicsFolder(), ecErr );
-	pspPanel.directoryURL = [NSURL fileURLWithPath:Ns( CWavEditorModel::ToUtf8( m_wemModel.CharacteristicsFolder().wstring() ) )];
+	const std::string sFolder = m_wemModel.CharacteristicsStartFolder();
+	if ( sFolder.size() ) { pspPanel.directoryURL = [NSURL fileURLWithPath:Ns( sFolder )]; }
 	if ( [pspPanel runModal] != NSModalResponseOK || !pspPanel.URL.path ) { return; }
 	const std::string sError = m_wemModel.SaveCharacteristics( Str( pspPanel.URL.path ) );
 	if ( sError.size() ) { ShowMessage( CPortableStrings::m_pcError, sError, true ); }
@@ -1767,8 +1769,9 @@ static LSNWavEditorDialog * g_pwedOpen = nil;
 	NSOpenPanel * popPanel = [NSOpenPanel openPanel];
 	popPanel.allowedFileTypes = @[ @"bwc", @"BWC" ];
 	std::error_code ecErr;
-	if ( std::filesystem::is_directory( m_wemModel.CharacteristicsFolder(), ecErr ) ) {
-		popPanel.directoryURL = [NSURL fileURLWithPath:Ns( CWavEditorModel::ToUtf8( m_wemModel.CharacteristicsFolder().wstring() ) )];
+	const std::string sFolder = m_wemModel.CharacteristicsStartFolder();
+	if ( sFolder.size() && std::filesystem::is_directory( std::filesystem::path( std::u8string( sFolder.begin(), sFolder.end() ) ), ecErr ) ) {
+		popPanel.directoryURL = [NSURL fileURLWithPath:Ns( sFolder )];
 	}
 	if ( [popPanel runModal] != NSModalResponseOK || !popPanel.URL.path ) { return; }
 	const std::string sError = m_wemModel.LoadCharacteristics( Str( popPanel.URL.path ) );

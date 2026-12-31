@@ -240,6 +240,23 @@ namespace lsn {
 		inline const std::filesystem::path &					CharacteristicsFolder() const { return m_pCharacteristicsFolder; }
 
 		/**
+		 * Gets the folder in which to start browsing for a characteristics file:  the folder from which one was last saved or loaded, or else the
+		 *	folder of the saved characteristics.
+		 *
+		 * \return Returns the UTF-8 folder.
+		 */
+		std::string												CharacteristicsStartFolder() const;
+
+		/**
+		 * Gets the folder in which to start browsing for a metadata file:  the folder from which one was last loaded, or else the folder of the
+		 *	WAV file.
+		 *
+		 * \param _sWav The UTF-8 path of the WAV file to which the metadata belongs.
+		 * \return Returns the UTF-8 folder.
+		 */
+		std::string												MetadataFolder( const std::string &_sWav ) const;
+
+		/**
 		 * Gets the folder from which WAV files were last added.
 		 *
 		 * \return Returns the UTF-8 folder.

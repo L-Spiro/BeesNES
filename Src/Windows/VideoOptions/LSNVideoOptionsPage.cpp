@@ -327,9 +327,13 @@ namespace lsn {
 			std::wstring wsFileName;
 			wsFileName.resize( 0xFFFF + 2 );
 			std::wstring wsInitialDir;
+			LSN_OPTIONS * poOptions = (m_ppdData && m_ppdData->pvodData) ? m_ppdData->pvodData->poOptions : nullptr;
 			try {
-				wsInitialDir = ftTarget.ppoPalette->wsPath.empty() ? CVideoOptionsFields::PaletteFolder() :
-					std::filesystem::path( ftTarget.ppoPalette->wsPath ).parent_path().wstring();
+				if ( poOptions && !poOptions->wsPaletteFolder.empty() ) { wsInitialDir = poOptions->wsPaletteFolder; }
+				else {
+					wsInitialDir = ftTarget.ppoPalette->wsPath.empty() ? CVideoOptionsFields::PaletteFolder() :
+						std::filesystem::path( ftTarget.ppoPalette->wsPath ).parent_path().wstring();
+				}
 			}
 			catch ( ... ) {}
 
@@ -343,6 +347,7 @@ namespace lsn {
 
 			if ( ::GetOpenFileNameW( &ofnOpenFile ) ) {
 				ftTarget.ppoPalette->wsPath = ofnOpenFile.lpstrFile;
+				if ( poOptions ) { poOptions->wsPaletteFolder = std::filesystem::path( ftTarget.ppoPalette->wsPath ).parent_path().wstring(); }
 				// A palette from a file is taken to be an sRGB palette.
 				CVideoOptionsFields::ApplyCustomPalette( ftTarget );
 				ApplyChanges();

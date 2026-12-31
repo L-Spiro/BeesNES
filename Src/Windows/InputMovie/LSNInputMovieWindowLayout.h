@@ -42,6 +42,7 @@ namespace lsn {
 		struct LSN_INPUT_MOVIE_DATA {
 			LSN_INPUT_MOVIE_OPTIONS *						pimoOptions = nullptr;						/**< The playback options to edit.  They are changed only if the dialog is closed with Play. */
 			std::wstring *									pwsPath = nullptr;							/**< The path of the movie.  It is changed only if the dialog is closed with Play. */
+			std::wstring *									pwsFolder = nullptr;						/**< The folder in which Browse starts.  It is changed whenever a movie is chosen. */
 			CInputMovie *									pimMovie = nullptr;							/**< Receives the loaded movie if the dialog is closed with Play. */
 		};
 
@@ -53,10 +54,11 @@ namespace lsn {
 		 * \param _pwParent The parent of the dialog.
 		 * \param _imoOptions The playback options to edit.  They are changed only if the dialog is closed with Play.
 		 * \param _wsPath The path of the movie file.  It is changed only if the dialog is closed with Play.
+		 * \param _wsFolder The folder in which Browse starts.  It is changed whenever a movie is chosen.
 		 * \param _imMovie Receives the loaded movie if the dialog is closed with Play.
 		 * \return Returns TRUE if the dialog was closed with Play.
 		 */
-		static BOOL											CreateInputMovieDialog( CWidget * _pwParent, LSN_INPUT_MOVIE_OPTIONS &_imoOptions, std::wstring &_wsPath, CInputMovie &_imMovie );
+		static BOOL											CreateInputMovieDialog( CWidget * _pwParent, LSN_INPUT_MOVIE_OPTIONS &_imoOptions, std::wstring &_wsPath, std::wstring &_wsFolder, CInputMovie &_imMovie );
 
 		/**
 		 * Gets the address of TASVideos' list of NES movies, each of which comes with its input file.

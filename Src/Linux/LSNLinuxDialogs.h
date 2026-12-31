@@ -671,10 +671,11 @@ namespace lsn {
 		 * \param _cContext The application context.
 		 * \param _imoOptions The playback options to edit.  They are changed only if Play is pressed.
 		 * \param _sPath The UTF-8 path of the movie.  It is changed only if Play is pressed.
+		 * \param _sFolder The UTF-8 folder in which Browse starts.  It is changed whenever a movie is chosen.
 		 * \param _imMovie Receives the loaded movie if Play is pressed.
 		 * \return Returns true if Play was pressed.
 		 */
-		static bool												ShowPlayInputMovie( const LSN_CONTEXT &_cContext, LSN_INPUT_MOVIE_OPTIONS &_imoOptions, std::string &_sPath, CInputMovie &_imMovie );
+		static bool												ShowPlayInputMovie( const LSN_CONTEXT &_cContext, LSN_INPUT_MOVIE_OPTIONS &_imoOptions, std::string &_sPath, std::string &_sFolder, CInputMovie &_imMovie );
 
 		/**
 		 * Gets the message for a movie that failed to load.

@@ -62,6 +62,8 @@ namespace lsn {
 		std::wstring										wsRawAudioPath;												/**< The directory where the last raw audio file was made. */
 		std::wstring										wsOutAudioPath;												/**< The directory where the last output-capture audio file was made. */
 		std::wstring										wsPatchOutFolder;											/**< The Patcher output folder. */
+		std::wstring										wsInputMovieFolder;											/**< The folder from which the last input-playback file was chosen. */
+		std::wstring										wsPaletteFolder;											/**< The folder from which the last palette file was chosen. */
 		std::vector<std::wstring>							vRawStartHistory;											/**< The history of raw start-condition parameters. */
 		std::vector<std::wstring>							vRawEndHistory;												/**< The history of raw end-condition parameters. */
 		std::vector<std::wstring>							vOutStartHistory;											/**< The history of output-capture start-condition parameters. */

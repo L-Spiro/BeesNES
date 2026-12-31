@@ -368,7 +368,8 @@ namespace lsn {
 	}
 
 	/**
-	 * Gets the folder in which to start browsing for a palette file.
+	 * Gets the folder in which to start browsing for a palette file:  the folder from which a palette file was last chosen, or else the folder of
+	 *	the page's palette, or else the folder of the palettes that come with BeesNES.
 	 *
 	 * \param _sPage The page index.
 	 * \return Returns the UTF-8 folder.
@@ -376,6 +377,10 @@ namespace lsn {
 	std::string CVideoOptionsModel::PaletteFolder( size_t _sPage ) const {
 		const CVideoOptionsFields::LSN_FIELD_TARGET ftTarget = Target( _sPage );
 		try {
+			if ( m_ppeEmu && !Options().wsPaletteFolder.empty() ) {
+				const std::u8string u8Folder = std::filesystem::path( Options().wsPaletteFolder ).u8string();
+				return std::string( u8Folder.begin(), u8Folder.end() );
+			}
 			if ( ftTarget.ppoPalette && !ftTarget.ppoPalette->wsPath.empty() ) {
 				const std::u8string u8Folder = std::filesystem::path( ftTarget.ppoPalette->wsPath ).parent_path().u8string();
 				return std::string( u8Folder.begin(), u8Folder.end() );
@@ -397,7 +402,9 @@ namespace lsn {
 		CVideoOptionsFields::LSN_FIELD_TARGET ftTarget = Target( _sPage );
 		if ( !ftTarget.ppoPalette ) { return; }
 		try {
-			ftTarget.ppoPalette->wsPath = std::filesystem::path( std::u8string( _sPath.begin(), _sPath.end() ) ).wstring();
+			const std::filesystem::path pPath( std::u8string( _sPath.begin(), _sPath.end() ) );
+			ftTarget.ppoPalette->wsPath = pPath.wstring();
+			Options().wsPaletteFolder = pPath.parent_path().wstring();
 		}
 		catch ( ... ) { return; }
 		CVideoOptionsFields::ApplyCustomPalette( ftTarget );

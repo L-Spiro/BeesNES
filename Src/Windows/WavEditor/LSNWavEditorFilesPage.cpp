@@ -151,7 +151,7 @@ namespace lsn {
 
 							std::wstring wsFilter = std::wstring( LSN_LSTR( LSN_AUDIO_OPTIONS_TXT_TYPES ), std::size( LSN_LSTR( LSN_AUDIO_OPTIONS_TXT_TYPES ) ) - 1 );
 							std::filesystem::path pWav( pwfsSet->wfFile.wsPath );
-							std::wstring wsDir = pWav.parent_path().wstring();
+							std::wstring wsDir = m_pwewoOptions->wsLastMetaFolder.empty() ? pWav.parent_path().wstring() : m_pwewoOptions->wsLastMetaFolder;
 							std::wstring wsTitle = std::wstring( LSN_LSTR( LSN_WE_ADD_METADATA ) ) + L":  " + pWav.filename().wstring();
 							ofnOpenFile.hwndOwner = Wnd();
 							ofnOpenFile.lpstrFilter = wsFilter.c_str();
@@ -163,6 +163,7 @@ namespace lsn {
 							ofnOpenFile.lpstrInitialDir = wsDir.c_str();
 
 							if ( ::GetOpenFileNameW( &ofnOpenFile ) ) {
+								m_pwewoOptions->wsLastMetaFolder = std::filesystem::path( ofnOpenFile.lpstrFile ).parent_path().wstring();
 								static_cast<CWavEditorWindow *>(m_pwParent)->SetMetadata( ui32Id, ofnOpenFile.lpstrFile );
 							}
 						}

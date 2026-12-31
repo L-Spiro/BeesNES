@@ -200,6 +200,10 @@ namespace lsn {
 		if ( m_vSelected.empty() ) { return false; }
 		uint32_t ui32Id = m_vSelected[0];
 		if ( !m_weEditor.SetMetadata( ui32Id, ToWide( _sPath ) ) ) { return false; }
+		try {
+			m_wewoOptions.wsLastMetaFolder = std::filesystem::path( reinterpret_cast<const char8_t *>(_sPath.c_str()) ).parent_path().wstring();
+		}
+		catch ( ... ) {}
 		// As when the metadata is found automatically, the start is set to the first logged event and the old selections are cleared.
 		auto pwfsSet = m_weEditor.WavById( ui32Id );
 		LSN_TRACK * ptTrack = TrackById( ui32Id );
@@ -619,6 +623,41 @@ namespace lsn {
 	}
 
 	/**
+	 * Gets the folder in which to start browsing for a characteristics file:  the folder from which one was last saved or loaded, or else the
+	 *	folder of the saved characteristics.
+	 *
+	 * \return Returns the UTF-8 folder.
+	 */
+	std::string CWavEditorModel::CharacteristicsStartFolder() const {
+		try {
+			std::error_code ecErr;
+			const std::filesystem::path pFolder = (!m_wewoOptions.wsLastCharacteristicsFolder.empty() &&
+				std::filesystem::is_directory( m_wewoOptions.wsLastCharacteristicsFolder, ecErr )) ? std::filesystem::path( m_wewoOptions.wsLastCharacteristicsFolder ) :
+				m_pCharacteristicsFolder;
+			const std::u8string u8Folder = pFolder.u8string();
+			return std::string( u8Folder.begin(), u8Folder.end() );
+		}
+		catch ( ... ) { return std::string(); }
+	}
+
+	/**
+	 * Gets the folder in which to start browsing for a metadata file:  the folder from which one was last loaded, or else the folder of the
+	 *	WAV file.
+	 *
+	 * \param _sWav The UTF-8 path of the WAV file to which the metadata belongs.
+	 * \return Returns the UTF-8 folder.
+	 */
+	std::string CWavEditorModel::MetadataFolder( const std::string &_sWav ) const {
+		try {
+			const std::filesystem::path pFolder = !m_wewoOptions.wsLastMetaFolder.empty() ? std::filesystem::path( m_wewoOptions.wsLastMetaFolder ) :
+				std::filesystem::path( reinterpret_cast<const char8_t *>(_sWav.c_str()) ).parent_path();
+			const std::u8string u8Folder = pFolder.u8string();
+			return std::string( u8Folder.begin(), u8Folder.end() );
+		}
+		catch ( ... ) { return std::string(); }
+	}
+
+	/**
 	 * Saves the shown characteristics to a file.
 	 *
 	 * \param _sPath The UTF-8 path of the file.
@@ -632,6 +671,7 @@ namespace lsn {
 			std::filesystem::create_directories( pPath.parent_path(), ecErr );
 			CStdFile sfFile;
 			if ( !sfFile.Create( pPath.u16string().c_str() ) ) { return CPortableStrings::m_pcWeGenFailedToCreateFile; }
+			m_wewoOptions.wsLastCharacteristicsFolder = pPath.parent_path().wstring();
 			CFileStream sStream( sfFile );
 			bool bOk = sStream.WriteUi8( 'B' ) && sStream.WriteUi8( 'W' ) && sStream.WriteUi8( 'C' ) && sStream.WriteUi8( 'H' ) &&
 				sStream.WriteUi8( g_ui8CharacteristicsVersion );
@@ -656,6 +696,7 @@ namespace lsn {
 			std::filesystem::path pPath( reinterpret_cast<const char8_t *>(_sPath.c_str()) );
 			CStdFile sfFile;
 			if ( !sfFile.Open( pPath.u16string().c_str() ) ) { return CPortableStrings::m_pcFailedToOpenFile; }
+			m_wewoOptions.wsLastCharacteristicsFolder = pPath.parent_path().wstring();
 			CFileStream sStream( sfFile );
 			// Read everything before changing anything.
 			uint8_t ui8Header[5];
@@ -1023,7 +1064,7 @@ namespace lsn {
 			}
 			// The output settings (the folders of this window are kept).
 			const std::wstring wsLastWav = m_wewoOptions.wsLastWavFolder, wsLastMeta = m_wewoOptions.wsLastMetaFolder, wsLastProjects = m_wewoOptions.wsLastProjectsFolder;
-			const std::wstring wsLastProjectName = m_wewoOptions.wsLastProjectName;
+			const std::wstring wsLastProjectName = m_wewoOptions.wsLastProjectName, wsLastCharacteristics = m_wewoOptions.wsLastCharacteristicsFolder;
 			auto vRemembered = m_wewoOptions.vPerFileOptions;
 			m_wewoOptions = _wewoProject;
 			m_wewoOptions.vPerFileOptions = vRemembered;
@@ -1031,6 +1072,7 @@ namespace lsn {
 			m_wewoOptions.wsLastMetaFolder = wsLastMeta;
 			m_wewoOptions.wsLastProjectsFolder = wsLastProjects;
 			m_wewoOptions.wsLastProjectName = wsLastProjectName;
+			m_wewoOptions.wsLastCharacteristicsFolder = wsLastCharacteristics;
 			Refresh();
 			return std::string();
 		}

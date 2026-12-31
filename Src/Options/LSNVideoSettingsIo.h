@@ -6,7 +6,7 @@
 #include "LSNPaletteOptions.h"
 #include "LSNVideoFilterOptions.h"
 
-#define LSN_BEESNES_SETTINGS_VERSION			9
+#define LSN_BEESNES_SETTINGS_VERSION			10
 /** The last settings version written before NTSC-J was added (5 regions:  NTSC, PAL, Dendy, PAL-M, PAL-N). */
 #define LSN_BEESNES_SETTINGS_VERSION_5_REGIONS	2
 /** The first settings version in which the parameters of the filter functions are the values used directly (Lanczos lobes, Kaiser beta, etc.). */
@@ -23,6 +23,9 @@
 /** The first settings version that saves the volume of the signal interference (and in which the old Noise/Mains Hum setting became Signal
  *	Interference). */
 #define LSN_BEESNES_SETTINGS_VERSION_SIGNAL_INTERFERENCE	9
+/** The first settings version that saves the folders of the input-playback, palette, cheat-import, cheat-export, and WAV Editor Characteristics file
+ *	pickers. */
+#define LSN_BEESNES_SETTINGS_VERSION_FOLDERS	10
 
 namespace lsn {
 

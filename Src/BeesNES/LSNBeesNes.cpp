@@ -2832,6 +2832,16 @@ namespace lsn {
 			if ( !CVideoSettingsIo::LoadVideoFilterSettings( ui32Version, _sFile, m_oOptions.vfoGlobalFilters ) ) { return false; }
 			if ( !CVideoSettingsIo::LoadHostDisplaySettings( ui32Version, _sFile, m_oOptions.hdoHostDisplay ) ) { return false; }
 		}
+		if ( ui32Version >= LSN_BEESNES_SETTINGS_VERSION_FOLDERS ) {
+			std::wstring wsCheatImport, wsCheatExport;
+			if ( !_sFile.ReadStringU16( m_oOptions.wsInputMovieFolder ) ) { return false; }
+			if ( !_sFile.ReadStringU16( m_oOptions.wsPaletteFolder ) ) { return false; }
+			if ( !_sFile.ReadStringU16( wsCheatImport ) ) { return false; }
+			if ( !_sFile.ReadStringU16( wsCheatExport ) ) { return false; }
+			if ( !_sFile.ReadStringU16( m_oOptions.wewoWavEditorWindow.wsLastCharacteristicsFolder ) ) { return false; }
+			m_cmCheatManager.SetLastImportFolder( wsCheatImport );
+			m_cmCheatManager.SetLastExportFolder( wsCheatExport );
+		}
 
 		return true;
 	}
@@ -2898,6 +2908,12 @@ namespace lsn {
 		if ( !SaveVideoExportSettings( _sFile, m_oOptions.veoVideoExport ) ) { return false; }
 		if ( !CVideoSettingsIo::SaveVideoFilterSettings( _sFile, m_oOptions.vfoGlobalFilters ) ) { return false; }
 		if ( !CVideoSettingsIo::SaveHostDisplaySettings( _sFile, m_oOptions.hdoHostDisplay ) ) { return false; }
+
+		if ( !_sFile.WriteStringU16( m_oOptions.wsInputMovieFolder ) ) { return false; }
+		if ( !_sFile.WriteStringU16( m_oOptions.wsPaletteFolder ) ) { return false; }
+		if ( !_sFile.WriteStringU16( m_cmCheatManager.LastImportFolder() ) ) { return false; }
+		if ( !_sFile.WriteStringU16( m_cmCheatManager.LastExportFolder() ) ) { return false; }
+		if ( !_sFile.WriteStringU16( m_oOptions.wewoWavEditorWindow.wsLastCharacteristicsFolder ) ) { return false; }
 
 		return true;
 	}

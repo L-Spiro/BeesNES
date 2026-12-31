@@ -398,10 +398,11 @@ namespace lsn {
 	 * \param _imMovie Receives the loaded movie if the dialog is closed with Play.
 	 * \return Returns TRUE if the dialog was closed with Play.
 	 */
-	BOOL CInputMovieWindowLayout::CreateInputMovieDialog( CWidget * _pwParent, LSN_INPUT_MOVIE_OPTIONS &_imoOptions, std::wstring &_wsPath, CInputMovie &_imMovie ) {
+	BOOL CInputMovieWindowLayout::CreateInputMovieDialog( CWidget * _pwParent, LSN_INPUT_MOVIE_OPTIONS &_imoOptions, std::wstring &_wsPath, std::wstring &_wsFolder, CInputMovie &_imMovie ) {
 		LSN_INPUT_MOVIE_DATA imdData;
 		imdData.pimoOptions = &_imoOptions;
 		imdData.pwsPath = &_wsPath;
+		imdData.pwsFolder = &_wsFolder;
 		imdData.pimMovie = &_imMovie;
 
 		lsn::CLayoutManager * plmLayout = static_cast<lsn::CLayoutManager *>(lsw::CBase::LayoutManager());

@@ -939,7 +939,7 @@ namespace lsn {
 		auto aAddMetadata = [&]() {
 			const std::string sWav = wemModel.FirstSelectedPath();
 			if ( sWav.empty() || !_cContext.fOpenFile ) { return; }
-			const std::string sFile = _cContext.fOpenFile( Loc( CPortableStrings::m_pcWeAddMetadata ) + ":  " + NameOf( sWav ), "TXT", "*.txt *.TXT", FolderOf( sWav ) );
+			const std::string sFile = _cContext.fOpenFile( Loc( CPortableStrings::m_pcWeAddMetadata ) + ":  " + NameOf( sWav ), "TXT", "*.txt *.TXT", wemModel.MetadataFolder( sWav ) );
 			if ( sFile.empty() ) { return; }
 			if ( !wemModel.SetMetadata( sFile ) ) {
 				ShowMessage( _cContext, dDlg.Wnd(), CPortableStrings::m_pcError, CPortableStrings::m_pcWeAddMetaFailed );
@@ -977,8 +977,7 @@ namespace lsn {
 			if ( !_cContext.fSaveFile ) { return; }
 			std::error_code ecErr;
 			std::filesystem::create_directories( wemModel.CharacteristicsFolder(), ecErr );
-			const std::u8string u8Folder = wemModel.CharacteristicsFolder().u8string();
-			const std::string sPath = _cContext.fSaveFile( Loc( CPortableStrings::m_pcWeSave ), "BWC", "*.bwc *.BWC", std::string( u8Folder.begin(), u8Folder.end() ), std::string() );
+			const std::string sPath = _cContext.fSaveFile( Loc( CPortableStrings::m_pcWeSave ), "BWC", "*.bwc *.BWC", wemModel.CharacteristicsStartFolder(), std::string() );
 			if ( sPath.empty() ) { return; }
 			const std::string sError = wemModel.SaveCharacteristics( WithExtension( sPath, ".bwc" ) );
 			if ( sError.size() ) { ShowMessage( _cContext, dDlg.Wnd(), CPortableStrings::m_pcError, sError ); }
@@ -986,11 +985,8 @@ namespace lsn {
 		auto aLoadCharacteristics = [&]() {
 			if ( !_cContext.fOpenFile ) { return; }
 			std::error_code ecErr;
-			std::string sFolder;
-			if ( std::filesystem::is_directory( wemModel.CharacteristicsFolder(), ecErr ) ) {
-				const std::u8string u8Folder = wemModel.CharacteristicsFolder().u8string();
-				sFolder.assign( u8Folder.begin(), u8Folder.end() );
-			}
+			std::string sFolder = wemModel.CharacteristicsStartFolder();
+			if ( !std::filesystem::is_directory( std::filesystem::path( std::u8string( sFolder.begin(), sFolder.end() ) ), ecErr ) ) { sFolder.clear(); }
 			const std::string sPath = _cContext.fOpenFile( Loc( CPortableStrings::m_pcWeLoad ), "BWC", "*.bwc *.BWC", sFolder );
 			if ( sPath.empty() ) { return; }
 			const std::string sError = wemModel.LoadCharacteristics( sPath );

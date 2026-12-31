@@ -216,6 +216,7 @@ namespace lsn {
 			std::wstring wsInitialDir;
 			std::wstring wsCur = Text( Layout::LSN_IMWI_FILE_EDIT );
 			if ( !wsCur.empty() ) { wsInitialDir = std::filesystem::path( wsCur ).parent_path().wstring(); }
+			if ( wsInitialDir.empty() && m_pimdData && m_pimdData->pwsFolder ) { wsInitialDir = (*m_pimdData->pwsFolder); }
 
 			std::wstring wsFilter = std::wstring( LSN_LSTR( LSN_IM_FILE_TYPES ), std::size( LSN_LSTR( LSN_IM_FILE_TYPES ) ) - 1 );
 			ofnOpenFile.hwndOwner = Wnd();
@@ -227,6 +228,7 @@ namespace lsn {
 
 			if ( ::GetOpenFileNameW( &ofnOpenFile ) ) {
 				std::wstring wsPath = ofnOpenFile.lpstrFile;
+				if ( m_pimdData && m_pimdData->pwsFolder ) { (*m_pimdData->pwsFolder) = std::filesystem::path( wsPath ).parent_path().wstring(); }
 				SetText( Layout::LSN_IMWI_FILE_EDIT, wsPath );
 				LoadMovie( wsPath, true );
 			}
@@ -306,6 +308,7 @@ namespace lsn {
 
 			(*m_pimdData->pimoOptions) = std::move( imoNew );
 			(*m_pimdData->pwsPath) = wsPath;
+			if ( m_pimdData->pwsFolder ) { (*m_pimdData->pwsFolder) = std::filesystem::path( wsPath ).parent_path().wstring(); }
 			(*m_pimdData->pimMovie) = std::move( m_imMovie );
 			::EndDialog( Wnd(), 1 );
 		}

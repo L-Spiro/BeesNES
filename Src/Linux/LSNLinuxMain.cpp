@@ -1629,7 +1629,11 @@ namespace lsn {
 				return AskForFile( _sTitle, _sFilter, _sPatterns, _sFolder, std::string(), false );
 			};
 			CInputMovie imMovie;
-			if ( !CLinuxInputDialogs::ShowPlayInputMovie( cContext, m_imoInputMovie, m_sInputMoviePath, imMovie ) ) { return; }
+			const std::u8string u8Folder = std::filesystem::path( m_ppeEmu->Options().wsInputMovieFolder ).u8string();
+			std::string sFolder( u8Folder.begin(), u8Folder.end() );
+			const bool bPlay = CLinuxInputDialogs::ShowPlayInputMovie( cContext, m_imoInputMovie, m_sInputMoviePath, sFolder, imMovie );
+			m_ppeEmu->Options().wsInputMovieFolder = PathFromUtf8( sFolder ).wstring();
+			if ( !bPlay ) { return; }
 			std::string sError;
 			const bool bOk = m_ppeEmu->StartInputMovie( std::move( imMovie ), m_imoInputMovie, sError );
 			if ( sError.size() ) { ShowError( bOk ? CPortableStrings::m_pcVeTitle : CPortableStrings::m_pcImTitle, sError ); }

@@ -373,6 +373,8 @@ namespace lsn {
 		std::wstring												wsLastMetaFolder = L"";
 		/** The last Projects folder. */
 		std::wstring												wsLastProjectsFolder = L"";
+		/** The last Characteristics (.bwc) folder, or an empty string for the default folder.  Saved in the settings file but not in projects. */
+		std::wstring												wsLastCharacteristicsFolder = L"";
 		/** The file name (without its extension) of the last project saved or loaded (the default name when saving).  Remembered only while the application is open; not saved in the settings file. */
 		std::wstring												wsLastProjectName = L"";
 

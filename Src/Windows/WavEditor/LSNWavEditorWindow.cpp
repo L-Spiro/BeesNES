@@ -208,7 +208,13 @@ namespace lsn {
 	 * \return Returns an LSW_HANDLED code.
 	 */
 	CWidget::LSW_HANDLED CWavEditorWindow::Close() {
-		if ( m_poOptions ) { m_poOptions->wewoWavEditorWindow.wsLastProjectName = m_wewoWindowOptions.wsLastProjectName; }
+		if ( m_poOptions ) {
+			m_poOptions->wewoWavEditorWindow.wsLastProjectName = m_wewoWindowOptions.wsLastProjectName;
+			m_poOptions->wewoWavEditorWindow.wsLastWavFolder = m_wewoWindowOptions.wsLastWavFolder;
+			m_poOptions->wewoWavEditorWindow.wsLastMetaFolder = m_wewoWindowOptions.wsLastMetaFolder;
+			m_poOptions->wewoWavEditorWindow.wsLastProjectsFolder = m_wewoWindowOptions.wsLastProjectsFolder;
+			m_poOptions->wewoWavEditorWindow.wsLastCharacteristicsFolder = m_wewoWindowOptions.wsLastCharacteristicsFolder;
+		}
 		if ( m_pwParent ) {
 			::PostMessageW( m_pwParent->Wnd(), CWinUtilities::LSN_CLOSE_WAV_EDITOR, 0, 0 );
 		}
