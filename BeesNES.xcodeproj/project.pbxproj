@@ -46,6 +46,7 @@
 		308DC6B5844A4667F994A8F2 /* Cheats.zip in Copy Cheats */ = {isa = PBXBuildFile; fileRef = 3C99506EBEE69270B4B69607 /* Cheats.zip */; };
 		31241966D293B664EE4D07D4 /* CoreFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A045D24C7935E7B5080D739E /* CoreFoundation.framework */; };
 		36624A0BA481DE94A9FAE373 /* LSNMacPatchWindow.mm in Sources */ = {isa = PBXBuildFile; fileRef = 9FDB18B9A2C01C73565F2FED /* LSNMacPatchWindow.mm */; };
+		0A7634C3A24F7B902875A597 /* LSNMacInputMovieWindow.mm in Sources */ = {isa = PBXBuildFile; fileRef = 4C6B077CA9C33CA0D03D5A4E /* LSNMacInputMovieWindow.mm */; };
 		3973A95645F5D9F2AA3AA2BF /* LSNStateController.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6BF65DE5369D72CB342604FC /* LSNStateController.cpp */; };
 		3B78EC7383C263013B205850 /* LSNMacInputWindows.mm in Sources */ = {isa = PBXBuildFile; fileRef = 633501405EC44C656C0D95E3 /* LSNMacInputWindows.mm */; };
 		3B8FCE32B63AB747DA14C6D8 /* LSNVulkanNtscCrtFullFilter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 89370D8E4C3F7E3A100A1658 /* LSNVulkanNtscCrtFullFilter.cpp */; };
@@ -390,6 +391,7 @@
 		41A53465BD1F35342BD3DBFE /* LSNPortableWavEditorModel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNPortableWavEditorModel.h; sourceTree = "<group>"; };
 		41E0348F1F31A942B70EBC12 /* EEExpEval.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EEExpEval.h; sourceTree = "<group>"; };
 		4243B349EF1EA3E7E16BC50F /* LSNMacPatchWindow.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMacPatchWindow.h; sourceTree = "<group>"; };
+		0F46051F394354E25E563B72 /* LSNMacInputMovieWindow.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMacInputMovieWindow.h; sourceTree = "<group>"; };
 		43BDCB9AC97A2E29E1EBB990 /* LSNMapper075.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper075.h; sourceTree = "<group>"; };
 		443F0DD483773BBC53BFAD93 /* LSNMapper013.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNMapper013.h; sourceTree = "<group>"; };
 		45551E146CB31B2246CA947A /* LSNDx12PalLSpiroFilter.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNDx12PalLSpiroFilter.h; sourceTree = "<group>"; };
@@ -641,6 +643,7 @@
 		9F06BCD615CA22143E622DE6 /* LSNVulkanResampler.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LSNVulkanResampler.h; sourceTree = "<group>"; };
 		9F50AE5DE6E89AA7D8183404 /* EEPreProcParser.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EEPreProcParser.cpp; sourceTree = "<group>"; };
 		9FDB18B9A2C01C73565F2FED /* LSNMacPatchWindow.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = LSNMacPatchWindow.mm; sourceTree = "<group>"; };
+		4C6B077CA9C33CA0D03D5A4E /* LSNMacInputMovieWindow.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = LSNMacInputMovieWindow.mm; sourceTree = "<group>"; };
 		A045D24C7935E7B5080D739E /* CoreFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreFoundation.framework; path = System/Library/Frameworks/CoreFoundation.framework; sourceTree = SDKROOT; };
 		A1EA3CCE4B439B8651924269 /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = System/Library/Frameworks/Cocoa.framework; sourceTree = SDKROOT; };
 		A25D20428710BD9082C83131 /* LSNPortablePatchModel.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LSNPortablePatchModel.cpp; sourceTree = "<group>"; };
@@ -1406,6 +1409,8 @@
 				677637D36E8ED3C69A7C6495 /* LSNMacInputWindows.h */,
 				633501405EC44C656C0D95E3 /* LSNMacInputWindows.mm */,
 				B5FA1DADB629E88ED6A3916B /* LSNMacMain.mm */,
+				0F46051F394354E25E563B72 /* LSNMacInputMovieWindow.h */,
+				4C6B077CA9C33CA0D03D5A4E /* LSNMacInputMovieWindow.mm */,
 				4243B349EF1EA3E7E16BC50F /* LSNMacPatchWindow.h */,
 				9FDB18B9A2C01C73565F2FED /* LSNMacPatchWindow.mm */,
 				93137F78F193DB5CEF01F008 /* LSNMacUi.h */,
@@ -2124,6 +2129,7 @@
 				ABAFA0D69027CBF4B4C39404 /* LSNPortableVideoModel.cpp in Sources */,
 				67C78043265B9FD1CBAD9351 /* LSNVideoSettingsIo.cpp in Sources */,
 				0E35A2DBC0AC74A355FD485A /* LSNVideoOptionsFields.cpp in Sources */,
+				0A7634C3A24F7B902875A597 /* LSNMacInputMovieWindow.mm in Sources */,
 				36624A0BA481DE94A9FAE373 /* LSNMacPatchWindow.mm in Sources */,
 				CFEDC0057C80A03F90253F7D /* LSNPortablePatchModel.cpp in Sources */,
 				C091B349ECEDFFB893636582 /* LSNMacAudioWindow.mm in Sources */,

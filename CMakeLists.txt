@@ -265,8 +265,8 @@ find_package( Threads REQUIRED )
 target_link_libraries( BeesNESCore PUBLIC Threads::Threads )
 
 if ( APPLE )
-	add_executable( BeesNES MACOSX_BUNDLE Src/MacOs/LSNMacMain.mm Src/MacOs/LSNMacAboutWindow.mm Src/MacOs/LSNMacAudioWindow.mm Src/MacOs/LSNMacCheatsWindow.mm Src/MacOs/LSNMacInputWindows.mm Src/MacOs/LSNMacPatchWindow.mm Src/MacOs/LSNMacVideoRecordingWindow.mm Src/MacOs/LSNMacVideoWindow.mm Src/MacOs/LSNMacWavEditorWindow.mm Src/MacOs/LSNMacControllers.cpp )
-	set_source_files_properties( Src/MacOs/LSNMacMain.mm Src/MacOs/LSNMacAboutWindow.mm Src/MacOs/LSNMacAudioWindow.mm Src/MacOs/LSNMacCheatsWindow.mm Src/MacOs/LSNMacInputWindows.mm Src/MacOs/LSNMacPatchWindow.mm Src/MacOs/LSNMacVideoRecordingWindow.mm Src/MacOs/LSNMacVideoWindow.mm Src/MacOs/LSNMacWavEditorWindow.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc" )
+	add_executable( BeesNES MACOSX_BUNDLE Src/MacOs/LSNMacMain.mm Src/MacOs/LSNMacAboutWindow.mm Src/MacOs/LSNMacAudioWindow.mm Src/MacOs/LSNMacCheatsWindow.mm Src/MacOs/LSNMacInputMovieWindow.mm Src/MacOs/LSNMacInputWindows.mm Src/MacOs/LSNMacPatchWindow.mm Src/MacOs/LSNMacVideoRecordingWindow.mm Src/MacOs/LSNMacVideoWindow.mm Src/MacOs/LSNMacWavEditorWindow.mm Src/MacOs/LSNMacControllers.cpp )
+	set_source_files_properties( Src/MacOs/LSNMacMain.mm Src/MacOs/LSNMacAboutWindow.mm Src/MacOs/LSNMacAudioWindow.mm Src/MacOs/LSNMacCheatsWindow.mm Src/MacOs/LSNMacInputMovieWindow.mm Src/MacOs/LSNMacInputWindows.mm Src/MacOs/LSNMacPatchWindow.mm Src/MacOs/LSNMacVideoRecordingWindow.mm Src/MacOs/LSNMacVideoWindow.mm Src/MacOs/LSNMacWavEditorWindow.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc" )
 	set_target_properties( BeesNES PROPERTIES
 		MACOSX_BUNDLE_GUI_IDENTIFIER "com.lspiro.beesnes"
 		MACOSX_BUNDLE_BUNDLE_NAME "BeesNES"

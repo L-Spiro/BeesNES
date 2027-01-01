@@ -23,6 +23,7 @@
 #include "LSNMacAboutWindow.h"
 #include "LSNMacAudioWindow.h"
 #include "LSNMacCheatsWindow.h"
+#include "LSNMacInputMovieWindow.h"
 #include "LSNMacPatchWindow.h"
 #include "LSNMacVideoRecordingWindow.h"
 #include "LSNMacVideoWindow.h"
@@ -340,6 +341,10 @@
 	lsn::CControllerManager								m_cmControllers;
 	/** The generation of the controller list last given to the emulator. */
 	uint64_t											m_ui64ControllerGen;
+	/** The options of the last input movie played. */
+	lsn::LSN_INPUT_MOVIE_OPTIONS						m_imoInputMovie;
+	/** The UTF-8 path of the last input movie played. */
+	std::string											m_sInputMoviePath;
 }
 /** Keeps App Nap and timer coalescing off while the application runs. */
 @property ( strong ) id<NSObject>						activity;
@@ -584,6 +589,14 @@ namespace {
 	[pmSignal addItem:[NSMenuItem separatorItem]];
 	[self addItem:pmSignal title:lsn::CPortableStrings::m_pcOpenSignalsFolder action:@selector( openOutputFolder: ) tag:lsn::CBeesNes::LSN_OF_SIGNALS];
 	[pmiSignalMenu setSubmenu:pmSignal];
+
+	NSMenuItem * pmiPlaybackMenu = [self addItem:pmTools title:lsn::CPortableStrings::m_pcImInputPlayback action:nil tag:0];
+	NSMenu * pmPlayback = [[NSMenu alloc] initWithTitle:ToNs( lsn::CPortableStrings::m_pcImInputPlayback )];
+	[self addItem:pmPlayback title:lsn::CPortableStrings::m_pcImPlayInputMovie action:@selector( playInputMovie: ) tag:0];
+	[self addItem:pmPlayback title:lsn::CPortableStrings::m_pcImStopPlayback action:@selector( stopInputMovie: ) tag:0];
+	[pmPlayback addItem:[NSMenuItem separatorItem]];
+	[self addItem:pmPlayback title:lsn::CPortableStrings::m_pcImFindMoviesMenu action:@selector( findInputMovies: ) tag:0];
+	[pmiPlaybackMenu setSubmenu:pmPlayback];
 	[pmTools addItem:[NSMenuItem separatorItem]];
 	[self addItem:pmTools title:lsn::CPortableStrings::m_pcOpenBeesNesFolder action:@selector( openOutputFolder: ) tag:lsn::CBeesNes::LSN_OF_DATA];
 	[pmiTools setSubmenu:pmTools];
@@ -805,8 +818,11 @@ namespace {
 			(m_ppeEmu->IsRecordingVideo() ? lsn::CPortableStrings::m_pcVrStopRecording : lsn::CPortableStrings::m_pcVrRecord) );
 		_pmiItem.state = m_ppeEmu->IsRecordingVideo() ? NSControlStateValueOn : NSControlStateValueOff;
 	}
-	else if ( _pmiItem.action == @selector( takeScreenshot: ) || _pmiItem.action == @selector( exportPpuSignal: ) ) {
+	else if ( _pmiItem.action == @selector( takeScreenshot: ) || _pmiItem.action == @selector( exportPpuSignal: ) || _pmiItem.action == @selector( playInputMovie: ) ) {
 		return m_ppeEmu && m_ppeEmu->IsRomLoaded();
+	}
+	else if ( _pmiItem.action == @selector( stopInputMovie: ) ) {
+		return m_ppeEmu && m_ppeEmu->IsPlayingInputMovie();
 	}
 	return YES;
 }
@@ -1039,6 +1055,53 @@ namespace {
 	}
 	[self.window makeKeyAndOrderFront:nil];
 	[self.window makeFirstResponder:self.view];
+}
+
+/**
+ * Handles Tools > Input Playback > Play Input Movie:  shows the Play Input Movie dialog and starts playing the chosen movie (and recording
+ *	a video of it if asked).  Any error is shown in an alert.
+ *
+ * \param _pSender The sender.
+ */
+- ( void )												playInputMovie:( id )_pSender {
+	if ( !m_ppeEmu ) { return; }
+	if ( !m_ppeEmu->IsRomLoaded() ) {
+		[self showError:lsn::CPortableStrings::m_pcImTitle text:lsn::CPortableStrings::m_pcImNoRom];
+		return;
+	}
+	const std::u8string u8Folder = std::filesystem::path( m_ppeEmu->Options().wsInputMovieFolder ).u8string();
+	std::string sFolder( u8Folder.begin(), u8Folder.end() );
+	lsn::CInputMovie imMovie;
+	const bool bPlay = lsn::CMacInputMovieDialog::Show( m_imoInputMovie, m_sInputMoviePath, sFolder, imMovie );
+	m_ppeEmu->Options().wsInputMovieFolder = std::filesystem::path( std::u8string( sFolder.begin(), sFolder.end() ) ).wstring();
+	m_ppeEmu->SaveSettings();
+	[self.window makeKeyAndOrderFront:nil];
+	[self.window makeFirstResponder:self.view];
+	if ( !bPlay ) { return; }
+	std::string sError;
+	const bool bOk = m_ppeEmu->StartInputMovie( std::move( imMovie ), m_imoInputMovie, sError );
+	if ( sError.size() ) { [self showError:(bOk ? lsn::CPortableStrings::m_pcVeTitle : lsn::CPortableStrings::m_pcImTitle) text:sError]; }
+}
+
+/**
+ * Handles Tools > Input Playback > Stop Playback:  stops playing the input movie, and stops the video recording that was started with it.
+ *
+ * \param _pSender The sender.
+ */
+- ( void )												stopInputMovie:( id )_pSender {
+	if ( !m_ppeEmu ) { return; }
+	std::string sError;
+	m_ppeEmu->StopInputMovie( sError );
+	if ( sError.size() ) { [self showError:lsn::CPortableStrings::m_pcVeTitle text:sError]; }
+}
+
+/**
+ * Handles Tools > Input Playback > Find Movies on TASVideos:  opens the NES movies of TASVideos in the browser.
+ *
+ * \param _pSender The sender.
+ */
+- ( void )												findInputMovies:( id )_pSender {
+	[[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:@"https://tasvideos.org/Movies-NES"]];
 }
 
 /**
