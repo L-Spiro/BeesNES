@@ -1107,6 +1107,15 @@ namespace lsn {
 		}
 
 		/**
+		 * Sets the phase at which the PPU powers up relative to the CPU.  Takes effect at the next power-on.
+		 *
+		 * \param _poaAlignment The alignment.
+		 */
+		virtual void									SetPowerOnAlignment( LSN_POWER_ON_ALIGNMENT _poaAlignment ) override {
+			m_pPpu.SetPowerOnAlignment( _poaAlignment );
+		}
+
+		/**
 		 * Sets the input poller.
 		 *
 		 * \param _pipPoller The input poller pointer.

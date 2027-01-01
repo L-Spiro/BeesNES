@@ -81,6 +81,8 @@ namespace lsn {
 			CPpuBase( _pbBus ),
 			m_pnNmiTarget( _pnNmiTarget ),
 			m_ui64Frame( 0 ),
+			m_ui64SkipFrameParity( 1 ),
+			m_stPowerOnDot( 11 ),
 			//m_ui64Cycle( 0 ),
 			m_stCurCycle( 0 ),
 			m_ui32OamCorruptRows( 0 ),
@@ -275,11 +277,8 @@ namespace lsn {
 			m_ui8IoBusLatch = 0;
 			m_ui16AddressBus = 0;
 
-			// The PPU powers up at an arbitrary phase relative to the CPU.  11 dots into the frame puts test_apu_2's vertical-blank polls
-			//	on the phase its $4017 writes expect (it does not sync to the APU) and leaves the OAM corruption in
-			//	sprite_overflow_tests/5.Emulator on a harmless row.
-			m_stCurCycle = 11;
-			m_ui16CurX = 11;
+			m_stCurCycle = m_stPowerOnDot;
+			m_ui16CurX = uint16_t( m_stPowerOnDot );
 			m_ui16CurY = 0;
 			std::memset( &m_asActiveSprites, 0, sizeof( m_asActiveSprites ) );
 			ResetDotFrames();
@@ -480,6 +479,27 @@ namespace lsn {
 		 * \return Returns the frame count.
 		 */
 		virtual uint64_t								FrameCount() const { return m_ui64Frame; }
+
+		/**
+		 * Sets the phase at which the PPU powers up relative to the CPU and which frames skip a dot.  Takes effect at the next power-on
+		 *	(ResetToKnown()).
+		 *
+		 * \param _poaAlignment The alignment.
+		 */
+		void											SetPowerOnAlignment( LSN_POWER_ON_ALIGNMENT _poaAlignment ) {
+			switch ( _poaAlignment ) {
+				case LSN_POA_BIZHAWK : {
+					m_stPowerOnDot = 2;
+					m_ui64SkipFrameParity = 0;
+					break;
+				}
+				default : {
+					m_stPowerOnDot = 11;
+					m_ui64SkipFrameParity = 1;
+					break;
+				}
+			}
+		}
 
 		/**
 		 * Gets the number of vertical blanks that have started since the frame counter was last reset:  the frame count, plus 1 once the
@@ -1665,6 +1685,8 @@ namespace lsn {
 #endif	// #ifdef LSN_INT_OAM_DECAY
 		LSN_PALETTE										m_pPalette;										/**< The 9-bit palette. */
 		uint64_t										m_ui64Frame;									/**< The frame counter. */
+		uint64_t										m_ui64SkipFrameParity;							/**< The bottom bit of m_ui64Frame on the frames that can skip dot 0 of the next frame. */
+		size_t											m_stPowerOnDot;									/**< The dot of scanline 0 at which the PPU powers up.  The phase relative to the CPU is arbitrary; the default of 11 puts test_apu_2's vertical-blank polls on the phase its $4017 writes expect (it does not sync to the APU) and leaves the OAM corruption in sprite_overflow_tests/5.Emulator on a harmless row. */
 		//uint64_t										m_ui64Cycle;									/**< The cycle counter. */
 		LSN_ACTIVE_SPRITE								m_asActiveSprites;								/**< The active sprites. */
 		
@@ -3087,7 +3109,7 @@ namespace lsn {
 			if ( _uY == _tDotHeight - 1 && _uX == _tDotWidth - 2 ) {
 				sRet += "\r\n"
 				"	if constexpr ( _bOddFrameShenanigans ) {\r\n"
-				"		m_bSkipDot = ((m_ui64Frame & 0x1) == 1) && bool( m_dvPpuMaskDelay.MostRecentValue().s.ui8ShowBackground | m_dvPpuMaskDelay.MostRecentValue().s.ui8ShowSprites );\r\n"
+				"		m_bSkipDot = ((m_ui64Frame & 0x1) == m_ui64SkipFrameParity) && bool( m_dvPpuMaskDelay.MostRecentValue().s.ui8ShowBackground | m_dvPpuMaskDelay.MostRecentValue().s.ui8ShowSprites );\r\n"
 				"	}\r\n";
 			}
 			// 340: Go to the next frame, skipping dot 0 based off m_bSkipDot.

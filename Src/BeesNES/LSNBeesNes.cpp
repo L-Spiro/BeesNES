@@ -1365,6 +1365,7 @@ namespace lsn {
 				}
 			}
 			m_psbSystem = m_psbSystems[m_pmSystem];
+			m_psbSystem->SetPowerOnAlignment( LSN_POA_DEFAULT );
 			rTmp.wsSaveFolder = (std::filesystem::path( m_wsFolder ) / L"GameSettings" / L"").wstring();
 			rTmp.u16SaveFilePrefix = CUtilities::PerRomSettingsPath( rTmp.wsSaveFolder, rTmp.riInfo.ui32Crc, rTmp.riInfo.s16RomName );
 			if ( !m_pDataFolder.empty() ) { rTmp.wsBatteryFolder = (SavesFolder() / L"").wstring(); }
@@ -1654,12 +1655,14 @@ namespace lsn {
 				_wsError = LSN_LSTR( LSN_IM_E_RELOAD );
 				return false;
 			}
+			m_psbSystem->SetPowerOnAlignment( _imMovie.PowerOnAlignment() );
 			PowerCycle();
 			SetCpuRam( m_rpInputMovieRam, m_vInputMovieRam );
 		}
 		else if ( ui8First & CInputMovie::LSN_C_RESET ) {
 			ResetRom();
 		}
+		m_psbSystem->SetPowerOnAlignment( _imMovie.PowerOnAlignment() );
 		m_abInputMovieEnded = false;
 		m_impMoviePlayer.Start( std::move( _imMovie ), m_psbSystem->GetVBlankCount(), _imoOptions.i32FrameOffset, bRestart );
 
@@ -1702,6 +1705,7 @@ namespace lsn {
 	 **/
 	void CBeesNes::StopInputMovie() {
 		m_impMoviePlayer.Stop();
+		if ( m_psbSystem ) { m_psbSystem->SetPowerOnAlignment( LSN_POA_DEFAULT ); }
 	}
 
 	/**
@@ -1714,6 +1718,7 @@ namespace lsn {
 		const uint8_t ui8Commands = m_impMoviePlayer.FrameEnd( m_psbSystem->GetVBlankCount(), bEnded );
 		if ( bEnded ) {
 			m_impMoviePlayer.Stop();
+			m_psbSystem->SetPowerOnAlignment( LSN_POA_DEFAULT );
 			if ( m_bInputMovieOwnsExport ) { m_aui64InputMovieExportEnd = m_psbSystem->GetPpuFrameCount() + 1; }
 			m_abInputMovieEnded = true;
 			return;

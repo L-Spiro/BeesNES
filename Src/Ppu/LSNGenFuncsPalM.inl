@@ -2717,7 +2717,7 @@ void LSN_FASTCALL								Cycle_3__339x261() {
 
 
 	if constexpr ( _bOddFrameShenanigans ) {
-		m_bSkipDot = ((m_ui64Frame & 0x1) == 1) && bool( m_dvPpuMaskDelay.MostRecentValue().s.ui8ShowBackground | m_dvPpuMaskDelay.MostRecentValue().s.ui8ShowSprites );
+		m_bSkipDot = ((m_ui64Frame & 0x1) == m_ui64SkipFrameParity) && bool( m_dvPpuMaskDelay.MostRecentValue().s.ui8ShowBackground | m_dvPpuMaskDelay.MostRecentValue().s.ui8ShowSprites );
 	}
 
 	++m_stCurCycle;

@@ -157,6 +157,13 @@ namespace lsn {
 		virtual void									PowerCycle() = 0;
 
 		/**
+		 * Sets the phase at which the PPU powers up relative to the CPU.  Takes effect at the next power-on.
+		 *
+		 * \param _poaAlignment The alignment.
+		 */
+		virtual void									SetPowerOnAlignment( LSN_POWER_ON_ALIGNMENT /*_poaAlignment*/ ) {}
+
+		/**
 		 * Sets the input poller.
 		 *
 		 * \param _pipPoller The input poller pointer.

@@ -209,6 +209,14 @@ namespace lsn {
 		}
 
 		/**
+		 * Gets the phase at which the emulator that made the movie powers up its PPU relative to its CPU.  Battletoads, among others, reads
+		 *	its random numbers from a loop that vertical blanks interrupt, so a movie can sync only with the alignment it was made with.
+		 *
+		 * \return Returns the power-on alignment of the movie's emulator.
+		 */
+		LSN_POWER_ON_ALIGNMENT									PowerOnAlignment() const { return (m_fFormat == LSN_F_BK2) ? LSN_POA_BIZHAWK : LSN_POA_DEFAULT; }
+
+		/**
 		 * Gets the name of a format.
 		 *
 		 * \param _fFormat The format.
