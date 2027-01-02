@@ -157,7 +157,8 @@ namespace lsn {
 		virtual void									PowerCycle() = 0;
 
 		/**
-		 * Sets the phase at which the PPU powers up relative to the CPU.  Takes effect at the next power-on.
+		 * Sets the phase at which the PPU powers up relative to the CPU, and when the CPU starts its reset sequence.  Takes effect at the next
+		 *	power-on.
 		 *
 		 * \param _poaAlignment The alignment.
 		 */

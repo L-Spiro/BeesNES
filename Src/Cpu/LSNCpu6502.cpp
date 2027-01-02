@@ -51,6 +51,7 @@ namespace lsn {
 #ifndef LSN_CPU_VERIFY
 		m_pmbMapper->Tick();
 #endif	// #ifndef LSN_CPU_VERIFY
+		if LSN_UNLIKELY( m_ui64CycleCount < m_ui64PowerOnIdleCycles ) { return; }
 		m_pfTickFunc( this );
 	}
 
@@ -60,7 +61,7 @@ namespace lsn {
 	void CCpu6502::TickPhi2() {
 		m_bIrqSeenLowPhi2 |= (m_ui8IrqStatusLine != 0);
 
-		m_pfTickFunc( this );
+		if LSN_LIKELY( m_ui64CycleCount >= m_ui64PowerOnIdleCycles ) { m_pfTickFunc( this ); }
 
 		if LSN_UNLIKELY( m_bOutPending && (m_ui64CycleCount & 1) ) {
 			m_bOutPending = false;

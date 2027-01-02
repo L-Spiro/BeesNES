@@ -253,6 +253,14 @@ namespace lsn {
 		}
 
 		/**
+		 * Sets the number of cycles for which the CPU idles after power-on before it starts its reset sequence.  Takes effect at the next
+		 *	power-on (ResetToKnown()).
+		 *
+		 * \param _ui64Cycles The number of cycles.
+		 */
+		void												SetPowerOnIdleCycles( uint64_t _ui64Cycles ) { m_ui64PowerOnIdleCycles = _ui64Cycles; }
+
+		/**
 		 * Performs a single PHI1 update.
 		 */
 		virtual void										Tick();
@@ -515,6 +523,7 @@ namespace lsn {
 		bool												m_bIrqStatusPhi1Flag = false;														/**< Set on Phi1 if m_bIrqSeenLowPhi2 was set. */
 		bool												m_bHandleIrq = false;																/**< Once the IRQ status line is detected as having triggered, this tells us to handle an IRQ on the next instruction. */
 		bool												m_bIsReset = true;																	/**< Are we resetting? */
+		uint64_t											m_ui64PowerOnIdleCycles = 0;														/**< The number of cycles for which the CPU idles after power-on before it starts its reset sequence. */
 		bool												m_bBrkIsReset = true;																/**< Shadows m_bIsReset, but m_bIsReset gets unset in the middle of BRK, while this lasts the whole BRK. */
 		
 		bool												m_bRdyLow = false;																	/**< When RDY is pulled low, reads inside opcodes abort the CPU cycle. */
