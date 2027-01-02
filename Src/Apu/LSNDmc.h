@@ -249,6 +249,13 @@ namespace lsn {
 		}
 
 		/**
+		 * Sets the value of the rate timer at power-on.  Takes effect at the next power-on (ResetToKnown()).
+		 *
+		 * \param _ui16Timer The value of the rate timer at power-on.
+		 */
+		inline void								SetPowerOnTimer( uint16_t _ui16Timer ) { m_ui16PowerOnTimer = _ui16Timer; }
+
+		/**
 		 * Restarts the current sample by reloading the starting address and length.
 		 */
 		inline void								RestartSample() {
@@ -274,6 +281,7 @@ namespace lsn {
 
         uint16_t								m_ui16Timer = 0;											/**< The rate timer. */
         uint16_t								m_ui16TimerPeriod = 0;										/**< The timer period. */
+		uint16_t								m_ui16PowerOnTimer = 0;										/**< The value of the rate timer at power-on. */
 
         bool									m_bIrqEnabled = false;										/**< Tracks the IRQ state. */
         bool									m_bLoop = false;											/**< Tracks the loop state. */

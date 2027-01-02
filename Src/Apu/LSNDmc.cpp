@@ -44,7 +44,7 @@ namespace lsn {
 		m_ui8EnableDelay = 0;
 		m_ui64FetchCycle = 0;
 
-        m_ui16Timer = 0;
+        m_ui16Timer = m_ui16PowerOnTimer;
         m_ui16TimerPeriod = 0;
 
         m_bIrqEnabled = false;

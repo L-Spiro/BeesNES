@@ -1107,14 +1107,15 @@ namespace lsn {
 		}
 
 		/**
-		 * Sets the phase at which the PPU powers up relative to the CPU, and when the CPU starts its reset sequence.  Takes effect at the next
-		 *	power-on.
+		 * Sets the phase at which the PPU powers up relative to the CPU, when the CPU starts its reset sequence, and the value of the DMC rate
+		 *	timer at power-on.  Takes effect at the next power-on.
 		 *
 		 * \param _poaAlignment The alignment.
 		 */
 		virtual void									SetPowerOnAlignment( LSN_POWER_ON_ALIGNMENT _poaAlignment ) override {
 			m_pPpu.SetPowerOnAlignment( _poaAlignment );
-			m_cCpu.SetPowerOnIdleCycles( (_poaAlignment == LSN_POA_BIZHAWK) ? 1 : 0 );
+			m_cCpu.SetPowerOnIdleCycles( (_poaAlignment == LSN_POA_BIZHAWK || _poaAlignment == LSN_POA_BIZHAWK_2_6_3) ? 1 : 0 );
+			m_aApu.SetPowerOnDmcTimer( (_poaAlignment == LSN_POA_BIZHAWK_2_6_3) ? 1020 : 0 );
 		}
 
 		/**

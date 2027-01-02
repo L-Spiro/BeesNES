@@ -56,6 +56,7 @@ namespace lsn {
 			m_i32Offset = m_imMovie.InputOffset() - _i32Offset;
 			m_ui64VBlank0 = _ui64VBlank;
 			m_i64Base = _bPoweredOn ? 0 : -m_imMovie.InputOffset();
+			m_i64Latches = 0;
 			m_ui8Pending = 0;
 			m_abActive = true;
 		}
@@ -87,7 +88,15 @@ namespace lsn {
 		 * \return Returns the row of the movie in effect.
 		 */
 		inline int64_t											Row( uint64_t _ui64VBlank ) const {
-			return m_i64Base + int64_t( _ui64VBlank - m_ui64VBlank0 ) + m_i32Offset;
+			return m_i64Base + int64_t( _ui64VBlank - m_ui64VBlank0 ) + m_i64Latches + m_i32Offset;
+		}
+
+		/**
+		 * Called when the game latches the controllers (OUT0 goes from 1 to 0).  If the movie ends a row at each latch, the next row
+		 *	starts.
+		 */
+		inline void												Latched() {
+			if ( m_imMovie.RowPerLatch() ) { ++m_i64Latches; }
 		}
 
 		/**
@@ -140,6 +149,7 @@ namespace lsn {
 		void													PoweredOn() {
 			m_ui64VBlank0 = 0;
 			m_i64Base = m_i64PendingRow;
+			m_i64Latches = 0;
 		}
 
 		/**
@@ -159,6 +169,8 @@ namespace lsn {
 		uint64_t												m_ui64VBlank0 = 0;
 		/** The row at m_ui64VBlank0 (before the offset). */
 		int64_t													m_i64Base = 0;
+		/** The rows that controller latches have ended since m_ui64VBlank0. */
+		int64_t													m_i64Latches = 0;
 		/** The row whose commands are pending. */
 		int64_t													m_i64PendingRow = 0;
 		/** The offset added to every row. */

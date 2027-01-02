@@ -493,6 +493,11 @@ namespace lsn {
 					m_ui64SkipFrameParity = 0;
 					break;
 				}
+				case LSN_POA_BIZHAWK_2_6_3 : {
+					m_stPowerOnDot = 4;
+					m_ui64SkipFrameParity = 1;
+					break;
+				}
 				default : {
 					m_stPowerOnDot = 11;
 					m_ui64SkipFrameParity = 1;

@@ -259,6 +259,8 @@ namespace lsn {
 		m_fFormat = LSN_F_UNKNOWN;
 		m_rpRamPattern = LSN_RP_FCEUX;
 		m_bPal = false;
+		m_bRowPerLatch = false;
+		m_poaAlignment = LSN_POA_DEFAULT;
 	}
 
 	/**
@@ -444,6 +446,29 @@ namespace lsn {
 	}
 
 	/**
+	 * Gets the power-on alignment of a BizHawk version.
+	 *
+	 * \param _sVersion The value of the emuVersion key (such as "Version 2.11.1").  If empty or unreadable, the newest alignment is returned.
+	 * \return Returns the power-on alignment of the given BizHawk version.
+	 */
+	LSN_POWER_ON_ALIGNMENT CInputMovie::BizHawkAlignment( const std::string &_sVersion ) {
+		size_t sPos = 0;
+		while ( sPos < _sVersion.size() && !std::isdigit( uint8_t( _sVersion[sPos] ) ) ) { ++sPos; }
+		if ( sPos == _sVersion.size() ) { return LSN_POA_BIZHAWK_2_6_3; }
+		uint32_t ui32Parts[3] = { 0, 0, 0 };
+		for ( size_t I = 0; I < 3 && sPos < _sVersion.size() && std::isdigit( uint8_t( _sVersion[sPos] ) ); ++I ) {
+			while ( sPos < _sVersion.size() && std::isdigit( uint8_t( _sVersion[sPos] ) ) ) {
+				ui32Parts[I] = ui32Parts[I] * 10 + uint32_t( _sVersion[sPos] - '0' );
+				++sPos;
+			}
+			if ( sPos < _sVersion.size() && _sVersion[sPos] == '.' ) { ++sPos; }
+			else { break; }
+		}
+		const uint32_t ui32Version = ui32Parts[0] * 1000000 + ui32Parts[1] * 1000 + ui32Parts[2];
+		return (ui32Version >= 2006003) ? LSN_POA_BIZHAWK_2_6_3 : LSN_POA_BIZHAWK;
+	}
+
+	/**
 	 * Gets the name of an FCE Ultra or FCEUX version from its number.
 	 *
 	 * \param _ui32Version The version number (such as 9828 for 0.98.28 or 20605 for 2.6.5).
@@ -469,7 +494,7 @@ namespace lsn {
 	 * \return Returns LSN_E_NONE if the movie was loaded.
 	 */
 	CInputMovie::LSN_ERRORS CInputMovie::LoadBk2( const std::string &_sHeader, const std::string &_sInput, const std::string &_sSync ) {
-		std::string sCore, sVersion;
+		std::string sCore, sVersion, sEmuVersion;
 		for ( const auto & sLine : Lines( _sHeader ) ) {
 			std::string sKey, sValue;
 			if ( !KeyValue( sLine, sKey, sValue ) ) { continue; }
@@ -481,12 +506,15 @@ namespace lsn {
 			else if ( EqualNoCase( sKey, "rerecordCount" ) ) { m_ui64Rerecords = std::strtoull( sValue.c_str(), nullptr, 10 ); }
 			else if ( EqualNoCase( sKey, "Core" ) ) { sCore = sValue; }
 			else if ( EqualNoCase( sKey, "MovieVersion" ) ) { sVersion = sValue; }
+			else if ( EqualNoCase( sKey, "emuVersion" ) ) { sEmuVersion = sValue; }
 			else if ( EqualNoCase( sKey, "PAL" ) ) { m_bPal = EqualNoCase( sValue, "True" ); }
 			else if ( EqualNoCase( sKey, "StartsFromSavestate" ) || EqualNoCase( sKey, "StartsFromSaveRam" ) ) {
 				if ( EqualNoCase( sValue, "True" ) ) { return LSN_E_SAVESTATE; }
 			}
 		}
 		m_sEmulator = sCore.size() ? ("BizHawk (" + sCore + ")") : std::string( "BizHawk" );
+		m_bRowPerLatch = EqualNoCase( sCore, "SubNESHawk" );
+		m_poaAlignment = BizHawkAlignment( sEmuVersion );
 
 		const size_t sPatternPos = _sSync.find( "\"InitialWRamStatePattern\"" );
 		if ( sPatternPos != std::string::npos ) {
@@ -509,6 +537,7 @@ namespace lsn {
 			uint8_t												ui8Port;
 			uint8_t												ui8Bit;
 			uint8_t												ui8Command;
+			bool												bAxis;
 		};
 		std::vector<std::vector<LSN_COLUMN>> vGroups;
 		bool bKey = false;
@@ -520,8 +549,9 @@ namespace lsn {
 					std::vector<LSN_COLUMN> vColumns;
 					for ( const auto & sName : Split( sGroup, '|' ) ) {
 						if ( !sName.size() ) { continue; }
-						LSN_COLUMN cColumn = { 0xFF, 0, 0 };
+						LSN_COLUMN cColumn = { 0xFF, 0, 0, false };
 						if ( sName == "Reset" ) { cColumn.ui8Command = LSN_C_RESET; }
+						else if ( sName == "Reset Cycle" ) { cColumn.bAxis = true; }
 						else if ( sName == "Power" ) { cColumn.ui8Command = LSN_C_POWER; }
 						else if ( sName.rfind( "FDS ", 0 ) == 0 ) { return LSN_E_FDS; }
 						else if ( sName.size() > 3 && sName[0] == 'P' && sName[2] == ' ' && (sName[1] == '1' || sName[1] == '2') ) {
@@ -543,13 +573,21 @@ namespace lsn {
 			for ( size_t G = 0; G < vGroups.size(); ++G ) {
 				if ( G + 1 >= vParts.size() ) { return LSN_E_BAD_FILE; }
 				const std::string & sGroup = vParts[G + 1];
-				if ( sGroup.size() != vGroups[G].size() ) { return LSN_E_DEVICE; }
-				for ( size_t C = 0; C < sGroup.size(); ++C ) {
-					if ( sGroup[C] == '.' || sGroup[C] == ' ' ) { continue; }
-					const LSN_COLUMN & cColumn = vGroups[G][C];
+				size_t sPos = 0;
+				for ( const auto & cColumn : vGroups[G] ) {
+					if ( cColumn.bAxis ) {
+						const size_t sComma = sGroup.find( ',', sPos );
+						if ( sComma == std::string::npos ) { return LSN_E_BAD_FILE; }
+						sPos = sComma + 1;
+						continue;
+					}
+					if ( sPos >= sGroup.size() ) { return LSN_E_DEVICE; }
+					const char cButton = sGroup[sPos++];
+					if ( cButton == '.' || cButton == ' ' ) { continue; }
 					fFrame.ui8Commands |= cColumn.ui8Command;
 					if ( cColumn.ui8Port < 2 ) { fFrame.ui8Ports[cColumn.ui8Port] |= cColumn.ui8Bit; }
 				}
+				if ( sPos != sGroup.size() ) { return LSN_E_DEVICE; }
 			}
 			m_vFrames.push_back( fFrame );
 		}

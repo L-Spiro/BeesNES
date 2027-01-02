@@ -212,9 +212,20 @@ namespace lsn {
 		 * Gets the phase at which the emulator that made the movie powers up its PPU relative to its CPU.  Battletoads, among others, reads
 		 *	its random numbers from a loop that vertical blanks interrupt, so a movie can sync only with the alignment it was made with.
 		 *
+		 *	BizHawk changed its power-on state in version 2.6.3, so a BizHawk movie uses the alignment of the version that last saved it.
+		 *
 		 * \return Returns the power-on alignment of the movie's emulator.
 		 */
-		LSN_POWER_ON_ALIGNMENT									PowerOnAlignment() const { return (m_fFormat == LSN_F_BK2) ? LSN_POA_BIZHAWK : LSN_POA_DEFAULT; }
+		LSN_POWER_ON_ALIGNMENT									PowerOnAlignment() const { return m_poaAlignment; }
+
+		/**
+		 * Determines whether each controller latch ends a row as well as each frame.  BizHawk's SubNESHawk core records a new row
+		 *	whenever the game latches the controllers (OUT0 going from 1 to 0) and whenever a frame ends, so a game that reads its
+		 *	controllers several times in a frame can be given different buttons for each read.
+		 *
+		 * \return Returns true if the rows of the movie end at controller latches as well as at the ends of frames.
+		 */
+		inline bool												RowPerLatch() const { return m_bRowPerLatch; }
 
 		/**
 		 * Gets the name of a format.
@@ -280,6 +291,10 @@ namespace lsn {
 		LSN_RAM_PATTERN											m_rpRamPattern = LSN_RP_FCEUX;
 		/** PAL. */
 		bool													m_bPal = false;
+		/** Each controller latch ends a row (SubNESHawk). */
+		bool													m_bRowPerLatch = false;
+		/** The power-on alignment of the emulator that made the movie. */
+		LSN_POWER_ON_ALIGNMENT									m_poaAlignment = LSN_POA_DEFAULT;
 
 
 		// == Functions.
@@ -312,6 +327,14 @@ namespace lsn {
 		 * \return Returns the name and version of the emulator.
 		 */
 		static std::string										FceuVersion( uint32_t _ui32Version );
+
+		/**
+		 * Gets the power-on alignment of a BizHawk version.
+		 *
+		 * \param _sVersion The value of the emuVersion key (such as "Version 2.11.1").  If empty or unreadable, the newest alignment is returned.
+		 * \return Returns the power-on alignment of the given BizHawk version.
+		 */
+		static LSN_POWER_ON_ALIGNMENT							BizHawkAlignment( const std::string &_sVersion );
 
 		/**
 		 * Loads a BizHawk movie.

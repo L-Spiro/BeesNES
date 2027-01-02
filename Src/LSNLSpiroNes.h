@@ -250,7 +250,8 @@ namespace lsn {
 	/** Power-on alignments of the PPU relative to the CPU. */
 	enum LSN_POWER_ON_ALIGNMENT {
 		LSN_POA_DEFAULT,														/**< BeesNES's own alignment, which FCEUX movies also sync with. */
-		LSN_POA_BIZHAWK,														/**< The alignment of BizHawk's NesHawk core:  the first vertical blank starts on the same CPU cycle, the same frames skip a dot, and the first instruction runs on cycle 8 (1 cycle later than in BeesNES). */
+		LSN_POA_BIZHAWK,														/**< The alignment of BizHawk's NesHawk core before version 2.6.3:  the first vertical blank starts on the same CPU cycle, the same frames skip a dot, and the first instruction runs on cycle 8 (1 cycle later than in BeesNES). */
+		LSN_POA_BIZHAWK_2_6_3,													/**< The alignment of BizHawk's NesHawk and SubNESHawk cores from version 2.6.3:  the PPU starts 2 dots further along than before 2.6.3, the other frames skip a dot, and the DMC rate timer starts at 1020. */
 	};
 
 	/** Controller types. */

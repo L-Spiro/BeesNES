@@ -1485,6 +1485,7 @@ namespace lsn {
 		if LSN_LIKELY( m_psbSystem ) {
 			m_psbSystem->PowerCycle();
 		}
+		m_ui8LastOut0 = 0;
 	}
 
 	/**
@@ -1609,6 +1610,10 @@ namespace lsn {
 				if ( m_vPeripherals[I].get() ) { m_vPeripherals[I]->Write( _ui8Value, _bPoll ); }
 			}
 		}
+		if ( (m_ui8LastOut0 & 1) && !(_ui8Value & 1) && m_impMoviePlayer.IsActive() ) {
+			m_impMoviePlayer.Latched();
+		}
+		m_ui8LastOut0 = _ui8Value;
 	}
 
 	/**

@@ -637,6 +637,13 @@ namespace lsn {
 		}
 
 		/**
+		 * Sets the value of the DMC rate timer at power-on.  Takes effect at the next power-on (ResetToKnown()).
+		 *
+		 * \param _ui16Timer The value of the DMC rate timer at power-on.
+		 */
+		void											SetPowerOnDmcTimer( uint16_t _ui16Timer ) { m_dDmc.SetPowerOnTimer( _ui16Timer ); }
+
+		/**
 		 * Applies the APU's memory mapping t the bus.
 		 */
 		void											ApplyMemoryMap() {

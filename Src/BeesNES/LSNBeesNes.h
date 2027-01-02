@@ -1251,6 +1251,8 @@ namespace lsn {
 		bool									m_bInputMovieOwnsExport = false;
 		/** The input-playback player. */
 		CInputMoviePlayer						m_impMoviePlayer;
+		/** The last value written to OUT0-OUT2 ($4016), to detect controller latches. */
+		uint8_t									m_ui8LastOut0 = 0;
 		/** The RAM pattern of the movie being played (for its Power commands). */
 		CInputMovie::LSN_RAM_PATTERN			m_rpInputMovieRam = CInputMovie::LSN_RP_EMULATOR;
 		/** The custom RAM pattern of the movie being played. */
